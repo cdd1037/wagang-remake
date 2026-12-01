@@ -1,0 +1,32 @@
+program	va	kind	name	comment	source
+wagan.wa	0x4157b4	function	ScriptOp23Wave	剧本指令 0x23 从剧本读取音效编号及模式，将请求交给全局 WAV 播放器。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x41581c	function	ScriptOp24Bgm	剧本指令 0x24 选择背景音乐。普通参数加 2 得到 CD 曲号，0xFF 记录静音并停止当前音乐。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x418d20	function	SetSavedBgmTrack	向游戏状态 GS+4 写入单字节曲号。剧本 0x24 使用 0xFF 表示静音。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x41b105	comment		普通读档分支先停当前音乐。随后读取存档的 GS+4，若为 0xFF 就保持安静。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x41c2b0	function	GetSavedBgmTrack	读取游戏状态 GS+4 的单字节曲号。普通读档路径在 0x41B10F 调用。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x42198c	comment		施法动作请求 SE08，并指定打断重播。策略名提示的 SE39 在后面的 0x421C34 单独请求。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x421c34	comment		显示策略名前请求 SE39，并指定打断重播。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x43f38b	function	PlayMovementStep	按行经地形和兵种选择脚步声，向 WAV 播放器提交保留同音的请求。	analysis/review/README.md#战场移动音效
+wagan.wa	0x43f473	comment		脚步声传入 0。同声仍在播放时跳过请求，换音效编号会截断前一声。	analysis/review/README.md#战场移动音效
+wagan.wa	0x43f4d3	function	PlayStepWithoutTerrain	以坐标 (255,255) 调用脚步选音，单挑进退通过此入口按兵种选音。	wagang-godot/docs/duel.md
+wagan.wa	0x4425f4	comment		战场单位走完一格后请求脚步声。	analysis/review/README.md#战场移动音效
+wagan.wa	0x4463fd	comment		单挑格挡的 SE31。相邻两帧各请求一次，第二帧截断并重新起播。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x44644e	comment		单挑命中的 SE36。相邻两帧各请求一次，第二帧截断并重新起播。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x474458	function	PlayCdTrack	若该曲已在播放则保留当前进度，切换到另一曲时先停止旧曲，再调用 CDAudioPlayTrack。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x4744d4	function	StopCdTrack	调用 CDAudioStop，并把 CD 播放器记录的曲号清零。这一步不写存档的 GS+4。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x4745b1	function	RequestBgmTrack	低字节为 0xFF 时直接返回。其余曲号即使关闭背景音乐也写入 GS+4，开关允许时才请求 CD 播放。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x4745fe	function	RequestLoopingBgm	带固定播放参数 1 请求背景音乐。剧本 0x24 及普通读档恢复均调用这里。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x474652	function	StopWaveAndClearState	sndPlaySoundA(NULL,0) 停止当前 WAV。将上次音效编号设为 -1，清除播放器 +4 的循环锁。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x47467a	function	RequestWaveOnce	第二参数非零时强制重新起播，零时同编号使用 SND_NOSTOP。循环锁和音效开关在公共播放函数中检查。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x4746ad	function	RequestWaveIfIdle	提示音使用 SND_NOSTOP，即使编号不同，也会让当前 WAV 播完。武将情报翻页在 0x479110 调用。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x4746ca	function	StartLockedWaveLoop	以模式 0 请求循环，在底层成功启动后置循环锁。剧本模式 0 的调用方会先停旧声并清锁。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x474777	function	PlayWaveByMode	共用 WAV 播放入口。先检查音效开关及循环锁，再按编号选择音效资源，按内部模式跳过、替换、循环或重复。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x47479d	comment		播放器 +4 非零时直接拒绝新的请求。R_52 管毅对白后的 SE34 因前一声 SE208 正循环而让过。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x47492c	comment		内部模式 1，且同编号或调用方指定保留忙声道。添加 SND_NOSTOP，前一声尚在播时跳过。	analysis/review/README.md#战场移动音效
+wagan.wa	0x474976	comment		内部模式 0xFFFF 先截断当前音效，即使新旧编号相同也重新起播。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x4749bc	comment		有限次数播放分支。成功启动一次才加计数，每次尝试后等待 6 个计时单位。本地 117 个 R/S 剧本没有直接指定有限重复次数。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x474a07	function	DispatchScriptWaveMode	剧本模式 0 先停当前声再开始锁定循环，1 强制单次重播，255 停止整个 WAV 声道，其他正值指定重复次数。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x474a4c	comment		剧本模式 1 请求强制重播。R_00 的三次 SE15 间隔比声音短，后一次会截断前一声的尾音。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x479110	comment		武将情报刷新可见页时请求 SE00，声道忙则让过，不会叠加第二份。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x4b69b0	label	WavePlayerState	WAV 播放器全局对象，+0 为记录的音效编号，+4 为循环锁。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x4b69b8	label	CdAudioPlayerState	背景音乐的 CD 播放器全局对象，剧本 0x24 与读档恢复均使用它。	wagang-godot/docs/engine_notes.md

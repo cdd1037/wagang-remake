@@ -1,0 +1,14 @@
+program	va	kind	name	comment	source
+wg.exe	0x401160	function	LauncherMain	启动器主函数，由 CRT 在 0x4085B8 调用。检查 XYCQ 互斥量、准备 face.wa 资源、加载 XRes.dll，解包成功后在 0x401405 启动游戏引擎。	game/wg.exe
+wg.exe	0x40119D	comment		GetTempPathA 取得原版资源输出目录。下一步将该路径与 de1.dat 拼接。	wagang-godot/docs/gfx.md#1.1
+wg.exe	0x4011EA	comment		从 face.wa 偏移 0x400 读 0xC8 字节写入 de1.dat 的开头，再复制中段；0x401276 回到输入开头，将原首块写到输出偏移 0x400。	wagang-godot/docs/gfx.md#1.1
+wg.exe	0x401322	comment		LoadLibraryA 加载启动器界面资源 XRes.dll；失败时显示缺少该 DLL 的错误。	wagang-godot/docs/gfx.md#1.4
+wg.exe	0x401396	comment		用已生成的 de1.dat 路径打开 ZIP，随后把条目解到 GetTempPathA 返回的目录。	wagang-godot/docs/gfx.md#1.1
+wg.exe	0x4013A9	comment		解包成功才进入启动路径。核实本地 face.wa 的 ZIP 目录，含 ~gtl.dll、~kvr.db、~zl1g.dat 三份战场单位素材。	wagang-godot/docs/gfx.md#1.1
+wg.exe	0x402830	function	StartEngineWithOneSecondBackoff	启动 WaGan.wa 的另一条路径，失败后 Sleep 的参数从 0 开始每次增加 1000 毫秒。调用者位于 0x40217A。	game/wg.exe
+wg.exe	0x40287E	comment		CreateProcessA 的 lpApplicationName 为 NULL，lpCommandLine 指向 0x4112BC 的 WaGan.wa，进程信息写入 this+0x30。	game/wg.exe
+wg.exe	0x4028B0	function	StartEngineAndStoreProcessHandle	启动 WaGan.wa 并将子进程句柄从进程信息复制到 this+0x450。启动器主函数在解包成功后调用这里。	game/wg.exe
+wg.exe	0x402902	comment		通过 CreateProcessA 启动独立进程。命令行为 WaGan.wa，工作目录参数为 NULL，沿用启动器工作目录。	game/wg.exe
+wg.exe	0x403940	function	ExtractZipEntriesToDirectory	遍历已打开 ZIP 的文件条目，逐一调用 0x403CE0 输出到指定目录；启动器传入临时目录。	wagang-godot/docs/gfx.md#1.1
+wg.exe	0x4039C0	function	OpenLauncherZipArchive	打开传入路径，将 ZIP 句柄保存到对象偏移 +4；启动器对 de1.dat 调用这里。	wagang-godot/docs/gfx.md#1.1
+wg.exe	0x4112BC	label	GameEngineCommandLine	ANSI 字符串 WaGan.wa，两条 CreateProcessA 路径共用。	game/wg.exe

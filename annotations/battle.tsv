@@ -1,0 +1,34 @@
+program	va	kind	name	comment	source
+wagan.wa	0x4121b0	function	FlagAndRetreatBattleUnit	致命 HP 写入路径先置 EV[10]=1，再同步调用 0x441744 处理撤退。后续剧本指令在该流程返回后才执行。	analysis/review/round3/vm/findings.md
+wagan.wa	0x4143b1	comment		剧本 0x0D 在返回场景推进状态 7 之前以参数 0 清除 GS+2 的 16 位城镇交互字段。	analysis/review/round4/scenario/findings.md
+wagan.wa	0x42363d	comment		毒烟、瘴雾、陷阱、濠壑对当前目标判定中毒或麻痹，状态结果保存到 ctx+0x255+i。	analysis/review/round4/skills/findings.md
+wagan.wa	0x4236b6	comment		无论该目标的异常状态是否命中，接着计算伤害。伤害函数独立判定命中，结果记录在 ctx+0x84+4*i。	analysis/review/round4/skills/findings.md
+wagan.wa	0x435884	function	FindBattleUnitAtCell	按地图格查单位。玩家回合点击与剧本区域逐格处理均使用这个入口。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43d662	comment		选择移动落点时，按单位当前位置与武器射程生成攻击提示；可以覆盖同一格上的移动点阵。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43e1c3	comment		移动后命令窗返回 0xFF 时，撤回单位位置、朝向和移动标志，清理路径后返回自由选人。	analysis/original-ui/battle-commands.md
+wagan.wa	0x441874	comment		撤退流程把原已在场的单位状态设为 3。S_11「宝马撞人」后续动作及对白将重新检查在场状态。	analysis/review/round3/vm/findings.md
+wagan.wa	0x44d2cd	comment		开战初始化传入 (0,56,624,384)，对应 13 列、8 行初始视野。窗口后续调整可改变可见格数。	analysis/original-ui/battle-window.md
+wagan.wa	0x44e555	comment		自由选人的右键空地分支设置战场命令 6，随后显示结束所有部队命令的确认框。	analysis/original-ui/battle-commands.md
+wagan.wa	0x451ab5	function	InitBattleMapViewport	设置地图起点和视区像素宽高，清零镜头偏移，按每格 48 像素计算整图尺寸。	analysis/original-ui/battle-window.md
+wagan.wa	0x451dbd	function	DrawBattleCellStipple	按行列奇偶生成或复用 48×48 点阵，并绘制格子；1152 个像素着色。	analysis/original-ui/battle-commands.md
+wagan.wa	0x45248d	comment		正式选攻击目标时，符合显示条件的格子用色表索引 40 绘整格点阵。可见范围与是否有合法目标分别判断。	analysis/original-ui/battle-commands.md
+wagan.wa	0x45254a	comment		绘制光标时判断当前格；中心格使用 Kao.wa+0x1EC0 的白灰框，附加格分支使用 +0x15C0。	analysis/original-ui/battle-commands.md
+wagan.wa	0x454003	function	UpdateHoveredBattleCell	从客户区鼠标像素计算地图格；检查视区、客户区和激活窗口，左上包含、右下排除，无效结果为 (255,255)。	analysis/original-ui/battle-window.md
+wagan.wa	0x454709	function	UpdateBattleHoverAndScroll	玩家回合更新悬停格与卷图。靠近地图边界 48 像素可滚动；角落可同时沿两轴移动。	analysis/original-ui/battle-window.md
+wagan.wa	0x454b7e	function	SetBattleCameraCell	按格坐标更新地图镜头。窗口尺寸调整与边缘滚动使用模式 0，偏移按每格 48 像素换算。	analysis/original-ui/battle-window.md
+wagan.wa	0x45533d	function	SelectBattleAttackTarget	普通攻击从移动后的落点计算、显示目标范围并处理选择。取消时清除目标提示，返回命令选择。	analysis/original-ui/battle-commands.md
+wagan.wa	0x45ade5	function	ApplyBattleUnitOpInRect	战场 0x4D 区域模式按给定端点逐格遍历。S_44 的倒序减益区域跳过状态写入。	analysis/review/round3/battle/findings.md
+wagan.wa	0x45ae1a	comment		当前 y 超过结束 y 时直接跳出。S_44「血手飞钹」的 70 条区域指令传入 y1=16、y2=14，本地剧本和上游输入一致。	analysis/review/round3/battle/findings.md
+wagan.wa	0x45b930	function	SetBattleDialogCellAnchor	将选中格转换为命令窗定位的客户区像素锚点。有效格坐标乘 48，加地图起点，再减镜头偏移。	analysis/review/README.md
+wagan.wa	0x45b9bb	function	PositionBattleCommandDialog	取实际外框宽高，按选中格位于视区左、右半部选择弹出方向，与格相隔 16 像素。垂直居中后限制在视区高度内。	analysis/review/README.md
+wagan.wa	0x45bc05	function	OpenBattleCommandDialog	打开对话框资源 279。七项可见命令依次为攻击、绝招、围攻、策略、交给、道具、待命。	analysis/original-ui/battle-commands.md
+wagan.wa	0x462a32	function	CreateToolbarDisplayWindow	创建工具栏显示子窗，传给 CreateWindowExA 的宽高比请求的内容宽高各多 2 像素。	analysis/original-ui/battle-window.md
+wagan.wa	0x4759bc	function	SetMainMenuCommandsEnabled	统一更新主菜单标题的可用状态，非战场还会单独禁用胜利条件、缩小图、结束回合和检索未执行部队。	analysis/review/toolbar/findings.md
+wagan.wa	0x475b17	function	SetToolbarCommandsEnabled	通过 TB_ENABLEBUTTON 更新常规工具栏命令；退出按钮 104 不在这里统一禁用的 ID 中。	analysis/review/toolbar/findings.md
+wagan.wa	0x4760ee	comment		创建天气图子窗，工具栏内左上 (406,1)，内容 216×50。	analysis/original-ui/battle-window.md
+wagan.wa	0x47611d	comment		创建战名、格坐标和地形栏，左上 (0,34)，内容 254×17。	analysis/original-ui/battle-window.md
+wagan.wa	0x476165	comment		创建回合栏，左上 (264,34)，内容 122×17。	analysis/original-ui/battle-window.md
+wagan.wa	0x47645e	function	SwitchToBattleToolbar	进入战场时建立、显示战场工具栏，并设置初始禁用状态。	analysis/review/toolbar/findings.md
+wagan.wa	0x47bf83	function	HandleMainWindowResize	主窗口 WM_SIZE。先通知工具栏；战场激活时按实际客户区宽与高减地图起点 Y 更新视野，并限制镜头边界。	analysis/original-ui/battle-window.md
+wagan.wa	0x48ea78	label	BattleToolbarButtons	战场工具栏 TBBUTTON 表，含分隔项；建栏处 0x4760AC 搭配位图资源 302、24×24 图块。	analysis/review/toolbar/findings.md
+wagan.wa	0x4b4250	label	BattleMapView	地图对象。+0x04/+0x08 镜头像素偏移，+0x14/+0x18 视区宽高，+0x34/+0x38 整图像素宽高，+0x3C/+0x40 客户区起点。	analysis/original-ui/battle-window.md
