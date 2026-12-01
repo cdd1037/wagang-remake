@@ -1,7 +1,7 @@
 va	local_research_name	upstream_locations
 0x401000		docs/NOTES.md:17 | docs/mod_patches.md:668,698 | tools/findins.py:13 | tools/hooks.py:8,13,15 | tools/modcov.py:15 | tools/rd_findins.py:13 | tools/rd_hooks.py:8,13,15
-0x401118		docs/mod_patches.md:34,679,686,742,744,747,1193,1311,1312,1443,1544 | docs/rules.md:656,1273 | game/src/battle/battle_phase.gd:75 | tools/modcov.py:16
-0x4011a9		docs/mod_patches.md:119,693,694,695,696,750,1314 | game/src/battle/battle_phase.gd:77,107
+0x401118	DispatchPhaseStartSkills	docs/mod_patches.md:34,679,686,742,744,747,1193,1311,1312,1443,1544 | docs/rules.md:656,1273 | game/src/battle/battle_phase.gd:75 | tools/modcov.py:16
+0x4011a9	CollectPhaseAuraTargets	docs/mod_patches.md:119,693,694,695,696,750,1314 | game/src/battle/battle_phase.gd:77,107
 0x4016ab		docs/mod_patches.md:697
 0x401e5c		docs/mod_patches.md:548 | tools/gfx_effects.py:65
 0x40205e		docs/mod_patches.md:548 | game/src/battle/effect_player.gd:15 | tools/gfx_effects.py:66
@@ -51,7 +51,7 @@ va	local_research_name	upstream_locations
 0x406d87		docs/rules.md:1086,1087 | game/src/battle/battle_attrs.gd:3 | game/src/core/person_attrs.gd:3
 0x406e17	AddPersonStat	docs/mod_patches.md:733,734,735 | docs/rules.md:155,167,821,1087 | game/src/battle/battle_deploy.gd:245 | game/src/core/person.gd:613 | game/src/core/person_attrs.gd:21
 0x406f54		docs/mod_patches.md:736 | docs/rules.md:1087 | game/src/battle/battle_attrs.gd:3 | game/src/core/person_attrs.gd:3,21
-0x407060		docs/mod_patches.md:2019 | docs/rules.md:1122 | game/src/story/story_stage.gd:194 | game/src/ui/info_window.gd:29
+0x407060	RefreshOfficerInfoIfEligible	docs/mod_patches.md:2019 | docs/rules.md:1122 | game/src/story/story_stage.gd:194 | game/src/ui/info_window.gd:29
 0x407126	GetPersonAttack	docs/mod_patches.md:916 | docs/rules.md:177,1164
 0x407146		docs/mod_patches.md:916,917,1009
 0x40714b		docs/mod_patches.md:917,918,1009
@@ -66,7 +66,7 @@ va	local_research_name	upstream_locations
 0x40724a	GetPersonMaxMp	docs/rules.md:182
 0x40727b	GetPersonMovementPoints	docs/mod_patches.md:926 | docs/rules.md:91,183,600,1166 | tools/conv_data.py:193
 0x4072bd	GetExperienceMultiplier	docs/rules.md:604 | game/src/battle/battle_phase.gd:193
-0x4072d3		docs/rules.md:1199 | game/src/ui/detail_panel.gd:58
+0x4072d3	GetItemEffectName	docs/rules.md:1199 | game/src/ui/detail_panel.gd:58
 0x4072fc	GetRawAbilityGrade	docs/mod_patches.md:500 | docs/rules.md:146,826 | game/src/core/person.gd:464
 0x4073b8	LevelUpPerson	docs/duel.md:336 | docs/mod_patches.md:927,1033 | game/src/core/person.gd:500
 0x407497		docs/rules.md:156 | game/src/core/person.gd:501
@@ -74,10 +74,10 @@ va	local_research_name	upstream_locations
 0x407600		docs/mod_patches.md:34,679,722,858 | docs/rules.md:306 | tools/modcov.py:16
 0x40762a		docs/mod_patches.md:312,1439 | docs/rules.md:279 | game/src/core/rules.gd:129
 0x407651		docs/mod_patches.md:318,1063 | docs/rules.md:1213 | game/src/battle/battle_input.gd:375
-0x407757		docs/duel.md:125 | docs/rules.md:1139 | game/src/ui/info_window.gd:107
+0x407757	FormatOfficerDisplayName	docs/duel.md:125 | docs/rules.md:1139 | game/src/ui/info_window.gd:107
 0x4077d0	GetPersonClassFamily	docs/duel.md:231 | docs/rules.md:97 | game/src/core/game.gd:214 | tools/conv_data.py:187
 0x407818	GetPhysicalAttackAreaCode	docs/mod_patches.md:842,933,1074 | docs/rules.md:333,965 | game/src/battle/battle_actions.gd:484
-0x407907		docs/eex.md:297 | docs/mod_patches.md:934,1792,1984 | docs/rules.md:736,1038,1100,1270 | game/src/core/person.gd:243 | game/src/core/script_host.gd:561
+0x407907	CanPersonEquipItem	docs/eex.md:297 | docs/mod_patches.md:934,1792,1984 | docs/rules.md:736,1038,1100,1270 | game/src/core/person.gd:243 | game/src/core/script_host.gd:561
 0x407a09	PersonHasEquipmentEffect	docs/rules.md:72,995 | game/src/battle/battle_ai.gd:476 | tools/conv_data.py:169
 0x407af2	GetPersonEquipmentEffectValue	docs/rules.md:73 | tools/conv_data.py:169
 0x407bb3	LookupPersonRecord	docs/eex.md:207 | docs/rules.md:21
@@ -99,7 +99,7 @@ va	local_research_name	upstream_locations
 0x4092a4		docs/mod_patches.md:939,1989
 0x4092da		docs/mod_patches.md:940 | game/src/core/settings.gd:26
 0x40934d		game/src/battle/battle_actions.gd:1725
-0x40937f		docs/mod_patches.md:941,942,1097,1224,1292,1295,1908 | docs/rules.md:673 | game/src/battle/battle_phase.gd:52
+0x40937f	TickAssassinationMark	docs/mod_patches.md:941,942,1097,1224,1292,1295,1908 | docs/rules.md:673 | game/src/battle/battle_phase.gd:52
 0x4093ef	DecodeClassDataRecord	docs/rules.md:24 | tools/conv_data.py:12
 0x40948a	DecodeClassFamilyRecord	docs/rules.md:25 | tools/conv_data.py:13
 0x409520		docs/rules.md:56
@@ -127,7 +127,7 @@ va	local_research_name	upstream_locations
 0x40bb78		docs/eex.md:223 | docs/rules.md:1488 | game/src/core/addr.gd:18 | game/src/core/script_host.gd:369
 0x40bbd0		docs/mod_patches.md:945
 0x40bc37	PaintStorySceneBackground	docs/eex.md:228 | docs/gfx.md:137 | game/src/story/story_stage.gd:257 | game/src/ui/game_ui.gd:282 | tools/gfx_story.py:97
-0x40bef7		docs/rules.md:1185
+0x40bef7	ShowOfficerItemDetails	docs/rules.md:1185
 0x40bf56	ReadFhuaTextRecord	docs/gfx.md:250 | docs/rules.md:122 | tools/conv_data.py:16
 0x40bf82	ReadStrategyDescription	docs/rules.md:122
 0x40c00d		docs/rules.md:1111
@@ -141,7 +141,7 @@ va	local_research_name	upstream_locations
 0x40c74c		game/src/ui/detail_panel.gd:38
 0x40c76e		docs/mod_patches.md:1623,1847,1978 | docs/rules.md:73 | game/src/ui/detail_panel.gd:42
 0x40c7a9		docs/mod_patches.md:1982,2036 | docs/rules.md:1348 | game/src/ui/item_cols.gd:46
-0x40c843		docs/mod_patches.md:946 | docs/rules.md:1185 | game/src/ui/detail_panel.gd:3,188
+0x40c843	FillItemDetailDialog	docs/mod_patches.md:946 | docs/rules.md:1185 | game/src/ui/detail_panel.gd:3,188
 0x40cb16		game/src/ui/detail_panel.gd:188
 0x40cc65		docs/mod_patches.md:470 | game/src/core/settings.gd:8
 0x40d277	SetTownInteractionWord	docs/eex.md:219
@@ -368,7 +368,7 @@ va	local_research_name	upstream_locations
 0x421ce5		docs/mod_patches.md:593 | game/src/battle/battle_actions.gd:1544
 0x4224a8	ApplyStrategyTargetResults	docs/mod_patches.md:689,691,759,760,1172,1173,1177,1236,1250,1279 | docs/rules.md:427,462,491,637,1278 | game/src/battle/battle_actions.gd:1283,1351,1419,1429,1448,1604 | game/src/battle/battle_phase.gd:93,96
 0x422cfe		docs/mod_patches.md:1173
-0x422f0d		docs/mod_patches.md:334,1174,1260,1282 | docs/rules.md:1292 | game/src/battle/battle_actions.gd:1117
+0x422f0d	PayResolvedStrategyCost	docs/mod_patches.md:334,1174,1260,1282 | docs/rules.md:1292 | game/src/battle/battle_actions.gd:1117
 0x422f7c		docs/mod_patches.md:1973 | docs/rules.md:635 | game/src/battle/battle_actions.gd:1295,1391
 0x42313e	ResolveDamageStrategy	docs/mod_patches.md:1175,1176,1177,1270,1278 | docs/rules.md:366,367,1296 | game/src/battle/battle_actions.gd:1228
 0x42335b	ResolveBuffStrategy	docs/mod_patches.md:514 | docs/rules.md:369,374 | game/src/battle/battle_actions.gd:1403 | game/src/battle/battle_input.gd:427,459
@@ -466,11 +466,11 @@ va	local_research_name	upstream_locations
 0x43327a		docs/eex.md:228 | game/src/story/story_stage.gd:259 | game/src/ui/game_ui.gd:186,270
 0x433310		game/src/story/story_stage.gd:259
 0x433359		docs/mod_patches.md:35,680 | tools/modcov.py:17
-0x433373		docs/mod_patches.md:117,335,778,1211,1212,1327 | docs/rules.md:313,1230 | game/src/battle/battle_actions.gd:261
+0x433373	RunPhysicalStrikeStep	docs/mod_patches.md:117,335,778,1211,1212,1327 | docs/rules.md:313,1230 | game/src/battle/battle_actions.gd:261
 0x433430		docs/mod_patches.md:929 | docs/rules.md:156
 0x433450		docs/mod_patches.md:954
 0x433510		docs/rules.md:143 | game/src/core/person.gd:467,502
-0x433540		docs/mod_patches.md:1329,1758 | docs/rules.md:1245 | game/src/battle/battle_actions.gd:258
+0x433540	RunTechniqueStrikeSequence	docs/mod_patches.md:1329,1758 | docs/rules.md:1245 | game/src/battle/battle_actions.gd:258
 0x4335a0		docs/mod_patches.md:1674 | game/src/battle/battle_actions.gd:259 | game/src/battle/battle_commands.gd:78
 0x4335d0		docs/eex.md:218 | docs/mod_patches.md:1214,1215,1216 | game/src/battle/battle_stage.gd:791 | game/src/core/script_host.gd:320
 0x434f84		docs/mod_patches.md:1217,1218
@@ -488,9 +488,9 @@ va	local_research_name	upstream_locations
 0x43640e	RollScriptVariable4088	game/src/core/special_funcs.gd:4
 0x436436	ScriptOp71DispatchSpecialFunction	docs/eex.md:284 | game/src/core/special_funcs.gd:3
 0x436490		docs/engine_notes.md:32
-0x4364b6		docs/mod_patches.md:35,1224,1296,1907 | docs/rules.md:663 | game/src/battle/battle_phase.gd:34 | tools/modcov.py:17
-0x4364c6		docs/mod_patches.md:1224,1295,1907 | docs/rules.md:657 | game/src/battle/battle_phase.gd:32
-0x4364d6		docs/mod_patches.md:941,1224 | game/src/battle/battle_phase.gd:52
+0x4364b6	TickAssassinationForPlayerGroup	docs/mod_patches.md:35,1224,1296,1907 | docs/rules.md:663 | game/src/battle/battle_phase.gd:34 | tools/modcov.py:17
+0x4364c6	TickAssassinationForEnemyGroup	docs/mod_patches.md:1224,1295,1907 | docs/rules.md:657 | game/src/battle/battle_phase.gd:32
+0x4364d6	TickAssassinationInSlotRange	docs/mod_patches.md:941,1224 | game/src/battle/battle_phase.gd:52
 0x43652e		docs/mod_patches.md:599,844
 0x436586	SearchBattleRange	docs/mod_patches.md:440,507 | docs/rules.md:320,323,350,531,558,913,950,981,1041,1042 | game/src/battle/battle_actions.gd:611,623,628 | game/src/battle/battle_ai.gd:17,388,654 | game/src/battle/battle_input.gd:335 | game/src/battle/shapes.gd:14,24 | tools/conv_data.py:76,85
 0x437a04	CollectBattleRangeCell	docs/rules.md:557 | game/src/battle/shapes.gd:25 | tools/conv_data.py:88 | tools/rd_emu.py:6
@@ -525,12 +525,12 @@ va	local_research_name	upstream_locations
 0x43bfaa	ComputeStrategyDamage	docs/mod_patches.md:1176,1293,1426 | docs/rules.md:381,521,989,1453 | game/src/battle/battle_hud.gd:648 | game/src/core/rules.gd:292
 0x43c42e	GetRecoveryItemAmount	docs/mod_patches.md:452 | docs/rules.md:464,1455 | game/src/battle/battle_actions.gd:1612,1626 | game/src/battle/battle_hud.gd:653
 0x43c548	CalculateStrategyHealing	docs/mod_patches.md:1428,1450 | docs/rules.md:466,490,1454 | game/src/battle/battle_actions.gd:1447,1496 | game/src/battle/battle_hud.gd:650
-0x43c738		docs/mod_patches.md:1430,1536
-0x43c7d6		docs/mod_patches.md:686,744,1431 | docs/rules.md:656,693 | game/src/battle/battle_phase.gd:153
-0x43c975		docs/rules.md:656,697
-0x43cddd		docs/mod_patches.md:1432 | docs/rules.md:657,700 | game/src/battle/battle_phase.gd:191
-0x43d0b1		docs/rules.md:703
-0x43d108		docs/mod_patches.md:35,680,755 | docs/rules.md:1276 | game/src/battle/battle_phase.gd:123 | tools/modcov.py:17
+0x43c738	GetPhaseRecoveryChance	docs/mod_patches.md:1430,1536
+0x43c7d6	RecoverPhaseStatusAilments	docs/mod_patches.md:686,744,1431 | docs/rules.md:656,693 | game/src/battle/battle_phase.gd:153
+0x43c975	DecayPhaseStatModifiers	docs/rules.md:656,697
+0x43cddd	ApplyUnitPhaseRegeneration	docs/mod_patches.md:1432 | docs/rules.md:657,700 | game/src/battle/battle_phase.gd:191
+0x43d0b1	GetTerrainHealingPercent	docs/rules.md:703
+0x43d108	PlayYunxiuOwnerAnimations	docs/mod_patches.md:35,680,755 | docs/rules.md:1276 | game/src/battle/battle_phase.gd:123 | tools/modcov.py:17
 0x43d538		docs/mod_patches.md:1584,1644,1830 | docs/rules.md:347 | game/src/battle/battle_input.gd:78 | game/src/battle/battle_stage.gd:17
 0x43d544		docs/rules.md:1066 | game/src/battle/battle_input.gd:203
 0x43d5f8		docs/rules.md:859 | game/src/battle/battle_input.gd:203
@@ -542,7 +542,7 @@ va	local_research_name	upstream_locations
 0x43dde3		docs/mod_patches.md:1593,1594,1595,1596,1647 | docs/rules.md:343 | game/src/battle/battle_input.gd:226
 0x43e320	GetBattleUnitFacing	docs/gfx.md:98 | tools/gfx_units.py:67
 0x43e4d6		docs/mod_patches.md:899,1011,1262 | docs/rules.md:157 | game/src/battle/bunit.gd:103 | game/src/core/person.gd:536 | game/src/core/script_host.gd:166
-0x43e572		docs/rules.md:1174 | game/src/ui/info_window.gd:431
+0x43e572	SelectBattleUnitDisplayFrame	docs/rules.md:1174 | game/src/ui/info_window.gd:431
 0x43e69f		docs/mod_patches.md:1546,1642,1718 | docs/rules.md:1096 | game/src/battle/battle_commands.gd:14,19,34
 0x43ee03		game/src/battle/battle_input.gd:209
 0x43ee5e		docs/rules.md:1066
@@ -573,8 +573,8 @@ va	local_research_name	upstream_locations
 0x4401a8		docs/mod_patches.md:1706 | game/src/battle/battle_commands.gd:67
 0x440252	UpdateAiOnReachingGoal	docs/rules.md:749,905,1037
 0x4403aa		docs/duel.md:125
-0x4404bd		docs/mod_patches.md:1500,1603 | docs/rules.md:1291,1448 | game/src/battle/battle_hud.gd:16,645 | game/src/battle/battle_input.gd:296 | game/src/core/rules.gd:423,456
-0x440e89		docs/mod_patches.md:1603 | docs/rules.md:1456 | game/src/battle/battle_hud.gd:646
+0x4404bd	BuildBattleActionForecast	docs/mod_patches.md:1500,1603 | docs/rules.md:1291,1448 | game/src/battle/battle_hud.gd:16,645 | game/src/battle/battle_input.gd:296 | game/src/core/rules.gd:423,456
+0x440e89	DrawBattleForecastText	docs/mod_patches.md:1603 | docs/rules.md:1456 | game/src/battle/battle_hud.gd:646
 0x441488		docs/rules.md:908,1040
 0x441744	RetreatActiveBattleUnit	docs/mod_patches.md:950,1604 | docs/rules.md:1109 | game/src/battle/battle_unit_ops.gd:283
 0x44197b		docs/rules.md:1111
@@ -637,46 +637,46 @@ va	local_research_name	upstream_locations
 0x449ae8		docs/rules.md:750 | game/src/battle/battle_deploy.gd:88
 0x449b27		docs/rules.md:724 | game/src/battle/battle_deploy.gd:88
 0x449b7b		docs/rules.md:750,813,838 | game/src/battle/battle_deploy.gd:292
-0x449bac		docs/rules.md:382,494,1454 | game/src/battle/battle_hud.gd:648 | game/src/core/rules.gd:456
-0x449c36		docs/rules.md:382,1455 | game/src/battle/battle_hud.gd:649 | game/src/core/rules.gd:457
-0x449c55		docs/rules.md:1454 | game/src/battle/battle_hud.gd:650 | game/src/core/rules.gd:457
-0x449c7a		docs/rules.md:1455 | game/src/battle/battle_hud.gd:651 | game/src/core/rules.gd:457
+0x449bac	IsForecastHpDamageStrategy	docs/rules.md:382,494,1454 | game/src/battle/battle_hud.gd:648 | game/src/core/rules.gd:456
+0x449c36	IsForecastMpDrainStrategy	docs/rules.md:382,1455 | game/src/battle/battle_hud.gd:649 | game/src/core/rules.gd:457
+0x449c55	IsForecastHpHealingStrategy	docs/rules.md:1454 | game/src/battle/battle_hud.gd:650 | game/src/core/rules.gd:457
+0x449c7a	IsForecastMpRecoveryStrategy	docs/rules.md:1455 | game/src/battle/battle_hud.gd:651 | game/src/core/rules.gd:457
 0x449c9f		docs/mod_patches.md:626 | game/src/battle/battle_hud.gd:43
-0x449cae		docs/rules.md:1327 | game/src/battle/battle_input.gd:518
-0x449cec		docs/rules.md:1333 | game/src/battle/battle_stage.gd:732
+0x449cae	RequestPlayerPhaseEnd	docs/rules.md:1327 | game/src/battle/battle_input.gd:518
+0x449cec	ShowVictoryConditionsFromMenu	docs/rules.md:1333 | game/src/battle/battle_stage.gd:732
 0x449d96		game/src/battle/minimap.gd:40
 0x449ef0	LoadWeatherPanelFrames	docs/mod_patches.md:625 | game/src/battle/battle_hud.gd:42
 0x449f91		docs/mod_patches.md:627 | docs/rules.md:778,783 | game/src/battle/battle_actions.gd:1266 | game/src/battle/battle_hud.gd:44 | game/src/battle/battle_stage.gd:531
 0x44a1d4		docs/rules.md:523,773 | game/src/battle/battle_hud.gd:42
 0x44a1f9		docs/rules.md:780 | game/src/battle/battle_actions.gd:1265 | game/src/battle/battle_stage.gd:551
 0x44a2fc	DrawWeatherPanelFrame	docs/gfx.md:220 | docs/mod_patches.md:626 | game/src/battle/battle_hud.gd:43
-0x44a436		game/src/battle/minimap.gd:3
-0x44a6db		game/src/battle/minimap.gd:3,63
-0x44a88a		game/src/battle/minimap.gd:3
-0x44ac28		docs/mod_patches.md:541 | docs/rules.md:654,1051 | game/src/battle/battle_stage.gd:252
+0x44a436	DrawMinimapUnitMarkers	game/src/battle/minimap.gd:3
+0x44a6db	DrawMinimapViewportFrame	game/src/battle/minimap.gd:3,63
+0x44a88a	ComposeBattleMinimap	game/src/battle/minimap.gd:3
+0x44ac28	ShowBattlePhaseBanner	docs/mod_patches.md:541 | docs/rules.md:654,1051 | game/src/battle/battle_stage.gd:252
 0x44b046		game/src/battle/battle_hud.gd:249 | game/src/core/game.gd:181
 0x44b5a8		game/src/battle/battle_hud.gd:249
 0x44bac2		docs/eex.md:292 | game/src/battle/battle_hud.gd:15,110
 0x44bd27		docs/eex.md:278 | game/src/battle/battle_hud.gd:15,128
 0x44c1cb	LoadBattleTerrainGrid	docs/gfx.md:38 | docs/mod_patches.md:1608,1940
 0x44c2e3	RequestBattleMapImage	docs/gfx.md:41,47 | docs/mod_patches.md:897 | docs/rules.md:1253 | game/src/battle/battle_deploy.gd:173 | game/src/core/skills.gd:6
-0x44c601		docs/eex.md:181 | docs/mod_patches.md:526,726,877 | docs/rules.md:654,1051,1059 | game/src/battle/battle_stage.gd:262
+0x44c601	PollBattleScenarioEvents	docs/eex.md:181 | docs/mod_patches.md:526,726,877 | docs/rules.md:654,1051,1059 | game/src/battle/battle_stage.gd:262
 0x44c658		game/src/battle/battle_stage.gd:578
 0x44c74d		docs/eex.md:294 | docs/rules.md:769 | game/src/battle/battle_stage.gd:594
 0x44c8e6		docs/eex.md:294,302 | docs/rules.md:1074 | game/src/battle/battle_stage.gd:434,580,596,662
-0x44cc03		docs/eex.md:313 | docs/mod_patches.md:726,877,1886 | docs/rules.md:654,660,666,1059 | game/src/battle/battle_actions.gd:939 | game/src/battle/battle_ai.gd:85 | game/src/battle/battle_input.gd:112 | game/src/battle/battle_stage.gd:517,768
+0x44cc03	RemoveOnMapUnitsAtZeroHp	docs/eex.md:313 | docs/mod_patches.md:726,877,1886 | docs/rules.md:654,660,666,1059 | game/src/battle/battle_actions.gd:939 | game/src/battle/battle_ai.gd:85 | game/src/battle/battle_input.gd:112 | game/src/battle/battle_stage.gd:517,768
 0x44cc85		docs/eex.md:256 | docs/mod_patches.md:1609,1610,1611,1612 | docs/rules.md:732,744,800 | game/src/battle/battle_deploy.gd:123,215,225 | game/src/battle/bunit.gd:139
 0x44d158		docs/mod_patches.md:498 | docs/rules.md:186,199 | game/src/battle/bunit.gd:202
 0x44d427		docs/mod_patches.md:556 | docs/rules.md:742 | game/src/battle/battle_deploy.gd:225 | game/src/battle/battle_stage.gd:347,361
 0x44da7a	AssignBattleAiActionOrder	docs/mod_patches.md:1613 | docs/rules.md:872 | game/src/core/rules.gd:351
-0x44df61		docs/mod_patches.md:1614 | docs/rules.md:657
+0x44df61	ApplyPhasePoisonDamage	docs/mod_patches.md:1614 | docs/rules.md:657
 0x44dff6		game/src/battle/battle_phase.gd:38
-0x44e0d9		docs/mod_patches.md:1615,1618 | docs/rules.md:658,1068,1128,1328 | game/src/battle/battle_input.gd:24,53,63,70,109,541
-0x44e706		docs/rules.md:1329 | game/src/battle/battle_input.gd:541
+0x44e0d9	RunPlayerBattleInputLoop	docs/mod_patches.md:1615,1618 | docs/rules.md:658,1068,1128,1328 | game/src/battle/battle_input.gd:24,53,63,70,109,541
+0x44e706	CycleToReadyPlayerUnit	docs/rules.md:1329 | game/src/battle/battle_input.gd:541
 0x44e851	RunNonPlayerBattlePhases	docs/mod_patches.md:542,1619,1620 | docs/rules.md:526,651,881,1048 | game/src/battle/battle_ai.gd:63 | game/src/battle/battle_phase.gd:3,14,30 | game/src/battle/battle_stage.gd:184,210,253
 0x44ebfd		docs/mod_patches.md:545 | game/src/battle/battle_stage.gd:748 | game/src/main.gd:274
 0x44ed5b		docs/mod_patches.md:545 | game/src/main.gd:274
-0x44ed93		docs/mod_patches.md:541,1621,1622 | docs/rules.md:525,651 | game/src/battle/battle_phase.gd:3,14,30 | game/src/battle/battle_stage.gd:253
+0x44ed93	RunPlayerBattlePhase	docs/mod_patches.md:541,1621,1622 | docs/rules.md:525,651 | game/src/battle/battle_phase.gd:3,14,30 | game/src/battle/battle_stage.gd:253
 0x44eec5		docs/mod_patches.md:543 | game/src/battle/battle_stage.gd:166,235
 0x44f053		game/src/battle/battle_stage.gd:161
 0x44f7b0		docs/mod_patches.md:527 | game/src/battle/battle_stage.gd:263
@@ -686,16 +686,16 @@ va	local_research_name	upstream_locations
 0x44fc4b		docs/mod_patches.md:570 | game/src/battle/battle_hud.gd:340,402
 0x450036		docs/duel.md:333 | docs/mod_patches.md:568,1623 | game/src/battle/battle_hud.gd:340
 0x450984		docs/duel.md:332,339 | docs/mod_patches.md:568 | docs/rules.md:709 | game/src/battle/battle_hud.gd:340,397
-0x450ed5		docs/rules.md:1452 | game/src/battle/battle_hud.gd:617
+0x450ed5	DrawForecastResourceBars	docs/rules.md:1452 | game/src/battle/battle_hud.gd:617
 0x45111c		game/src/battle/battle_hud.gd:466
 0x451ab5	InitBattleMapViewport	docs/duel.md:104
 0x451cea		game/src/battle/battle_hud.gd:100
 0x45218f		docs/mod_patches.md:1625,1626
 0x453b13		docs/duel.md:329
-0x4541a9		docs/rules.md:1448 | game/src/battle/battle_hud.gd:16,635 | game/src/battle/battle_input.gd:296
+0x4541a9	RefreshHoveredTargetForecast	docs/rules.md:1448 | game/src/battle/battle_hud.gd:16,635 | game/src/battle/battle_input.gd:296
 0x45503f		docs/eex.md:220,258 | game/src/battle/battle_phase.gd:218 | game/src/battle/battle_unit_ops.gd:181
 0x45533d	SelectBattleAttackTarget	docs/mod_patches.md:516,877,1288,1669,1786 | docs/rules.md:475,1448 | game/src/battle/battle_commands.gd:139 | game/src/battle/battle_input.gd:295,297,330,335,420,489
-0x45576d		docs/mod_patches.md:1627 | docs/rules.md:1443 | game/src/battle/battle_hud.gd:513
+0x45576d	ShowBattleTerrainPopup	docs/mod_patches.md:1627 | docs/rules.md:1443 | game/src/battle/battle_hud.gd:513
 0x455ffd		docs/eex.md:272
 0x45602b	GetActiveBattleActorPid	docs/eex.md:208,210 | docs/rules.md:1074 | game/src/battle/battle_attrs.gd:11 | game/src/battle/battle_unit_ops.gd:370
 0x456079		docs/mod_patches.md:1658 | docs/rules.md:1092
@@ -713,7 +713,7 @@ va	local_research_name	upstream_locations
 0x45991b	GrantBattleItemReward	docs/eex.md:243 | game/src/battle/battle_stage.gd:699 | game/src/battle/battle_unit_ops.gd:520 | game/src/core/game.gd:181 | game/src/core/script_host.gd:401,439
 0x459d8b	SetBattleUnitAiMode	docs/eex.md:236 | docs/rules.md:809,854 | game/src/battle/battle_deploy.gd:261
 0x459e79		docs/eex.md:236 | docs/rules.md:1097
-0x45a0ce		docs/eex.md:266 | docs/rules.md:1105,1335 | game/src/battle/battle_field_ops.gd:14,32
+0x45a0ce	FlashBattleGoalArea	docs/eex.md:266 | docs/rules.md:1105,1335 | game/src/battle/battle_field_ops.gd:14,32
 0x45a46e		docs/rules.md:845,857
 0x45a6bf		docs/rules.md:856 | game/src/battle/battle_deploy.gd:263
 0x45a751		docs/rules.md:856 | game/src/battle/battle_deploy.gd:263
@@ -725,7 +725,7 @@ va	local_research_name	upstream_locations
 0x45b2a8		docs/engine_notes.md:50 | docs/rules.md:1085
 0x45b371		docs/eex.md:255 | docs/engine_notes.md:51 | docs/rules.md:1071 | game/src/battle/battle_stage.gd:422
 0x45b4a5		docs/eex.md:227 | docs/rules.md:1071
-0x45b5fe		docs/mod_patches.md:1885 | docs/rules.md:659,666,1056 | game/src/battle/battle_ai.gd:84 | game/src/battle/battle_input.gd:110 | game/src/battle/battle_stage.gd:295
+0x45b5fe	PollScenarioAfterUnitCommand	docs/mod_patches.md:1885 | docs/rules.md:659,666,1056 | game/src/battle/battle_ai.gd:84 | game/src/battle/battle_input.gd:110 | game/src/battle/battle_stage.gd:295
 0x45b700		docs/rules.md:851,857
 0x45b910		docs/rules.md:1057
 0x45badb		docs/mod_patches.md:1628
@@ -735,7 +735,7 @@ va	local_research_name	upstream_locations
 0x45c119		docs/rules.md:1130
 0x45c697		docs/mod_patches.md:1631 | game/src/battle/sortie_screen.gd:3
 0x45c6fd		game/src/battle/sortie_screen.gd:165
-0x45d7af		docs/rules.md:1130
+0x45d7af	OpenSortieCandidateInfo	docs/rules.md:1130
 0x45d7f4		docs/eex.md:304
 0x45d85d		game/src/battle/sortie_screen.gd:240
 0x45e6b3		game/src/battle/sortie_screen.gd:3,32
@@ -743,22 +743,22 @@ va	local_research_name	upstream_locations
 0x45f201		game/src/battle/sortie_screen.gd:3
 0x45f427		game/src/battle/sortie_screen.gd:3
 0x45f670		docs/mod_patches.md:1406,1447 | game/src/battle/battle_stage.gd:286
-0x4603c1		game/src/battle/minimap.gd:3
+0x4603c1	BattleMinimapWindowProc	game/src/battle/minimap.gd:3
 0x460cb1		game/src/battle/minimap.gd:102
 0x461157		game/src/battle/minimap.gd:111
-0x46146f		docs/rules.md:1180 | game/src/ui/dlg_panel.gd:18,207
+0x46146f	DrawOfficerStatusBar	docs/rules.md:1180 | game/src/ui/dlg_panel.gd:18,207
 0x461cb0		docs/engine_notes.md:70
 0x461d18		docs/engine_notes.md:70
 0x461e1b		game/src/ui/person_panel.gd:66
-0x461ef3		docs/mod_patches.md:1976 | docs/rules.md:1195 | game/src/ui/detail_panel.gd:4,96
-0x462005		docs/rules.md:1169,1187,1193 | game/src/ui/detail_panel.gd:4,65
+0x461ef3	FormatEquipmentEffectText	docs/mod_patches.md:1976 | docs/rules.md:1195 | game/src/ui/detail_panel.gd:4,96
+0x462005	FormatItemPrimaryEffect	docs/rules.md:1169,1187,1193 | game/src/ui/detail_panel.gd:4,65
 0x4620ff		game/src/ui/item_cols.gd:82
-0x462174		docs/rules.md:1187 | game/src/ui/detail_panel.gd:85
-0x4621bb		docs/rules.md:1196 | game/src/ui/detail_panel.gd:96,111,117 | game/src/ui/item_cols.gd:82
+0x462174	FormatItemSecondaryEffect	docs/rules.md:1187 | game/src/ui/detail_panel.gd:85
+0x4621bb	FormatItemEffectSuffix	docs/rules.md:1196 | game/src/ui/detail_panel.gd:96,111,117 | game/src/ui/item_cols.gd:82
 0x4640cd		docs/mod_patches.md:1984 | game/src/ui/item_cols.gd:4
 0x464d62		docs/mod_patches.md:563 | game/src/ui/dlg_panel.gd:133
-0x464e1f		docs/rules.md:1173 | game/src/ui/dlg_panel.gd:61 | game/src/ui/item_cols.gd:182 | game/src/ui/terrain_window.gd:189
-0x4658c0		docs/mod_patches.md:2104 | docs/rules.md:357,1171 | game/src/battle/battle_actions.gd:1073 | game/src/ui/info_window.gd:116,362
+0x464e1f	SortInfoListByColumn	docs/rules.md:1173 | game/src/ui/dlg_panel.gd:61 | game/src/ui/item_cols.gd:182 | game/src/ui/terrain_window.gd:189
+0x4658c0	BuildOfficerStrategyList	docs/mod_patches.md:2104 | docs/rules.md:357,1171 | game/src/battle/battle_actions.gd:1073 | game/src/ui/info_window.gd:116,362
 0x4659f9		docs/mod_patches.md:1973,2099
 0x465a40		docs/mod_patches.md:1972 | docs/rules.md:354 | game/src/battle/battle_actions.gd:1085
 0x466446		docs/mod_patches.md:1973
@@ -802,14 +802,14 @@ va	local_research_name	upstream_locations
 0x46befb		docs/mod_patches.md:1985 | game/src/ui/equip_window.gd:207
 0x46c065		docs/mod_patches.md:1959
 0x46c43a		game/src/ui/equip_window.gd:3
-0x46c53b		docs/mod_patches.md:1986 | game/src/ui/terrain_window.gd:3
+0x46c53b	InitTerrainOverview	docs/mod_patches.md:1986 | game/src/ui/terrain_window.gd:3
 0x46c7a0		game/src/ui/terrain_window.gd:3
-0x46cb68		game/src/ui/terrain_window.gd:27,189
+0x46cb68	CompareTerrainOverviewRows	game/src/ui/terrain_window.gd:27,189
 0x46cbc9		docs/mod_patches.md:1986
-0x46cc12		docs/mod_patches.md:2073 | game/src/ui/terrain_window.gd:56
-0x46cc75		docs/mod_patches.md:2073 | game/src/ui/terrain_window.gd:3
-0x46cd5e		docs/mod_patches.md:2075 | game/src/ui/terrain_window.gd:56
-0x46cd90		docs/mod_patches.md:2075 | game/src/ui/terrain_window.gd:3
+0x46cc12	GetTerrainOverviewEffect	docs/mod_patches.md:2073 | game/src/ui/terrain_window.gd:56
+0x46cc75	DrawTerrainOverviewEffect	docs/mod_patches.md:2073 | game/src/ui/terrain_window.gd:3
+0x46cd5e	GetTerrainOverviewMoveCost	docs/mod_patches.md:2075 | game/src/ui/terrain_window.gd:56
+0x46cd90	DrawTerrainOverviewMoveCost	docs/mod_patches.md:2075 | game/src/ui/terrain_window.gd:3
 0x46ce1c		docs/mod_patches.md:1958
 0x46cea9		docs/mod_patches.md:1959
 0x46cf36		docs/mod_patches.md:1959
@@ -825,12 +825,12 @@ va	local_research_name	upstream_locations
 0x46e1ac		game/src/ui/merchant_box.gd:117,128
 0x46ee76		docs/mod_patches.md:1959
 0x46f034		game/src/core/script_host.gd:431 | game/src/ui/shop_window.gd:29,70
-0x46f9ba		docs/rules.md:1204
-0x46fa85		docs/rules.md:1202 | game/src/ui/detail_panel.gd:3
+0x46f9ba	PositionDetailWindowAtCursor	docs/rules.md:1204
+0x46fa85	FillStrategyDetailDialog	docs/rules.md:1202 | game/src/ui/detail_panel.gd:3
 0x46fc40		game/src/ui/detail_panel.gd:229
 0x46fd6f		game/src/ui/detail_panel.gd:232
-0x47008d		docs/rules.md:1202
-0x4700c4		docs/rules.md:1185
+0x47008d	ShowStrategyDetailById	docs/rules.md:1202
+0x4700c4	ShowItemDetailById	docs/rules.md:1185
 0x47018c		docs/mod_patches.md:1991
 0x470686		docs/mod_patches.md:1992
 0x47130c	DrawOffsetControlText	docs/mod_patches.md:563 | game/src/ui/dlg_panel.gd:133
@@ -858,38 +858,38 @@ va	local_research_name	upstream_locations
 0x476612		game/src/ui/game_ui.gd:171
 0x476715		docs/eex.md:248 | game/src/battle/battle_deploy.gd:172 | game/src/ui/resource_meter.gd:3
 0x476882		game/src/story/story_stage.gd:257,517
-0x4768c0		docs/rules.md:1131 | game/src/ui/info_window.gd:82
-0x476987		docs/mod_patches.md:1999 | docs/rules.md:1166 | game/src/ui/info_window.gd:319
-0x476b85		docs/rules.md:1164 | game/src/ui/info_window.gd:300
-0x476eab		docs/mod_patches.md:2000
+0x4768c0	BuildPartyOfficerInfoList	docs/rules.md:1131 | game/src/ui/info_window.gd:82
+0x476987	FillOfficerMovementStat	docs/mod_patches.md:1999 | docs/rules.md:1166 | game/src/ui/info_window.gd:319
+0x476b85	FillOfficerAbilityBars	docs/rules.md:1164 | game/src/ui/info_window.gd:300
+0x476eab	FillOfficerEquipmentPage	docs/mod_patches.md:2000
 0x476eb4		docs/rules.md:1168 | game/src/ui/info_window.gd:331
 0x477697		docs/mod_patches.md:2001
 0x477723		game/src/ui/info_window.gd:354
 0x477adc	FindNonemptyBattleSlotForPerson	docs/duel.md:60 | docs/eex.md:239,281 | docs/mod_patches.md:735,736,882,2002 | docs/rules.md:169,1123 | game/src/battle/duel_layer.gd:19 | game/src/core/skills.gd:190 | game/src/ui/info_window.gd:5,48
-0x477b62		docs/rules.md:1174 | game/src/ui/info_window.gd:393
-0x4783c1		docs/mod_patches.md:2005 | game/src/ui/info_window.gd:242
-0x478688		docs/mod_patches.md:2002 | docs/rules.md:1138 | game/src/ui/info_window.gd:3
-0x478a0f		docs/mod_patches.md:2006,2010 | docs/rules.md:1144 | game/src/ui/info_window.gd:14,186
+0x477b62	FillOfficerClassPage	docs/rules.md:1174 | game/src/ui/info_window.gd:393
+0x4783c1	FillOfficerBaseAbilities	docs/mod_patches.md:2005 | game/src/ui/info_window.gd:242
+0x478688	RefreshOfficerInfoDialog	docs/mod_patches.md:2002 | docs/rules.md:1138 | game/src/ui/info_window.gd:3
+0x478a0f	FormatOfficerBattleStatus	docs/mod_patches.md:2006,2010 | docs/rules.md:1144 | game/src/ui/info_window.gd:14,186
 0x478af0		docs/mod_patches.md:2008
-0x478f7b		docs/mod_patches.md:2013 | docs/rules.md:1163
+0x478f7b	InitializeOfficerInfoPages	docs/mod_patches.md:2013 | docs/rules.md:1163
 0x4790ae		docs/mod_patches.md:2034 | game/src/ui/shop_window.gd:4
-0x4790da		docs/mod_patches.md:2018 | game/src/ui/info_window.gd:485
-0x479164		docs/mod_patches.md:1960,2014 | docs/rules.md:1121 | game/src/ui/info_window.gd:3
-0x4794a2		docs/rules.md:1143
-0x479728		docs/mod_patches.md:564,2019 | docs/rules.md:1122 | game/src/ui/info_window.gd:29 | game/src/ui/unit_list_window.gd:184
+0x4790da	SelectOfficerInfoPage	docs/mod_patches.md:2018 | game/src/ui/info_window.gd:485
+0x479164	OfficerInfoDialogProc	docs/mod_patches.md:1960,2014 | docs/rules.md:1121 | game/src/ui/info_window.gd:3
+0x4794a2	PaintOfficerHpMpExpBars	docs/rules.md:1143
+0x479728	ShowOfficerInfoForPerson	docs/mod_patches.md:564,2019 | docs/rules.md:1122 | game/src/ui/info_window.gd:29 | game/src/ui/unit_list_window.gd:184
 0x479795		game/src/ui/info_window.gd:58
-0x47980d		docs/rules.md:1128 | game/src/ui/info_window.gd:58
-0x479954		docs/rules.md:1131 | game/src/ui/info_window.gd:82
-0x4799b0		docs/rules.md:1131
-0x479a01		docs/eex.md:224 | docs/rules.md:1087,1135
-0x479b59		docs/rules.md:1121
-0x479bf1		docs/mod_patches.md:2020
-0x479d12		game/src/ui/unit_list_window.gd:3
-0x479f91		game/src/ui/unit_list_window.gd:83
-0x47a64f		game/src/ui/unit_list_window.gd:3
-0x47ade4		docs/rules.md:1129 | game/src/ui/unit_list_window.gd:183
-0x47ae51		game/src/ui/unit_list_window.gd:163
-0x47af8a		game/src/ui/unit_list_window.gd:3
+0x47980d	BuildBattleOfficerInfoList	docs/rules.md:1128 | game/src/ui/info_window.gd:58
+0x479954	ShowSingleOfficerInfo	docs/rules.md:1131 | game/src/ui/info_window.gd:82
+0x4799b0	ShowStoryOfficerInfo	docs/rules.md:1131
+0x479a01	RefreshVisibleOfficerInfo	docs/eex.md:224 | docs/rules.md:1087,1135
+0x479b59	CreateHiddenOfficerInfoWindow	docs/rules.md:1121
+0x479bf1	HideBattleFloatingWindows	docs/mod_patches.md:2020
+0x479d12	BuildArmyRosterRows	game/src/ui/unit_list_window.gd:3
+0x479f91	CompareArmyRosterRows	game/src/ui/unit_list_window.gd:83
+0x47a64f	DrawArmyRosterCell	game/src/ui/unit_list_window.gd:3
+0x47ade4	OpenOfficerFromArmyRoster	docs/rules.md:1129 | game/src/ui/unit_list_window.gd:183
+0x47ae51	SwitchArmyRosterSide	game/src/ui/unit_list_window.gd:163
+0x47af8a	OpenArmyRoster	game/src/ui/unit_list_window.gd:3
 0x47c66b	ReadBattleMapImageWorker	docs/gfx.md:41
 0x47c883		docs/mod_patches.md:2021
 0x47c966		docs/mod_patches.md:2021,2022
@@ -929,7 +929,7 @@ va	local_research_name	upstream_locations
 0x4d0c29		docs/eex.md:257 | docs/mod_patches.md:113,237,966 | game/src/core/game.gd:596
 0x4d0c6e		docs/mod_patches.md:705,790 | docs/rules.md:456 | game/src/battle/battle_actions.gd:708
 0x4d0cf5	IncrementTargetGrudge	docs/mod_patches.md:1419,1926 | docs/rules.md:235 | game/src/battle/bunit.gd:24 | game/src/core/rules.gd:270
-0x4d0d0e		docs/mod_patches.md:1512,1513,1620,1622 | docs/rules.md:238,1052 | game/src/battle/battle_phase.gd:15 | game/src/battle/bunit.gd:24
+0x4d0d0e	ClearGrudgeCountersInRange	docs/mod_patches.md:1512,1513,1620,1622 | docs/rules.md:238,1052 | game/src/battle/battle_phase.gd:15 | game/src/battle/bunit.gd:24
 0x4d0d2e		docs/mod_patches.md:1422,1930 | game/src/battle/bunit.gd:24 | game/src/core/rules.gd:246
 0x4d0d62		docs/mod_patches.md:1590
 0x4d0d71		docs/mod_patches.md:1182,1305,1307,1592,1817 | docs/rules.md:353 | game/src/battle/battle_actions.gd:1128 | game/src/battle/battle_ai.gd:124 | game/src/battle/battle_input.gd:395 | game/src/battle/battle_stage.gd:25
@@ -941,11 +941,11 @@ va	local_research_name	upstream_locations
 0x4d100d	ScriptOp75SetByteVariable	docs/eex.md:267
 0x4d1060		docs/mod_patches.md:102,112
 0x4d127a		docs/mod_patches.md:1992
-0x4d1385		docs/mod_patches.md:2084 | game/src/ui/history_window.gd:3,38
-0x4d15bf		game/src/ui/history_window.gd:38
+0x4d1385	PaintChronicleText	docs/mod_patches.md:2084 | game/src/ui/history_window.gd:3,38
+0x4d15bf	SplitChronicleEntryIntoLines	game/src/ui/history_window.gd:38
 0x4d1679		docs/eex.md:212 | docs/mod_patches.md:952 | game/src/core/game.gd:604
 0x4d184c		docs/mod_patches.md:1960,1997,2077 | docs/rules.md:1397 | game/src/ui/history_window.gd:3
-0x4d18e1		game/src/ui/history_window.gd:114
+0x4d18e1	HandleChronicleOrderCommand	game/src/ui/history_window.gd:114
 0x4d1af7		docs/mod_patches.md:112
 0x4d1b8e		docs/mod_patches.md:1992
 0x4d1bf0		docs/mod_patches.md:1996
@@ -969,7 +969,7 @@ va	local_research_name	upstream_locations
 0x4d2ad1		docs/mod_patches.md:2113
 0x4d2b66		docs/mod_patches.md:555,1795 | game/src/battle/battle_commands.gd:561 | game/src/core/game.gd:181
 0x4d2d5a		docs/mod_patches.md:974 | game/src/battle/battle_actions.gd:1691
-0x4d2f1e		docs/mod_patches.md:1329,1342,1758 | docs/rules.md:1241 | game/src/battle/battle_actions.gd:258,454 | game/src/battle/battle_commands.gd:78
+0x4d2f1e	RunTechniqueStrikeOnUnit	docs/mod_patches.md:1329,1342,1758 | docs/rules.md:1241 | game/src/battle/battle_actions.gd:258,454 | game/src/battle/battle_commands.gd:78
 0x4d2f90		docs/mod_patches.md:313,1406,1469,1676 | game/src/core/rules.gd:106
 0x4d3007		docs/mod_patches.md:654,1397,1468,1573,1594,1663 | docs/rules.md:281 | game/src/battle/battle_commands.gd:116 | game/src/battle/battle_stage.gd:19 | game/src/core/rules.gd:137
 0x4d30a5		docs/mod_patches.md:1374,1468,1666
@@ -991,10 +991,10 @@ va	local_research_name	upstream_locations
 0x4d3d5a		docs/mod_patches.md:1978 | game/src/ui/person_panel.gd:195
 0x4d3d89		docs/mod_patches.md:1623 | game/src/battle/battle_hud.gd:345
 0x4d3da7		docs/mod_patches.md:1624 | game/src/battle/battle_hud.gd:345
-0x4d3dc5		docs/mod_patches.md:686
+0x4d3dc5	ApplyYunxiuHealingAura	docs/mod_patches.md:686
 0x4d3e6c		docs/mod_patches.md:697
 0x4d3ed4		docs/mod_patches.md:698
-0x4d3f88		docs/mod_patches.md:692,763,1193,1313
+0x4d3f88	ApplyXiongshiMoraleAura	docs/mod_patches.md:692,763,1193,1313
 0x4d401a		docs/mod_patches.md:724
 0x4d4074		docs/mod_patches.md:724
 0x4d40f8		docs/mod_patches.md:2003 | docs/rules.md:1139
@@ -1009,25 +1009,25 @@ va	local_research_name	upstream_locations
 0x4d42ae		docs/mod_patches.md:1207
 0x4d4315		docs/duel.md:121 | docs/mod_patches.md:2021
 0x4d4371		docs/mod_patches.md:1981
-0x4d4398		docs/mod_patches.md:689
+0x4d4398	ApplyTianmoPhaseAura	docs/mod_patches.md:689
 0x4d4606		docs/mod_patches.md:1988 | game/src/ui/merchant_box.gd:3
 0x4d4740		docs/mod_patches.md:1202
-0x4d47af		docs/mod_patches.md:754,1316 | game/src/battle/battle_phase.gd:122
-0x4d485d		docs/mod_patches.md:1317 | game/src/battle/battle_phase.gd:122
+0x4d47af	ApplyPhaseAuraTargetChanges	docs/mod_patches.md:754,1316 | game/src/battle/battle_phase.gd:122
+0x4d485d	PlayPhaseAuraTargetEffects	docs/mod_patches.md:1317 | game/src/battle/battle_phase.gd:122
 0x4d48e3		docs/mod_patches.md:119
-0x4d4928		docs/mod_patches.md:696,757 | game/src/battle/battle_phase.gd:87
-0x4d4966		docs/mod_patches.md:695,754 | game/src/battle/battle_phase.gd:82
-0x4d4992		docs/mod_patches.md:691
+0x4d4928	RestoreUnitMpUpToMaximum	docs/mod_patches.md:696,757 | game/src/battle/battle_phase.gd:87
+0x4d4966	ClampUnitHpRestoration	docs/mod_patches.md:695,754 | game/src/battle/battle_phase.gd:82
+0x4d4992	ApplyMogongPoisonAura	docs/mod_patches.md:691
 0x4d4a05		docs/mod_patches.md:1174,1973,2100 | docs/rules.md:1293 | game/src/battle/battle_actions.gd:1118
 0x4d4a2b		docs/mod_patches.md:1973
-0x4d4a60		docs/mod_patches.md:1174,1261,1262,1379,1415,1431,1493,1973 | docs/rules.md:421,1209 | game/src/core/skills.gd:150
+0x4d4a60	IsLivingAlliedPersonAdjacent	docs/mod_patches.md:1174,1261,1262,1379,1415,1431,1493,1973 | docs/rules.md:421,1209 | game/src/core/skills.gd:150
 0x4d4abc		docs/mod_patches.md:1415,1493 | docs/rules.md:1290 | game/src/core/rules.gd:421
 0x4d4ae4		docs/mod_patches.md:1416
 0x4d4af6		docs/mod_patches.md:1432
 0x4d4d5e		docs/mod_patches.md:259 | game/src/battle/battle_commands.gd:203
-0x4d4dba		docs/mod_patches.md:687
+0x4d4dba	ApplyXianyueMpAura	docs/mod_patches.md:687
 0x4d4e1c		docs/mod_patches.md:693
-0x4d4e38		docs/mod_patches.md:692
+0x4d4e38	ApplyShenjiangAttackAura	docs/mod_patches.md:692
 0x4d4e8c		docs/duel.md:121 | docs/gfx.md:119 | docs/mod_patches.md:1606
 0x4d4f20		docs/duel.md:121 | docs/mod_patches.md:2022
 0x4d4f80		docs/engine_notes.md:32 | docs/mod_patches.md:512,1618,2091
@@ -1045,9 +1045,9 @@ va	local_research_name	upstream_locations
 0x4d6268		docs/mod_patches.md:1585 | game/src/battle/battle_input.gd:78
 0x4d6290		docs/mod_patches.md:958
 0x4d62c1		docs/mod_patches.md:704
-0x4d6366		docs/eex.md:218 | docs/mod_patches.md:268,723,872,1211,1215,1684 | docs/rules.md:1232 | game/src/core/script_host.gd:320
-0x4d64ea		docs/mod_patches.md:268,723,872,1211,1214,1674 | docs/rules.md:1232 | game/src/battle/battle_stage.gd:791 | game/src/battle/battle_view.gd:210
-0x4d6576		docs/mod_patches.md:268,723,872,1211,1216 | docs/rules.md:1232 | game/src/battle/battle_stage.gd:791 | game/src/battle/battle_view.gd:211
+0x4d6366	ShowBattlePanelText	docs/eex.md:218 | docs/mod_patches.md:268,723,872,1211,1215,1684 | docs/rules.md:1232 | game/src/core/script_host.gd:320
+0x4d64ea	DimMapForTechniqueBanner	docs/mod_patches.md:268,723,872,1211,1214,1674 | docs/rules.md:1232 | game/src/battle/battle_stage.gd:791 | game/src/battle/battle_view.gd:210
+0x4d6576	RestoreMapAfterTechniqueBanner	docs/mod_patches.md:268,723,872,1211,1216 | docs/rules.md:1232 | game/src/battle/battle_stage.gd:791 | game/src/battle/battle_view.gd:211
 0x4d65f5		docs/mod_patches.md:928 | docs/rules.md:151 | game/src/core/person.gd:526
 0x4d6637		docs/mod_patches.md:120
 0x4d6710	ClampBattleVitalsToPersonMax	docs/mod_patches.md:434,733,734 | docs/rules.md:169 | game/src/core/person.gd:615
@@ -1066,45 +1066,45 @@ va	local_research_name	upstream_locations
 0x4d724c		docs/mod_patches.md:703,786 | docs/rules.md:1286 | game/src/battle/battle_actions.gd:679
 0x4d72e0		docs/mod_patches.md:702,775 | docs/rules.md:1236,1247 | game/src/battle/battle_actions.gd:437
 0x4d73aa		docs/mod_patches.md:1758
-0x4d74e4		docs/mod_patches.md:117,309,932,1068,1325,1749 | docs/rules.md:1222,1228 | game/src/battle/battle_actions.gd:201 | game/src/battle/battle_commands.gd:466
-0x4d75d2		docs/mod_patches.md:777,866,932,1065,1322,1751 | docs/rules.md:1220 | game/src/battle/battle_actions.gd:230
-0x4d76d0		docs/mod_patches.md:776,1321 | docs/rules.md:1218 | game/src/battle/battle_actions.gd:180,199,230
-0x4d7808		docs/mod_patches.md:776,932,1063,1228,1229,1320,1344 | docs/rules.md:313,1040,1212 | game/src/battle/battle_actions.gd:198 | game/src/battle/battle_ai.gd:668 | game/src/battle/battle_input.gd:375
-0x4d78e2		docs/mod_patches.md:1211,1327 | docs/rules.md:1230 | game/src/battle/battle_actions.gd:180,423
+0x4d74e4	CanDefenderStrikeFirst	docs/mod_patches.md:117,309,932,1068,1325,1749 | docs/rules.md:1222,1228 | game/src/battle/battle_actions.gd:201 | game/src/battle/battle_commands.gd:466
+0x4d75d2	RollTechniqueByMorale	docs/mod_patches.md:777,866,932,1065,1322,1751 | docs/rules.md:1220 | game/src/battle/battle_actions.gd:230
+0x4d76d0	RollAttackerTechnique	docs/mod_patches.md:776,1321 | docs/rules.md:1218 | game/src/battle/battle_actions.gd:180,199,230
+0x4d7808	RunPhysicalAttackWithTechniques	docs/mod_patches.md:776,932,1063,1228,1229,1320,1344 | docs/rules.md:313,1040,1212 | game/src/battle/battle_actions.gd:198 | game/src/battle/battle_ai.gd:668 | game/src/battle/battle_input.gd:375
+0x4d78e2	ShowTriggeredTechniqueBanner	docs/mod_patches.md:1211,1327 | docs/rules.md:1230 | game/src/battle/battle_actions.gd:180,423
 0x4d7a11		docs/mod_patches.md:723,870 | docs/rules.md:1234 | game/src/battle/battle_actions.gd:606
-0x4d7b90		docs/mod_patches.md:257,932,1068,1325,1756 | docs/rules.md:1223 | game/src/battle/battle_commands.gd:437
+0x4d7b90	GetPreemptiveTechniqueBannerCode	docs/mod_patches.md:257,932,1068,1325,1756 | docs/rules.md:1223 | game/src/battle/battle_commands.gd:437
 0x4d7bce		docs/rules.md:555 | tools/conv_data.py:87,105
 0x4d7d7c		docs/mod_patches.md:1123
 0x4d7dc5		docs/mod_patches.md:957 | docs/rules.md:1106 | game/src/battle/battle_field_ops.gd:59
 0x4d7e01		docs/mod_patches.md:712 | docs/rules.md:647 | game/src/battle/battle_actions.gd:389
 0x4d7e61		docs/mod_patches.md:708
-0x4d7eb1		docs/mod_patches.md:1432,1551 | docs/rules.md:706
+0x4d7eb1	GetPhaseEquipmentMpDrain	docs/mod_patches.md:1432,1551 | docs/rules.md:706
 0x4d7ee7		docs/mod_patches.md:1433
-0x4d7efa		docs/mod_patches.md:1551 | docs/rules.md:1281 | game/src/battle/battle_phase.gd:232
+0x4d7efa	DrainMpFromAdjacentEnemies	docs/mod_patches.md:1551 | docs/rules.md:1281 | game/src/battle/battle_phase.gd:232
 0x4d7fc5		docs/mod_patches.md:1590
 0x4d7ffa		docs/mod_patches.md:1410,1412
 0x4d806a	GetLevelCatchupPenalty	docs/mod_patches.md:928,1038 | docs/rules.md:151,163 | game/src/core/person.gd:550
 0x4d8150		docs/mod_patches.md:721,853 | docs/rules.md:1239 | game/src/battle/battle_actions.gd:322
 0x4d820e		docs/mod_patches.md:871
-0x4d83fe		docs/mod_patches.md:1212,1328 | docs/rules.md:1241 | game/src/battle/battle_actions.gd:454
-0x4d8632		docs/mod_patches.md:320,321,1330 | docs/rules.md:1242 | game/src/battle/battle_actions.gd:456
+0x4d83fe	RunTripleHammerStrikes	docs/mod_patches.md:1212,1328 | docs/rules.md:1241 | game/src/battle/battle_actions.gd:454
+0x4d8632	ApplyTripleHammerAilments	docs/mod_patches.md:320,321,1330 | docs/rules.md:1242 | game/src/battle/battle_actions.gd:456
 0x4d8879		docs/mod_patches.md:128
 0x4d8895		docs/mod_patches.md:865
 0x4d88df		docs/mod_patches.md:722,858 | docs/rules.md:306
 0x4d8901		docs/mod_patches.md:933 | docs/rules.md:333
 0x4d8985		docs/mod_patches.md:762,1171 | docs/rules.md:440,492 | game/src/battle/battle_actions.gd:1513
-0x4d8caf		docs/mod_patches.md:706,795 | docs/rules.md:458,1286 | game/src/battle/battle_actions.gd:681
+0x4d8caf	ApplyNightmareToStrikeTargets	docs/mod_patches.md:706,795 | docs/rules.md:458,1286 | game/src/battle/battle_actions.gd:681
 0x4d8d65		docs/mod_patches.md:938,1227,1421
 0x4d8d95	ScaleChargeAttackDamage	docs/mod_patches.md:713,1421 | docs/rules.md:220,264 | game/src/core/rules.gd:240
 0x4d8e67		docs/mod_patches.md:1705 | game/src/battle/battle_commands.gd:224
 0x4d8f1f		docs/mod_patches.md:1587 | game/src/battle/battle_stage.gd:21
-0x4d90bf		docs/mod_patches.md:1584,1605,1836 | docs/rules.md:1304 | game/src/battle/battle_actions.gd:825
+0x4d90bf	ProcessSkillsAlongMovePath	docs/mod_patches.md:1584,1605,1836 | docs/rules.md:1304 | game/src/battle/battle_actions.gd:825
 0x4d921d		game/src/battle/battle_actions.gd:854
 0x4d9303		docs/mod_patches.md:1976 | docs/rules.md:74 | game/src/core/person.gd:194
 0x4d93af		docs/mod_patches.md:719 | docs/rules.md:1240 | game/src/battle/battle_actions.gd:506
 0x4d93c0		docs/mod_patches.md:1424
 0x4d93e5		docs/mod_patches.md:718 | docs/rules.md:340 | game/src/battle/battle_actions.gd:506
-0x4d94c9		docs/rules.md:1308 | game/src/battle/battle_actions.gd:875
+0x4d94c9	ApplyForgingAlongPath	docs/rules.md:1308 | game/src/battle/battle_actions.gd:875
 0x4d966f		docs/mod_patches.md:601,2023 | docs/rules.md:480
 0x4d96bd		docs/mod_patches.md:2024
 0x4d970c		docs/mod_patches.md:970 | game/src/core/settings.gd:3 | game/src/ui/settings_window.gd:3
@@ -1157,15 +1157,15 @@ va	local_research_name	upstream_locations
 0x4dbebb		docs/mod_patches.md:933,1696 | docs/rules.md:333
 0x4dbee8		docs/mod_patches.md:969
 0x4dbf0b		docs/mod_patches.md:969
-0x4dbff3		docs/mod_patches.md:1604,1915 | docs/rules.md:676,1113 | game/src/battle/battle_unit_ops.gd:304
+0x4dbff3	ClearAssassinationsOnUnitExit	docs/mod_patches.md:1604,1915 | docs/rules.md:676,1113 | game/src/battle/battle_unit_ops.gd:304
 0x4dc035		docs/mod_patches.md:1598 | game/src/core/rules.gd:67
-0x4dc500		docs/mod_patches.md:2014,2016,2017,2019
-0x4dc5c5		docs/mod_patches.md:2004,2119 | docs/rules.md:1157 | game/src/ui/info_window.gd:131
-0x4dc630		docs/mod_patches.md:2004
-0x4dc662		docs/mod_patches.md:2018
+0x4dc500	ResetOfficerSkillButtonState	docs/mod_patches.md:2014,2016,2017,2019
+0x4dc5c5	IsOfficerSkillDescriptionActive	docs/mod_patches.md:2004,2119 | docs/rules.md:1157 | game/src/ui/info_window.gd:131
+0x4dc630	RefreshSelectedOfficerSkillButton	docs/mod_patches.md:2004
+0x4dc662	ChangeOfficerPageAndSkillButton	docs/mod_patches.md:2018
 0x4dc696		docs/mod_patches.md:129
-0x4dc6a8		docs/mod_patches.md:2004,2018
-0x4dc720		docs/mod_patches.md:2015 | docs/rules.md:1159
+0x4dc6a8	UpdateOfficerSkillButton	docs/mod_patches.md:2004,2018
+0x4dc720	HandleOfficerSkillButtonClick	docs/mod_patches.md:2015 | docs/rules.md:1159
 0x4dc761		docs/mod_patches.md:1425,1522,1586 | game/src/core/skills.gd:136
 0x4dc7e1		docs/mod_patches.md:1586
 0x4dc7fd		docs/mod_patches.md:717,835,1586 | game/src/battle/battle_actions.gd:562
@@ -1192,6 +1192,6 @@ va	local_research_name	upstream_locations
 0x528000		docs/mod_patches.md:2005
 0x528100		docs/mod_patches.md:1177,1179 | docs/rules.md:1297 | game/src/battle/battle_actions.gd:1289
 0x528160		docs/mod_patches.md:1179 | docs/rules.md:1297 | game/src/battle/battle_actions.gd:1289
-0x5281c0		docs/mod_patches.md:1180 | docs/rules.md:1295 | game/src/battle/battle_actions.gd:1139
-0x528200		docs/mod_patches.md:1181,1276 | docs/rules.md:570,1296 | game/src/battle/battle_actions.gd:1151
-0x528270		docs/mod_patches.md:1175,1178,1268 | docs/rules.md:1298 | game/src/battle/battle_actions.gd:1197
+0x5281c0	AdjustStrategyRangeForSuLie	docs/mod_patches.md:1180 | docs/rules.md:1295 | game/src/battle/battle_actions.gd:1139
+0x528200	AdjustStrategyAreaForLieMo	docs/mod_patches.md:1181,1276 | docs/rules.md:570,1296 | game/src/battle/battle_actions.gd:1151
+0x528270	AppendAilingTargetsForRuoSha	docs/mod_patches.md:1175,1178,1268 | docs/rules.md:1298 | game/src/battle/battle_actions.gd:1197

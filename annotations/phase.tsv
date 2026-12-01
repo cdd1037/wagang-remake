@@ -1,0 +1,55 @@
+program	va	kind	name	comment	source
+wagan.wa	0x401118	function	DispatchPhaseStartSkills	逐单位设置策略上下文，依次独立判断云袖、仙乐、天魔、魔功、神将和雄师；执行完毕后才进入该单位的自然恢复。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4011a9	function	CollectPhaseAuraTargets	按先行后列遍历持有者周围八格，收集在场单位。按阵营颜色分为 0/1 和 2/3 两组；魔功选择异组。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4012f7	comment		云袖按持有者等级加 50 求每名目标的回复量，以负的伤害数暂存，稍后统一加兵。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x401300	comment		仙乐按持有者等级除以 4 取整再加 1 求回复量，收集目标时就加到目标策略值。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x40937f	function	TickAssassinationMark	倒数非零时减一，归零且施术者标记有效则将目标 HP 置 1，设置 EV[10]、显示暗杀提示并清除施术者关联。	wagang-godot/docs/rules.md
+wagan.wa	0x4364b6	function	TickAssassinationForPlayerGroup	遍历槽 0 至 34 的在场单位；由敌军阶段开始时调用。	wagang-godot/docs/rules.md
+wagan.wa	0x4364c6	function	TickAssassinationForEnemyGroup	遍历槽 35 至 114 的在场单位；由我军阶段开始时调用。	wagang-godot/docs/rules.md
+wagan.wa	0x4364d6	function	TickAssassinationInSlotRange	遍历给定的半开槽位区间，仅对状态 2 的单位推进暗杀倒数。	wagang-godot/docs/rules.md
+wagan.wa	0x43c738	function	GetPhaseRecoveryChance	异常恢复与负面能力变化使用胆魄或装备效果 20 的 100；正面能力变化衰退率为胆魄超过 50 时 10，否则 60 减胆魄。	wagang-godot/docs/rules.md
+wagan.wa	0x43c7d6	function	RecoverPhaseStatusAilments	在场单位先执行自身阶段技能，随后处理明镜和自然恢复。自然判定顺序为麻、穷、怯、迷、乱、毒。	analysis/ghidra/README.md#异常恢复的随机判定顺序
+wagan.wa	0x43c80a	comment		有异常且同侧存活的魏征在相邻八格时，清除异常并跳过通常的逐项判定。	wagang-godot/docs/rules.md
+wagan.wa	0x43c8b3	comment		从穷计分支转入独立代码段，依次检查怯力、迷失，最后从 0x43EF85 返回混乱判定。	wagang-godot/docs/rules.md
+wagan.wa	0x43c8b8	comment		混乱按恢复率减 15 且至少 10 判定；恢复率为 100 直接解除。之后 0x43C934 才检查中毒。	wagang-godot/docs/rules.md
+wagan.wa	0x43c975	function	DecayPhaseStatModifiers	在场单位的六项能力修正向中性值 3 衰减。等级 5 以上或 1 以下靠拢一级，4 或 2 需通过各自概率判定。	wagang-godot/docs/rules.md
+wagan.wa	0x43cddd	function	ApplyUnitPhaseRegeneration	对当前单位结算地形、装备的 HP 或 MP 回复及我军装备经验效果；先显示数值变化，再写回单位和装备。	wagang-godot/docs/rules.md
+wagan.wa	0x43d0b1	function	GetTerrainHealingPercent	地形号 18 至 22 对应城池、关隘、鹿砦、村庄、兵营，回复比例依次为 25、20、20、15、20，其余为 0。	wagang-godot/docs/rules.md
+wagan.wa	0x43d0f4	label	TerrainHealingPercentCases	地形号减 18 后用于索引的五项跳转表，目标返回对应的兵力回复百分比。	wagang-godot/docs/rules.md
+wagan.wa	0x43d108	function	PlayYunxiuOwnerAnimations	云袖命中持有者时先后播放鲁明月的动作 12 和 1，即使周围无目标也会执行。	wagang-godot/docs/rules.md
+wagan.wa	0x43eeda	comment		怯力为自然恢复的第三个检查项。恢复率为 100 时直接解除，否则使用恢复率减其十分之一。	wagang-godot/docs/rules.md
+wagan.wa	0x43ef2f	comment		迷失接在怯力之后，以相同衰减概率判定，再跳回混乱分支。	wagang-godot/docs/rules.md
+wagan.wa	0x44ac28	function	ShowBattlePhaseBanner	显示我军或敌军阶段提示。我军带回合数，到达回合上限时显示最终回合。	wagang-godot/docs/rules.md
+wagan.wa	0x44c601	function	PollBattleScenarioEvents	调度战场剧本读取器，执行阶段事件并按剧本状态决定是否继续轮询。	wagang-godot/docs/rules.md
+wagan.wa	0x44cc03	function	RemoveOnMapUnitsAtZeroHp	顺序扫描 115 个槽，对仍在场且 HP 为零的单位调用撤退流程。	wagang-godot/docs/rules.md
+wagan.wa	0x44df61	function	ApplyPhasePoisonDamage	遍历指定阵营的中毒单位，按最大 HP 计算毒伤，扣除后至少保留 1 HP。	wagang-godot/docs/rules.md
+wagan.wa	0x44dff1	comment		敌方槽且人物编号小于 210 时毒伤按最大 HP 除以 10；其他单位除以 5。	wagang-godot/docs/rules.md
+wagan.wa	0x44e0d9	function	RunPlayerBattleInputLoop	接受玩家选择与命令，轮询战场剧本，并按行动结果处理 HP 归零单位。	wagang-godot/docs/rules.md
+wagan.wa	0x44e903	comment		敌军阶段按槽 35 至 114 逐个调用异常恢复，再处理同一单位的六项能力变化。	wagang-godot/docs/rules.md
+wagan.wa	0x44e914	comment		敌军阶段开始清除槽 0 至 34 的怀恨攻击计数，随后重置槽 35 至 114 的战备使用标志。	wagang-godot/docs/rules.md
+wagan.wa	0x44e92e	comment		对我方组推进暗杀倒数，随后处理敌军毒伤并逐槽结算回复。	wagang-godot/docs/rules.md
+wagan.wa	0x44ed93	function	RunPlayerBattlePhase	常规我军阶段先轮询事件、清理 HP 为零单位并处理阶段效果，之后接受玩家输入。战斗继续时转入友军与敌军阶段。	wagang-godot/docs/rules.md
+wagan.wa	0x44edc2	comment		入口参数非零直接转至输入处理，跳过常规我军阶段开始的事件与状态结算。	wagang-godot/docs/rules.md
+wagan.wa	0x44ee04	comment		我军阶段按槽 0 至 34，逐个调用状态恢复及能力衰减；友军槽也在该轮处理。	wagang-godot/docs/rules.md
+wagan.wa	0x44ee15	comment		我军阶段开始清除敌人槽 35 至 114 的怀恨攻击计数，随后重置槽 0 至 34 的战备使用标志。	wagang-godot/docs/rules.md
+wagan.wa	0x44ee2c	comment		对敌方组推进暗杀倒数，再处理我军组毒伤，最后逐个结算其地形和装备回复。	wagang-godot/docs/rules.md
+wagan.wa	0x45b5fe	function	PollScenarioAfterUnitCommand	命令后的单位事件轮询入口，检查战斗状态和当前单位在场状态，再允许剧本响应行动。	wagang-godot/docs/rules.md
+wagan.wa	0x4d0d0e	function	ClearGrudgeCountersInRange	按传入的起止范围清零各槽的怀恨攻击计数。双方阶段开始分别清除对侧槽。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3dc5	function	ApplyYunxiuHealingAura	鲁明月为八邻格同组单位回复兵力，回复量以其等级加 50 为限，并在第一名目标处显示相应特效。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3f88	function	ApplyXiongshiMoraleAura	兵种家族 16 的雄师把邻接同组单位的士气修正设为 6，依次播放特效 0x10、0x25。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4398	function	ApplyTianmoPhaseAura	天魔持有者使八邻格同组单位获得效果码 0xAF。触发者由全局人物编号决定。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d47af	function	ApplyPhaseAuraTargetChanges	顺序读取目标列表，云袖按缓存回复量加 HP，能力增益模式将指定的修正字节置 6，随后交给特效绘制。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d485d	function	PlayPhaseAuraTargetEffects	为阶段技能的目标列表布置 Xben 演出，支持一组或两组特效。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4928	function	RestoreUnitMpUpToMaximum	将目标实际缺少的 MP 与传入量取小，立刻加到单位策略值并返回实际增加量。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4966	function	ClampUnitHpRestoration	将输入回复量限制为最大 HP 与当前 HP 的差额，用于云袖的逐目标数值。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4992	function	ApplyMogongPoisonAura	魔功持有者选取八邻格异组单位，逐个提交中毒效果码 0x70。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4a60	function	IsLivingAlliedPersonAdjacent	按人物号查在场单位，要求双方存活、同属槽 0 至 34 或 35 至 114，且处于相邻八格。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4dba	function	ApplyXianyueMpAura	柳周臣为邻接同组单位恢复策略值。每个目标最多获得持有者等级除以 4 取整加 1，随后播放特效 11。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4e38	function	ApplyShenjiangAttackAura	尚师徒将邻接同组单位的攻击修正置为 6，依次播放特效 0x11、0x22。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d7eb1	function	GetPhaseEquipmentMpDrain	检查单位是否装备效果 82，并取物品效果值作为逐目标 MP 吸取上限。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d7efa	function	DrainMpFromAdjacentEnemies	逐个从周围异组在场单位取走其剩余 MP 与效果值的较小者，把总量返回给回复流程。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dbff3	function	ClearAssassinationsOnUnitExit	退场时清除本单位的暗杀倒数和施术者关联，并注销它对其他单位布置的暗杀关联。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x55ac40	label	TianmoPhaseSkillPerson	天魔持有者的人物编号，用于每单位的阶段技能分派比较。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x55ac44	label	MogongPhaseSkillPerson	魔功持有者的人物编号，用于每单位的阶段技能分派比较。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x569f00	label	AssassinationTurnsByTarget	按目标槽号索引的单字节暗杀倒数，命中置 2，结算目标组时递减。	wagang-godot/docs/rules.md
+wagan.wa	0x569f73	label	AssassinationCasterByTarget	与暗杀倒数配套的施术者槽号数组，0xFF 表示没有有效关联。	wagang-godot/docs/rules.md
