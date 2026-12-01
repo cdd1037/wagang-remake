@@ -1,0 +1,55 @@
+program	va	kind	name	comment	source
+wagan.wa	0x4028a6	function	ReadStreamAnimationPixels	依据记录数跳过 20 字节头及每项 20 字节的动画记录，逐幅分配并读取图像数据。	wagang-godot/docs/gfx.md
+wagan.wa	0x402cb5	function	DrawStreamAnimationFrame	按当前记录选取帧图，在目标坐标周围居中绘制，并按混合模式选择合成路径。	wagang-godot/docs/gfx.md
+wagan.wa	0x402f7f	function	OpenStreamAnimationFile	打开外部动画文件并准备后台读取。MCALL 策略动画从 0x42186E 进入。	wagang-godot/docs/gfx.md
+wagan.wa	0x403014	function	PlayStreamAnimationRecords	按动画记录和帧延时驱动 MCALL 播放。	wagang-godot/docs/gfx.md
+wagan.wa	0x403b8f	function	LoadDirectionalAttackFrames	取得单位图集号和朝向，从攻击档读取一组四张 64×64 帧。向右的动作由向左素材镜像得到。	wagang-godot/docs/gfx.md
+wagan.wa	0x403ce1	comment		向右攻击时，将向左动作的四帧作为 64×256 图像逐行镜像。	wagang-godot/docs/gfx.md
+wagan.wa	0x403f56	comment		为向右的防御姿势镜像 48×48 的向左帧。	wagang-godot/docs/gfx.md
+wagan.wa	0x4044e9	function	AnimateBattleMapStrike	战场普通攻击的演出循环。以步号选择蓄力、挥击、目标反应和回到站姿等画面。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x40465d	comment		按补丁的步序选择动作分支，再跳至对应绘制代码。这使演出可以切换攻击帧、音效和受击反应。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x405702	label	BattleStrikeAnimationCases	战场普通攻击动画各动作分支的地址表，用与步序关联的动作号索引。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x4075a7	function	ResolvePersonPortraitIndex	按人物及剧情状态选用头像编号。常规人物采用记录值加 7，部分特定人物有独立分支。	wagang-godot/docs/gfx.md
+wagan.wa	0x40a58a	function	BuildIndexedBitmapMask	根据输入的 8 位像素索引生成掩码。道具和带掩码的策略图标以索引 0 为透明键。	wagang-godot/docs/gfx.md
+wagan.wa	0x40b19e	function	BuildResourceIconImageList	从资源 DLL 构建图标列表，大小参数参与计算位图编号，可按索引生成遮罩。	wagang-godot/docs/gfx.md
+wagan.wa	0x40b5d1	function	BuildSmallStrategyIconList	从 MgcIcon.dll 建立 16×16 的策略图标列表。	wagang-godot/docs/gfx.md
+wagan.wa	0x40b61d	function	BuildLargeStrategyIconList	建立带掩码的 32×32 策略图标列表。	wagang-godot/docs/gfx.md
+wagan.wa	0x40b669	function	BuildSmallItemIconList	建立带掩码的 16×16 物品图标列表。	wagang-godot/docs/gfx.md
+wagan.wa	0x40b6b5	function	BuildLargeItemIconList	建立带掩码的 32×32 物品图标列表。	wagang-godot/docs/gfx.md
+wagan.wa	0x40b701	function	BuildCommandIconList	建立战场及商店按钮共用的 16×16 命令图标列表。	wagang-godot/docs/gfx.md
+wagan.wa	0x40bc37	function	PaintStorySceneBackground	根据场景类别选择 Giji 图号，类别 0、2、1 的索引偏移分别为 0、40、114，调色板取同号 Niuqun 项。	wagang-godot/docs/gfx.md
+wagan.wa	0x41e050	function	LoadIndexedScenePalette	按种类从 Niuqun、Fei 或 DeDe 读取调色板。颜色分量右移 4 位后重建 RGB444 查找表。	wagang-godot/docs/gfx.md
+wagan.wa	0x41e1f3	function	ApplyScenePaletteEntries	把调色板的第 10 至 245 项交给 0x47E867 更新，共 236 项。	wagang-godot/docs/gfx.md
+wagan.wa	0x41edf7	function	MirrorIndexedRow	从右向左取源像素，按相反的横向顺序复制一行索引图。	wagang-godot/docs/gfx.md
+wagan.wa	0x41ee53	function	MirrorIndexedImageRows	逐行调用 0x41EDF7 实现水平镜像，供战场单位及城镇人物共用。	wagang-godot/docs/gfx.md
+wagan.wa	0x41fb35	function	OpenLs12Archive	打开图像档并读取索引所需信息。战场地形、调色板和兵模使用这个入口。	wagang-godot/docs/gfx.md
+wagan.wa	0x41fc89	function	ReadLs12ArchiveEntry	按项目索引读取资源到目标缓冲区。战场地形和攻击帧均从这里取出。	wagang-godot/docs/gfx.md
+wagan.wa	0x4217ff	function	OpenMcallStrategyAnimation	以效果编号除以 100 的余数格式化 MCALL%02u.WA，随后在全局 MCALL 播放器打开该文件。	wagang-godot/docs/gfx.md
+wagan.wa	0x426c6a	function	LoadStoryActorSpriteCache	从 Yueyue 取人物条目 2c 和 2c+1，填充四个方向的连续帧，另两个方向由镜像生成。	wagang-godot/docs/gfx.md
+wagan.wa	0x426db2	function	CreateStoryActorRecord	从城镇人物表的 128 个槽位中创建人物，记录含人物图形编号。	wagang-godot/docs/gfx.md
+wagan.wa	0x4270d3	function	ReadStoryMapCellWord	按 X、Y、Z 与 Buha 头中的宽高深读取 16 位格值，越界返回 0xF000。	wagang-godot/docs/gfx.md
+wagan.wa	0x4272c5	function	ProjectStoryActorToScreen	将城镇人物的等距格坐标和高度投影到屏幕，并扣除以 8 像素为单位的镜头位移。	wagang-godot/docs/gfx.md
+wagan.wa	0x427a94	function	DrawStoryActors	遍历可绘制人物，用 0x4272C5 计算位置，再按剧情区上边距绘制人物帧。	wagang-godot/docs/gfx.md
+wagan.wa	0x428857	function	LoadStoryWalkGrid	从 Buha 读取当前剧情场景的行走格数据，并用图号更新头部标识。	wagang-godot/docs/gfx.md
+wagan.wa	0x42b010	function	GetStoryActorFramePixels	使用人物方向和帧号计算像素地址，每个方向 20 帧，每帧 48×64 字节。	wagang-godot/docs/gfx.md
+wagan.wa	0x42fcc6	function	BuildRgb444PaletteLookup	遍历 RGB444 颜色，求对应的调色板索引并写入 0x4B1B28，供效果混合后回查。	wagang-godot/docs/gfx.md
+wagan.wa	0x42fd5a	function	BlendIndexedEffectPixels	按权重混合背景和效果图颜色，通过 RGB444 查找表还原为索引像素。	wagang-godot/docs/gfx.md
+wagan.wa	0x4300c8	function	BlendIndexedEffectAlphaPixels	使用逐像素透明度图和亮度系数组合背景与效果，再映射回当前色表。	wagang-godot/docs/gfx.md
+wagan.wa	0x43e320	function	GetBattleUnitFacing	读取单位记录的朝向字段，攻击帧加载器用它选择上、右、下、左四条分支。	wagang-godot/docs/gfx.md
+wagan.wa	0x449ef0	function	LoadWeatherPanelFrames	按天气编号从 Xthree 读取状态栏背景帧到 Kao 图形缓冲偏移 0x1C8E0。	wagang-godot/docs/gfx.md
+wagan.wa	0x44a11c	comment		为天气效果编号加 0x34，随后在 0x44A12A 从 Xben 加载该项。	wagang-godot/docs/gfx.md
+wagan.wa	0x44a2fc	function	DrawWeatherPanelFrame	在状态栏表面 4 绘制一帧天气背景，每帧 216×50 字节，缓冲偏移按帧号递增。	wagang-godot/docs/gfx.md
+wagan.wa	0x44c1cb	function	LoadBattleTerrainGrid	按战场编号读 Yun 地形。文件头宽高除以 3 得到战场格数，再复制逐格地形编号。	wagang-godot/docs/gfx.md
+wagan.wa	0x44c262	comment		将计算后的战场宽、高写入两个相邻字节 0x4B422C 和 0x4B422D。	wagang-godot/docs/gfx.md
+wagan.wa	0x44c2e3	function	RequestBattleMapImage	生成指定战场的 HM 两位数文件名，并请求后台读取战场底图。	wagang-godot/docs/gfx.md
+wagan.wa	0x44d13c	comment		开战时取战场对象首字节作为地图号，以种类 1 请求对应的 Fei 调色板。	wagang-godot/docs/gfx.md
+wagan.wa	0x456140	function	ApplyBattleTerrainPatch	在战场修改地形并更新地图画面。Nima 中的补丁按 48×48 格连续存储。	wagang-godot/docs/gfx.md
+wagan.wa	0x47c66b	function	ReadBattleMapImageWorker	打开请求的 HM 战场底图，读取上限为 0x39A800 字节。	wagang-godot/docs/gfx.md
+wagan.wa	0x47e867	function	WriteDisplayPaletteRange	按起始索引及项数将 B、R、G 三分量转换为显示用 DIB 和逻辑调色板。	wagang-godot/docs/gfx.md
+wagan.wa	0x4866c0	label	StrategyEffectIds	策略编号到动画编号的查找表，含 Xben 小效果、MCALL 策略演出及无动画值 255。	wagang-godot/docs/gfx.md
+wagan.wa	0x4917b0	label	XbenEffectPlayer	Xben 动画播放器，天气效果按天气编号加 0x34 选择其中的条目。	wagang-godot/docs/gfx.md
+wagan.wa	0x492788	label	McallEffectPlayer	MCALL 策略动画播放器，由格式化文件名的路径调用 0x402F7F 打开。	wagang-godot/docs/gfx.md
+wagan.wa	0x497770	label	ScenePaletteTriplets	当前场景的 256 项三分量调色板缓冲，源顺序为蓝、红、绿。	wagang-godot/docs/gfx.md
+wagan.wa	0x4b1b28	label	Rgb444ToPaletteIndex	16×16×16 个调色板索引，颜色合成时用量化后的 RGB 寻址。	wagang-godot/docs/gfx.md
+wagan.wa	0x4b422c	label	BattleMapGridDimensions	相邻两个字节依次存放当前地图宽、高，单位为 48 像素的战场格。	wagang-godot/docs/gfx.md
+wagan.wa	0x4d4144	function	LoadDialogBitmapResource	以资源编号和模块句柄调用 LoadImageA 载入位图，供对话窗口边饰和头像等路径使用。	wagang-godot/docs/gfx.md
