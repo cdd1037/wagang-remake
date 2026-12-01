@@ -1,0 +1,69 @@
+program	va	kind	name	comment	source
+wagan.wa	0x405889	function	ApplyPhysicalStrikeEffects	逐目标处理物理攻击附带效果及兵力扣除。非零伤害和防具效果 57 会影响附加状态的触发。	wagang-godot/docs/rules.md
+wagan.wa	0x405ce6	function	GetDoubleStrikeChance	以双方反应计算连击概率，另处理主动连击装备、反击阶段和 MOD 技能标志。	wagang-godot/docs/rules.md
+wagan.wa	0x405d69	function	GetCriticalStrikeChance	以双方士气计算致命概率，通常低于对方时为 1，同等士气为 2，达到三倍时为 100；效果 41 可令其必定触发。	wagang-godot/docs/rules.md
+wagan.wa	0x405e03	function	RollPhysicalStrikeTargets	逐目标计算一次挥击的伤害。主目标抽一次致命，次要目标沿用该结果；各目标分别判断命中。	wagang-godot/docs/rules.md
+wagan.wa	0x405f38	comment		致命效果按 3/2 放大伤害。目标具有化解攻击效果时另有伤害归零分支。	wagang-godot/docs/rules.md
+wagan.wa	0x406173	comment		保存本次处理的目标序号。多目标攻击在下一次命中时读取此值决定怀恨计数对应的槽。	wagang-godot/docs/rules.md
+wagan.wa	0x406181	function	ShouldMakeSecondStrike	检查当前挥击计数、连击概率及 MOD 强制连击标志，决定是否再击一次。	wagang-godot/docs/rules.md
+wagan.wa	0x4061fc	function	PreparePhysicalAttackTargets	建立攻击上下文和目标列表，第一项是指定目标；范围或贯穿攻击继续收集附加目标。	wagang-godot/docs/rules.md
+wagan.wa	0x40639a	function	TryPhysicalCounterattack	检查反击深度、双方状态、禁止反击装备和射程；条件满足后交换攻守方发起物理攻击。	wagang-godot/docs/rules.md
+wagan.wa	0x406431	comment		将原攻击者的单位槽写入射程检查所用位置，随后检查反击者是否能够打到该格。	wagang-godot/docs/rules.md
+wagan.wa	0x4064f1	function	ResolvePhysicalAttack	组织一次普通攻击的目标准备、挥击结算、可选第二击和反击。	wagang-godot/docs/rules.md
+wagan.wa	0x407818	function	GetPhysicalAttackAreaCode	由兵种、人物、装备及当前绝招标志决定攻击波及范围代码。	wagang-godot/docs/rules.md
+wagan.wa	0x409191	label	ClassAttackAreaCodes	兵种编号索引的基础攻击区域表。后续装备和人物特例仍可覆盖返回值。	wagang-godot/docs/rules.md
+wagan.wa	0x41fec9	function	CanCasterUseStrategy	判断施法者自身能否发动策略。火计受天气限制，战备检查本阶段使用标志，暝思要求至少 3 HP。	wagang-godot/docs/rules.md
+wagan.wa	0x420422	function	IsStrategyUsableOnTarget	判断策略对选中单位或地形能否生效，AI 分支另检查目标已有状态、能力变化和回复余量。	wagang-godot/docs/rules.md
+wagan.wa	0x4208f4	label	StrategyUsabilityCaseTargets	可用性分类对应的分支地址，配合 0x42093C 的策略分类表使用。	wagang-godot/docs/rules.md
+wagan.wa	0x42093c	label	StrategyUsabilityCategories	常规策略编号至可用性检查类别的映射。	wagang-godot/docs/rules.md
+wagan.wa	0x42097a	function	IsAreaTargetTerrainSuitable	范围内的附加目标接受元素地形条件检查，其他类型的策略直接通过。	wagang-godot/docs/rules.md
+wagan.wa	0x420ab6	function	IsFireStrategyTerrain	判断目标地形是否满足火系策略条件。	wagang-godot/docs/rules.md
+wagan.wa	0x420b17	function	IsWaterStrategyTerrain	判断目标地形是否满足水系策略条件。	wagang-godot/docs/rules.md
+wagan.wa	0x420b42	function	IsWindStrategyTerrain	判断目标地形是否满足风系策略条件。	wagang-godot/docs/rules.md
+wagan.wa	0x420b98	function	IsEarthStrategyTerrain	判断目标地形是否满足土系策略条件。	wagang-godot/docs/rules.md
+wagan.wa	0x420bbd	function	ReadStrategyTargetBuffLevel	按策略所影响的能力取得目标对应强化或弱化等级，供可用性检查。	wagang-godot/docs/rules.md
+wagan.wa	0x420cb2	function	ApplyStrategyBuffChange	按效果码选择单位的能力强化或弱化项，再调用分级变更函数。	wagang-godot/docs/rules.md
+wagan.wa	0x420e25	function	ApplyStrategyStatusChange	按效果码施加或清除中毒、麻痹、混乱、穷计等单位状态。	wagang-godot/docs/rules.md
+wagan.wa	0x4224a8	function	ApplyStrategyTargetResults	按每个目标预存的效果码与数值落实状态、兵力或策略值变化。	wagang-godot/docs/rules.md
+wagan.wa	0x422dc8	label	StrategyResultCaseTargets	按映射后的分支号跳转到对应的策略效果处理代码。	wagang-godot/docs/rules.md
+wagan.wa	0x422e14	label	StrategyResultCaseIndices	策略结算效果码至处理分支的索引表，配合 0x422DC8 使用。	wagang-godot/docs/rules.md
+wagan.wa	0x42313e	function	ResolveDamageStrategy	元素攻击、暗算及暗鬼等共用此路径。暗鬼针对 MP，暗杀另走延迟减兵标记。	wagang-godot/docs/rules.md
+wagan.wa	0x42335b	function	ResolveBuffStrategy	处理能力提升或下降策略，按传入模式准备强化或弱化效果码。	wagang-godot/docs/rules.md
+wagan.wa	0x423549	function	ResolveStatusStrategy	处理施加异常和解除异常。毒烟、瘴雾、陷阱、濠壑对各目标分别记录状态和伤害结果。	wagang-godot/docs/rules.md
+wagan.wa	0x42378d	function	ResolveHealingStrategy	按策略编号选择 HP 或 MP 回复，逐目标计算可回复量。	wagang-godot/docs/rules.md
+wagan.wa	0x423960	function	ResolveReactivateStrategy	战备清除目标的移动与行动标志，并记录施法者本阶段已经使用。	wagang-godot/docs/rules.md
+wagan.wa	0x423b2f	function	ResolveWeatherStrategy	处理阴雨、晴明、叆叇的天气变化。	wagang-godot/docs/rules.md
+wagan.wa	0x423cc0	function	ResolveCasterBuffStrategy	聚气和豪气走自身强化路径，不抽策略命中。	wagang-godot/docs/rules.md
+wagan.wa	0x423d6c	function	ResolveHpToMpStrategy	暝思扣除最多 50 HP 并至少留 1 HP，所得 MP 至多为实际扣血的一半，并受 MP 上限约束。	wagang-godot/docs/rules.md
+wagan.wa	0x423edc	function	ResolveEightFormationsStrategy	八阵按范围内敌军逐个抽取八种结果之一，先记结果，再按保存的效果码应用。	wagang-godot/docs/rules.md
+wagan.wa	0x42423a	function	ResolveHurricaneStrategy	飓风使用专属处理入口，区别于普通风系伤害策略。	wagang-godot/docs/rules.md
+wagan.wa	0x424513	function	ResolveWhiteTigerStrategy	白虎的专属策略入口。回复量按施法者精神计算并受目标缺失 HP 限制。	wagang-godot/docs/rules.md
+wagan.wa	0x424810	function	ResolveBlackTortoiseStrategy	玄武遍历在场单位，双方皆可成为目标，每个目标独立抽取七种结果之一。	wagang-godot/docs/rules.md
+wagan.wa	0x424e9e	function	ResolveAzureDragonStrategy	青龙的专属处理入口。此版本以施法者为中心建立目标列表，详见上游对空表情况的记录。	wagang-godot/docs/rules.md
+wagan.wa	0x425349	function	CollectStrategyAreaTargets	收集施法区域中的目标，并对附加目标执行元素地形筛选。	wagang-godot/docs/rules.md
+wagan.wa	0x425627	function	DispatchBattleStrategy	按策略编号分派至伤害、强化、异常、回复、天气或专属策略处理函数。	wagang-godot/docs/rules.md
+wagan.wa	0x4259c3	label	BattleStrategyCaseTargets	战斗策略处理分支的地址表，与 0x425A3F 的编号映射配合。	wagang-godot/docs/rules.md
+wagan.wa	0x425a3f	label	BattleStrategyCaseIndices	策略编号至分派分支的字节映射。	wagang-godot/docs/rules.md
+wagan.wa	0x425ad0	function	GetStrategyMpCost	读取策略记录的 MP 消耗；连续策略第二次施放另按标志加倍。	wagang-godot/docs/rules.md
+wagan.wa	0x43b50d	function	GetPhysicalHitRate	按双方反应计算命中率，结合远距防御、混乱及装备修正。	wagang-godot/docs/rules.md
+wagan.wa	0x43b73f	function	GetStrategyHitRate	检查可用性后，根据双方精神与士气、策略编号及攻守双方装备修正命中。	wagang-godot/docs/rules.md
+wagan.wa	0x43bc07	label	StrategyHitModifierCaseIndices	策略编号对应的命中修正分支，包括倍率、固定命中和特殊目标检查。	wagang-godot/docs/rules.md
+wagan.wa	0x43bc4b	function	CalculatePhysicalDamage	按攻守属性、地形、等级、兵种相克及装备计算伤害，区分预览和实际攻击、反击及波及目标模式。	wagang-godot/docs/rules.md
+wagan.wa	0x43bddf	comment		处理防守方减轻远距损伤效果，随后按装备数值减少相应比例的伤害。	wagang-godot/docs/rules.md
+wagan.wa	0x43be8a	comment		根据防守方兵种系列的移动类别选择对骑兵或对步兵伤害加成。	wagang-godot/docs/rules.md
+wagan.wa	0x43c42e	function	GetRecoveryItemAmount	回复道具受缺失 HP 或 MP 限制，回复值 0xFF 表示补满。	wagang-godot/docs/rules.md
+wagan.wa	0x43c548	function	CalculateStrategyHealing	治疗策略按精神等参数计算并截在目标缺失量内。八阵和玄武的回复结果补满 HP，开导与诫谕按策略记录计算 MP。	wagang-godot/docs/rules.md
+wagan.wa	0x43dada	function	RunPlayerAttackCommand	玩家攻击命令循环，包含引导攻击追加目标及连续攻击再选目标的处理。	wagang-godot/docs/rules.md
+wagan.wa	0x43dc21	function	RunPlayerStrategyCommand	玩家策略命令入口，先检查穷计状态，再进入策略列表与目标选择。	wagang-godot/docs/rules.md
+wagan.wa	0x43f98e	function	StepUnitBuffLevel	按当前等级和升降方向，将指定能力的强化字节切换至 0、3 或 6。	wagang-godot/docs/rules.md
+wagan.wa	0x44005d	function	IsRangedPhysicalFamily	判断物理攻击者的兵种系列是否在远程组，用于防御远距攻击等效果。	wagang-godot/docs/rules.md
+wagan.wa	0x44007a	label	RangedPhysicalFamilyTable	各兵种系列的远程标志；弓兵、间谍、弓骑兵和箭车归入远程组。	wagang-godot/docs/rules.md
+wagan.wa	0x48b230	label	CriticalShoutPersons	专属致命台词的人物编号表，命中表项时按其顺序选取对应台词。	wagang-godot/docs/rules.md
+wagan.wa	0x492e04	label	CounterattackDepth	当前物理反击的递归深度，用于反击后反击资格及伤害模式。	wagang-godot/docs/rules.md
+wagan.wa	0x4d0cf5	function	IncrementTargetGrudge	命中时为指定目标槽的怀恨值加一，上限 255。	wagang-godot/docs/rules.md
+wagan.wa	0x4d2140	label	PhysicalClassMatchupCases	按攻击方兵种系列分派兵种相克修正；各分支再检查防守方系列。	wagang-godot/docs/rules.md
+wagan.wa	0x4d8d95	function	ScaleChargeAttackDamage	冲锋攻击取本次移动起点与当前位置的切比雪夫距离，每格按当前伤害整数乘 110 再除以 100。	wagang-godot/docs/rules.md
+wagan.wa	0x4d995d	function	ApplyAdjacentFormationBonus	检查周围八格的同阵营组同系列单位，排除混乱和迷失；每个合格邻居增加基础属性的 15%。	wagang-godot/docs/rules.md
+wagan.wa	0x55a500	label	GrudgePerUnitSlot	按单位槽保存的单字节怀恨计数，受到命中时递增，随阵营阶段或战斗初始化清理。	wagang-godot/docs/rules.md
+wagan.wa	0x55a6cc	label	PreviousStrikeTargetIndex	保存物理挥击上一项已处理目标的列表序号，用于怀恨计数路径。	wagang-godot/docs/rules.md
+wagan.wa	0x55af00	label	ReactivateUsedByCaster	战备施放者本阶段使用记录，各方阶段开始时清除对应槽区间。	wagang-godot/docs/rules.md

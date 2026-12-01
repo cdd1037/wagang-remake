@@ -60,6 +60,13 @@ public class WagangResearch extends GhidraScript {
             throw error;
         }
         if (seen.isEmpty()) throw new IllegalStateException("No annotations for " + program);
+        if (apply && program.equals("wagan.wa")) {
+            var entries = new java.util.ArrayList<String>();
+            for (Function function : currentProgram.getFunctionManager().getFunctions(true)) {
+                entries.add(Long.toHexString(function.getEntryPoint().getOffset()));
+            }
+            Files.write(root.resolve(".work/wagan-function-starts.txt"), entries);
+        }
         String summary = mode + "\t" + program + "\t" + digest + "\t" + seen.size();
         Files.writeString(report, summary + "\n");
         println(summary);
