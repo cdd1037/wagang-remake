@@ -1,0 +1,57 @@
+program	va	kind	name	comment	source
+wagan.wa	0x40979d	function	CreateTopDownIndexedDib	按传入宽高创建自上而下的 8 位 DIB。对话框花色路径使用它映射系统底色并平铺绘制。	analysis/review/round2/title/findings.md
+wagan.wa	0x40aa39	function	RemapDialogSkinPalette	在高色深、DIB 就绪且调色板第 22 项亮度和大于零时，输出各通道取系统底色通道乘本项 RGB 总和，再除以第 22 项总和，上限 255。	analysis/review/round2/title/findings.md
+wagan.wa	0x40ad35	comment		当前花色索引为「无」时跳过图案绘制，调用方保留其背景填充。	analysis/review/round2/title/findings.md
+wagan.wa	0x40add4	comment		将绘制偏移按 48 取正余数，以便相邻控件衔接同一花色图案。	analysis/review/round2/title/findings.md
+wagan.wa	0x40af77	function	SetDialogSkinPattern	选择 0～3 时从 Ghai.wa 的第 8～11 项载入 48×48 索引图到图形缓冲 +0x1ABC0。选项 4 为「无」。	analysis/review/round2/title/findings.md
+wagan.wa	0x40b044	comment		持久化模式下比较 Niuniu.wa 的字节 0x6B，花色变化时更新该字节。	analysis/review/round2/title/findings.md
+wagan.wa	0x40b0b8	function	IsSecondDialogSkin	仅当花色索引等于 1 时返回真。按钮绘制据此选择文字高光样式。	analysis/review/round2/title/findings.md
+wagan.wa	0x40b0e8	function	GetDialogSkinBufferOffset	花色值小于 4 时返回公用图形缓冲偏移 0x1ABC0，选择「无」时返回 -1。	analysis/review/round2/title/findings.md
+wagan.wa	0x41a518	function	PopulateSaveSlotList	初始化存读档共用自绘报告列表的三列，读取槽 0～99 的存档头，逐项插入 100 行。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41a630	comment		No.99 和 Lv.99 两串只用于测宽，前两列各留 12 像素边距，第三列使用余宽。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41a8ec	comment		空档文件头首字节为零，等级置零并使用固定说明「未使用保存进度」。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41a995	function	BuildSaveSlotFilePath	将槽索引拆为十位和个位，替换 SAVEDATA 下 SV00D.WAS 的数字及文件类型字母。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41aa4d	function	DrawSaveSlotRow	自绘槽号、等级、说明三列。战斗记录的说明还显示回合或战斗结束标记。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41ac86	function	ActivateSaveSlot	为选中的槽执行读取或保存。业务成功时以槽索引关闭窗口；在确认中选「否」则保留列表。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41ad06	function	ConfirmAndLoadSaveSlot	已有存档使用槽号及说明发出读取确认，成功时执行读档流程。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41b16a	function	ConfirmAndWriteSaveSlot	对可写槽显示保存确认，空槽沿用「未使用保存进度」说明。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41ba96	comment		确认设置时比较下拉框花色与当前值，改变后调用持久化路径。	analysis/review/round2/title/findings.md
+wagan.wa	0x41badd	function	SettingsDialogProc	处理 KANKYOU 模板。ID 1 应用设置、ID 2 取消。花色下拉 ID 1488 收到 CBN_SELENDOK 时触发预览重绘。	analysis/review/dialogs/findings.md
+wagan.wa	0x41bc49	comment		绘制设置窗口背景时暂用下拉框当前选中花色，绘制完成后恢复原花色。	analysis/review/round2/title/findings.md
+wagan.wa	0x41bd38	comment		确认按钮转入补丁入口 0x4D978C 应用设置。取消分支直接结束对话框。	analysis/review/dialogs/findings.md
+wagan.wa	0x41bf67	function	RunTitleMenuLoop	以主窗口为所有者运行居中模态标题菜单 193。新游戏、读档、环境设定与退出共用该菜单。	analysis/review/round2/title/findings.md
+wagan.wa	0x41bfcf	comment		DialogBoxParamA 以资源 193 创建带标题的四按钮窗口，拥有者是主窗口。标题背景图另行绘制。	analysis/review/round2/title/findings.md
+wagan.wa	0x41c00f	comment		操作结束后检查游戏状态，仍为等待值 0xFF 时重新打开标题菜单；返回时使用当前花色。	analysis/review/round2/title/findings.md
+wagan.wa	0x41c069	function	TitleMenuDialogProc	处理标题菜单 193 的四个按钮。将选择写入全局结果后结束模态窗口；初始化分支直接返回真。	analysis/review/round2/title/findings.md
+wagan.wa	0x41c460	function	IsSaveSlotSelectable	读取要求槽等级大于零；保存允许 5～99，保留 0～4。点击激活和行绘制共用该判定。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x42be64	comment		标题图的绘制区域是 640×400，左上角位于客户区 (0,40)。	analysis/review/round2/title/findings.md
+wagan.wa	0x42c8b0	function	DrawDialogueTextLine	逐字绘制当前行，遇到换行或字符串结束时停止。逐字间隔按计时刻度轮询输入，点击可清除当前行的剩余延迟。	analysis/review/dialogue/findings.md
+wagan.wa	0x42d08b	comment		战斗头像框调用补丁绘制入口，传入 (X−64,Y−85) 和 544×256。数值为内部画框参数。	analysis/review/dialogue/findings.md
+wagan.wa	0x42d196	comment		战斗对白在条件满足时加载 mark.wa 第 5 号标记，素材尺寸 24×24。	analysis/review/dialogue/findings.md
+wagan.wa	0x42d5f1	function	ShowStoryPortraitDialogue	剧情头像对白入口。根据角色位置与左右状态选择头像及正文位置，使用 120×120 原始头像与两条侧饰。	analysis/review/dialogue/findings.md
+wagan.wa	0x42d763	comment		比较角色 Y 与 (H−40)/2 以选择布局。左右状态另行决定正文和头像横向位置。	analysis/review/dialogue/findings.md
+wagan.wa	0x42d936	comment		剧情头像框传入 (X,Y−32) 和 512×256。底层画框还会增加边缘尺寸。	analysis/review/dialogue/findings.md
+wagan.wa	0x42d95f	comment		头像取自 sge.wa，位图资源编号为 301 加头像编号。	analysis/review/dialogue/findings.md
+wagan.wa	0x42da98	comment		剧情框依次加载 mark.wa 第 2、3 号位图，两幅侧饰均为 8×80。	analysis/review/dialogue/findings.md
+wagan.wa	0x45c57a	function	HitTestSortieCandidateSlot	候选角色区域以 (8,8) 为起点，按 56×72 像素的槽判断命中。	analysis/review/dialogue/findings.md
+wagan.wa	0x45c614	function	HitTestSortieSelectedSlot	已选队列按 X÷50、Y÷64 取得槽号，8 列、2 行。人物上缘也在槽内。	analysis/review/dialogue/findings.md
+wagan.wa	0x45e97a	comment		「战场位置」按钮显示并激活已有出战位置预览，保留父选择窗口。	analysis/review/dialogue/findings.md
+wagan.wa	0x45f4bd	comment		已选角色槽的左键分支用于移除角色，右键分支打开该角色的武将情报。	analysis/review/dialogue/findings.md
+wagan.wa	0x464f06	comment		列表左键按下处理选中行及鼠标捕获。执行槽操作在松开阶段。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x465345	comment		鼠标松开后对重新命中的行检查资格，通过后才激活。读取空槽会停留在列表中。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x46aa02	function	HandleShopBuyDialogMessage	处理买进窗口 327 的消息，初始化分支接入原生物品列表和页签。	analysis/review/dialogs/findings.md
+wagan.wa	0x46b7ce	function	HandleShopSellDialogMessage	处理卖出窗口 329 的消息，初始化分支调用补丁统计仓库占用并显示现存量。	analysis/review/dialogs/findings.md
+wagan.wa	0x46c452	comment		装备窗口 328 初始化时取得 ID 1457 的物品列表；同模板还包含角色下拉、仓容及切换角色按钮。	analysis/review/dialogs/findings.md
+wagan.wa	0x46eee5	function	InitSaveSlotDialogLayout	初始化控件 1487，按 25 行计算目标列表高度，并配合调整取消按钮和窗口。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x46efdc	function	OpenSaveSlotPicker	以传入模式选择模板，保存为 338，读取为 337。模式保存在对话框对象 +0x1574。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x4710e4	comment		未指定原点时沿子窗口层级取得顶层客户区坐标，供各控件对齐底纹。	analysis/review/round2/title/findings.md
+wagan.wa	0x47130c	function	DrawOffsetControlText	先将文字向右下偏移 1 像素绘制，再画原位正文；用于部分花色高光及禁用文字。	analysis/review/round2/title/findings.md
+wagan.wa	0x49773c	label	TitleMenuSelection	标题对话框的四选一结果。窗口过程写入，外层 0x41BFE7 跳转表按值分派。	analysis/review/round2/title/findings.md
+wagan.wa	0x4d184c	comment		打开历史情报时先检查记录，有记录而花色选「无」时才提示「需要设置对话框花色」。	analysis/review/round2/title/findings.md
+wagan.wa	0x4d42ae	comment		剧情头像补丁按边和上下位置组合选落点。横坐标 505 或 16，纵坐标 40 或 308。	analysis/review/dialogue/findings.md
+wagan.wa	0x4d4740	comment		战斗头像补丁按边将横坐标设为基准 X−49 或 X+341，纵坐标取 Y−31。	analysis/review/dialogue/findings.md
+wagan.wa	0x4db0e0	function	DestroySortiePreview	选择武将窗口决定或取消后，隐藏并解除地图关联，销毁出战位置预览。	analysis/review/dialogue/findings.md
+wagan.wa	0x4db120	function	CreateHiddenSortiePreview	初始化选择武将窗口时创建资源 333 的非模态预览，初始隐藏，供按钮 1001 显示。	analysis/review/dialogue/findings.md
+wagan.wa	0x4db180	function	SortiePreviewDialogProc	初始化时将地图画布附到控件 1087，客户区按地图宽高各乘 12 像素；另处理关闭命令。	analysis/review/dialogue/findings.md
+wagan.wa	0x4db262	function	CenterSortiePreviewOnMainWindow	按主窗口外框居中放置出战位置预览。	analysis/review/dialogue/findings.md
+wagan.wa	0x4db32b	comment		地形按 144 字节步长选择 12×12 图块。随后最多读取 15 个三字节编号位置，X=255 时停止。	analysis/review/dialogue/findings.md

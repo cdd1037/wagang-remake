@@ -55,8 +55,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["sync", "verify"])
     parser.add_argument("--headless", help="Path to Ghidra support/analyzeHeadless.bat")
+    parser.add_argument("--program", help="Process a single program from programs.tsv")
     args = parser.parse_args()
     programs = validate_inputs()
+    if args.program:
+        if args.program not in programs:
+            parser.error(f"Unknown program: {args.program}")
+        programs = {args.program: programs[args.program]}
     headless = args.headless or shutil.which("analyzeHeadless")
     if not headless:
         parser.error("Specify --headless with the path to analyzeHeadless.bat")
@@ -85,13 +90,17 @@ def main():
                 raise RuntimeError(f"Ghidra could not finish {mode} ({name}). See {log}")
             return receipt.read_text(encoding="utf-8").splitlines()
 
-        present = set(run("inventory", ["-noanalysis"], "project"))
         if args.action == "sync":
-            for name in programs:
+            present = set(run("inventory", ["-noanalysis"], "project"))
+            for name, (digest, count) in programs.items():
                 print(f"Applying annotations to {name}...", flush=True)
                 flags = (["-process", name, "-noanalysis"] if name in present else
                          ["-import", str(WORKSPACE / "game" / name)])
-                run("apply", flags, name)
+                rows = run("apply", flags, name)
+                if rows != [f"apply\t{name}\t{digest}\t{count}"]:
+                    raise RuntimeError(f"Incomplete import for {name}: {rows}")
+                print(f"{name}: applied {count} annotations", flush=True)
+            return
         for name, (digest, count) in programs.items():
             rows = run("verify", ["-process", name, "-readOnly", "-noanalysis"], name)
             if rows != [f"verify\t{name}\t{digest}\t{count}"]:

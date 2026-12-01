@@ -5,11 +5,19 @@
 | 程序 | 可直接查看的标注 | 入口示例 |
 | --- | --- | --- |
 | `wg.exe` | 启动器 13 处，含素材解包和创建子进程 | `0x401160 LauncherMain`。正常启动路径在 `0x402902` 以 `WaGan.wa` 为命令行调用 `CreateProcessA`。 |
-| `wagan.wa` | 声音 31 处，战场和相关剧本行为 33 处 | 剧本音效从 `0x4157B4 ScriptOp23Wave` 进入 `0x474A07 DispatchScriptWaveMode`。战场命令窗见 `0x45BC05 OpenBattleCommandDialog`。 |
+| `wagan.wa` | 剧本解释器、战场、声音、装备、窗口及工具栏 | 剧本分派见 `0x4109EF DispatchScenarioOpcode`。战场命令窗见 `0x45BC05 OpenBattleCommandDialog`。 |
 
 ## 研究资料
 
-[启动器](annotations/launcher.tsv)、[声音](annotations/audio.tsv)和[战场](annotations/battle.tsv)按程序名和虚拟地址保存。一行对应一个函数、数据标签或调用点，每行含中文结论和证据位置。来源路径以含 `game/`、`analysis/` 和 `wagang-godot/` 的工作区为起点。剧本文件偏移只出现在结论和证据中。数据库中的中文说明显示为 Listing 视图的前置注释，可从调用点导航到命名函数。
+每条标注由程序名和虚拟地址定位，附中文结论和来源。来源路径以含 `game/`、`analysis/` 和 `wagang-godot/` 的工作区为起点。剧本文件偏移只出现在结论和证据中。数据库中的中文说明显示在 Listing 视图的对应地址上。
+
+| 研究主题 | 可从哪里入手 |
+| --- | --- |
+| [剧本解释器](annotations/interpreter.tsv) | 查章节文件名、选节、子块、带类型参数和指令分派表。 |
+| [剧本与战斗](annotations/scenario.tsv) · [战场操作](annotations/battle.tsv) | 查骰点随机数、伏兵、人物兵模、HP 归零、策略结算及战场命令。 |
+| [装备与仓库](annotations/inventory.tsv) | 查入队配装、离队返仓、扣物优先级、图鉴登记及奖励归属。 |
+| [对话框](annotations/dialogs.tsv) · [工具栏](annotations/toolbar.tsv) | 查标题花色、读写存档、头像落点、出征槽位、顶部菜单和城镇动作按钮。 |
+| [声音](annotations/audio.tsv) · [启动器](annotations/launcher.tsv) | 查 WAV 播放占用、背景音乐、启动前素材准备及进程入口。 |
 
 ## 更新与重建
 
@@ -17,9 +25,9 @@
 
 ```powershell
 python -B manage.py sync
-python -B manage.py verify
+python -B manage.py sync --program wagan.wa
 ```
 
-`sync` 写入后会另起只读会话，逐程序核验哈希、函数名、标签和注释。`verify` 可单独执行读取核验。若 Ghidra 的无界面启动器不在 PATH，可用 `--headless "C:\path\to\ghidra\support\analyzeHeadless.bat"` 指定。日志、临时文件和分析缓存位于本目录的 `.work/`。
+第一条命令同步整个工程，第二条仅写入游戏引擎，按需要选择其一。需要独立读回时可手动运行 `python -B manage.py verify`。若 Ghidra 的无界面启动器不在 PATH，可用 `--headless "C:\path\to\ghidra\support\analyzeHeadless.bat"` 指定。日志、临时文件和分析缓存位于本目录的 `.work/`。
 
 本目录是独立的本地 Git 仓库。Git 保存标注和重建脚本，Ghidra 实际使用的数据库位于 `project/Wagang.rep/`，与 `Wagang.gpr` 一起保留在本机。后续要通过 Git 带走的手工命名和研究结论，也应更新到对应 TSV。

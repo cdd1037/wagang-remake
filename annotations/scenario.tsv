@@ -1,0 +1,49 @@
+program	va	kind	name	comment	source
+wagan.wa	0x406947	function	GetPersonBattleGraphicId	根据人物记录取得战斗图形编号。人物编号取低 12 位，再查询外观覆盖；返回值交给 0x43FC48 选择图集。	analysis/review/round4/first-battle/hero.md
+wagan.wa	0x406a75	function	ResolvePersonGraphicOverride	按人物编号读取外观覆盖表及兵种。首战管毅的覆盖值为 1，进入 0x406ABE。	analysis/review/round4/first-battle/hero.md
+wagan.wa	0x406abe	comment		覆盖值 1 返回 0x35 + 兵种编号 % 3。管毅以初始游侠兵种 0 得到 0x35。	analysis/review/round4/first-battle/hero.md
+wagan.wa	0x40d277	function	SetTownInteractionWord	将参数的低 16 位写入 GS+2。切场指令通过 0x42C858 传入零。	analysis/review/round4/scenario/findings.md
+wagan.wa	0x40d28f	function	GetScenarioNumberFromState	读取 GS+7 的无符号字节后除以 2。0x37 的资源类型 1 以此值比较。	analysis/review/round3/vm/findings.md
+wagan.wa	0x4113e6	comment		0x36 属性测试接受属性 0–7，或属性 15 且物品 ID 为 0x57–0x67，其他输入在比较前返回假。所查随库剧本只使用属性 7。	analysis/review/round2/events/findings.md
+wagan.wa	0x411985	comment		0x37 比较资源类型 1 时调用 0x40D28F。本地 117 个剧本中的 0x37 只使用类型 0 和 2。	analysis/review/round3/vm/findings.md
+wagan.wa	0x41215c	comment		0x38 写属性 7 后查找单位。HP 小于等于零时即进入 0x4121B0，隐藏单位也会触发 EV[10]。	analysis/review/round2/events/findings.md
+wagan.wa	0x4143ae	function	ScriptOp0DNextScene	清除 GS+2，再返回状态码 7 要求推进场景。S_44 战前过渡在这条指令前刚执行 0x08 [1]。	analysis/review/round4/scenario/findings.md
+wagan.wa	0x414af1	comment		0x3A 设置资源类型 1 时写 GS+6；0x37 对同一类型比较时取 GS+7 除以 2。	analysis/review/round3/vm/findings.md
+wagan.wa	0x422870	comment		非致死结算的中毒分支设置状态位 0x10，即使本次兵力伤害为零也能中毒。	analysis/review/round4/skills/findings.md
+wagan.wa	0x4228d0	comment		非致死结算的麻痹分支设置状态位 0x02，伤害落空仍可麻痹。	analysis/review/round4/skills/findings.md
+wagan.wa	0x422add	comment		独立读取已经保存的伤害结果，非零时进入扣兵流程。状态落空并不会阻止扣兵。	analysis/review/round4/skills/findings.md
+wagan.wa	0x4257a7	comment		策略 33、34（毒烟、瘴雾）将状态结果码设为 0x70，再调用 0x423549 逐目标结算。	analysis/review/round4/skills/findings.md
+wagan.wa	0x4257d9	comment		策略 35、36（陷阱、濠壑）将状态结果码设为 0x72，再调用 0x423549 逐目标结算。	analysis/review/round4/skills/findings.md
+wagan.wa	0x42b9f7	comment		启动时向常规随机数生成器写入种子 0。	analysis/review/round3/random/findings.md
+wagan.wa	0x42c301	comment		场景模式 3 进入战斗前读取 GetTickCount，取除以 0x7FFFFFFF 的余数作为种子。	analysis/review/round3/random/findings.md
+wagan.wa	0x43640e	function	RollScriptVariable4088	特殊功能 0 以 EV[4088] 为上限取数并写回该变量。R_34「摇骰子（闲）」先把它设为 6，再将结果 0–5 映射为点数 1–6。	analysis/review/round3/random/findings.md
+wagan.wa	0x43646b	label	ScriptSpecialFunctionTable	特殊功能分派表的第 0 项指向 0x43640E。	analysis/review/round3/random/findings.md
+wagan.wa	0x43b4b0	function	CheckStrategyHit	策略命中判定。毒烟等策略先调用它决定异常状态，伤害计算可再次调用它独立判定。	analysis/review/round4/skills/findings.md
+wagan.wa	0x43bfaa	function	ComputeStrategyDamage	计算单个目标的策略伤害。毒烟等策略的非预览路径再次检定命中，失败时伤害为零。	analysis/review/round4/skills/findings.md
+wagan.wa	0x43bff1	comment		正式计算伤害时重新调用 0x43B4B0。状态结算与兵力结算各有一次抽样。	analysis/review/round4/skills/findings.md
+wagan.wa	0x43fc48	function	GetBattleUnitSpriteEntry	按单位人物编号定位 0x48 字节人物记录并选择最终图集。移动、攻击、特殊姿势和剧本动作共用此入口。	analysis/review/round4/first-battle/hero.md
+wagan.wa	0x43fcb2	comment		图形编号达到 0x2B 时加 0x56 作为图集号。首战管毅因此选 139。	analysis/review/round4/first-battle/hero.md
+wagan.wa	0x43fd89	comment		为向右行走水平镜像 48×48 的向左帧。	analysis/review/round4/first-battle/hero.md
+wagan.wa	0x43fde6	comment		为向右站立水平镜像一张 48×48 的站立帧。	analysis/review/round4/first-battle/hero.md
+wagan.wa	0x441744	function	RetreatActiveBattleUnit	仅 state=2 的在场单位执行撤退。调用前已置 EV[10] 的隐藏单位仍保持 state=1。	analysis/review/round2/events/findings.md
+wagan.wa	0x442613	function	ResetBattleUnitSlot	重置单位槽，将 +6、+7 格坐标写为 (255,255)，供尚未落位的单位使用。	analysis/review/round4/deployment/findings.md
+wagan.wa	0x4427a8	comment		将初始化标志中的隐藏位及部署坐标传给放置函数。	analysis/review/round4/deployment/findings.md
+wagan.wa	0x442b03	function	PlaceBattleUnitFromDeployment	部署单位时先判断隐藏标志。隐藏分支直接返回成功，跳过落位和当前坐标的写入。	analysis/review/round4/deployment/findings.md
+wagan.wa	0x442b14	comment		隐藏分支保留重置后的坐标。S_00 的苏烈初始为 (255,255)，登场才读取部署表的 (9,15)。	analysis/review/round4/deployment/findings.md
+wagan.wa	0x44d822	comment		创建战场时调用 0x442613 重置每个单位槽，之后才根据部署数据创建单位。	analysis/review/round4/deployment/findings.md
+wagan.wa	0x45787c	comment		武将状态动作要求目标单位 state=2；S_11「宝马撞人」的致命 HP 写入完成后，后续动作跳过已撤退单位。	analysis/review/round3/vm/findings.md
+wagan.wa	0x4596d5	comment		战场对白要求说话单位 state=2；已撤退单位跳过对白。	analysis/review/round3/vm/findings.md
+wagan.wa	0x477adc	function	FindNonemptyBattleSlotForPerson	由人物查战斗槽，遍历时跳过 state=0，隐藏单位 state=1 可被找到；未找到时返回 0xFF。	analysis/review/round2/events/findings.md
+wagan.wa	0x47ca71	comment		画面写入窗口时调用 0x47F41B 按相同宽高复制。首战截图显示 1.5 倍双线性放大，截图本身无法确定缩放发生在哪一层。	analysis/review/round4/first-battle/colour.md
+wagan.wa	0x47f41b	function	CopySurfaceToWindowDc	向窗口 DC 调用 BitBlt，光栅操作为 SRCCOPY，原、目标区域共用一组宽高。	analysis/review/round4/first-battle/colour.md
+wagan.wa	0x47fae7	function	NextRandom15	常规路径按 32 位更新 state = state × 0x41C64E6D + 0x3039，返回 (state >> 16) & 0x7FFF。	analysis/review/round3/random/findings.md
+wagan.wa	0x47fb05	function	SetRegularRandomSeed	将输入的 32 位种子写入 0x48ECD4。	analysis/review/round3/random/findings.md
+wagan.wa	0x47fb13	function	RandomBelowBound	常规路径对无符号 n 小于 2 返回 0 且不推进状态；其余返回 NextRandom15() % n。入口跳往补丁以选择随机数模式。	analysis/review/round3/random/findings.md
+wagan.wa	0x47fb32	function	RollPercentChance	常规路径取 RandomBelowBound(100)，抽样值小于传入概率时判定成功。	analysis/review/round3/random/findings.md
+wagan.wa	0x48ecd4	label	RegularRandomState	常规随机数的 32 位状态，由设置种子与取数函数共同使用。	analysis/review/round3/random/findings.md
+wagan.wa	0x4b0772	label	TownInteractionWord	GS+2 的 16 位城镇交互字段。0x08 设置，0x0D 切场归零；R_04 离开牛头沟的下一段会再次清零。	analysis/review/round4/scenario/findings.md
+wagan.wa	0x4d00f8	function	LoadPersonGraphicOverrides	新游戏加载路径用 person.wa 文件名打开资源，成功时将 0x400 字节读到 0x55A000。	analysis/review/round4/first-battle/hero.md
+wagan.wa	0x4d05f9	function	ScriptOp78TransferData	剧本 0x78 读取参数并传输数据。写入人物字段 33 后同步检查战场 HP，检查返回后才推进下一条指令。	analysis/review/round3/vm/findings.md
+wagan.wa	0x4d678c	function	CheckUnitAfterScriptHpWrite	找到目标后对单位 +0x10 的 HP 作有符号比较，小于等于零时调用 0x4121B0 设置撤退信号并处理撤退。	analysis/review/round3/vm/findings.md
+wagan.wa	0x4d9676	comment		读取 0x55AD00 选择随机数路径。开关为零时回到 0x47FB1B，另一分支使用独立状态。	analysis/review/round3/random/findings.md
+wagan.wa	0x55a000	label	PersonGraphicOverrides	人物外观覆盖表，以人物编号作字节索引。新游戏依据 person.wa 初始化；管毅的初值为 1。	analysis/review/round4/first-battle/hero.md
