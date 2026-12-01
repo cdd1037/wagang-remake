@@ -1,7 +1,7 @@
-"""Index upstream address mentions that coincide with local engine function entries."""
-import csv
+"""Collect pinned upstream citations into one Ghidra source bookmark per address."""
 import io
 import re
+import struct
 import subprocess
 import tarfile
 from collections import defaultdict
@@ -9,49 +9,69 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent
-REPO = ROOT.parents[1] / "wagang-godot"
+SOURCE = ROOT.parents[1] / "wagang-godot"
 REV = "bb4237d1ecf651dbda1041c66223d6fd45e7ddae"
-SPECS = {f"docs/{name}.md" for name in
-         ["NOTES", "gfx", "eex", "rules", "engine_notes", "duel", "mod_patches"]}
-ADDRESS = re.compile(r"(?<![\w])(?:0x0*([4-5][0-9a-f]{5})|([4-5][0-9a-f]{5}))(?![\w])", re.I)
+INPUTS = ["README.md", "README.en.md", "docs", "tools", "game/src", "game/assets/data"]
+TEXT = {".md", ".gd", ".gdshader", ".py", ".java", ".sh", ".json", ".tscn"}
+# Both prose and disassembler symbols occur in the upstream material.
+ADDRESS = re.compile(
+    r"(?<![A-Za-z0-9_])(?:0x|(?:FUN|LAB|DAT|PTR|sub|loc)_)?0*([45][0-9a-f]{5})(?![A-Za-z0-9_])",
+    re.I,
+)
+
+
+def git(*args):
+    return subprocess.check_output(["git", "-C", str(SOURCE), *args])
+
+
+def sections(program):
+    image = (ROOT.parents[1] / "game" / program).read_bytes()
+    pe, = struct.unpack_from("<I", image, 0x3c)
+    count, = struct.unpack_from("<H", image, pe + 6)
+    optional_size, = struct.unpack_from("<H", image, pe + 20)
+    base, = struct.unpack_from("<I", image, pe + 52)
+    ranges = []
+    for index in range(count):
+        start = pe + 24 + optional_size + index * 40
+        size, rva, raw_size = struct.unpack_from("<III", image, start + 8)
+        ranges.append(range(base + rva, base + rva + (size or raw_size)))
+    return ranges
 
 
 def main():
-    entries = {int(s, 16) for s in (ROOT / ".work/wagan-function-starts.txt").read_text().splitlines()}
-    names = {}
-    for path in sorted((ROOT / "annotations").glob("*.tsv")):
-        with path.open(encoding="utf-8") as stream:
-            for row in csv.DictReader(stream, delimiter="\t"):
-                if row["program"] == "wagan.wa" and row["kind"] == "function":
-                    names[int(row["va"], 16)] = row["name"]
-    archive = subprocess.check_output(["git", "-C", str(REPO), "archive", REV, "docs", "tools", "game/src"])
-    refs = defaultdict(lambda: defaultdict(list))
-    with tarfile.open(fileobj=io.BytesIO(archive)) as files:
-        for member in files:
+    bounds = {name: sections(name) for name in ("wagan.wa", "wg.exe")}
+    refs = defaultdict(list)
+    with tarfile.open(fileobj=io.BytesIO(git("archive", REV, *INPUTS))) as archive:
+        for member in archive:
             path = member.name
-            script = path.startswith("game/src/") and "/debug/" not in path and path.endswith(".gd")
-            tool = path.startswith("tools/") and path.endswith(".py")
-            if not member.isfile() or not (path in SPECS or script or tool):
+            if not member.isfile() or Path(path).suffix not in TEXT:
                 continue
-            lines = files.extractfile(member).read().decode("utf-8-sig").splitlines()
-            for line_number, line in enumerate(lines, 1):
-                if "wg.exe" in line.lower():
-                    continue
-                if script:
-                    line = line.partition("#")[2]
-                candidates = {int(a or b, 16) for a, b in ADDRESS.findall(line)}
-                for address in candidates & entries:
-                    refs[address][path].append(str(line_number))
-    with (ROOT / "upstream-functions.tsv").open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
-        writer.writerow(["va", "local_research_name", "upstream_locations"])
-        for address, locations in sorted(refs.items()):
-            links = [f"{file}:{','.join(lines)}" for file, lines in sorted(locations.items())]
-            writer.writerow([hex(address), names.get(address, ""), " | ".join(links)])
-    in_specs = {a for a, locations in refs.items() if SPECS.intersection(locations)}
-    named = names.keys() & refs.keys()
-    print(f"Entry matches: {len(refs)}, in seven specs: {len(in_specs)}, only in code/tools: {len(refs)-len(in_specs)}")
-    print(f"With local research name: {len(named)}, without: {len(refs)-len(named)}")
+            lines = archive.extractfile(member).read().decode("utf-8-sig").splitlines()
+            for number, line in enumerate(lines, 1):
+                program = "wg.exe" if "wg.exe" in line.lower() else "wagan.wa"
+                addresses = set()
+                for match in ADDRESS.finditer(line):
+                    # JSON contains large decimal game values. Its VA citations carry 0x.
+                    if path.endswith(".json") and not match.group(0).lower().startswith("0x"):
+                        continue
+                    address = int(match.group(1), 16)
+                    if any(address in interval for interval in bounds[program]):
+                        addresses.add(address)
+                for address in addresses:
+                    refs[program, address].append((path, number, " ".join(line.split())))
+    with (ROOT / "upstream-bookmarks.tsv").open("w", encoding="utf-8", newline="\n") as out:
+        print("program", "va", "comment", sep="\t", file=out)
+        for (program, address), citations in sorted(refs.items()):
+            # Prefer the published specification for the preview. Retain every location.
+            ranked = sorted(citations, key=lambda item: not item[0].startswith("docs/"))
+            by_path = defaultdict(list)
+            for path, number, _ in ranked:
+                by_path[path].append(str(number))
+            locations = " | ".join(f"{path}:{','.join(numbers)}" for path, numbers in by_path.items())
+            excerpt = ranked[0][2]
+            preview = excerpt[:360] + ("…" if len(excerpt) > 360 else "")
+            print(program, hex(address), f"{locations} | {preview}", sep="\t", file=out)
+    print(f"{len(refs)} upstream source bookmarks at {REV[:7]}")
 
 
 if __name__ == "__main__":

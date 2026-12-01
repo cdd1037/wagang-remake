@@ -16,9 +16,9 @@ WORK = ROOT / ".work"
 PROJECT_NAME = "Wagang"
 
 
-def read_table(path, columns):
+def read_table(path, columns, quoting=csv.QUOTE_MINIMAL):
     with path.open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream, delimiter="\t")
+        reader = csv.DictReader(stream, delimiter="\t", quoting=quoting)
         if reader.fieldnames != columns.split():
             raise ValueError(f"Unexpected columns in {path.name}: {reader.fieldnames}")
         return list(reader)
@@ -48,7 +48,16 @@ def validate_inputs():
             addresses[name].add(va)
             if symbol:
                 names[name].add(symbol)
-    return {name: (digest, len(addresses[name])) for name, digest in programs.items()}
+    bookmarks = {name: set() for name in programs}
+    for row in read_table(ROOT / "upstream-bookmarks.tsv", "program va comment", csv.QUOTE_NONE):
+        name = row["program"]
+        if None in row or not row["comment"] or name not in programs:
+            raise ValueError(f"Invalid upstream bookmark: {row}")
+        va = int(row["va"], 16)
+        if va in bookmarks[name]:
+            raise ValueError(f"Duplicate upstream bookmark: {name} {row['va']}")
+        bookmarks[name].add(va)
+    return {name: (digest, len(addresses[name]), len(bookmarks[name])) for name, digest in programs.items()}
 
 
 def main():
@@ -92,20 +101,21 @@ def main():
 
         if args.action == "sync":
             present = set(run("inventory", ["-noanalysis"], "project"))
-            for name, (digest, count) in programs.items():
-                print(f"Applying annotations to {name}...", flush=True)
+            for name, (digest, count, bookmark_count) in programs.items():
+                print(f"Applying annotations and bookmarks to {name}...", flush=True)
                 flags = (["-process", name, "-noanalysis"] if name in present else
                          ["-import", str(WORKSPACE / "game" / name)])
                 rows = run("apply", flags, name)
-                if rows != [f"apply\t{name}\t{digest}\t{count}"]:
+                if rows != [f"apply\t{name}\t{digest}\t{count}\t{bookmark_count}"]:
                     raise RuntimeError(f"Incomplete import for {name}: {rows}")
-                print(f"{name}: applied {count} annotations", flush=True)
+                print(f"{name}: applied {count} annotations and {bookmark_count} upstream bookmarks", flush=True)
             return
-        for name, (digest, count) in programs.items():
+        for name, (digest, count, bookmark_count) in programs.items():
             rows = run("verify", ["-process", name, "-readOnly", "-noanalysis"], name)
-            if rows != [f"verify\t{name}\t{digest}\t{count}"]:
+            if rows != [f"verify\t{name}\t{digest}\t{count}\t{bookmark_count}"]:
                 raise RuntimeError(f"Incomplete verification for {name}: {rows}")
-            print(f"{name}: verified {count} annotations in saved database", flush=True)
+            print(f"{name}: verified {count} annotations and {bookmark_count} upstream bookmarks in saved database",
+                  flush=True)
 
 
 if __name__ == "__main__":

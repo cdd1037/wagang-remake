@@ -1,0 +1,114 @@
+program	va	kind	name	comment	source
+wagan.wa	0x406690	function	ClearBattleActionFlags	按传入的掩码清除单位行动标志。撤回临时移动时传 4，再移动开始前传 6。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x406710	function	IsPlayerSideBattleSlot	以单位槽号小于 35 区分玩家侧。选取敌我目标和协攻者时使用这一槽位边界。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x406b4f	comment		连续攻击开启下一次选点前将 0x4D0D5D 清零，调用 0x4D2AB2 处理战场事件和退场。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x409120	comment		将本次移动步数写入 0x4CFBFC，在路径终点后一项写 0xFFFF。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4335a0	function	ResolveSinglePhysicalStrike	依次计算一击结果、播放出手、施加命中效果并结算。绝招调用此入口执行一次击打。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43d538	function	RunPlayerMoveSelection	记录受令人物，显示移动范围与当前格的射程，等候落点并记录行走轨迹。再移动也进入此流程。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43d544	comment		记录受令人物的补丁跳回此处，初始化选点用坐标，接着检查单位所属槽和行动状态。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43d5f8	comment		恢复移动范围计算，使用刚得到的移动力和单位当前坐标调用 0x438308。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43db16	comment		普通攻击选目标返回 0xFF 时，首次选择回命令窗；已发动连续攻击的第二次选择则保留第一击并结束行动。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43db4e	comment		攻击目标兵力归零时检查效果 46 引导攻击，再从射程内搜索可继续打击的单位。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43dc4e	comment		每次回到策略列表前检查行动结束标志。取消单次策略的地图选人可重新选策略。	wagang-godot/game/src/battle/battle_input.gd
+wagan.wa	0x43dc7d	comment		取消策略列表时读取全局连续施策标志。若是第二次选择，清零并结束行动。	wagang-godot/game/src/battle/battle_input.gd
+wagan.wa	0x43dc99	function	ExecuteSelectedStrategyCommand	让选定的施法者执行策略。成功后检查连续策略，普通收尾设置行动标志 6 并刷新战场。AI 也会调用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43dcdc	function	RunPlayerItemCommand	打开战场物品列表。用物失败或取消地图选人后回到该列表，取消列表才返回单位命令窗。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43dce9	comment		未结束行动时重新打开战场物品列表。取消友军目标既不扣物，也不退出至单位命令窗。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43dd2b	function	ChooseBattleInventoryItem	打开战斗道具选择框并返回所选条目，樊虎的交给命令也通过这里选择行囊物品。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43dda8	function	UseChosenItemAndFinishAction	将所选物品和受令单位传入物品处理器。仅在使用成功时以标志 6 结束行动。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43dde3	function	RunPlayerUnitCommandLoop	保存起点和朝向，处理移动和命令窗结果。已执行的命令进入再移动及击破奖励处理，取消命令窗则撤回。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43e21c	comment		清除 0x4CFBFC 的已记录步数，保证下一次命令不会继承上一次的轨迹。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43e69f	function	AnimateBattleUnitConditionChange	按属性变化方向、异常附加或解除选择战场特效。绝招增减能力及回马枪解除异常时也调用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43ee03	comment		迷失部队的范围显示支路在这里等候点击。取消播放 SE 1，点地图则走拒绝操作的提示。	wagang-godot/game/src/battle/battle_input.gd
+wagan.wa	0x43ef91	function	SetBattleActionFlagBits	直接将掩码 OR 入单位 +0x0D。围攻中每名协攻者出手后传 6，跳过常规行动结束技能。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4401a8	function	CanBattleUnitStandOnCell	检查候选格对指定部队可站立，包括占用和地形。横扫千军推挤与回马枪诱敌均使用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x442718	function	UpdateBattleActionFlags	更新单位的行动标志。传入 6 表示行动结束，进入沿行走路径处理技能的分支。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x443070	function	ReadFamilyTerrainMoveCost	从兵种家族记录 +0x1E 和地形索引取一字节移动消耗。踏破连营寻找可落脚空格时沿用此表。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x44e4fc	comment		自由选人时右键按当前格分流：有部队打开武将情报，空地设置命令 6 以询问结束回合。	analysis/original-ui/battle-commands.md
+wagan.wa	0x455479	comment		搜索范围内找不到要求阵营的部队时显示相应提示并结束本轮选点。	wagang-godot/game/src/battle/battle_input.gd
+wagan.wa	0x4555f9	comment		选择友军目标时拒绝敌方部队，播放 SE 2 并显示部队阵营提示。	wagang-godot/game/src/battle/battle_input.gd
+wagan.wa	0x455659	comment		选择敌方目标时拒绝我军部队，播放 SE 2 并提示不能攻击我军。	wagang-godot/game/src/battle/battle_input.gd
+wagan.wa	0x456079	function	FindBattleUnitByPersonId	按战场槽顺序寻找持有指定人物编号的部队。绝招启用条件用它读取伍云召的麻痹状态。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x459487	function	MoveBattleUnitForScript	执行剧本式战场移动。踏破连营推进、横扫千军击退以及回马枪回走时复用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x45aa5c	function	ApplyBattleUnitConditionChange	按人物寻找在场部队，类别 0–5 改能力状态，6 按掩码修改异常状态。显示参数控制变更前的特效。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x45badb	function	InitializeBattleCommandButtons	初始化命令框 279 的按钮。补丁还按受令单位状态设置绝招、交给与围攻按钮的启用状态。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x45bc23	function	HandleBattleCommandDialogMessage	处理命令框 WM_COMMAND，通过按钮 ID 结束对话框并向调用方返回编号。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x45bd05	function	DrawBattleCommandButton	根据控件 ID 选择 CmdIcon 图标，交给按钮绘制例程。攻击、绝招与围攻共用剑图标。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cf310	label	CommandedBattlePersonId	当前受令人物编号。命令可用性判定、围攻、绝招及路径技能都会读取。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cf314	label	SpecialMoveInProgress	绝招执行标志。贯穿选目标与击打，影响射程、命中、致命、防御及攻击段数。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cf318	label	SiegeHelperSlots	围攻的八个协攻候选槽号，按正交再对角格顺序填充。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cf320	label	SiegeAttackInProgress	围攻普通进攻路径的执行标志。宣布围攻时置一，协攻循环结束时清零。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cf330	label	SiegeHelperAttackContext	协攻者每次出手的独立战斗上下文，发起者另外使用 0x4927F0。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cfbfc	label	RecordedPlayerPathLength	当前受令部队的移动步数。撤回或命令流程收尾清零。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cfc00	label	RecordedPlayerPathCells	每格两个字节，起点保存在下标 0，终点位于下标步数，最后再写 0xFFFF。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d002c	label	SuppressFinalSiegeCounter	守方通过抢攻检查时置一，围攻结算尾部读取以决定是否跳过最终反击。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d022b	comment		命令框初始化补丁依次设置 0x50A 绝招、0x50C 交给，再跳到 0x4D6C72 处理 0x50D 围攻。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d029b	comment		处理命令窗按钮返回值：交给为 6，围攻转 0x4D6CBC，其余回到原分派。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d034d	comment		把绝招和围攻映射到图标 0，交给映射到 4，策略映射到 1，再回按钮绘制路径。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d0d61	label	ConsecutiveStrategyPending	全局连续策略第二次施策标志。第二次策略增加消耗，取消第二次列表也会清除此位并结束行动。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d0d62	comment		在普通攻击命令收尾清零 0x4D0D5D，以参数 6 返回行动结束路径。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d0d71	function	AdvanceConsecutiveStrategyState	首次成功施策且有装备效果 83 时置位 0x4D0D61，允许再施策一次。其余情况清零并返回常规收尾。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d23a8	comment		交给预览按道具效果类型选择名称表，超过 0x51 的类型进入扩展效果名称路径。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d27a0	function	OfferPostActionMovement	行动标志含 2 和 4 且持有效果 82 时清除两位，从现位置重新选落点；结束或取消这次选点都结束行动。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2800	comment		命令窗的绝招按钮结束对话框并返回 5。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2819	comment		按命令结果减一分派。索引 4、5、6 分别调用绝招、交给、围攻，其余有效索引沿原命令表分派。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2865	comment		移动选点入口从单位读取人物编号写入 0x4CF310，供后续按钮启用检查使用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d287e	function	RunHandOverCommand	交给命令分流：普通人物交出身上辅助，樊虎临时置位行囊模式，从仓库选择交出物品。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d28f0	function	SelectRecipientAndGiveAccessory	在周围八格选择同侧接收者，排除自己。检查辅助槽和装备资格；交给樊虎走入仓路径，成功后处理交接演出与行动结束。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2a47	function	CanUnitContinuePhysicalAttack	连续攻击的状态门槛：单位兵力须大于零，且未处于乱、怯或迷。调用方另查效果 90 和已追加次数。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2ab2	function	ProcessBattleEventsBeforeExtraAttack	追加攻击前依次调用战场事件处理 0x44C601 与倒下单位清退 0x44CC03。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2ad1	function	ChooseFanHuBagItemToGive	樊虎未行动时循环显示行囊列表，取消退出，交出成功才从仓库清除首个匹配编号。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2b66	function	AnimateItemAboveBattleUnit	在单位位置播放道具图标的纵向移动。交接时分两次调用，在交出者上方升起，在接收者位置落下并播放 SE 14。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2e58	comment		三板斧分支。攻击者面向所选目标，按三句招式提示分次击打，后一击以目标仍有兵力为条件。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2f90	comment		命中率路径检查绝招标志。除程咬金外取 100，程咬金另按目标混乱、武器和剧本开关计算。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3007	function	RunSpecialMoveCommand	先核对绝招资格，再检查满 MP、效果 58 或最大 MP 为 1 的豁免。置位 0x4CF314 后调用分派器，返回时清零。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d30a5	function	DispatchPersonSpecialMove	伍天锡直接扫描相邻目标，其他人物用模式 1 选敌。取消直接返回，选定后清空行动者 MP 并按人物分派。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3197	function	GetBattleUnitFromSlotByte	取入参槽号的低字节，以 0x4B2C50 加槽号乘 0x24 取得部队记录地址。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d31c0	comment		杀手锏分支。根据动态技能槽 11 选择普通或回旋版本，再处理击打和攻防状态降低。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d324e	comment		回马枪分支。先让双方相向，再检查已记录路径和诱敌格，决定普通一击或回马诱敌。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3417	comment		怯力先返回射程码 11；普通攻击另查张善相和张公瑾，绝招按人物覆盖射程，其余回装备及兵种路径。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d34c9	comment		绝招中的致命分支排除伍天锡和雄阔海，其他绝招进入强制致命路径。普通攻击返回常规致命率计算。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3501	comment		先计算组阵防御；绝招标志开启且攻击人物为 17 时将本次防御值清零，供尽命三锤使用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d352e	label	TripleHammerAnimationActive	尽命三锤设置的攻击动画表选择标志，供攻击动作分派读取。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d352f	comment		尽命三锤分支。显示名称并置位 0x4D352E 切换攻击演出；其忽视防御规则在 0x4D3501。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3581	function	PerformSpecialMoveStrike	压暗战场后，以全局攻击上下文调用 0x4D2F1E。在绝招标志下选用单击入口 0x4335A0。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d35d9	comment		威震八荒分支。根据攻击者射程扫描周围敌军，无目标时提示；有目标才消耗 MP 并逐人攻击。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3945	comment		踏破连营分支。将人物、攻击者、目标以及起始坐标传给 0x4D4BA0。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3a2d	comment		踏破连营推进时按已记录的朝向和步数改写脚本移动路径，使部队沿直线穿过连续敌军。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3a89	comment		苍龙过阵枪分支。显示技名、攻击后提升自身攻击并降低目标攻击，按学习开关追加成对能力变化。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4ba0	function	RunChargeThroughEnemyLine	踏破连营按攻守坐标定直线方向，执行贯穿打击，再按阻挡、可进入地形与麻痹状态处理推进及增益。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4d5e	function	CheckChargeCoordinateBounds	踏破连营边界检查读取 X 和 [ebp+7]，后者取到返回地址高字节。超过宽度才拒绝 X，等于宽度会继续后续占用及地形判断。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d53d4	function	CanCommandedPersonUseSpecialMove	取 0x4CF310 中当前受令人物的编号，交给 0x4D5444 筛选以控制绝招按钮。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d5444	function	DoesPersonQualifyForSpecialMove	按固定人物、动态槽 4、三板斧开关及伍云召麻痹状态筛选资格。此处不消耗也不检查 MP。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d6268	function	IsValidCommandableBattleSlot	将槽号与 0x73 比较，放宽可接受的槽范围至 0–114。调用方还须检查行动代码及禁用标志。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d67b8	function	WriteBattleActionDefeatEvent	把入参的低字节写入四字节剧本变量 EV[10]。命令分派前清零，兵力归零路径写入 1。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d68a6	function	FindSiegeHelperInCell	按槽号 35 划分阵营，排除发起者、已行动与混乱者，再按射程码和正交或对角位置决定可否协攻。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d698e	function	CollectSiegeHelpers	按目标的四正邻格再四对角格搜集协攻者，将符合条件的槽号写到 0x4CF318，并返回个数。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d6b80	comment		AI 物理攻击进此补丁。根据协攻人数、攻守相邻及攻击者射程决定调用与玩家共用的围攻，或普通攻击技包装函数。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d6c72	comment		根据 0x4D7196 的返回值决定围攻控件 0x50D 可否点击。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d6cbc	comment		围攻按钮返回命令结果 7，其他按钮回原命令窗跳转表。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d6d00	function	RunPlayerSiegeCommand	按攻击模式选择敌人，目标无协攻者则提示并重选，取消则退出。成功后调用玩家与 AI 共用的围攻结算。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d6d87	function	ResolveSiegeAttack	播放 SE 5 并检查破围。普通围攻由发起者先打，再用单独上下文逐人协攻、置行动标志，末尾有条件地对发起者反击。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d7196	function	CanCommandedUnitSiege	据当前受令人物的射程码搜索相邻敌人，检查该敌人周围是否至少有一名协攻者；远程类别禁用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d7200	function	TryDefenderSiegeBreak	守方满足抢攻条件便置 0x4D002C。只有破围技码非零才对发起者抢攻并阻止协攻；技码为零时围攻继续但末尾反击被抑制。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d73aa	function	AnnounceAndFlagSiege	显示围攻提示并置位 0x4CF320，供围攻中的攻击流程读取。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d8e67	function	PushSweptEnemiesOneCell	横扫千军完成击打后遍历五个格，敌军前方可站立时清除乱、麻、迷并沿攻击方向推一格。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d8f1f	function	RecordPlayerMovementStep	记录受令单位沿途经过的格坐标，同时进行原有的终点比较。冲锋、回马枪及沿途技能读取这一路径。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d8f68	comment		横扫千军分支。按攻守方坐标排布与攻击方向垂直的五格，再逐人打击和推挤。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9a65	comment		道具列表按 0x55AC5C 分流。樊虎行囊模式调用 0x4D9AD3 使用仓库生成条目。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9ad3	function	PopulateFanHuBagChoiceList	按物品编号依次列出仓库中存在的 0x2F、0x35–0x56，每个编号仅一行。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9b87	function	BagContainsItemId	检查指定仓库表中 200 个三字节条目，只匹配编号，供樊虎行囊生成去重列表。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9bfd	function	ShowAccessoryHandover	让交出方摆姿势，分别在双方位置播放物品图标，接收段播放 SE 14，再显示交出的物品名。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9c85	function	PutGivenItemInFirstBagSlot	检查 200 个仓库格，在第一个编号为 0xFF 的槽写入道具编号，仓满返回零。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9cc9	function	CanCommandedPersonGiveAccessory	樊虎检查仓库是否存在编号至少 0x35 且非空的物品；其他受令者检查其辅助槽是否已装备物品。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9d0d	function	BagHasItemEnablingFanHuCommand	扫描 200 项，遇见介于 0x35 和 0xFE 的物品即成功。行囊按钮的这个条件与实际列表的候选编号有所不同。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9d4b	function	RemoveFirstGivenItemFromBag	按仓库顺序找到第一个对应编号，将编号字节设为 0xFF；仅在樊虎交出成功后调用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9e68	function	FindLureCellAlongRecordedPath	回马枪临时还原起点，沿已有路径为目标检查可站立格，转向处还考虑相邻候选格，以确定诱敌落点。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4da000	function	MoveLuredEnemyAlongReversePath	令目标从记录路径的末端逆向移动，按能否站立逐步走向回马枪的诱敌落点。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dbebb	comment		物理波及范围受技能标志覆盖。横推八马倒取码 10，踏破连营取码 12。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dc7dd	label	RangeSelectedBattleUnit	保存选择移动范围时的单位指针，供并蒂等行为判断本次是谁受令。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dc7e1	comment		记下当前受令部队指针，求出移动力并转入后续路径。并蒂的致命判定读取这名受令部队。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dc7fd	comment		效果 41 成立时沿原必致命路径；否则在非反击且由管毅受令等条件下，动态技能槽 2 持有者的致命率升至 100。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x526011	comment		动态技能槽 4 的夺面鞭分支。显示名称，依次提升自身攻击、防御，再执行一击并恢复画面。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x55ac5c	label	FanHuBagChoiceMode	樊虎行囊模式。开启时战场物品对话框依据仓库库存生成可交出的物品。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x55ac64	label	ChargeLineAttackActive	踏破连营的一击使用此标志启用直线贯穿范围码 12。	wagang-godot/docs/mod_patches.md

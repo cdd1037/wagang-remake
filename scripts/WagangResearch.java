@@ -3,18 +3,23 @@
 
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
+import ghidra.program.model.listing.Bookmark;
+import ghidra.program.model.listing.BookmarkType;
 import ghidra.program.model.listing.CommentType;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.symbol.SourceType;
 import ghidra.program.model.symbol.Symbol;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
 public class WagangResearch extends GhidraScript {
     private static final String START = "[Wagang research]\n";
     private static final String END = "\n[/Wagang research]";
+    private static final String SOURCE_BOOKMARK = "Wagang upstream / source";
+    private static final String LEGACY_HISTORY_BOOKMARK = "Wagang upstream / history";
 
     @Override
     public void run() throws Exception {
@@ -42,6 +47,7 @@ public class WagangResearch extends GhidraScript {
             throw new IllegalStateException("Unexpected executable: " + program + " " + digest);
         }
         var seen = new HashSet<Address>();
+        int bookmarkCount;
         try (var paths = Files.list(root.resolve("annotations"))) {
             for (Path file : paths.filter(p -> p.toString().endsWith(".tsv")).sorted().toList()) {
                 List<String> rows = Files.readAllLines(file);
@@ -55,11 +61,12 @@ public class WagangResearch extends GhidraScript {
                     applyRow(address, fields, apply);
                 }
             }
+            if (seen.isEmpty()) throw new IllegalStateException("No annotations for " + program);
+            bookmarkCount = processBookmarks(root.resolve("upstream-bookmarks.tsv"), program, apply);
         } catch (Exception error) {
             if (apply) currentProgram.setTemporary(true);
             throw error;
         }
-        if (seen.isEmpty()) throw new IllegalStateException("No annotations for " + program);
         if (apply && program.equals("wagan.wa")) {
             var entries = new java.util.ArrayList<String>();
             for (Function function : currentProgram.getFunctionManager().getFunctions(true)) {
@@ -67,9 +74,54 @@ public class WagangResearch extends GhidraScript {
             }
             Files.write(root.resolve(".work/wagan-function-starts.txt"), entries);
         }
-        String summary = mode + "\t" + program + "\t" + digest + "\t" + seen.size();
+        String summary = mode + "\t" + program + "\t" + digest + "\t" + seen.size() + "\t" + bookmarkCount;
         Files.writeString(report, summary + "\n");
         println(summary);
+    }
+
+    private int processBookmarks(Path table, String program, boolean apply) throws Exception {
+        var manager = currentProgram.getBookmarkManager();
+        var expected = new HashSet<Address>();
+        try (var lines = Files.newBufferedReader(table)) {
+            if (!"program\tva\tcomment".equals(lines.readLine())) {
+                throw new IllegalArgumentException("Unexpected bookmark columns: " + table);
+            }
+            for (String row; (row = lines.readLine()) != null;) {
+                String[] fields = row.split("\t", -1);
+                if (fields.length != 3 || fields[2].isEmpty()) throw new IllegalArgumentException("Invalid bookmark row: " + row);
+                if (!fields[0].equals(program)) continue;
+                Address address = toAddr(Long.decode(fields[1]));
+                if (!currentProgram.getMemory().contains(address)) {
+                    throw new IllegalStateException("Unmapped upstream bookmark: " + program + " " + address);
+                }
+                if (!expected.add(address)) {
+                    throw new IllegalStateException("Duplicate upstream bookmark: " + address);
+                }
+                Bookmark bookmark = manager.getBookmark(address, BookmarkType.NOTE, SOURCE_BOOKMARK);
+                if (bookmark == null || !fields[2].equals(bookmark.getComment())) {
+                    if (!apply) throw new IllegalStateException("Missing or changed upstream bookmark: " + address);
+                    manager.setBookmark(address, BookmarkType.NOTE, SOURCE_BOOKMARK, fields[2]);
+                }
+            }
+        }
+        var obsolete = new ArrayList<Bookmark>();
+        var saved = manager.getBookmarksIterator(BookmarkType.NOTE);
+        int count = 0;
+        while (saved.hasNext()) {
+            Bookmark bookmark = saved.next();
+            String category = bookmark.getCategory();
+            if (!SOURCE_BOOKMARK.equals(category) && !LEGACY_HISTORY_BOOKMARK.equals(category)) continue;
+            if (SOURCE_BOOKMARK.equals(category) && expected.contains(bookmark.getAddress())) {
+                count++;
+            } else if (apply) {
+                obsolete.add(bookmark);
+            } else {
+                throw new IllegalStateException("Unexpected upstream bookmark: " + bookmark.getAddress() + " " + category);
+            }
+        }
+        if (count != expected.size()) throw new IllegalStateException("Incomplete upstream bookmark import for " + program);
+        for (Bookmark bookmark : obsolete) manager.removeBookmark(bookmark);
+        return count;
     }
 
     private void applyRow(Address address, String[] fields, boolean apply) throws Exception {

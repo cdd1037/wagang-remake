@@ -1,0 +1,108 @@
+program	va	kind	name	comment	source
+wagan.wa	0x407d33	comment		定时消息框样式 2 进入按消息速度设置延迟的分支，默认倒计时为（速度值 + 1）秒，可提前点击关闭。	wagang-godot/game/src/core/settings.gd
+wagan.wa	0x4089cb	function	SumDeploymentStatGrowth	计算部署武将从一级增长到指定等级的七项属性增量，按兵种成长与级别分段累加。	wagang-godot/docs/rules.md
+wagan.wa	0x4092da	function	InitializeTitleEnvironment	标题启动阶段通过补丁读回 Niuniu.wa 设置，存盘槽独立于这些选项。	wagang-godot/game/src/core/settings.gd
+wagan.wa	0x40af14	function	GetDialogSkinOptionName	将花色编号映射为花色１至花色４的显示文本，其他编号使用“无”。	wagang-godot/game/src/core/settings.gd
+wagan.wa	0x40b088	function	LoadPersistentDialogSkin	从 Niuniu.wa 偏移 0x6b 读取对话框花色，与文件前部的环境选项分开存储。	wagang-godot/game/src/core/settings.gd
+wagan.wa	0x40c14f	function	GetPartyLevelForSaveSummary	非战斗存档列表等级也使用该均值。统计人物 0..25 中的队员，取等级最高的至多 15 人，结果最低为 1。	wagang-godot/docs/rules.md
+wagan.wa	0x40cc65	function	ReadSavedGameState	读入存档内的游戏状态。GS+0、+8、+0x10 三处写回已用 NOP 替代，保留当前全局环境设置。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x40cd30	comment		跳过存档中的 GS+0 选项字，保留当前环境选项。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x40cdc4	comment		跳过存档中的 GS+8 移动速度写回。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x40cdd8	comment		跳过存档中的 GS+0x10 消息速度写回。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4182a4	function	PollStoryActorActivity	剧本等待角色操作时轮询活动状态。进行中的走动或动作结束后才恢复执行。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x41856a	function	BuildSortieCandidateList	汇集强制武将与可选武将。最大人数至少为强制人数，两者相等时跳过选择窗口；候选人在排除名单和当前名单中去重。	wagang-godot/docs/rules.md
+wagan.wa	0x41885a	function	GetTrimmedSortieLevelAverage	按出征的人物等级排序，首尾各剔除人数的四分之一（取整），其余取整数平均，作为生成单位等级的基础。	wagang-godot/docs/rules.md
+wagan.wa	0x418dd0	function	GetDeploymentRecord	部署记录寻址为 this + 0x2044 + 64 × 索引。剧本维护 115 条，记录内 +4、+5 为坐标。	wagang-godot/docs/rules.md
+wagan.wa	0x41a284	function	ReadNiuniuSettingByte	按偏移读取 Niuniu.wa 的设置字节。花色读取传入 0x6b，标题图选择也使用偏移 0。	wagang-godot/docs/gfx.md
+wagan.wa	0x41a466	function	OpenSaveSlotSelectionDialog	打开存档选择列表。战斗胜利后的保存提示也直接调用此处。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x41adc1	comment		读取进度时跳入扩展存档钩子 0x4d0c29。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x41adc6	comment		扩展载入成功后跳回原读档过程，随后恢复存档头内的标题和地点文本。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x41b020	comment		此处虽有调用 0x4e20ff 的字节，前方循环的退出目标为 0x41b025，正常读档流程绕过这里。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x41b22e	comment		写档时跳入 0x4d0135 保存扩展数据，再回到主存档写入流程。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x41b23b	comment		存档头等级计算跳入 0x4dbee8，根据是否战斗选择统计口径。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x41b240	comment		等级计算补丁回到原存档过程，返回值用于进度表头的等级字段。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x41b4d8	comment		手动存档末尾压入“保存完毕。”文本，再调用消息框。上游所引 0x41b4d9 位于本条指令的立即数内。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x41b606	function	ReloadDeploymentPersonRecord	从 data.wa 重新读取人物的基础资料，供生成部署武将时重置其个人记录。	wagang-godot/docs/rules.md
+wagan.wa	0x41b92d	function	ApplyEnvironmentSettingsControls	确认时从 KANKYOU 控件读取勾选状态、速度等设置并应用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x41bdb1	function	PopulateEnvironmentSettingsControls	将全局选项位和速度值显示在 KANKYOU 的勾选框、速度选项和花色选择中。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x426ba3	function	RefreshRpgInteractionState	按场景当前状态更新交互。城镇剧本的结果字控制工具栏和角色点击是否可用。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x426bd5	function	ClearStoryActorList	清除剧情角色表。读档、战斗初始化和特定剧本指令会清理；一般场景切换保留角色。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x426c32	function	ResetStoryActorsAndGraphicCache	剧情 0x2f 调用，清空角色并重置角色图像缓存。扩展版本有 25 个缓存槽。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x426efe	function	FindStoryActorGraphicCacheSlot	按人物编号查找剧情角色图像缓存槽，扩展后的编号表在 0x4d0da8。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x426f22	function	TouchStoryActorGraphicCacheSlot	更新剧情角色图像缓存的使用顺序，年龄字节表在 0x4d0dda。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x426f65	function	InsertStoryActorGraphicCacheSlot	在角色图像缓存选择的槽中登记人物编号。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x426f8b	function	FindOldestStoryActorGraphicCacheSlot	根据缓存编号及年龄数组寻找可用或最老槽。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4271c7	function	CheckStoryActorWalkFootprint	检查站立格覆盖的 3×3 区域，从 y−2 到 y，从 x 到 x+2。被阻挡的单元不能用作站位。	wagang-godot/game/src/story/rpg_actor.gd
+wagan.wa	0x4281c7	function	CheckStoryWalkStepBounds	按四方向试走一步，并检查占地范围。3×3 占地时需 x+2 在界内且 y−4 ≥ 0。	wagang-godot/game/src/story/rpg_actor.gd
+wagan.wa	0x42836e	function	ChooseDescendingStoryWalkStep	沿目标距离场选择更近且可通行的邻格，优先保持上一步方向。	wagang-godot/game/src/story/rpg_actor.gd
+wagan.wa	0x42855f	function	ChooseInitialStoryWalkDirection	以到目的地的横纵差值绝对值决定初始方向，较长轴优先，相等时先沿横轴。	wagang-godot/game/src/story/rpg_actor.gd
+wagan.wa	0x42869c	function	TraceStoryWalkRoute	沿距离场逐格调用方向选择，生成剧情行走路线。	wagang-godot/game/src/story/rpg_actor.gd
+wagan.wa	0x428b22	function	RemoveStoryActorById	剧本 0x31 剧情分支按标识移除角色。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x428b87	function	SetStoryActorActionAndFacing	更新剧情角色动作和朝向。参数 0xffff 保留该项现值。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x429159	function	StartStoryActorWalk	剧本 0x32 的剧情行走入口。不可达时终止，不执行最后的转向。	wagang-godot/game/src/story/rpg_actor.gd
+wagan.wa	0x429266	function	BuildStoryWalkDistanceField	从目标格向四邻格扩展距离场，抵达角色起点时停止。供逆向回溯路线使用。	wagang-godot/game/src/story/rpg_actor.gd
+wagan.wa	0x4295a6	function	VisitStoryWalkDistanceCell	剧情路线构造时，依站位是否可通行记录相邻格的距离或阻塞状态。	wagang-godot/docs/eex.md
+wagan.wa	0x429908	function	RunRpgSceneFrameLoop	进入剧情场景循环时从全局移动速度取帧周期。普通和慢分别间隔 50 与 100 毫秒，快档不按此间隔限速。	wagang-godot/game/src/core/settings.gd
+wagan.wa	0x429b81	function	HandleRpgActorPointerInput	交互有效时处理城镇角色点击。右键命中符合条件的人物时进入武将情报。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x429ff6	function	EnterRpgSceneMode	进入场景模式 2，按房间图加载相应的 Buha.wa 行走网格。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x42a054	function	RestoreRpgSceneFromSave	恢复城镇场景和状态栏的标题、地点。工具栏恢复分支读取已保存的 0x55ac02，决定出征窗口状态。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x42a4f5	function	AdvanceStoryActorStep	角色每走一步按步码更新朝向（0 北、1 东、2 南、3 西）。	wagang-godot/game/src/story/rpg_actor.gd
+wagan.wa	0x42c0a2	function	PresentGameOverScreen	显示游戏结束图 GHAI 7 并处理再次游玩提示，配合音效 40 和渐显。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x42c223	function	DispatchSceneModes	调度场景模式与切换，重绘主视图。战斗失败结果 3 可转入结束游戏流程。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x432af4	function	MoveStoryPortrait	将剧情头像移往给定位置，按较长轴每帧约 4 像素推进。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x432ed9	function	SetStoryPortraitSlotGraphic	管理剧情头像槽的经典头像图像，显示阶段读取 Nao.wa 的 64×80 图。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x433070	function	FadeOutStoryPortrait	剧情指令 0x2b 将指定头像淡出并清除占用的槽。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x4331be	function	ShowStoryPortrait	剧情指令 0x29 在 (x,y+40) 显示人物头像，通常分 15 帧淡入。编号达到 0x400 的人物跳过。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x43327a	function	ResetStoryPortraitAndCaptionState	清除剧情头像及旁白位置、底带的绘制状态，下一次旁白重新压暗底带。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x433310	function	EnterStoryPortraitScene	进入模式 1 时重置头像及旁白状态，并重绘场景视图。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x43f040	function	FindFreeDeploymentCell	先检查指定格和按固定顺序探测的相邻格。未找到时按行扫描，取距离最近、可通过且未占用的格。	wagang-godot/docs/rules.md
+wagan.wa	0x44201b	function	AnimateSingleBattleWalkStep	按移动速度设置和兵种族确定一格的动画步长，单格宽度 48，行进中途切换步态。	wagang-godot/game/src/core/settings.gd
+wagan.wa	0x44274c	function	InitializeBattleUnitFromDeployment	以人物、部署标志和坐标初始化单位。设置阵营、朝向、站位、满 HP/MP、六项中性增减益及状态。普通参战累加己方人物出场数。	wagang-godot/docs/rules.md
+wagan.wa	0x442890	function	PromoteUnitForDeployment	按部署转职模式与等级调整兵种，设置等级并增加七项成长。等级门槛为 20 和 40，兵种号不超过 38 时才自动晋阶。	wagang-godot/docs/rules.md
+wagan.wa	0x449ae8	function	DecodeDeploymentFacing	按位 0x08、0x10、0x20、0x40 的优先级译为方向 1、3、0、2。全未设置时返回 2。	wagang-godot/docs/rules.md
+wagan.wa	0x449b27	function	EncodeDeploymentFacing	四种方向转换成部署标志位。输入低字节超出 0..3 时返回 0x40。	wagang-godot/docs/rules.md
+wagan.wa	0x449b7b	function	DecodeDeploymentFaction	部署标志低二位 0、1、2、3 对应单位阵营色 0、2、1、3。	wagang-godot/docs/rules.md
+wagan.wa	0x44cc85	function	CreateUnitsFromDeployment	遍历 115 条部署记录并跳过空人物。按标志将我军、友军、敌军分别从槽 0、15、35 起连续分配。友军中的队员保留人物数据。	wagang-godot/docs/rules.md
+wagan.wa	0x44d427	function	FinalizeDeploymentUnitControl	部署完成后清理行动标志 0x80 和状态位 0x1e，将我方区内己方颜色的有效单位置为控制代码 7。	wagang-godot/docs/rules.md
+wagan.wa	0x4591a1	function	ReenterRetreatedBattleUnit	令状态 3 且有部署记录的单位重新出场。沿用部署标志，恢复 HP/MP，此次初始化跳过参战次数增加。	wagang-godot/docs/rules.md
+wagan.wa	0x45a6bf	function	SetUnitAiTargetCell	按人物查找单位，经地图边界检查后写入 AI 目标格。无有效目标格则保留原值。	wagang-godot/docs/rules.md
+wagan.wa	0x45a751	function	SetUnitAiTargetPerson	查找自身和目标人物对应的单位，双方均存在时写入 AI 目标。	wagang-godot/docs/rules.md
+wagan.wa	0x45bdc3	function	SortSortieCandidates	对候选武将进行稳定排序。支持部队属性与等级、攻击、精神、防御等排序键。	wagang-godot/game/src/battle/sortie_screen.gd
+wagan.wa	0x45c697	function	DrawSortiePersonDetails	显示当前候选的武将情报，包括头像、姓名、兵种、能力与计量条。	wagang-godot/game/src/battle/sortie_screen.gd
+wagan.wa	0x45c6fd	comment		候选详情绘制中的继续执行位置。大头像补丁结束后回到此处，为当前指向的武将绘制文字和能力。	wagang-godot/game/src/battle/sortie_screen.gd
+wagan.wa	0x45d85d	function	UpdateSortieSelection	选择或撤下出阵武将时检查人数及强制出战标记，强制人员保留在阵容。	wagang-godot/game/src/battle/sortie_screen.gd
+wagan.wa	0x45e6b3	function	OpenSortieSelectionDialog	打开资源 236，接收候选列表、强制人数与允许上限。决定时读取选定的阵容，取消时放弃出征。	wagang-godot/game/src/battle/sortie_screen.gd
+wagan.wa	0x45e87d	function	SortieSelectionDialogProc	资源 236 的窗口过程。初始化时创建隐藏的出战位置预览，处理决定、取消及打开预览等命令。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x45f201	function	DrawSortieCandidateGrid	绘制 7 列 4 行候选区。以站立形象、等级和姓名显示武将，选中与强制出战的状态有不同绘制。	wagang-godot/game/src/battle/sortie_screen.gd
+wagan.wa	0x45f427	function	DrawSortieSelectedStrip	绘制下方 15 个出阵位置，按强制位置、最低出场人数及上限选用不同框图。	wagang-godot/game/src/battle/sortie_screen.gd
+wagan.wa	0x476715	function	DrawNonBattleStatusMeter	非战斗界面绘制资源 2 的状态表，进入战场后跳过。	wagang-godot/game/src/battle/battle_deploy.gd
+wagan.wa	0x476882	function	RedrawNonBattlePlacePane	非战斗场景切换时刷新地点栏的显示；城镇存档恢复后按存档文本另行绘制地点。	wagang-godot/game/src/story/story_stage.gd
+wagan.wa	0x48b350	label	SortiePersonList	部署使用的出征人物编号 dword 列表，以 0xffff 终止。	wagang-godot/docs/rules.md
+wagan.wa	0x48e3a8	label	SortieActiveSortKey	选择武将窗口当前使用的排序键，同一游戏会话内沿用。	wagang-godot/game/src/battle/sortie_screen.gd
+wagan.wa	0x48e3b0	label	SortieButtonSortKeys	出征界面的两个排序按钮各自记住的排序键。	wagang-godot/game/src/battle/sortie_screen.gd
+wagan.wa	0x494fd4	label	ScenarioDeploymentRecords	剧本读取器 +0x2044 处 115 条部署记录，每条 0x40 字节。指令 0x44 复位人物和标志，保留原坐标。	wagang-godot/docs/rules.md
+wagan.wa	0x4b09f0	label	ForcedSortiePeople	强制出征人物列表起点。上游观察到构建器从这里读取九个 dword，后四次读取与后方数据重叠。	wagang-godot/docs/rules.md
+wagan.wa	0x4b0a04	label	SortieExclusionSlots	排除候选时检查五个槽。判定是否强制加入人物 0 时同一位置起读九个 dword，末四项与攻击范围图数据重叠。	wagang-godot/docs/rules.md
+wagan.wa	0x4ce004	label	ScriptSavingAllowed	剧本指令 0x74 的存盘开关。保存菜单和我军阶段轮换自动存档都检查该值，读档钩子置 1。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d009f	comment		菜单命令“保存”的补丁分支检查 0x4ce004，为零显示“目前不可存盘。”，其余情况打开保存列表。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d0135	comment		写档补丁借用原函数栈帧，调用 0x4d0160 写伴随存档，跳回 0x41b233。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d0160	function	WriteExtendedSlotState	将 0x55a000 起的 0x12000 字节扩展状态保存至对应槽的 Sv0%db.WAs。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d01b4	function	ReadExtendedSlotState	从当前槽的 Sv0%db.WAs 读回 0x55a000 起的 0x12000 字节扩展状态。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d0c29	comment		读档补丁置位 0x4cf304 和剧本存盘开关 0x4ce004，读回此槽的扩展状态。成功后回到 0x41adc6。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d0da8	label	StoryGraphicCachePersonIds	剧情角色图像缓存中 25 个槽的人物编号表，每项一个 u16。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d0dda	label	StoryGraphicCacheAges	剧情角色图像缓存中 25 个槽的访问年龄，每项一个字节。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d1c10	function	UpdateBattleCursorTerrainPane	更新战场光标格的坐标与地形状态栏。同一坐标通过保存的坐标字去重。	wagang-godot/game/src/battle/battle_deploy.gd
+wagan.wa	0x4d411e	comment		选择武将的详情绘制补丁获取当前候选的 120×120 大头像，供原绘制流程继续使用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4f80	function	AutosavePlayerPhaseToRotatingSlot	我军阶段结束时静默写入进度槽，临时绕过保存确认与完成提示。槽号按 0、1、2、3、4 循环，每次运行从 0 开始。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d970c	function	PopulateExtendedSettingsControls	调用原来的 0x41bdb1，再处理额外选项。控件 0x3f0 表示升级显示能力成长。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d978c	function	ApplyExtendedSettingsControls	先执行普通设置应用，再跳至 0x4dbe6b 处理扩展勾选项。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4db2a7	function	DrawSortieDeploymentPreview	用 Yun.wa 地形格绘制出战预览，每格 12×12 像素，叠加剧本 0x4b 提供的最多 15 处部署位置标记。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dbdd4	comment		出征候选循环的补丁分支，从 0x4dbdb0 按字节查候选人物。首轮 edx 仍为最大人数，首次读取 table[max]。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dbe25	label	ShowLevelGrowthSetting	环境设定中的“升级显示能力成长”单字节值，通过 Niuniu.wa 字节 5 跨会话保存。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dbe6b	comment		读取扩展勾选项，0x3f0 对应 0x4dbe25。用于随机数模式的控件 0x3ef 在发布模板中不存在。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dbee8	comment		决定存档头等级来源：战斗调用 0x4dbf0b，其他模式调用队伍均级 0x40c14f。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dbf0b	function	GetOnMapPartyLevelForSave	汇总 0..14 槽在场我军的等级，取向上取整的平均数，最低为 1，用于战斗存档表头。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4e2000	function	OpenSettingsAndPersistOptions	设定窗口关闭后将 GS+0、+1、+8、+0x10、成长显示字节依次写至 Niuniu.wa 偏移 1..5。确定与取消均经过此处，花色另存。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4e20ff	function	LoadPersistentEnvironmentOptions	标题初始化时从 Niuniu.wa 的字节 1..5 恢复选项位、移动速度、消息速度及成长显示。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4f1000	label	PlayerPhaseAutosaveSlotIndex	当前游戏运行的轮换自动存档槽号 0..4。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x55e9d8	label	SortiePreviewPositions	城镇执行 0x4b 写入的预览位置表。最多 15 条，每条三个字节，依次为 x、y 与标记图组。	wagang-godot/docs/mod_patches.md
