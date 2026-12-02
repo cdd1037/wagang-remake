@@ -7,7 +7,7 @@ wagan.wa	0x435884	function	FindBattleUnitAtCell	按地图格查单位。玩家�
 wagan.wa	0x43d662	comment		选择移动落点时，按单位当前位置与武器射程生成攻击提示；可以覆盖同一格上的移动点阵。	analysis/original-ui/battle-commands.md
 wagan.wa	0x43e1c3	comment		移动后命令窗返回 0xFF 时，撤回单位位置、朝向和移动标志，清理路径后返回自由选人。	analysis/original-ui/battle-commands.md
 wagan.wa	0x441874	comment		撤退流程把原已在场的单位状态设为 3。S_11「宝马撞人」后续动作及对白将重新检查在场状态。	analysis/review/round3/vm/findings.md
-wagan.wa	0x44d2cd	comment		开战初始化传入 (0,56,624,384)，对应 13 列、8 行初始视野。窗口后续调整可改变可见格数。	analysis/original-ui/battle-window.md
+wagan.wa	0x44d2cd	comment		此调用点传入 (0,56,624,384)，对应 13 列、8 行初始视野；0x44D427 的另一条战场初始化路径也使用这组尺寸。随后窗口调整可改变可见格数。	analysis/original-ui/battle-window.md
 wagan.wa	0x44e555	comment		自由选人的右键空地分支设置战场命令 6，随后显示结束所有部队命令的确认框。	analysis/original-ui/battle-commands.md
 wagan.wa	0x451ab5	function	InitBattleMapViewport	设置地图起点和视区像素宽高，清零镜头偏移，按每格 48 像素计算整图尺寸。	analysis/original-ui/battle-window.md
 wagan.wa	0x451dbd	function	DrawBattleCellStipple	按行列奇偶生成或复用 48×48 点阵，并绘制格子；1152 个像素着色。	analysis/original-ui/battle-commands.md

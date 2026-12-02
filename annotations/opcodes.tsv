@@ -1,6 +1,6 @@
 program	va	kind	name	comment	source
 wagan.wa	0x411fdc	function	ScriptOp02Comment	剧本 0x02。读取剧本编辑器的章节标签或说明文字并返回成功。	wagang-godot/docs/eex.md
-wagan.wa	0x4112df	function	ScriptOp03Else	剧本 0x03。向条件块返回 ELSE 状态，由解释器结合上一项条件决定是否执行子块。	wagang-godot/docs/eex.md
+wagan.wa	0x4112df	function	ScriptOp03Else	剧本 0x03。处理器直接返回常数 6；是否进入 ELSE 子块由上层解释器结合上一条件决定。	wagang-godot/docs/eex.md
 wagan.wa	0x411748	function	ScriptOp04ConfirmAnswer	剧本 0x04。显示“可以吗？”并将选择与参数比较。	wagang-godot/docs/eex.md
 wagan.wa	0x4117a1	function	ScriptOp05TestFlags	剧本 0x05。依次检查两组旗标，第一组要求全部置位，第二组要求全部清除。	wagang-godot/docs/eex.md
 wagan.wa	0x415b45	function	ScriptOp06ConfigureSortie	剧本 0x06。记录出征人数上限和强制出阵名单；第一参数控制城镇动作窗口。	wagang-godot/docs/engine_notes.md
@@ -51,7 +51,7 @@ wagan.wa	0x4135de	function	ScriptOp35SetPersonByte02	剧本 0x35。将输入值�
 wagan.wa	0x4112e9	function	ScriptOp36TestAttribute	剧本 0x36。比较人物属性或战场 HP；属性 15 使用指定可堆叠物品的数量。	wagang-godot/docs/eex.md
 wagan.wa	0x4118d4	function	ScriptOp37TestResource	剧本 0x37。比较指定资源；类型 1 的被比较值为 GS+7 除以二取整。	wagang-godot/docs/eex.md
 wagan.wa	0x412006	function	ScriptOp38ModifyAttribute	剧本 0x38。设置、增加或减少指定属性。战场 HP 归零时还进入撤退事件判断。	wagang-godot/docs/eex.md
-wagan.wa	0x414b62	function	ScriptOp39	剧本 0x39。本地分派表的处理入口，上游未给出已在随附剧本中使用的实例。保留编号供后续分析。	wagang-godot/docs/eex.md
+wagan.wa	0x414b62	function	ScriptOp39LevelUpPerson	剧本 0x39。对目标调用 0x4073B8 升级，数量取第二参数低字节。战场目标升级前若 HP 已满，升级后把当前 HP 和 MP 都更新到各自新上限，再刷新情报。本地 117 个剧本未使用。	game/wagan.wa
 wagan.wa	0x4149f7	function	ScriptOp3AModifyResource	剧本 0x3A。按类型设置、增加或扣减资源；类型 1 写 GS+6。	wagang-godot/docs/eex.md
 wagan.wa	0x415cbf	function	ScriptOp3CTestPersonMembership	剧本 0x3C。比较人物记录 +0x2A 与输入值，并按模式决定是否反转结果。	wagang-godot/docs/eex.md
 wagan.wa	0x411652	function	ScriptOp3FTestTurn	剧本 0x3F。比较当前战场回合数，内部计数加一后参与判断。	wagang-godot/docs/eex.md
@@ -76,8 +76,8 @@ wagan.wa	0x414d15	function	ScriptOp52ChangeClass	剧本 0x52。更改兵种，�
 wagan.wa	0x41557b	function	ScriptOp53RemoveBattleUnits	剧本 0x53。从地图移除指定单位或区域内符合条件的单位，按参数选择退场表现。	wagang-godot/docs/eex.md
 wagan.wa	0x415771	function	ScriptOp54RemoveZeroHpUnits	剧本 0x54。清理战场上 HP 为零的单位。	wagang-godot/docs/eex.md
 wagan.wa	0x41591c	function	ScriptOp55ReturnRetreatedUnit	剧本 0x55。让已撤退单位在指定坐标重新入场。	wagang-godot/docs/engine_notes.md
-wagan.wa	0x414f03	function	ScriptOp56	剧本 0x56。本地分派表的处理入口，上游未给出已在随附剧本中使用的实例。保留编号供后续分析。	wagang-godot/docs/eex.md
-wagan.wa	0x414ec4	function	ScriptOp57SetWeatherLevel	剧本 0x57。设置战场的天气等级。	wagang-godot/docs/eex.md
+wagan.wa	0x414f03	function	ScriptOp56SetBattleByte11	剧本 0x56。读取标签 0x47 的参数，合法时取低字节写入战场对象 0x4B3D08+0x11 并返回 1。该字节在此指令中的玩法用途未确认，本地 117 个剧本未使用。	game/wagan.wa
+wagan.wa	0x414ec4	function	ScriptOp57SetWeatherLevel	剧本 0x57。读取标签 0x22 的参数，合法时取低字节写入战场对象 0x4B3D08+4（天气等级），返回 1。本地 117 个剧本未使用。	wagang-godot/docs/eex.md
 wagan.wa	0x4166eb	function	ScriptOp58ChangeTerrain	剧本 0x58。设置战场地形或撤销已记录的改动。	wagang-godot/docs/eex.md
 wagan.wa	0x41688b	function	ScriptOp59GiveBattleRewards	剧本 0x59。显示战后奖励，计算金钱并处理最多三件物品。	wagang-godot/docs/eex.md
 wagan.wa	0x416c97	function	ScriptOp5AShowBattleStart	剧本 0x5A。在压暗的地图上显示“开始作战”。	wagang-godot/docs/eex.md
@@ -91,13 +91,13 @@ wagan.wa	0x416dfa	function	ScriptOp6AShowGameOver	剧本 0x6A。播放游戏结�
 wagan.wa	0x41405b	function	ScriptOp6BPlayMapEffect	剧本 0x6B。按编号在地图格请求特效、加载或播放 MCALL 动画。	wagang-godot/docs/eex.md
 wagan.wa	0x410c3e	function	ScriptOp6CCopyPersonFields	剧本 0x6C。复制两个人物记录之间的一组字段，保留成员身份等例外字段。	wagang-godot/docs/eex.md
 wagan.wa	0x410cfc	function	ScriptOp6DPositionUnitRelative	剧本 0x6D。以另一单位为基准移动人物，指定模式可让已撤退单位重新登场。	wagang-godot/docs/eex.md
-wagan.wa	0x410f85	function	ScriptOp6ETestRandom	剧本 0x6E。执行百分比概率判断，传入概率限制在 100 以内。	wagang-godot/docs/eex.md
+wagan.wa	0x410f85	function	ScriptOp6ETestRandom	剧本 0x6E。读取 32 位概率参数，无符号大于 100 的值按 100 传给 0x47FB32；读取错误哨兵 0x80000000 返回状态 5。	wagang-godot/docs/eex.md
 wagan.wa	0x41113a	function	ScriptOp70CopyPersonByte	剧本 0x70。按偏移从源人物记录复制一个字节至目标人物记录。	wagang-godot/docs/eex.md
 wagan.wa	0x436436	function	ScriptOp71DispatchSpecialFunction	剧本 0x71。按子功能号分派扩展功能，包括摇骰子与写入持久记录。	wagang-godot/docs/eex.md
 wagan.wa	0x4d002e	function	ScriptOp72ResetReaderPosition	剧本 0x72。将剧本读取指针设为文件缓冲起点加 0x37，返回成功。	wagang-godot/docs/eex.md
-wagan.wa	0x411207	function	ScriptOp73	剧本 0x73。本地分派表的处理入口，上游未给出已在随附剧本中使用的实例。保留编号供后续分析。	wagang-godot/docs/eex.md
+wagan.wa	0x411207	function	ScriptOp73CompareSelectedStatSum	剧本 0x73。读取人物、阈值、比较方式及五个选择开关；取开关选中的属性（编号 10..14）求和，与阈值逻辑右移一位的结果作无符号比较。模式 0 为 ≥、1 为 <、其余为相等。本地 117 个剧本未使用。	game/wagan.wa
 wagan.wa	0x4d00c9	function	ScriptOp74SetSavingAllowed	剧本 0x74。写入保存许可标志，控制保存菜单是否可进入。	wagang-godot/docs/eex.md
-wagan.wa	0x4d100d	function	ScriptOp75SetByteVariable	剧本 0x75。按索引写入 MOD 的字节变量。	wagang-godot/docs/eex.md
-wagan.wa	0x4d027d	function	ScriptOp76JumpRelative	剧本 0x76。从本条指令的末尾按有符号字节偏移调整读指针。	wagang-godot/docs/eex.md
+wagan.wa	0x4d100d	function	ScriptOp75SetByteVariable	剧本 0x75。第一参数作索引，第二参数取低字节写入 0x55A000+索引；与人物外观覆盖表共享起始地址。	wagang-godot/docs/eex.md
+wagan.wa	0x4d027d	function	ScriptOp76JumpRelative	剧本 0x76。读取标签 4 的 32 位参数并直接加到读取指针 0x492F9C；以参数读取后的字节位置为基准，负位移可向前跳。	wagang-godot/docs/eex.md
 wagan.wa	0x4d03de	function	ScriptOp77ComputeIntegerVariable	剧本 0x77。按源、目标与运算码进行剧本整数赋值或算术运算。	wagang-godot/docs/eex.md
-wagan.wa	0x4d5070	function	ScriptOp79CompareIntegerVariable	剧本 0x79。读取两个整数操作数，按模式执行相等、大于等于或小于比较。	wagang-godot/docs/eex.md
+wagan.wa	0x4d5070	function	ScriptOp79CompareIntegerVariable	剧本 0x79。取两个整数操作数，模式 0 比较相等、1 比较左值 ≥ 右值、2 比较左值 < 右值。大小关系使用无符号分支，其他模式返回假。	wagang-godot/docs/eex.md

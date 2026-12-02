@@ -15,7 +15,7 @@ wagan.wa	0x40d910	function	StoreEquipmentRecord	拆开传入的三字节装备�
 wagan.wa	0x40e030	function	CopyPersonEquipmentSlot	把指定槽的物品编号、等级、经验复制到调用方的三字节记录，返回目标记录地址。	analysis/review/round2/inventory/findings.md
 wagan.wa	0x411046	function	ScriptOp6FRemoveItem	剧本 0x6F 扣物。装备优先查仓库，再查我军装备；堆叠道具使用各自的数量字节。	analysis/review/round2/inventory/findings.md
 wagan.wa	0x41107e	comment		找到第一个匹配的仓位时只把编号写为 0xFF，原等级、经验两个字节保留，随后返回成功。	analysis/review/round2/inventory/findings.md
-wagan.wa	0x411095	comment		仓库未命中后，仅检查成员标志 +0x2A 为 0 的角色，依次比较武器、防具、辅助的编号。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x411095	comment		仓库未命中后检查人物成员标志 +0x2A 为 0 的记录；依次比较武器、防具、辅助编号，首个匹配只清编号。循环以 0x4110C6 的无符号大于 0x400 为退出条件。	analysis/review/round2/inventory/findings.md
 wagan.wa	0x4110ca	comment		合法堆叠物编号 0x57 至 0x67 以编号减 0x57 定位数量。数量为零返回失败，否则减一并返回成功。	analysis/review/round2/inventory/findings.md
 wagan.wa	0x412dd6	function	ScriptOp48SetDeploymentEquipment	剧本 0x48 把三槽装备码及等级存入部署记录，等战斗生成单位时再按槽解释。	analysis/review/round3/equipment/findings.md
 wagan.wa	0x4143c2	function	ScriptOp3DGiveItem	读四个参数，按场景处理获得物品。战场奖励用角色选择器确定演出对象；物品仍按类型及等级规则入库。	analysis/review/round3/equipment/findings.md
@@ -25,11 +25,11 @@ wagan.wa	0x41656d	comment		辅助码为 0 时跳过该槽；非零时用武器�
 wagan.wa	0x41a190	function	IsPersonInPlayerArmy	按人物编号检查角色记录的成员标志 +0x2A 是否为 0。离队返仓和直接装备后的图鉴登记均调用。	analysis/review/round3/equipment/findings.md
 wagan.wa	0x41a1b0	function	WriteNiuniuByte	按偏移写 SAVEDATA 下的 Niuniu.wa 单字节。宝物图鉴调用时取偏移物品编号加 3，值为 1。	analysis/review/round3/equipment/findings.md
 wagan.wa	0x4429f9	function	ApplyBattleEquipmentCode	处理战场每槽装备码。码 0 按兵种生成默认装备，码 1 卸下当前槽，其余交给物品换算和资格校验。	analysis/review/round3/equipment/findings.md
-wagan.wa	0x44f960	function	SetRecordedCombatActorPid	更新战斗脚本对象 +4 的角色编号。物理攻击和策略上下文可写该字段，奖励选择器 0x403 从此处取人。	analysis/review/round3/equipment/findings.md
-wagan.wa	0x45602b	function	GetActiveBattleActorPid	取战斗脚本对象 +0 的人物编号，要求单位存在、状态为 2 且 HP 大于零。战场奖励的 0x400 至 0x402 使用此入口。	analysis/review/round3/equipment/findings.md
-wagan.wa	0x4560f0	function	GetRecordedCombatActorPid	取战斗脚本对象 +4 的人物编号，要求状态为 2 且 HP 大于零，否则返回 0xFFFF。供战场奖励选择器 0x403 使用。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x44f960	function	SetObjectDword04	将参数的 32 位值写入 this+4。战斗对象此处保存角色编号；买进窗 0x46AA75 则把嵌入面板对象作为 this。	game/wagan.wa
+wagan.wa	0x45602b	function	GetActiveBattleActorPid	用战斗脚本对象 +0 的人物编号查单位。找到、状态为 2 且 HP 的 32 位值非零时返回该编号，否则返回 0xFFFF。0x456065 的 TEST/JBE 只排除零值。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x4560f0	function	GetRecordedCombatActorPid	用战斗脚本对象 +4 的人物编号查单位。找到、状态为 2 且 HP 的 32 位值非零时返回该编号，否则返回 0xFFFF。奖励选择器 0x403 使用该路径。	analysis/review/round3/equipment/findings.md
 wagan.wa	0x45991b	function	GrantBattleItemReward	战场发放物品。按角色选择器及演出条件处理显示，再按类型、等级发放道具。	analysis/review/round3/equipment/findings.md
-wagan.wa	0x459a3a	comment		特殊选择器 0x403 走独立的 +4 字段；0x400 至 0x402 共用 +0 字段。选不到在场且存活的角色时跳过人物演出。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x459a3a	comment		选择器 0x403 走 +4 字段读取与在场状态检查；0x400 至 0x402 走 +0 字段。均要求 HP 非零，返回 0xFFFF 时跳过人物演出。	analysis/review/round3/equipment/findings.md
 wagan.wa	0x48b288	label	WarehouseFullSalePrompt	仓库装满有效装备时引用的「仓库已满。请卖掉一个道具。」提示字符串。	analysis/review/round2/inventory/findings.md
 wagan.wa	0x4b0783	label	WarehouseEquipmentSlots	仓库装备首槽，200 槽，每槽 3 字节依次保存物品编号、等级、经验。剧情扣物按仓位顺序匹配编号。	analysis/review/round2/inventory/findings.md
 wagan.wa	0x4b09db	label	StackableInventoryCounts	紧接 200 个装备槽的数量数组，合法堆叠物编号 0x57 至 0x67 各占一字节。	analysis/review/round2/inventory/findings.md

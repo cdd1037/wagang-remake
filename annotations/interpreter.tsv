@@ -7,8 +7,8 @@ wagan.wa	0x4109ef	function	DispatchScenarioOpcode	读取 16 位指令号。0 和
 wagan.wa	0x410a3e	label	ScenarioOpcodeHandlers	按剧本编号排列的 32 位处理函数地址表。前两个槽为零，由分派器内联处理；0x23 对应 WAV 音效，0x24 对应背景音乐。	wagang-godot/docs/eex.md
 wagan.wa	0x417ed2	function	LoadNumberedScenarioFile	用 GS+7 生成剧本文件名。2k 取 R_k，2k+1 取 S_k。上游文档定位在函数体内 0x417EDA，本机入口为 0x417ED2。	wagang-godot/docs/eex.md
 wagan.wa	0x4183f7	function	ReadScenarioParameter	读取指令参数。类型 1 读不带标签的 16 位值；一般参数先读取类型标签，再按类型读取值。	wagang-godot/docs/eex.md
-wagan.wa	0x418d60	function	SetScenarioCounter	将输入低字节写入 GS+7，作为剧情与战场共用的剧本序号。	wagang-godot/docs/eex.md
+wagan.wa	0x418d60	function	SetScenarioCounter	将参数低字节写入 this+7。0x415CB1 的剧本跳转和 0x42C0E3 的结束流程均传入 GS（0x4B0770）。	wagang-godot/docs/eex.md
 wagan.wa	0x418e10	function	GetScenarioCounter	取 GS+7 的一个字节，供剧本加载路径等调用。	wagang-godot/docs/eex.md
-wagan.wa	0x418e30	function	AdvanceScenarioCounter	将 GS+7 的剧本序号加一。	wagang-godot/docs/eex.md
+wagan.wa	0x418e30	function	AdvanceScenarioCounter	将 this+7 的字节加一。剧本恢复和切换流程以 GS 为 this，计数递增后装入下一份剧本。	wagang-godot/docs/eex.md
 wagan.wa	0x492f90	label	ScenarioReader	全局 EEX 读取器。+0x0C 是当前读取位置，+0x10 是挂起指令号，+0x20 是文件缓冲区。	wagang-godot/docs/eex.md
 wagan.wa	0x4d0b87	comment		扩展参数处理。标签 2、0x38、0x39 的 16 位值在 0xEFFF 至 0xFFFE 时，读取 EV[0xFFFE−值]；0xFFFF 保留为字面量。	wagang-godot/docs/eex.md

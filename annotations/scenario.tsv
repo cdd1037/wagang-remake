@@ -4,8 +4,8 @@ wagan.wa	0x406a75	function	ResolvePersonGraphicOverride	按人物编号读取外
 wagan.wa	0x406abe	comment		覆盖值 1 返回 0x35 + 兵种编号 % 3。管毅以初始游侠兵种 0 得到 0x35。	analysis/review/round4/first-battle/hero.md
 wagan.wa	0x40d277	function	SetTownInteractionWord	将参数的低 16 位写入 GS+2。切场指令通过 0x42C858 传入零。	analysis/review/round4/scenario/findings.md
 wagan.wa	0x40d28f	function	GetScenarioNumberFromState	读取 GS+7 的无符号字节后除以 2。0x37 的资源类型 1 以此值比较。	analysis/review/round3/vm/findings.md
-wagan.wa	0x4113e6	comment		0x36 属性测试接受属性 0–7，或属性 15 且物品 ID 为 0x57–0x67，其他输入在比较前返回假。所查随库剧本只使用属性 7。	analysis/review/round2/events/findings.md
-wagan.wa	0x411985	comment		0x37 比较资源类型 1 时调用 0x40D28F。本地 117 个剧本中的 0x37 只使用类型 0 和 2。	analysis/review/round3/vm/findings.md
+wagan.wa	0x4113e6	comment		0x36 属性测试接受属性 0–7，或属性 15 且物品 ID 为 0x57–0x67，其他输入在比较前返回假。本地 117 个剧本解码所得 1,945 次调用均使用属性 7。	analysis/review/round2/events/findings.md
+wagan.wa	0x411985	comment		0x37 比较资源类型 1 时调用 0x40D28F。本地 117 个剧本中类型 0 用 246 次、类型 2 用 6 次，未使用类型 1。	analysis/review/round3/vm/findings.md
 wagan.wa	0x41215c	comment		0x38 写属性 7 后查找单位。HP 小于等于零时即进入 0x4121B0，隐藏单位也会触发 EV[10]。	analysis/review/round2/events/findings.md
 wagan.wa	0x4143ae	function	ScriptOp0DNextScene	清除 GS+2，再返回状态码 7 要求推进场景。S_44 战前过渡在这条指令前刚执行 0x08 [1]。	analysis/review/round4/scenario/findings.md
 wagan.wa	0x414af1	comment		0x3A 设置资源类型 1 时写 GS+6；0x37 对同一类型比较时取 GS+7 除以 2。	analysis/review/round3/vm/findings.md
@@ -21,7 +21,7 @@ wagan.wa	0x43646b	label	ScriptSpecialFunctionTable	特殊功能分派表的第 0
 wagan.wa	0x43b4b0	function	CheckStrategyHit	策略命中判定。毒烟等策略先调用它决定异常状态，伤害计算可再次调用它独立判定。	analysis/review/round4/skills/findings.md
 wagan.wa	0x43bfaa	function	ComputeStrategyDamage	计算单个目标的策略伤害。毒烟等策略的非预览路径再次检定命中，失败时伤害为零。	analysis/review/round4/skills/findings.md
 wagan.wa	0x43bff1	comment		正式计算伤害时重新调用 0x43B4B0。状态结算与兵力结算各有一次抽样。	analysis/review/round4/skills/findings.md
-wagan.wa	0x43fc48	function	GetBattleUnitSpriteEntry	按单位人物编号定位 0x48 字节人物记录并选择最终图集。移动、攻击、特殊姿势和剧本动作共用此入口。	analysis/review/round4/first-battle/hero.md
+wagan.wa	0x43fc48	function	GetBattleUnitSpriteEntry	按单位人物编号查 0x48 字节人物记录，取得图形号 g。g<0x2B 时返回 3×g+min(单位阵营色,2)，其余返回 g+0x56。移动、攻击和剧本动作复用此入口。	analysis/review/round4/first-battle/hero.md
 wagan.wa	0x43fcb2	comment		图形编号达到 0x2B 时加 0x56 作为图集号。首战管毅因此选 139。	analysis/review/round4/first-battle/hero.md
 wagan.wa	0x43fd89	comment		为向右行走水平镜像 48×48 的向左帧。	analysis/review/round4/first-battle/hero.md
 wagan.wa	0x43fde6	comment		为向右站立水平镜像一张 48×48 的站立帧。	analysis/review/round4/first-battle/hero.md
@@ -34,7 +34,7 @@ wagan.wa	0x44d822	comment		创建战场时调用 0x442613 重置每个单位槽�
 wagan.wa	0x45787c	comment		武将状态动作要求目标单位 state=2；S_11「宝马撞人」的致命 HP 写入完成后，后续动作跳过已撤退单位。	analysis/review/round3/vm/findings.md
 wagan.wa	0x4596d5	comment		战场对白要求说话单位 state=2；已撤退单位跳过对白。	analysis/review/round3/vm/findings.md
 wagan.wa	0x477adc	function	FindNonemptyBattleSlotForPerson	由人物查战斗槽，遍历时跳过 state=0，隐藏单位 state=1 可被找到；未找到时返回 0xFF。	analysis/review/round2/events/findings.md
-wagan.wa	0x47ca71	comment		画面写入窗口时调用 0x47F41B 按相同宽高复制。首战截图显示 1.5 倍双线性放大，截图本身无法确定缩放发生在哪一层。	analysis/review/round4/first-battle/colour.md
+wagan.wa	0x47ca71	comment		以同一组宽高调用 0x47F41B，后者执行 BitBlt/SRCCOPY。首战原版截图的像素独立比对符合 1.5 倍双线性放大；从这条引擎指令无法定位最终放大由哪一层完成。	analysis/review/round4/first-battle/colour.md
 wagan.wa	0x47f41b	function	CopySurfaceToWindowDc	向窗口 DC 调用 BitBlt，光栅操作为 SRCCOPY，原、目标区域共用一组宽高。	analysis/review/round4/first-battle/colour.md
 wagan.wa	0x47fae7	function	NextRandom15	常规路径按 32 位更新 state = state × 0x41C64E6D + 0x3039，返回 (state >> 16) & 0x7FFF。	analysis/review/round3/random/findings.md
 wagan.wa	0x47fb05	function	SetRegularRandomSeed	将输入的 32 位种子写入 0x48ECD4。	analysis/review/round3/random/findings.md

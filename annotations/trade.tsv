@@ -5,7 +5,7 @@ wagan.wa	0x40d73b	function	CountBagSlotsWithItem	扫描 GS+0x13 的 200 个三�
 wagan.wa	0x40dbed	function	AddGoldWithCap	加入卖出所得时取当前现金，将结果限制在 9,999,999 以内再写回。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x426ff4	function	CalculateShopBuyPrice	基价为物品价格字节乘 100。人物 20 的 +0x2A 不等于 0xFF 时乘 4 除 5，得到市侩折扣价。	wagang-godot/game/src/ui/item_cols.gd
 wagan.wa	0x461e1b	function	GetItemPreviewStatContribution	按物品、等级和属性序号取装备提供的数值。分别计算基础效果和宝物特殊效果，供更换前后比较。	wagang-godot/game/src/ui/person_panel.gd
-wagan.wa	0x4620ff	function	FormatItemEffectValue	物品编号为 0xFF 时使用空值显示。武器与护具取等级对应数值，其余转 0x4621BB 格式化效果后缀。	wagang-godot/game/src/ui/item_cols.gd
+wagan.wa	0x4620ff	function	FormatItemEffectValue	编号 0xFF 显示双横线「--」。武器与护具按等级格式化为「+数值」，其余调用 0x4621BB 格式化效果后缀。	wagang-godot/game/src/ui/item_cols.gd
 wagan.wa	0x4640cd	function	ResizeListColumnsToFit	根据各列测量宽度按比例分配列表宽度。换装后刷新列表和仓库计数的补丁也调用此处。	wagang-godot/game/src/ui/item_cols.gd
 wagan.wa	0x466548	function	BuildItemListColumns	按当前物品列表启用的列类型配置列头及格式，再调用 0x4640CD 分配宽度。	wagang-godot/game/src/ui/item_cols.gd
 wagan.wa	0x466b2d	function	PopulateShopEquipmentRows	取本章商店记录，扫描 +8 开始的 16 个装备编号，跳过 0xFF，填入武器店列表并检查能否装备。	wagang-godot/docs/mod_patches.md
@@ -20,13 +20,13 @@ wagan.wa	0x468448	function	StoreShopEquipmentOrReportFull	检查仓库是否有�
 wagan.wa	0x4684cc	function	BuyEquipmentForSelectedPerson	检查列表行标志、价格与可用仓位。成交后扣款，将新装以一级零经验穿到选中人物身上，处理被换下的装备。	wagang-godot/game/src/ui/shop_window.gd
 wagan.wa	0x46871c	function	RefreshBuyListEquipFlags	随选中人物逐行检查 0x407907，更新武器店「装备」列的可用标志。	wagang-godot/game/src/ui/shop_window.gd
 wagan.wa	0x4688eb	function	BuyShopConsumableStack	依据物品单价、现金和已有库存决定可购数量，上限为 99 减库存。由数量框返回成交数后更新堆叠和现金。	wagang-godot/game/src/ui/shop_window.gd
-wagan.wa	0x468c7d	function	CanPersonPromoteInShopPanel	判断人物面板的兵种名是否标红。可晋级兵种按当前阶段检查 20 或 40 级门槛。	wagang-godot/game/src/ui/person_panel.gd
+wagan.wa	0x468c7d	function	CanPersonPromoteInShopPanel	仅兵种编号小于 39 且编号除以 3 的余数为 0 或 1 时可能返回真。门槛分别为 20、40 级，用于商店人物面板的兵种名提示。	wagang-godot/game/src/ui/person_panel.gd
 wagan.wa	0x468cdc	function	MovePersonEquipmentSlotToBag	将指定槽的物品、等级和经验交给仓库接收方法。接收结果小于 200 时人物槽写 FF 00 00。原函数成功或本来空槽返回 1，满仓返回 0。	wagang-godot/game/src/ui/equip_window.gd
 wagan.wa	0x468d7e	function	EquipPersonFromWarehousePanel	检查兵种能否装备并按类别选择目标槽。先尝试将旧装入库，成功后写入新装的编号、等级与经验并更新面板。	wagang-godot/game/src/ui/equip_window.gd
 wagan.wa	0x468ebe	function	UpdateEquipmentStatPreview	计算人物面板八行能力的换装预览，使用新旧装备的属性差。卸装时根据鼠标所在的装备槽选旧件。	wagang-godot/game/src/ui/person_panel.gd
 wagan.wa	0x4692fd	function	GetEquipmentPreviewStatDelta	分别调用 0x461E1B 取新旧物品的贡献，经过 0x469341 对百分比能力的换算后得到变化量。	wagang-godot/game/src/ui/person_panel.gd
 wagan.wa	0x4693cd	function	FormatEquipmentPreviewDelta	将能力变化格式化写入输出缓冲。正负使用不同格式串，差值为零时复制空串。	wagang-godot/game/src/ui/person_panel.gd
-wagan.wa	0x46942a	function	FillPersonEquipmentSlotPanel	填充买进及装备窗口中的单个武器、护具或辅助槽，绘制物品名、等级和经验条。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x46942a	function	FillPersonEquipmentSlotPanel	按传入槽号绘制买进及装备人物面板的一个装备槽。0x469433 先跳至 0x4D0EB4 处理辅助栏标题，回到 0x469439 后按槽读人物物品并填写控件。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4698af	function	RefreshPreviewWithoutCandidate	构造编号 0xFF 的候选记录，调用 0x468EBE 重新绘制人物能力预览。	wagang-godot/game/src/ui/person_panel.gd
 wagan.wa	0x4698dd	function	SetShopPersonPanelEnabled	切换人物面板各控件的可用状态。买进窗口切换到道具店时禁用人物选择和装备预览。	wagang-godot/game/src/ui/person_panel.gd
 wagan.wa	0x469c60	function	InitializeShopPersonPanel	初始化买进及装备共用人物面板，向控件 1098 加入名单中的在队成员并默认选第一项。	wagang-godot/docs/mod_patches.md
@@ -41,15 +41,15 @@ wagan.wa	0x46be3b	function	PreviewHoveredEquipmentSlot	根据指针所在装备�
 wagan.wa	0x46befb	function	UnequipSlotFromWarehouseDialog	装备窗口卸装入口。仓库满时拒绝，成功时将装备收回仓库并刷新列表及现存量。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x46c43a	function	InitializeWarehouseEquipDialog	建立模板 328 的仓库列表控件，初始化共用人物面板，并连接装备窗口其余控件。	wagang-godot/game/src/ui/equip_window.gd
 wagan.wa	0x46d43a	function	PaintMerchantMessage	绘制商人消息区域，调用 0x4D4606 画人物与边饰。最多三行文字，纵向基准从 51 起每行间隔 20 像素。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x46d4d7	function	RunMerchantMessageLoop	商人消息的模态消息循环。设置定时器并处理鼠标，普通提示等待鼠标操作后关闭。	wagang-godot/game/src/ui/merchant_box.gd
+wagan.wa	0x46d4d7	function	RunMerchantMessageLoop	商人消息循环设 300 毫秒定时器交替改变光标。左或右键松开（含非客户区对应消息）令循环结束；定时器本身不关闭消息框。	wagang-godot/game/src/ui/merchant_box.gd
 wagan.wa	0x46d749	function	InitializeMerchantWindow	建立 456×120 的商人窗口，一般放在主客户区 (16,56)，特殊模式相对调用方放在 (16,168)。加载说话人头像及 mark.wa 两侧装饰。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x46d9a4	function	ShowMerchantMessageOrConfirmation	依据场景和状态选择普通提示框、是非框或商人窗口。用于交易确认、赠果和满仓提示。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x46dc1c	function	RunMerchantChildDialog	设置交易方向、选择本章商人，绘制商人窗口并调起给定模板的子框。确认与输入数值共用此入口。	wagang-godot/game/src/ui/merchant_box.gd
 wagan.wa	0x46dd05	function	AcceptMerchantConfirmation	是非框选择「是」时等待后按交易方向播放音效，买入为 9、卖出为 10，再以结果 1 关闭。	wagang-godot/game/src/ui/merchant_box.gd
 wagan.wa	0x46dd57	function	OpenMerchantQuantityDialog	保存物品、数量上限和交易方向，按上限计算十进制输入位数，通过 0x46DC1C 打开模板 320。	wagang-godot/game/src/ui/merchant_box.gd
-wagan.wa	0x46dfa0	function	InitializeMerchantQuantityControls	设置数量控件上限和初值 min(1,上限)，更新文本及确认、取消按钮状态。	wagang-godot/game/src/ui/merchant_box.gd
+wagan.wa	0x46dfa0	function	InitializeMerchantQuantityControls	设数量控件上限与初值 min(1,上限)，焦点交给输入框，按买卖方向设置控件 1436 的提示和确定键标题。买进时库存达 99 会禁用数量输入及其标签。	wagang-godot/game/src/ui/merchant_box.gd
 wagan.wa	0x46e1ac	function	UpdateMerchantQuantityAndQuote	更新输入数值和商人报价，依据数量和买卖方向显示单价询问或总价确认。	wagang-godot/game/src/ui/merchant_box.gd
-wagan.wa	0x46f034	function	OpenWarehouseOverflowSellDialog	仓库满时将来物设为索引 200 的额外行并打开卖出模式，可卖来物本身或腾出旧仓位。	wagang-godot/game/src/ui/shop_window.gd
+wagan.wa	0x46f034	function	OpenWarehouseOverflowSellDialog	将来物置为索引 200 的额外行，武器及护具保留等级与经验，其余类别的这两字节置 0xFF，再打开资源 329。成交与腾出仓位由卖出窗口处理。	wagang-godot/game/src/ui/shop_window.gd
 wagan.wa	0x4790ae	function	GetClampedChapterShopIndex	取得章节派生的商店索引，超过记录范围时取 57，供商品列表选择 58 条记录之一。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d0eb4	label	DisableFanHuAccessoryLabel	在单槽绘制过程中检查人物编号 11，对辅助槽标题控件 0x575 切换可用状态。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d3d5a	label	SelectEquipmentPanelExpBarMaximum	普通装备经验条上限 100。宝物上限 150，宝物九级时再加 100。随后跳回 0x4695CB。	wagang-godot/docs/mod_patches.md

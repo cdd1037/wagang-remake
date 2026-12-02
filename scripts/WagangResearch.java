@@ -9,9 +9,11 @@ import ghidra.program.model.listing.CommentType;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.symbol.SourceType;
 import ghidra.program.model.symbol.Symbol;
+import ghidra.program.model.symbol.SymbolType;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 
@@ -47,6 +49,15 @@ public class WagangResearch extends GhidraScript {
             throw new IllegalStateException("Unexpected executable: " + program + " " + digest);
         }
         var seen = new HashSet<Address>();
+        var oldNames = new HashMap<Address, String>();
+        var renames = Files.readAllLines(root.resolve("superseded-symbols.tsv"));
+        for (String row : renames.subList(1, renames.size())) {
+            String[] fields = row.split("\t", -1);
+            if (fields[0].equals(program) &&
+                    oldNames.put(toAddr(Long.decode(fields[1])), fields[2]) != null) {
+                throw new IllegalStateException("Duplicate old research name at " + fields[1]);
+            }
+        }
         int bookmarkCount;
         try (var paths = Files.list(root.resolve("annotations"))) {
             for (Path file : paths.filter(p -> p.toString().endsWith(".tsv")).sorted().toList()) {
@@ -58,7 +69,7 @@ public class WagangResearch extends GhidraScript {
                     if (!seen.add(address) || !currentProgram.getMemory().contains(address)) {
                         throw new IllegalStateException("Duplicate or unmapped address: " + address);
                     }
-                    applyRow(address, fields, apply);
+                    applyRow(address, fields, oldNames.get(address), apply);
                 }
             }
             if (seen.isEmpty()) throw new IllegalStateException("No annotations for " + program);
@@ -124,9 +135,12 @@ public class WagangResearch extends GhidraScript {
         return count;
     }
 
-    private void applyRow(Address address, String[] fields, boolean apply) throws Exception {
+    private void applyRow(Address address, String[] fields, String oldName, boolean apply) throws Exception {
         String kind = fields[2];
         String name = fields[3];
+        var listing = currentProgram.getListing();
+        String prior = listing.getComment(CommentType.PRE, address);
+        boolean previouslyManaged = prior != null && prior.contains(START) && prior.contains(END);
         if (kind.equals("function")) {
             Function function = getFunctionAt(address);
             if (function == null && apply && getFunctionContaining(address) == null) {
@@ -135,13 +149,22 @@ public class WagangResearch extends GhidraScript {
             }
             if (function == null) throw new IllegalStateException("Check function boundary: " + address);
             if (!name.equals(function.getName()) && apply &&
-                    function.getSymbol().getSource() != SourceType.USER_DEFINED) {
+                    (function.getSymbol().getSource() != SourceType.USER_DEFINED ||
+                     previouslyManaged && function.getName().equals(oldName))) {
                 function.setName(name, SourceType.USER_DEFINED);
             }
             if (!name.equals(function.getName())) throw new IllegalStateException("Function name: " + address);
         } else if (kind.equals("label")) {
             var symbols = currentProgram.getSymbolTable();
             Symbol label = symbols.getGlobalSymbol(name, address);
+            Symbol old = oldName == null ? null : symbols.getGlobalSymbol(oldName, address);
+            if (old != null && previouslyManaged) {
+                if (!apply || label != null || old.getSymbolType() != SymbolType.LABEL) {
+                    throw new IllegalStateException("Obsolete research label: " + address);
+                }
+                old.setName(name, SourceType.USER_DEFINED);
+                label = old;
+            }
             if (label == null && apply) {
                 label = createLabel(address, name, true, SourceType.USER_DEFINED);
             }
@@ -155,8 +178,6 @@ public class WagangResearch extends GhidraScript {
             throw new IllegalArgumentException(kind);
         }
         String block = START + fields[4] + "\n" + fields[5] + END;
-        var listing = currentProgram.getListing();
-        String prior = listing.getComment(CommentType.PRE, address);
         if (prior != null && prior.contains(block)) return;
         if (!apply) throw new IllegalStateException("Missing or changed comment: " + address);
         String updated = block;

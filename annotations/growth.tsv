@@ -1,10 +1,10 @@
 program	va	kind	name	comment	source
-wagan.wa	0x40379b	function	CalculateAttackTargetExperience	依双方等级和是否击破当前目标计算人物经验，击破敌方主将另有倍增；多目标攻击只结算最高候选值。	wagang-godot/docs/rules.md
+wagan.wa	0x40379b	function	CalculateAttackTargetExperience	按双方等级、战果及经验加成求当前目标的候选经验。击破主将的分支先倍增再乘经验百分比。调用方 0x4060E8 将返回值与对象 +0x428 的既有候选值比较，保留较大者。	wagang-godot/docs/rules.md
 wagan.wa	0x40397d	function	CalculateAttackWeaponExperience	按是否造成 HP 或 MP 损伤及等级差计算攻击者武器的候选经验。	wagang-godot/docs/rules.md
 wagan.wa	0x403a85	function	CalculateAttackArmorExperience	按实际损伤及双方等级为当前符合条件的目标计算防具经验。	wagang-godot/docs/rules.md
-wagan.wa	0x40678e	function	MapTreasureEffectToStat	将宝物特效编号转换为可加成属性编号，包括五维、HP、MP、移动和经验。	wagang-godot/docs/rules.md
-wagan.wa	0x40681a	function	MapItemTypeToStat	按道具类型选出应用装备加成的属性项，物理武器、策略武器和防具分别对应攻击、精神、防御。	wagang-godot/docs/rules.md
-wagan.wa	0x406e17	function	AddPersonStat	对指定人物属性施加成长量。HP 和主要战斗属性上限 9999，MP 上限 255；原始能力另有独立上限。	wagang-godot/docs/rules.md
+wagan.wa	0x40678e	function	MapItemTreasureEffectToStat	参数是道具编号。由 ItemRecords + 编号×0x19 找到该道具，再取特效编号映射为属性索引；未匹配的特效返回 FF。	wagang-godot/docs/rules.md
+wagan.wa	0x40681a	function	MapItemRecordTypeToStat	按传入的道具编号索引步长 0x19 的道具记录，再将其中的类型映射为攻击、精神、防御等属性索引。调用者传道具编号。	wagang-godot/docs/rules.md
+wagan.wa	0x406e17	function	AddPersonStat	属性 0–4 按字更新，上限 9999。5 为 HP，上限 9999，算得 0 时写 1。6 为 MP，上限 255；原 MP 恰为 1 时，0x406EDB 分支直接返回传入的增量。索引 10–14 在 0x406E5C 读取目标处连续四字节，调用方传上限 120，0x406E6E 只回写低字节。	wagang-godot/docs/rules.md
 wagan.wa	0x407126	function	GetPersonAttack	读取人物攻击，计入攻击装备加成，并经过本机 MOD 修正分支。	wagang-godot/docs/rules.md
 wagan.wa	0x407157	function	GetPersonDefense	读取人物防御，计入防御装备加成。	wagang-godot/docs/rules.md
 wagan.wa	0x407188	function	GetPersonSpirit	读取人物精神，计入精神装备加成。	wagang-godot/docs/rules.md
@@ -15,16 +15,16 @@ wagan.wa	0x40724a	function	GetPersonMaxMp	求人物 MP 上限，基础 MP 与装
 wagan.wa	0x40727b	function	GetPersonMovementPoints	从兵种移动点数与装备移动加成求人物移动力，并经过 MOD 修正。	wagang-godot/docs/rules.md
 wagan.wa	0x4072bd	function	GetExperienceMultiplier	取属性索引 8 的装备加成并加 100，所得百分数用于人物或装备经验计算。	wagang-godot/docs/rules.md
 wagan.wa	0x4072fc	function	GetRawAbilityGrade	根据五项原始能力之一计算其成长档；越界属性索引返回零。	wagang-godot/docs/rules.md
-wagan.wa	0x4073b8	function	LevelUpPerson	按兵种与个人成长参数提升等级及七项属性，处理升级提示和新习得策略。上游写作 0x4073B9，本机函数入口在前一字节。	wagang-godot/docs/rules.md
+wagan.wa	0x4073b8	function	LevelUpPerson	入口 0x4073B8 是 PUSH EBP。0x4073C9 经 0x4DBDE3 每次先取一次 rand(5) 再回主流程；0x407411 把成长索引限制在七项，0x4074CF 开始显示分支。	wagang-godot/docs/rules.md
 wagan.wa	0x4074cf	comment		升级处理的显示分支，依据 show 参数决定是否播放升级表现并生成提示。	wagang-godot/docs/rules.md
 wagan.wa	0x4077d0	function	GetPersonClassFamily	根据人物兵种映射到兵种系；0 至 38 三阶合一，39 至 52 各自对应独立兵种系。	wagang-godot/docs/rules.md
 wagan.wa	0x407a09	function	PersonHasEquipmentEffect	检查所穿宝物武器、防具的特效编号以及辅助装备的类型是否匹配。	wagang-godot/docs/rules.md
-wagan.wa	0x407af2	function	GetPersonEquipmentEffectValue	求已装备特效的作用值，宝物使用其特效字段，辅助装备使用基础值。	wagang-godot/docs/rules.md
-wagan.wa	0x407bb3	function	LookupPersonRecord	以人物索引乘 0x48，再加上重定位的人物表基址，得到记录指针。	wagang-godot/docs/rules.md
+wagan.wa	0x407af2	function	GetPersonEquipmentEffectValue	按武器、防具、辅助的顺序检查。宝物命中时用 +0x16 字段地址和装备等级调用 0x46938F 计算数值；辅助命中时取基础值。重复命中的装备以后一次写入为准。	wagang-godot/docs/rules.md
+wagan.wa	0x407bb3	function	LookupPersonRecord	将参数乘 0x48，加上 [0x4D0048] 中的基址。结果留在 ECX 供随后的成员调用使用，RET 4。	wagang-godot/docs/rules.md
 wagan.wa	0x407c0e	function	GetEquipmentStatBonus	汇总人物三件装备对指定属性的贡献；武器和防具分别考虑基础成长与宝物特效。	wagang-godot/docs/rules.md
-wagan.wa	0x4082d6	function	AddEquipmentExperience	给武器或防具加经验：普通装备最高 3 级，宝物最高 10 级，满级时经验字节置 0xFF。	wagang-godot/docs/rules.md
+wagan.wa	0x4082d6	function	AddEquipmentExperience	接受武器、防具两个槽。普通装备等级上限 3，阈值 100；宝物上限 10，入口等级为 9 时阈值 250，否则为 150。一次调用中的循环沿用入函数时选出的阈值，满级将经验置 FF。	wagang-godot/docs/rules.md
 wagan.wa	0x408950	function	ApplyPersonExperience	入函数时检查等级是否已达 70。对给定经验总额，每满 100 调一次人物升级，再写回剩余经验或满级标志。	wagang-godot/docs/rules.md
-wagan.wa	0x408be3	function	DecodePersonDataRecord	将 32 字节人物源记录转换为 0x48 字节运行时记录。五维原始能力与可成长战斗属性分别存放。	wagang-godot/docs/rules.md
+wagan.wa	0x408be3	function	DecodePersonDataRecord	将 32 字节人物源记录转换为 0x48 字节运行时记录。五维起始值分别写进战斗属性（字）与原始能力（字节）。本装载路径末尾将初始 HP、MP 分别封顶为 500、250，等级 0 改为 1。	wagang-godot/docs/rules.md
 wagan.wa	0x4093ef	function	DecodeClassDataRecord	装入兵种的 27 字节记录，成长字段从偏移 2 开始，装备许可从偏移 9 开始。	wagang-godot/docs/rules.md
 wagan.wa	0x40948a	function	DecodeClassFamilyRecord	装入一条 60 字节的兵种系记录，前后各 30 字节对应地形适应与移动消耗。	wagang-godot/docs/rules.md
 wagan.wa	0x409580	function	GetStrategyLearningLevel	读取策略记录中指定兵种的习得等级，位于偏移 0x11 + 兵种号。	wagang-godot/docs/rules.md
@@ -32,30 +32,30 @@ wagan.wa	0x4095a0	function	GetClassGrowthParameter	读取兵种的第 2 + i 字�
 wagan.wa	0x4095c0	function	GetClassEquipmentFlag	按道具类型读取兵种记录 +9 开始的装备许可字节。	wagang-godot/docs/rules.md
 wagan.wa	0x40bf56	function	ReadFhuaTextRecord	按记录编号乘以 200 计算文本偏移，每条读 200 字节，供道具、策略、战名、兵种和列传文字共用。	wagang-godot/docs/rules.md
 wagan.wa	0x40bf82	function	ReadStrategyDescription	取 Fhua.wa 第 150 + 策略号条说明，接受的策略号小于 68。	wagang-godot/docs/rules.md
-wagan.wa	0x40bfa4	function	ReadBattleName	取 Fhua.wa 第 250 + 战役号条，接受的战役号小于 58。	wagang-godot/docs/rules.md
+wagan.wa	0x40bfa4	function	ReadBattleName	按 Fhua.wa 第 250 + 战役号条读取。0x40BFA7 与 0x3A 比较后执行 JBE，因此可读编号为 0–58。本地编号 57 是“长安保卫战北”，58 的实际文本是“终端”。	wagang-godot/docs/rules.md
 wagan.wa	0x40bfc6	function	ReadClassDescription	取 Fhua.wa 第 350 + 兵种号条，接受的兵种号小于 53。	wagang-godot/docs/rules.md
 wagan.wa	0x40bfe8	function	ReadPersonBiography	取 Fhua.wa 第 922 + 人物号条列传，人物数量界限为 1024。	wagang-godot/docs/rules.md
 wagan.wa	0x40c537	function	DecodeItemDataRecord	转换 25 字节道具记录，将类型、特效编号、图标、基础值和成长值写入运行时字段。	wagang-godot/docs/rules.md
 wagan.wa	0x40c674	function	GetItemValueAtLevel	计算武器或防具当前等级的基础效果，逐级加上成长值，上限为 255。	wagang-godot/docs/rules.md
 wagan.wa	0x40dcce	function	DecodeShopDataRecord	读入单条商店记录，其中装备与消耗品各有 16 个编号位置。	wagang-godot/docs/rules.md
 wagan.wa	0x40ddaf	function	DecodeStrategyDataRecord	装入单条策略记录，其中从 +0x11 开始的 53 字节分别给出各兵种习得等级。	wagang-godot/docs/rules.md
-wagan.wa	0x41b639	function	LoadRulesDataArchive	依次装入 Data.wa 的人物、道具、兵种、兵种系、商店与策略数据。	wagang-godot/docs/rules.md
+wagan.wa	0x41b639	function	LoadRulesDataArchive	装入 Data.wa 的人物、道具、兵种、兵种系与商店数据，随后调用设置装载例程，再装入策略表。	wagang-godot/docs/rules.md
 wagan.wa	0x41b666	function	LoadPersonTable	读取 Data.wa 第 0 项，共 1024 个人物；通过重定位后的记录指针写入人物表。	wagang-godot/docs/rules.md
 wagan.wa	0x41b6cf	function	LoadItemTable	读取第 1 项，循环 104 次，以 25 字节步长定位道具记录。	wagang-godot/docs/rules.md
 wagan.wa	0x41b72f	function	LoadClassTable	读取第 3 项，装入 53 种兵种的移动点数、攻击范围、成长参数及装备许可。	wagang-godot/docs/rules.md
 wagan.wa	0x41b78f	function	LoadClassFamilyTable	读取第 4 项，装入 27 类兵种系的地形适应和移动消耗。	wagang-godot/docs/rules.md
-wagan.wa	0x41b7ef	function	LoadChapterShopTable	读取第 2 项的前 58 条商店配置，内存记录步长 40 字节。	wagang-godot/docs/rules.md
-wagan.wa	0x41b84f	function	LoadStrategyTable	读取第 5 项的前 68 条策略记录，每条 70 字节。	wagang-godot/docs/rules.md
+wagan.wa	0x41b7ef	function	LoadChapterShopTable	本地 Data.wa 第 2 项有 4,608 字节，即 128 条 36 字节磁盘记录。装载循环只取前 58 条，运行时记录步长为 40 字节。	wagang-godot/docs/rules.md
+wagan.wa	0x41b84f	function	LoadStrategyTable	本地 Data.wa 第 5 项有 5,110 字节，即 73 条 70 字节记录。本入口的循环界限是 0x44，只装入前 68 条。	wagang-godot/docs/rules.md
 wagan.wa	0x41dd70	function	GetItemBaseValue	读取道具记录 +0x15 的基础值。	wagang-godot/docs/rules.md
-wagan.wa	0x41ddb0	function	GetItemSpecialValue	读取道具记录 +0x16 的特效值。	wagang-godot/docs/rules.md
+wagan.wa	0x41ddb0	function	GetItemSpecialValueAddress	返回道具记录 +0x16 的地址。0x41DDBA 只执行 ADD EAX,16h；调用方 0x407B55 将地址交给 0x46938F，后者在 0x469395 读取 [EAX] 中的字节。	wagang-godot/docs/rules.md
 wagan.wa	0x41ddf0	function	GetItemGrowthPerLevel	读取道具记录 +0x17 的每级成长值。	wagang-godot/docs/rules.md
 wagan.wa	0x420efb	function	CalculateStrategyTargetExperience	按策略目标阵营、双方等级与击破情况计算施术者经验，天气策略的基础经验为 20。	wagang-godot/docs/rules.md
 wagan.wa	0x42128b	function	CalculateStrategyWeaponExperience	依策略目标类型及等级差计算施术者武器的候选经验；天气策略基础值为 3。	wagang-godot/docs/rules.md
-wagan.wa	0x4213a3	function	CalculateStrategyArmorExperience	敌对策略命中且造成非零伤害时，为符合条件的受术目标计算防具经验。	wagang-godot/docs/rules.md
-wagan.wa	0x448b09	function	JitterGrowthParameter	依次进行两次 50% 判断，命中时分别加 1、减 2。	wagang-godot/docs/rules.md
+wagan.wa	0x4213a3	function	CalculateStrategyArmorExperience	目标通过阵营检查、策略目标类型为 0、当前目标在上下文 +0x84 的伤害结果非零时，基础防具经验取 4 或 3，再乘目标的经验百分比。函数读取已有伤害结果。	wagang-godot/docs/rules.md
+wagan.wa	0x448b09	function	JitterGrowthParameter	两次分别传入 50 调用 0x47FB32；第一次成功加 1，第二次成功减 2。当前升级流程可由 0x433521 跳到 0x4D02EC，再经条件分支到 0x4D0301 调用这里。	wagang-godot/docs/rules.md
 wagan.wa	0x48bc20	label	ItemGroupNamePointers	道具分组名指针表。	wagang-godot/docs/rules.md
-wagan.wa	0x48bc50	label	ItemEffectNamePointers	道具效果名指针表，基础段从效果编号 18 开始。	wagang-godot/docs/rules.md
-wagan.wa	0x48bd40	label	StrategyEffectAndTerrainNamePointers	前 28 项为策略效果名称，随后 30 项为地形名称。	wagang-godot/docs/rules.md
+wagan.wa	0x48bc50	label	ItemEffectNamePointers	效果名称指针表。0x40C812 取特效或类型字段后减 0x12；0x461FA3 用结果查表。表首的本地字符串为“每回合恢复HP”。	wagang-godot/docs/rules.md
+wagan.wa	0x48bd40	label	StrategyEffectAndTerrainNamePointers	本地指针表前 28 项是策略效果名，首尾为“攻击(火)”和“机动上升”；随后 30 项地形名从“平原”到“地下”。	wagang-godot/docs/rules.md
 wagan.wa	0x48be38	label	ClassFamilyNamePointers	兵种系名称指针表。	wagang-godot/docs/rules.md
 wagan.wa	0x48bea8	label	ClassNamePointers	兵种名称指针表。	wagang-godot/docs/rules.md
 wagan.wa	0x4a1140	label	ItemRecords	104 条运行时道具记录，步长 0x19。	wagang-godot/docs/rules.md
@@ -63,7 +63,7 @@ wagan.wa	0x4abfa0	label	ClassRecords	53 条兵种记录，步长 0x1B。	wagang-
 wagan.wa	0x4ae4e0	label	ClassFamilyRecords	27 条兵种系记录，步长 0x3C。	wagang-godot/docs/rules.md
 wagan.wa	0x4aeb68	label	ShopRecords	58 条运行时商店记录，步长 0x28。	wagang-godot/docs/rules.md
 wagan.wa	0x4af4c0	label	StrategyRecords	68 条策略记录，步长 0x46。	wagang-godot/docs/rules.md
-wagan.wa	0x4cf2b8	label	GrowthGradeBonusCounter	仙人果等设置的全局成长奖励次数。升级处理按五项主要属性消耗次数并提升对应成长档。	wagang-godot/docs/rules.md
+wagan.wa	0x4cf2b8	label	GrowthGradeBonusCounter	仙人果路径 0x41D46E 写入 5。成长索引 0–4 在 0x40745E 读取此字节，非零时经 0x433530 减 1 并提高当前成长档。	wagang-godot/docs/rules.md
 wagan.wa	0x4d0048	label	PersonTableBasePointer	指向人物运行时记录表的基址，查询函数按每项 0x48 字节计算地址。	wagang-godot/docs/rules.md
 wagan.wa	0x4d6710	function	ClampBattleVitalsToPersonMax	更新基础 HP 或 MP 后，必要时把战场单位的对应当前值降到人物新上限。	wagang-godot/docs/rules.md
-wagan.wa	0x4d806a	function	GetLevelCatchupPenalty	人物等级高于在场我军平均等级时计算 HP 或 MP 的成长扣减。	wagang-godot/docs/rules.md
+wagan.wa	0x4d806a	function	GetLevelCatchupPenalty	计算 HP/MP 成长的可扣值。取前 15 个战场槽中状态为 2 的等级；遇人物编号 ≥FFFF，或加上某人等级后累计仍为零，即停止扫描。均值向上取整，本人的等级超过均值才返回扣值。0x4D6626 调用并在 0x4D662E 扣减。	wagang-godot/docs/rules.md
