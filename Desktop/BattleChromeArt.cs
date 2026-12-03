@@ -14,6 +14,11 @@ internal sealed class BattleChromeArt
     public Texture2D TitleBand { get; }
     public Texture2D ProgressBand { get; }
     public Texture2D Miniature { get; }
+    public Texture2D LeftDialogueTail { get; }
+    public Texture2D RightDialogueTail { get; }
+    public Texture2D TownSpeakerLeft { get; }
+    public Texture2D TownSpeakerRight { get; }
+    public Texture2D DialogueDigits { get; }
     public NativeResources Engine { get; }
     public byte[] Families { get; }
     private readonly string directory;
@@ -27,12 +32,17 @@ internal sealed class BattleChromeArt
         palette = StoredArchive.ReadEntry(Path.Combine(directory,"Fei.WA"),map,768);
         if (palette.Length != 768) throw new InvalidDataException("战场色表尺寸有误。");
         Engine = new NativeResources(Path.Combine(directory, "wagan.wa"));
+        DialogueDigits = ReadDialogueDigits(Engine);
         Toolbar = OriginalArt.Bitmap(Engine.Read(2,302));
         TownToolbar = OriginalArt.Bitmap(Engine.Read(2,106));
         Families = StoredArchive.ReadEntry(Path.Combine(directory,"data.wa"),4,27*60);
         if (Families.Length != 27*60) throw new InvalidDataException("兵种地形表尺寸有误。");
         byte[] kao = File.ReadAllBytes(Path.Combine(directory,"Kao.wa"));
         if (kao.Length < 0x1b550 + 144) throw new InvalidDataException("战场状态栏底纹不完整。");
+        LeftDialogueTail = BattleBoard.AtlasTile(kao,palette,0x198c0,16);
+        RightDialogueTail = BattleBoard.AtlasTile(kao,palette,0x199c0,16);
+        TownSpeakerLeft = BattleBoard.AtlasTile(kao,palette,0xa80,24);
+        TownSpeakerRight = BattleBoard.AtlasTile(kao,palette,0x840,24);
         TitleBand = Indexed(kao.AsSpan(0x1b4c0,144),8,18);
         ProgressBand = Indexed(kao.AsSpan(0x1b550,144),8,18);
         int width = battle.Map.Columns * 6, height = battle.Map.Rows * 6;
@@ -63,6 +73,20 @@ internal sealed class BattleChromeArt
     {
         int p=index*3;
         return Color.Color8(palette[p+1],palette[p+2],palette[p]);
+    }
+
+    private static Texture2D ReadDialogueDigits(NativeResources engine)
+    {
+        using var image = Image.CreateEmpty(80,16,false,Image.Format.Rgba8);
+        image.Fill(Colors.Transparent);
+        for (int digit=0;digit<10;digit++)
+        for (int y=0;y<16;y++)
+        {
+            int row = engine.ByteAt(0x48b2a8+digit*16+y);
+            for (int x=0;x<8;x++)
+                if ((row & (0x80 >> x)) != 0) image.SetPixel(digit*8+x,y,Colors.White);
+        }
+        return ImageTexture.CreateFromImage(image);
     }
 
     private Texture2D Indexed(ReadOnlySpan<byte> source, int width, int height)

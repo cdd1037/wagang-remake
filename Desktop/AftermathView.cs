@@ -107,18 +107,16 @@ public partial class BattleBoard
         return new Rect2(GlobalPosition+origin,new Vector2(640,400)*scale);
     }
 
-    internal Vector2? SpeakerPosition(int person)
+    internal (Vector2 Position,int? Facing)? SpeakerPosition(int person)
     {
         if (storyGraphics != null)
         {
             var (scale,origin) = StoryCanvas();
-            if (figures.TryGetValue(person,out var f))
-                return GlobalPosition+origin+(FigurePosition(f)+new Vector2(24,40))*scale;
-            if (portraits.TryGetValue(person,out var p))
-                return GlobalPosition+origin+(p.Position+new Vector2(40,40))*scale;
+            if (figures.TryGetValue(person,out var f) && f.Pose != 18)
+                return (GlobalPosition+origin+FigurePosition(f)*scale,f.Facing);
             return null;
         }
-        return session?.ScriptActor(person) is {} actor ? GlobalPosition+Pixel(actor.Position)+TileSize/2 : null;
+        return session?.ScriptActor(person) is {} actor ? (GlobalPosition+Pixel(actor.Position)+TileSize/2,null) : null;
     }
 
     private bool HandleTownClick(InputEvent input)

@@ -37,7 +37,7 @@ public partial class Battlefield : VBoxContainer
         InitChrome();
         InitForecast();
         InitCommandButtons();
-        messages = new ScriptMessageView { Field = board.MessageField, Skip = () =>
+        messages = new ScriptMessageView { Field = board.MessageField, SpeakerPosition = board.SpeakerPosition, Skip = () =>
         {
             if (playingOpening) skipOpening = true;
             if (storyScene != null) fastStory = true;
@@ -121,7 +121,7 @@ public partial class Battlefield : VBoxContainer
             BindCommandArt(path);
             BindChrome(path,next,options.Length > 2 && (options[2] & 0x80) != 0);
             var marks = new NativeResources(Path.Combine(path,"mark.wa"));
-            messages.SetMarks(OriginalArt.Bitmap(marks.Read(2,2),keyBlack:true),OriginalArt.Bitmap(marks.Read(2,3),keyBlack:true));
+            messages.BindPortraitArt(marks,chromeArt!,resetSpeakers:!entering);
             if (save)
             {
                 var config = new ConfigFile();
@@ -558,21 +558,22 @@ public partial class Battlefield : VBoxContainer
         if (person >= 0 && storyScene == null)
         {
             if (actor == null || !board.OnPresentedMap(actor)) return Task.CompletedTask;
-            FocusCell(actor.Position);
+            var field = board.MessageField().Size;
+            scroll.ScrollHorizontal = (actor.Position.X-(int)field.X/48/2)*48;
+            scroll.ScrollVertical = (actor.Position.Y-(int)field.Y/48/2)*48;
         }
         string name = person < 0 ? "" : (storyScene?.World ?? game.World).PersonName(person);
-        var center = board.MessageField().GetCenter();
-        var pos = board.SpeakerPosition(person);
         double hold = waitForDialogue || messageSpeed == 3 ? -1 : messageSpeed switch { 0 => 1.5, 1 => 1, 2 => 2, _ => 0 };
-        return messages.Talk(name,text,PersonFace(person),pos?.Y > center.Y,pos?.X > center.X,messageSpeed == 0,hold,SkipCaption);
+        return messages.Talk(text,messageSpeed == 0,hold,SkipCaption,person:person,name:name,
+            portrait:PersonFace(person),story:storyScene != null);
     }
 
     private Task ShowNotice(string text)
     {
         if (text.StartsWith('|'))
             return storyScene == null ? board.ShowOpeningBanner(text[1..]) :
-                messages.Talk("",text[1..],null,false,false,true,1,SkipCaption,isNotice:true);
-        return messages.Talk("",text,null,false,false,true,-1,SkipCaption,isNotice:true);
+                messages.Talk(text[1..],true,1,SkipCaption,isNotice:true);
+        return messages.Talk(text,true,-1,SkipCaption,isNotice:true);
     }
 
     private async Task ShowScript(string text)

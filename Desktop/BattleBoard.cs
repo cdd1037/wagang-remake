@@ -473,7 +473,7 @@ public partial class BattleBoard : Control
 
     private static Vector2 Pixel((int X, int Y) cell) => new(cell.X * Tile, cell.Y * Tile);
 
-    private static Texture2D AtlasTile(byte[] atlas, byte[] palette, int offset, int size = Tile)
+    internal static Texture2D AtlasTile(byte[] atlas, byte[] palette, int offset, int size = Tile)
     {
         byte[] rgba = new byte[size * size * 4];
         for (int i = 0; i < size * size; i++)

@@ -14,16 +14,18 @@ internal partial class ScriptMessageView : Control
     private readonly Color ink = new("ffffeb"), accent = new("ffe28b");
     private TaskCompletionSource<int>? pending;
     private string[] options = [];
-    private Texture2D? face, leftMark, rightMark;
+    private Texture2D? face;
     private string speaker = "", skipCaption = "";
-    private bool top, right, notice;
+    private bool notice, story, left;
+    private int person = -1;
     private int lineStart, selected, pageChars;
     private double shown, hold, elapsed;
     private bool instant;
     internal Func<Rect2> Field { get; set; } = null!;
     internal Action? Skip { get; set; }
-    private int Rows => speaker.Length == 0 ? 4 : 3;
+    private int Rows => Named ? 3 : 4;
     private bool Choosing => options.Length != 0;
+    private bool Named => person is >= 0 and < 1024 && !Choosing;
     private Font Font => GetThemeDefaultFont();
 
     public override void _Ready()
@@ -34,28 +36,29 @@ internal partial class ScriptMessageView : Control
         SetProcess(false);
     }
 
-    internal void SetMarks(Texture2D? left,Texture2D? rightMarkTexture)
-        => (leftMark,rightMark) = (left,rightMarkTexture);
-
-    internal Task<int> Talk(string name,string body,Texture2D? portrait,bool atTop,bool onRight,
-        bool immediate,double pageHold,string skip,bool isNotice = false)
+    internal Task<int> Talk(string body,bool immediate,double pageHold,string skip,bool isNotice = false,
+        int person = -1,string name = "",Texture2D? portrait = null,bool story = false)
     {
-        (speaker,face,top,right,instant,hold,skipCaption,notice) =
-            (name,portrait,atTop,onRight,immediate,pageHold,skip,isNotice);
+        (this.person,speaker,face,this.story,instant,hold,skipCaption,notice) =
+            (person,name,portrait,story,immediate,pageHold,skip,isNotice);
         options = [];
+        if (Named) left = (story ? storySpeakers : battleSpeakers).Place(person);
+        else if (!isNotice) storySpeakers.Place(-1);
         lines.Clear();
-        int width = face != null ? 288 : 424;
         foreach (string paragraph in body.Replace("\r","").TrimEnd('\n').Split('\n'))
         {
             string line = "";
+            int cells = 0;
             foreach (char ch in paragraph)
             {
-                if (line.Length > 0 && Measure(line+ch) > width)
+                if (line.Length > 0 && (Named ? cells+CellWidth(ch) > 288 : Measure(line+ch) > 424))
                 {
                     lines.Add(line);
                     line = "";
+                    cells = 0;
                 }
                 line += ch;
+                cells += CellWidth(ch);
             }
             lines.Add(line);
         }
@@ -103,7 +106,16 @@ internal partial class ScriptMessageView : Control
 
     private void Advance()
     {
-        if (shown < pageChars) shown = pageChars;
+        if (shown < pageChars)
+        {
+            int end = 0;
+            foreach (var line in lines.Skip(lineStart).Take(Rows))
+            {
+                end += line.Length;
+                if (Named && end > shown) break;
+            }
+            shown = end;
+        }
         else if (lineStart + Rows < lines.Count)
         {
             lineStart += Rows;
@@ -136,8 +148,7 @@ internal partial class ScriptMessageView : Control
     {
         if (Choosing) return new(80,136,480,128);
         if (notice) return new(96,144,448,112);
-        float x = face == null ? 88 : right ? 165 : 12;
-        return new(x,top ? 0 : 264,464,128);
+        return new(88,264,464,128);
     }
 
     private Rect2 OptionRect(int index) => new(234,200-options.Length*10+20*index,288,18);
@@ -151,12 +162,16 @@ internal partial class ScriptMessageView : Control
     public override void _Draw()
     {
         if (pending == null) return;
+        if (Named)
+        {
+            DrawPortraitDialogue();
+            return;
+        }
         var (origin,scale) = Layout();
         DrawSetTransform(origin,0,Vector2.One*scale);
         var box = Box();
         Surface(box);
-        bool mirrored = !Choosing && right;
-        var facePos = box.Position + new Vector2(mirrored ? box.Size.X-124 : 4,4);
+        var facePos = box.Position + new Vector2(4,4);
         if (face != null) DrawTextureRect(face,new Rect2(facePos,new Vector2(120,120)),false);
         if (Choosing)
         {
@@ -170,19 +185,7 @@ internal partial class ScriptMessageView : Control
             return;
         }
         float x = box.Position.X+12;
-        if (face != null)
-        {
-            var mark = facePos+new Vector2(mirrored ? -335 : 136,29);
-            if (leftMark != null) DrawTexture(leftMark,mark);
-            if (rightMark != null) DrawTexture(rightMark,mark+new Vector2(mirrored ? 313 : 312,0));
-            x = mark.X+12;
-        }
         float baseline = box.Position.Y+29;
-        if (speaker.Length != 0)
-        {
-            DrawString(Font,new(x,baseline),speaker,fontSize:FontSize,modulate:accent);
-            baseline += 24;
-        }
         int remaining = (int)shown;
         for (int i=lineStart;i<Math.Min(lines.Count,lineStart+Rows);i++)
         {
@@ -219,7 +222,7 @@ internal partial class ScriptMessageView : Control
                     return;
                 }
         }
-        else if (left && skipCaption.Length != 0 && SkipRect().HasPoint(pos))
+        else if (left && !Named && skipCaption.Length != 0 && SkipRect().HasPoint(pos))
         {
             Skip?.Invoke();
             Finish(0);
