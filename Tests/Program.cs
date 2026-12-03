@@ -203,8 +203,9 @@ try
     {
         field.AdvancePhase();
         resumed.AdvancePhase();
-        field.ApplyPhaseStart();
-        resumed.ApplyPhaseStart();
+        var effects = field.StartPhaseEffects().Select(c => (c.Actor.Data.PersonId,c.Effect,c.Value)).ToArray();
+        Check(resumed.StartPhaseEffects().Select(c => (c.Actor.Data.PersonId,c.Effect,c.Value)).SequenceEqual(effects),
+            "checkpoint phase effects diverged");
     }
     field.Save(savePath);
     resumed.Save(copyPath);

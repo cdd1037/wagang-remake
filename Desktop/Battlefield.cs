@@ -234,7 +234,11 @@ public partial class Battlefield : VBoxContainer
             game!.AdvancePhase();
             Refresh();
             await ResolveEvents();
-            game.ApplyPhaseStart();
+            foreach (var change in game.StartPhaseEffects())
+            {
+                if (!board.CellVisible(change.Actor.Position)) FocusCell(change.Actor.Position);
+                await board.ShowPhaseChange(change);
+            }
             if (game.Stopped || game.Phase == OpeningPhase.Player) break;
             while (game.AutomaticOrder().FirstOrDefault() is { } actor)
             {

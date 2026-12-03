@@ -199,6 +199,31 @@ public partial class BattleBoard
         ClearPresentation();
     }
 
+    internal static readonly (int Bit,string Name)[] StatusNames =
+        [(8,"混乱"),(2,"麻痹"),(64,"迷失"),(32,"怯力"),(16,"中毒"),(4,"穷计")];
+    private static readonly string[] BuffNames = ["攻击","防御","精神","反应","士气","移动"];
+
+    internal async Task ShowPhaseChange(PhaseChange change)
+    {
+        var unit = change.Actor;
+        string caption = change.Effect switch
+        {
+            PhaseEffect.Poison => $"中毒 −{change.Value-unit.HP}",
+            PhaseEffect.TerrainHealing => $"地形恢复 +{unit.HP-change.Value}",
+            PhaseEffect.Aura => BuffNames[change.Value]+"上升",
+            PhaseEffect.BuffExpired => string.Join("、",BuffNames.Where((_,i) => (change.Value & (1<<i)) != 0))+"复原",
+            _ => string.Join("、",StatusNames.Where(s => (change.Value & s.Bit) != 0).Select(s => s.Name))+"解除"
+        };
+        captions[unit] = (caption,change.Effect == PhaseEffect.Poison ? Colors.LightSalmon : Colors.LightGreen);
+        try
+        {
+            if (change.Effect is PhaseEffect.Poison or PhaseEffect.TerrainHealing)
+                await ShowScriptDamage(unit,change.Value);
+            else await Hold(0.45);
+        }
+        finally { captions.Remove(unit); QueueRedraw(); }
+    }
+
     internal Task ShowScriptDamage(BattleActor unit,int before) => ShowGauge(unit,unit,before,unit.MP,unit.HP,unit.MP);
 
     internal async Task ShowOpeningBanner(string text)

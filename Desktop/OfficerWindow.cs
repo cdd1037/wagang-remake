@@ -204,7 +204,7 @@ internal partial class OfficerWindow : Window
         Bar(primary,"HP",actor.HP,actor.MaxHP,(actor.Status & 16) != 0 ? Colors.Orchid : Colors.LimeGreen);
         Bar(primary,"MP",actor.MP,actor.MaxMP,(actor.Status & 4) != 0 ? Colors.Orchid : Colors.Gold);
         var status = new List<string>();
-        foreach (var (bit,title) in new[] {(8,"混乱"),(2,"麻痹"),(64,"迷失"),(32,"怯力"),(16,"中毒"),(4,"穷计")})
+        foreach (var (bit,title) in BattleBoard.StatusNames)
             if ((actor.Status & bit) != 0) status.Add(title);
         foreach (int i in new[] {0,2,1,3,4})
             if (actor.Buff(i) != 3) status.Add(statNames[i] + (actor.Buff(i) > 3 ? "增加" : "减少"));

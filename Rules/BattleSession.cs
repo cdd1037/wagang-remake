@@ -8,6 +8,9 @@ namespace Wagang.Rules;
 
 internal sealed record BattleSpoils(int Gold,int[] Items);
 
+internal enum PhaseEffect { Aura, StatusRecovery, Poison, TerrainHealing, BuffExpired }
+internal readonly record struct PhaseChange(BattleActor Actor, PhaseEffect Effect, int Value);
+
 internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget }
 
 internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
@@ -319,9 +322,9 @@ internal sealed partial class BattleSession
         }
     }
 
-    public void ApplyPhaseStart()
+    public IEnumerable<PhaseChange> StartPhaseEffects()
     {
-        if (Stopped || Phase == OpeningPhase.Friend) return;
+        if (Stopped || Phase == OpeningPhase.Friend) yield break;
         foreach (var actor in Actors.Where(a => a.Active && ((a.Data.Side == 2) == (Phase == OpeningPhase.Enemy))))
         {
             actor.Acted = false;
@@ -330,12 +333,24 @@ internal sealed partial class BattleSession
                 foreach (var adjacent in Actors.Where(a => a.Active && a != actor &&
                     (a.Data.Side == 2) == (actor.Data.Side == 2) &&
                     Math.Abs(a.Position.X-actor.Position.X) <= 1 && Math.Abs(a.Position.Y-actor.Position.Y) <= 1))
-                    combat.SetBuff(adjacent.Data.PersonId, actor.Data.PersonId == 42 ? 0 : 4, 6);
+                {
+                    int stat = actor.Data.PersonId == 42 ? 0 : 4;
+                    int previous = adjacent.Buff(stat);
+                    combat.SetBuff(adjacent.Data.PersonId,stat,6);
+                    if (previous <= 3) yield return new(adjacent,PhaseEffect.Aura,stat);
+                }
             var recovered = OpeningAi.StartPhase(actor.Ai, combat.RawMorale(actor.Data.PersonId), combat.RollPercent,
                 combat.EquipmentEffect(actor.Data.PersonId,20).HasValue);
-            combat.ChangeHealth(actor.Data.PersonId, recovered.Hp - actor.HP);
-            combat.RecoverOnTerrain(actor.Data.PersonId,Terrain(actor.Position));
+            int removed = actor.Status & ~recovered.Status;
             actor.Status = recovered.Status;
+            if (removed != 0) yield return new(actor,PhaseEffect.StatusRecovery,removed);
+            int before = actor.HP;
+            combat.ChangeHealth(actor.Data.PersonId,recovered.Hp-before);
+            if (actor.HP != before) yield return new(actor,PhaseEffect.Poison,before);
+            before = actor.HP;
+            int expired = combat.RecoverOnTerrain(actor.Data.PersonId,Terrain(actor.Position));
+            if (actor.HP != before) yield return new(actor,PhaseEffect.TerrainHealing,before);
+            if (expired != 0) yield return new(actor,PhaseEffect.BuffExpired,expired);
         }
     }
 

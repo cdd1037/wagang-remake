@@ -141,9 +141,10 @@ internal sealed partial class OpeningCombat
         u.Gear.Gain(0,weapon);
     }
 
-    public void RecoverOnTerrain(int pid, int terrain)
+    public int RecoverOnTerrain(int pid, int terrain)
     {
         var u = units[pid];
+        int expired = 0;
         int percent = terrain switch { 18 => 25, 19 or 20 or 22 => 20, 21 => 15, _ => 0 };
         ChangeHealth(pid,u.MaxHealth * percent / 100);
         int halfMorale = u.Raw[MoraleStat]/2; // 0x43C798 and 0x43C77C both pass zero to GetAbility.
@@ -158,6 +159,8 @@ internal sealed partial class OpeningCombat
                 2 when RollPercent() < recovery => 3,
                 _ => stage
             };
+            if (stage != 3 && u.Buffs[i] == 3) expired |= 1 << i;
         }
+        return expired;
     }
 }
