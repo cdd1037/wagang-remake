@@ -191,3 +191,12 @@ title = "选择瓦岗原版游戏目录"
 access = 2
 file_mode = 2
 use_native_dialog = true
+
+[node name="CursorLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="FieldCursor" type="Sprite2D" parent="CursorLayer"]
+unique_name_in_owner = true
+visible = false
+centered = false
+texture_filter = 1

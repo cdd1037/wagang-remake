@@ -36,9 +36,6 @@ internal partial class ScriptMessageView
     internal void BindPortraitArt(NativeResources marks,BattleChromeArt art,bool resetSpeakers)
     {
         portraitArt = art;
-        // Native cursor slots 0, 10 and 11 load groups 123, 125 and 126 (RT_CURSOR images 9, 10 and 11).
-        dialogueCursors = [OriginalArt.DialogueCursor(art.Engine.Read(1,9)),
-            OriginalArt.DialogueCursor(art.Engine.Read(1,10)),OriginalArt.DialogueCursor(art.Engine.Read(1,11))];
         leftMark = OriginalArt.Bitmap(marks.Read(2,2),keyBlack:true);
         rightMark = OriginalArt.Bitmap(marks.Read(2,3),keyBlack:true);
         unitMark = OriginalArt.Bitmap(marks.Read(2,5),keyBlack:true);

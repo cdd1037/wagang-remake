@@ -25,6 +25,9 @@ public partial class Battlefield : VBoxContainer
     private int displayedHeroLevel;
     private string directory = "";
     private ScriptMessageView messages = null!;
+    private Texture2D[] cursorFrames = [];
+    private Sprite2D fieldCursor = null!;
+    private bool pointerInWindow;
     private int messageSpeed;
     private bool waitForDialogue;
 
@@ -32,6 +35,12 @@ public partial class Battlefield : VBoxContainer
     {
         board = GetNode<BattleBoard>("%Board");
         scroll = GetNode<ScrollContainer>("%Viewport");
+        fieldCursor = GetNode<Sprite2D>("%FieldCursor");
+        var window = GetWindow();
+        window.MouseEntered += PointerEntered;
+        window.MouseExited += PointerExited;
+        pointerInWindow = window.GuiGetHoveredControl() != null ||
+            DisplayServer.GetWindowAtScreenPosition(DisplayServer.MouseGetPosition()) == window.GetWindowId();
         InitWindowSizing();
         end = GetNode<Button>("%End");
         InitChrome();
@@ -45,7 +54,6 @@ public partial class Battlefield : VBoxContainer
         GetNode<CanvasLayer>("CommandLayer").AddChild(messages);
         messages.VisibilityChanged += () =>
         {
-            board.SetDialogueOpen(messages.Visible);
             // An already focused embedded minimap keeps the keyboard grab until it is hidden.
             bool reopen = messages.Visible && smallWindow.Visible && smallWindow.HasFocus();
             if (reopen) smallWindow.Hide();
@@ -156,6 +164,45 @@ public partial class Battlefield : VBoxContainer
             await Dialog("读取原版战场失败",e.Message);
         }
         Refresh();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!pointerInWindow || game == null || cursorFrames.Length == 0 || !board.InVisibleMap(GetGlobalMousePosition()))
+        {
+            HideFieldCursor();
+            return;
+        }
+        fieldCursor.Position = fieldCursor.GetGlobalMousePosition();
+        fieldCursor.Texture = cursorFrames[messages.CursorFrame];
+        if (!fieldCursor.Visible)
+        {
+            Input.MouseMode = Input.MouseModeEnum.Hidden;
+            fieldCursor.Show();
+        }
+    }
+
+    private void PointerEntered() => pointerInWindow = true;
+
+    private void PointerExited()
+    {
+        pointerInWindow = false;
+        HideFieldCursor();
+    }
+
+    private void HideFieldCursor()
+    {
+        if (!fieldCursor.Visible) return;
+        fieldCursor.Hide();
+        Input.MouseMode = Input.MouseModeEnum.Visible;
+    }
+
+    public override void _ExitTree()
+    {
+        var window = GetWindow();
+        window.MouseEntered -= PointerEntered;
+        window.MouseExited -= PointerExited;
+        HideFieldCursor();
     }
 
     private async void Run(Func<Task> action)
@@ -633,7 +680,8 @@ public partial class Battlefield : VBoxContainer
     private void Refresh()
     {
         if (board == null) return;
-        board.AllowEdgeScroll = !busy && game is { Stopped:false, Phase:OpeningPhase.Player } && game.Input != PlayerInput.Command;
+        // The native player input loop (0x44E1F4) resumes only after the entire action or script returns.
+        board.SetMapInputEnabled(!busy && game is { Stopped:false, Phase:OpeningPhase.Player });
         board.QueueRedraw();
         GetNode<Button>("%ChooseDirectory").Disabled = busy;
         GetNode<Button>("%Goal").Disabled = busy || game == null;

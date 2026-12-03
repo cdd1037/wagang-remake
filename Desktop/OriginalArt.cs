@@ -7,15 +7,15 @@ namespace Wagang.Desktop;
 
 internal static class OriginalArt
 {
-    // The dialogue's RT_CURSOR images have a (0,0) hotspot and two bottom-up 32x32 monochrome masks.
-    internal static Texture2D DialogueCursor(byte[]? data)
+    // These RT_CURSOR images have a (0,0) hotspot and two bottom-up 32x32 monochrome masks.
+    internal static Texture2D MouseCursor(byte[]? data)
     {
         if (data is not { Length:308 } || BinaryPrimitives.ReadUInt32LittleEndian(data) != 0 ||
             BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(4)) != 40 ||
             BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(8)) != 32 ||
             BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(12)) != 64 ||
             BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(18)) != 1)
-            throw new InvalidDataException("对白鼠标指针格式异常。");
+            throw new InvalidDataException("原版鼠标指针格式异常。");
         using var image = Image.CreateEmpty(32,32,false,Image.Format.Rgba8);
         for (int y=0;y<32;y++)
         for (int x=0;x<32;x++)

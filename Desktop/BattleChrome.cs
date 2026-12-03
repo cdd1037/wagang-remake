@@ -151,6 +151,9 @@ public partial class Battlefield
     private void BindChrome(string path,BattleSession battle,bool defaultMinimap)
     {
         chromeArt = new BattleChromeArt(path,battle);
+        // Native slots 0, 10 and 11 are the field arrow and the two page-advance frames.
+        cursorFrames = [OriginalArt.MouseCursor(chromeArt.Engine.Read(1,9)),
+            OriginalArt.MouseCursor(chromeArt.Engine.Read(1,10)),OriginalArt.MouseCursor(chromeArt.Engine.Read(1,11))];
         SetTownChrome(false);
         GetNode<Label>("%MapTitle").Text = battle.BattleLabel;
         var commands = GetNode<HBoxContainer>("%TownCommandRow");

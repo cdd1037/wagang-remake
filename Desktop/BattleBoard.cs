@@ -22,7 +22,7 @@ public partial class BattleBoard : Control
         [(2,0x1a4c0), (4,0x1a3c0), (8,0x1a2c0), (0x20,0x197c0), (0x40,0x196c0)];
     private readonly Texture2D[] statusIcons = new Texture2D[StatusMarks.Length];
     private readonly Dictionary<int,(long Beat,int Status,int Icon)> visibleMarks = [];
-    internal bool AllowEdgeScroll { get; set; }
+    private bool acceptsMapInput;
     private Vector2I scrollDirection;
     private double edgeElapsed;
     private double idleElapsed;
@@ -41,7 +41,6 @@ public partial class BattleBoard : Control
     private Texture2D attackDots = null!;
     private Texture2D moveDots = null!;
     private (int X, int Y) hovered = (-1, -1);
-    private bool dialogueOpen;
     private ActorPose? animated;
     private bool goalVisible;
 
@@ -138,16 +137,16 @@ public partial class BattleBoard : Control
             }
         }
         UpdateEdgeScroll(delta);
-        var cell = !dialogueOpen && GetWindow().HasFocus() && TryCell(GetLocalMousePosition(), out var position) && InVisibleMap(GetGlobalMousePosition())
+        var cell = acceptsMapInput && GetWindow().HasFocus() && TryCell(GetLocalMousePosition(), out var position) && InVisibleMap(GetGlobalMousePosition())
             ? position
             : (-1, -1);
         SetHoveredCell(cell);
     }
 
-    internal void SetDialogueOpen(bool open)
+    internal void SetMapInputEnabled(bool enabled)
     {
-        dialogueOpen = open;
-        if (open) SetHoveredCell((-1,-1));
+        acceptsMapInput = enabled;
+        if (!enabled) SetHoveredCell((-1,-1));
     }
 
     private void SetHoveredCell((int X,int Y) cell)
@@ -167,7 +166,7 @@ public partial class BattleBoard : Control
             AcceptEvent();
             return;
         }
-        if (@event is InputEventMouseButton { Pressed: true } button
+        if (acceptsMapInput && @event is InputEventMouseButton { Pressed: true } button
             && button.ButtonIndex is MouseButton.Left or MouseButton.Right
             && TryCell(button.Position, out var cell)
             && InVisibleMap(GetGlobalTransform() * button.Position))
@@ -375,7 +374,7 @@ public partial class BattleBoard : Control
         return session != null && (uint)cell.X < (uint)session.Map.Columns && (uint)cell.Y < (uint)session.Map.Rows;
     }
 
-    private bool InVisibleMap(Vector2 point)
+    internal bool InVisibleMap(Vector2 point)
     {
         if (!IsVisibleInTree())
             return false;
@@ -393,7 +392,7 @@ public partial class BattleBoard : Control
     {
         Vector2I direction = default;
         var mouse = GetGlobalMousePosition();
-        if (!dialogueOpen && AllowEdgeScroll && scroll != null && GetWindow().HasFocus()
+        if (acceptsMapInput && session?.Input != PlayerInput.Command && scroll != null && GetWindow().HasFocus()
             && GetViewport().GuiGetHoveredControl() == this && InVisibleMap(mouse))
         {
             var local = scroll.GetLocalMousePosition();
