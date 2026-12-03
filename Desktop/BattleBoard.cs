@@ -28,12 +28,12 @@ public partial class BattleBoard : Control
     private double idleElapsed;
     private long idleBeat;
     private readonly Dictionary<int, (int X, int Y)> drawnPositions = [];
-    private readonly Dictionary<int, AudioStreamWav> footsteps = [];
+    private readonly Dictionary<int, AudioStreamWav> sounds = [];
     private BattleSession? session;
     private MovementSprites? movementSprites;
     private ScrollContainer? scroll;
-    private AudioStreamPlayer? footstepPlayer;
-    private AudioStreamWav? entrySound;
+    private readonly AudioStreamPlayer soundPlayer = new() { MaxPolyphony = 1 };
+    private bool soundEnabled;
     private int moveSpeed;
     private Texture2D cursor = null!;
     private Texture2D areaCursor = null!;
@@ -60,11 +60,10 @@ public partial class BattleBoard : Control
                 break;
             }
         }
-        footstepPlayer = new AudioStreamPlayer { MaxPolyphony = 1 };
-        AddChild(footstepPlayer);
+        AddChild(soundPlayer);
     }
 
-    internal void Bind(BattleSession session, MovementSprites sprites, string directory, int moveSpeed)
+    internal void Bind(BattleSession session, MovementSprites sprites, string directory, int moveSpeed, bool soundEnabled)
     {
         byte[] palette = StoredArchive.ReadEntry(
             Path.Combine(directory, "Fei.WA"), 0, 256 * 3);
@@ -95,16 +94,9 @@ public partial class BattleBoard : Control
         foreach (var pair in loadedSheets)
             sheets.Add(new SheetKey(pair.Key), pair.Value);
 
-        footsteps.Clear();
-        footstepPlayer?.Stop();
-        string entryPath = Path.Combine(directory, "Se15.wav");
-        entrySound = File.Exists(entryPath) ? AudioStreamWav.LoadFromFile(entryPath) : null;
-        for (int number = 23; number <= 29; number++)
-        {
-            string soundPath = Path.Combine(directory, $"Se{number:D2}.wav");
-            if (File.Exists(soundPath) && AudioStreamWav.LoadFromFile(soundPath) is { } sound)
-                footsteps.Add(number, sound);
-        }
+        this.soundEnabled = soundEnabled;
+        sounds.Clear();
+        soundPlayer.Stop();
 
         drawnPositions.Clear();
         foreach (var actor in session.Actors)
@@ -413,9 +405,6 @@ public partial class BattleBoard : Control
 
     private void PlayFootstep(int family, byte terrain)
     {
-        if (footstepPlayer == null)
-            return;
-
         // wagan.wa 0x43F38B uses terrain sounds first, then the movement-family table.
         int number = terrain switch
         {
@@ -429,13 +418,7 @@ public partial class BattleBoard : Control
                 _ => 23
             }
         };
-        if (!footsteps.TryGetValue(number, out var sound)
-            || (footstepPlayer.Playing && footstepPlayer.Stream == sound))
-            return;
-
-        footstepPlayer.Stop();
-        footstepPlayer.Stream = sound;
-        footstepPlayer.Play();
+        PlaySound(number, restart:false);
     }
 
     private static int Direction((int X, int Y) from, (int X, int Y) to, int fallback)
@@ -463,11 +446,7 @@ public partial class BattleBoard : Control
     internal async Task ShowEntry(bool wait)
     {
         QueueRedraw();
-        if (entrySound != null && footstepPlayer != null)
-        {
-            footstepPlayer.Stream = entrySound;
-            footstepPlayer.Play();
-        }
+        PlaySound(15);
         if (wait) await ToSignal(GetTree().CreateTimer(0.2), SceneTreeTimer.SignalName.Timeout);
     }
 

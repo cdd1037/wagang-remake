@@ -167,6 +167,7 @@ internal sealed partial class BattleSession
         }
         caster.Face(caster.Position,target.Position);
         if (pendingCast != null) throw new InvalidOperationException("上一次策略尚未结算。");
+        variables[ScriptWorld.CombatPerson] = caster.Data.PersonId;
         var impacts = targets.Select(unit => RollImpact(caster,spell,unit)).ToArray();
         return pendingCast = new(caster,spell,impacts);
     }

@@ -10,6 +10,7 @@ namespace Wagang.Rules;
 internal sealed partial class ScriptWorld
 {
     internal const int AttackSlots = 0x4927f0;
+    internal const int ActingPerson = 0x4b5df0, CombatPerson = 0x4b5df4;
     private const int GoldAddress = 0x4b077c;
     private const int Units = 0x4b2c50, MapBuffer = 0x02000000;
     private readonly BattleSession battle;
@@ -372,6 +373,9 @@ internal sealed partial class BattleSession
 
     private void RememberAttack(IReadOnlyList<CombatHit> hits)
     {
+        foreach (var hit in hits)
+            if (!hit.Secondary && Actor(hit.Attacker).Data.Slot < 35)
+                variables[ScriptWorld.CombatPerson] = hit.Attacker;
         for (int i = hits.Count-1; i >= 0; i--)
         {
             if (hits[i].Secondary) continue;
@@ -384,6 +388,13 @@ internal sealed partial class BattleSession
     internal bool ScriptChance(int percent) => combat.RollPercent() < percent;
     internal ScriptWorld World { get; }
     internal BattleActor? ScriptActor(int id) => byId.GetValueOrDefault(id);
+    internal BattleActor? RewardRecipient(int selector) => selector switch
+    {
+        >= 0 and < 0x200 => AtPerson(selector),
+        >= 0x400 and <= 0x402 => AtPerson(variables.GetValueOrDefault(ScriptWorld.ActingPerson,-1)),
+        0x403 => AtPerson(variables.GetValueOrDefault(ScriptWorld.CombatPerson,-1)),
+        _ => null
+    };
     internal int? LiveField(BattleActor a,int f) => f switch
     {
         1 => a.Portrait, 17 => a.Data.ClassId, 28 => a.Data.Slot, 29 => a.Position.X, 30 => a.Position.Y,

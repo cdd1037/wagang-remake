@@ -166,7 +166,11 @@ internal static class BattleScript
                     yield return new(i.Code == 0x55 ? SceneOp.Revive : SceneOp.Move,a[1],a[3],a[4],a[5]);
                     break;
                 case 0x3d:
-                    if ((uint)a[0] < 104) yield return new(SceneOp.Reward,Person:a[3],Value:a[0]);
+                    if ((uint)a[0] < 104)
+                    {
+                        var recipient = a[2] is 0 or 0xffff ? null : battle.RewardRecipient(a[3]);
+                        yield return new(SceneOp.Reward,Person:recipient?.Data.PersonId ?? -1,Value:a[0]);
+                    }
                     break;
                 case 0x49: break; // The 0x59 reward screen has already closed.
                 case 0x4c:

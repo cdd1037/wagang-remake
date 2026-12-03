@@ -106,7 +106,46 @@ public partial class BattleBoard
     internal async Task ShowGrowth(IReadOnlyList<GrowthChange> changes,BattleActor other)
     {
         foreach (var change in changes)
-            await ShowGauge(session!.Actor(change.Person),other,change.Before,change.After);
+        {
+            var unit = session!.Actor(change.Person);
+            var before = change.Before;
+            var after = change.After;
+            await ShowGauge(unit,other,before,after);
+            await ShowLevelUps(unit,before.Level,after.Level);
+            for (int level = before.WeaponLevel; level < after.WeaponLevel; level++)
+                await ShowEquipmentLevelUp(unit,true);
+            for (int level = before.ArmorLevel; level < after.ArmorLevel; level++)
+                await ShowEquipmentLevelUp(unit,false);
+        }
+    }
+
+    internal async Task ShowLevelUps(BattleActor unit,int before,int after)
+    {
+        for (int level = before; level < after; level++)
+        {
+            await ScriptAction(unit,11,false,false);
+            PlaySound(11);
+            await Hold(0.5);
+            EndPose(unit);
+        }
+    }
+
+    private async Task ShowEquipmentLevelUp(BattleActor unit,bool weapon)
+    {
+        await ScriptAction(unit,12,false,false);
+        if (weapon) await ScriptAction(unit,7,false,false);
+        else
+        {
+            await ScriptAction(unit,2,false,true);
+            EndPose(unit);
+            await Hold(0.1);
+            await ScriptAction(unit,2,false,true);
+            EndPose(unit);
+        }
+        await ScriptAction(unit,1,false,false);
+        PlaySound(13);
+        await Hold(0.5);
+        EndPose(unit);
     }
 
     private Task ShowGauge(BattleActor unit,BattleActor other,int hp,int mp,int nextHP,int nextMP)

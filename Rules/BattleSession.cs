@@ -9,7 +9,8 @@ namespace Wagang.Rules;
 internal sealed record BattleSpoils(int Gold,int[] Items);
 
 internal enum PhaseEffect { Aura, StatusRecovery, Poison, TerrainHealing, BuffExpired }
-internal readonly record struct PhaseChange(BattleActor Actor, PhaseEffect Effect, int Value);
+internal readonly record struct PhaseChange(BattleActor Actor, PhaseEffect Effect, int Value,
+    IReadOnlyList<BattleActor>? AuraTargets = null);
 
 internal enum UnitPresence : byte { Hidden = 1, OnMap, Retired }
 
@@ -207,6 +208,7 @@ internal sealed partial class BattleSession
     {
         if (Selected == null || Input is not (PlayerInput.Command or PlayerInput.Target)) return;
         Selected.Acted = true;
+        variables[ScriptWorld.ActingPerson] = Selected.Data.PersonId;
         ClearSelection();
     }
 
@@ -286,6 +288,7 @@ internal sealed partial class BattleSession
 
     public (List<Cell> Path, BattleActor? Target) PlanAndMove(BattleActor actor)
     {
+        variables[ScriptWorld.ActingPerson] = actor.Data.PersonId;
         if (actor.AiMode == 0 && actor.Destination == null && AtPerson(actor.Data.TargetPerson) == null)
             actor.AiMode = 1;
         var reachable = PathsFor(actor, actor.Movement);
@@ -352,16 +355,17 @@ internal sealed partial class BattleSession
         {
             actor.Acted = false;
             // 0x401118 runs per deployment slot, before that slot's own recovery and buff decay.
+            variables[ScriptWorld.CombatPerson] = actor.Data.PersonId;
             if (actor.Data.PersonId == 42 || actor.Data.Family == 16)
-                foreach (var adjacent in Actors.Where(a => a.Active && a != actor &&
+            {
+                var targets = Actors.Where(a => a.Active && a != actor &&
                     (a.Data.Side >= 2) == (actor.Data.Side >= 2) &&
-                    Math.Abs(a.Position.X-actor.Position.X) <= 1 && Math.Abs(a.Position.Y-actor.Position.Y) <= 1))
-                {
-                    int stat = actor.Data.PersonId == 42 ? 0 : 4;
-                    int previous = adjacent.Buff(stat);
-                    combat.SetBuff(adjacent.Data.PersonId,stat,6);
-                    if (previous <= 3) yield return new(adjacent,PhaseEffect.Aura,stat);
-                }
+                    Math.Abs(a.Position.X-actor.Position.X) <= 1 && Math.Abs(a.Position.Y-actor.Position.Y) <= 1)
+                    .OrderBy(a => a.Position.Y).ThenBy(a => a.Position.X).ToArray();
+                int stat = actor.Data.PersonId == 42 ? 0 : 4;
+                foreach (var adjacent in targets) combat.SetBuff(adjacent.Data.PersonId,stat,6);
+                if (targets.Length > 0) yield return new(targets[0],PhaseEffect.Aura,stat,targets);
+            }
             var recovered = OpeningAi.StartPhase(actor.Ai, combat.RawMorale(actor.Data.PersonId), combat.RollPercent,
                 combat.EquipmentEffect(actor.Data.PersonId,20).HasValue);
             int removed = actor.Status & ~recovered.Status;

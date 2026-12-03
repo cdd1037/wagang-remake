@@ -140,7 +140,8 @@ public partial class BattleBoard
                 }
                 return;
             case 3: case 4:
-                PlaySound(6);
+                if (action == 3) PlayFootstep(f.Actor.Data.Family,0);
+                else PlaySound(6);
                 for (int i = 0; i < 4; i++)
                 {
                     f.X += (action == 3 ? 8 : -8)*f.Direction;

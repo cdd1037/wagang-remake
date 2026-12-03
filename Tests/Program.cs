@@ -276,6 +276,23 @@ Check(defeatGame.Stopped && lossSteps.Any(s => s.Kind == SceneOp.Say && s.Text =
     !defeatGame.Chronicle.Any(e => e.Text == defeatGame.VictoryText),"defeat message");
 Console.WriteLine("Passed tutorial branches, single-use treasure pickups and defeat.");
 
+{
+    var rewardBattle = StartBattle();
+    var hero = rewardBattle.Actor(0);
+    rewardBattle.Select(hero);
+    rewardBattle.PickDestination(hero.Position);
+    rewardBattle.FinishPlayerAction();
+    SceneStep Reward(int show,int person)
+    {
+        var section = new EexSection("",[],[new(0,0x3d,[87,0,show,person])]);
+        return rewardBattle.Scene(section,() => 0).Single(s => s.Kind == SceneOp.Reward);
+    }
+    Check(Reward(1,0x401).Person == hero.Data.PersonId && Reward(1,35).Person == 35,
+        "reward presentation resolves the acting unit after its command or a named unit");
+    Check(Reward(0,35).Person == -1 && Reward(0xffff,35).Person == -1 && Reward(1,133).Person == -1,
+        "quiet rewards and absent recipients omit the presentation");
+}
+
 StartBattle().CheckPhysicalPlayback(Check);
 Console.WriteLine("Passed grouped attacks, piercing, follow-up, counter and growth playback records.");
 var magic = StartBattle();
@@ -598,6 +615,7 @@ namespace Wagang.Rules
             check(SelectCommand(new(BattleCommandKind.Strategy,spell.Id)) == null,"select area spell");
             int hp = enemy.HP, secondHp = extra.HP;
             var cast = UseCommand(centre).Cast!;
+            check(RewardRecipient(0x403) == hero,"combat reward resolves the strategy caster");
             check(cast != null && cast.Impacts[0].Unit == enemy && cast.Impacts.Any(i => i.Unit == extra)
                 && hero.MP == mp && enemy.HP == hp && extra.HP == secondHp,"pre-animation state");
             FinishCast(cast!);

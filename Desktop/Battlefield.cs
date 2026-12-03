@@ -105,7 +105,7 @@ public partial class Battlefield : VBoxContainer
             messageSpeed = options.Length > 4 ? options[4] : 1;
             waitForDialogue = options.Length <= 2 || (options[2] & 8) != 0;
             int moveSpeed = options.Length > 3 && options[3] <= 2 ? options[3] : 1;
-            board.Bind(next, MovementSprites.Open(path), path, moveSpeed);
+            board.Bind(next, MovementSprites.Open(path), path, moveSpeed, options.Length <= 2 || (options[2] & 0x10) != 0);
             GetNode<TextureRect>("%MapImage").Texture = texture;
             game = next;
             SetBattleExtent(new Vector2I(image.GetWidth(),image.GetHeight()));
@@ -312,6 +312,7 @@ public partial class Battlefield : VBoxContainer
     private async Task Fight(BattleActor source, BattleActor target, bool siege = false)
     {
         var hits = siege ? game!.Siege(source,target) : game!.Strike(source,target);
+        if (siege && hits.Count > 0) board.PlaySound(5);
         await PresentStrikes(hits);
     }
 
@@ -377,6 +378,12 @@ public partial class Battlefield : VBoxContainer
                     board.ScriptSound(step.Person,step.Value);
                     break;
                 case SceneOp.Reward:
+                    if (step.Person >= 0)
+                    {
+                        var recipient = game.Actor(step.Person);
+                        FocusCell(recipient.Position);
+                        await board.ShowReceivedItem(recipient,step.Value);
+                    }
                     game.ApplyStep(step);
                     await Dialog("获得道具",$"得到了{game.ItemName(step.Value)}！");
                     break;
@@ -396,9 +403,14 @@ public partial class Battlefield : VBoxContainer
                     break;
                 case SceneOp.DuelClose:
                     board.CloseDuel();
+                    var winner = game.Actor(step.Person);
+                    int previousLevel = winner.Level;
                     game.ApplyStep(step);
                     if (!skipOpening && step.Value > 0)
-                        await board.ShowOpeningBanner($"{game.Actor(step.Person).Data.Name}　经验 +{step.Value}");
+                    {
+                        await board.ShowOpeningBanner($"{winner.Data.Name}　经验 +{step.Value}");
+                        await board.ShowLevelUps(winner,previousLevel,winner.Level);
+                    }
                     break;
                 case SceneOp.BattleStart:
                     await board.ShowOpeningBanner("开始作战");
@@ -406,11 +418,13 @@ public partial class Battlefield : VBoxContainer
                 case SceneOp.StageDamage:
                     var hurt = game.Actor(step.Person);
                     int before = hurt.HP;
+                    if ((uint)step.Items![8] < 6 || step.X != 0xffff) FocusCell(hurt.Position);
+                    await board.ShowScriptChanges(hurt,step);
                     game.ApplyStep(step);
                     await board.ShowScriptDamage(hurt,before);
                     break;
                 case SceneOp.Face:
-                    board.EndPose(game.Actor(step.Person));
+                    board.PresentTurn(game.Actor(step.Person));
                     game.ApplyStep(step);
                     break;
                 case SceneOp.Say:

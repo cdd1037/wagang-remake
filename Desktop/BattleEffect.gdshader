@@ -20,7 +20,8 @@ void fragment() {
     vec3 bg4 = floor(round(background * 255.0) / 16.0);
     vec3 mix4 = clamp(floor((bg4*u+pic4*v)/256.0),vec3(0.0),vec3(15.0));
     if (masked && a == 255.0) { mix4 = pic4; }
-    vec3 output_rgb = texelFetch(palette_lookup, ivec2(mix4.r*16.0+mix4.g,mix4.b),0).rgb;
+    ivec2 palette_cell = ivec2(int(mix4.r*16.0+mix4.g), int(mix4.b));
+    vec3 output_rgb = texelFetch(palette_lookup, palette_cell, 0).rgb;
     if (!masked && p2 == 0.0) { output_rgb = picture.rgb; }
     bool unchanged = masked ? (a == 0.0 && p3 == 0.0) : (p2 == 16.0 && p3 == 0.0);
     COLOR = vec4(output_rgb, unchanged ? 0.0 : picture.a);

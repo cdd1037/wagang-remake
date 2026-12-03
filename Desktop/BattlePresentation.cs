@@ -11,7 +11,7 @@ namespace Wagang.Desktop;
 
 public partial class BattleBoard
 {
-    private readonly record struct StagePose(UnitSheet Sheet, int Frame, bool Mirror, int Tone = 0, int ClipHeight = int.MaxValue, float Alpha = 1);
+    private readonly record struct StagePose(UnitSheet Sheet, int Frame, bool Mirror, int Tone = 0, int ClipHeight = int.MaxValue, float Alpha = 1, int OffsetY = 0);
     private readonly Dictionary<BattleActor, StagePose> staged = [];
     private readonly Dictionary<BattleActor,CombatReading> strikeReadings = [];
     private readonly List<BattleActor> hitBars = [];
@@ -27,13 +27,15 @@ public partial class BattleBoard
     private AudioStreamPlayer? scriptLoop;
     internal void ScriptSound(int number,int mode)
     {
-        scriptLoop?.Stop();
-        if (mode == 255) return;
+        if (mode is 0 or 255)
+        {
+            scriptLoop?.Stop();
+            soundPlayer.Stop();
+        }
+        if (!soundEnabled || mode == 255) return;
         if (mode != 0) { PlaySound(number); return; }
-        string name = number >= 200 ? $"Se_e_{number-200:D2}.wav" :
-            number >= 100 ? $"Se_m_{number-100:D2}.wav" : $"Se{number:D2}.wav";
-        string path = Path.Combine(soundDirectory,name);
-        if (!File.Exists(path) || AudioStreamWav.LoadFromFile(path) is not {} wave) return;
+        // Loop settings belong to this playback, not to the cached one-shot stream.
+        if (Sound(number)?.Duplicate() is not AudioStreamWav wave) return;
         if (scriptLoop == null) { scriptLoop = new AudioStreamPlayer(); AddChild(scriptLoop); }
         wave.LoopEnd = Math.Max(0,(int)Math.Round(wave.GetLength()*wave.MixRate)-1);
         wave.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
@@ -70,6 +72,13 @@ public partial class BattleBoard
     }
 
     internal void EndPose(BattleActor unit) => staged.Remove(unit);
+
+    internal void PresentTurn(BattleActor unit)
+    {
+        // 0x457532 and 0x457699 request SE06 before changing the facing.
+        PlaySound(6);
+        EndPose(unit);
+    }
 
     internal bool CellVisible((int X,int Y) cell) => InVisibleMap(GetGlobalTransform()*(Pixel(cell)+TileSize/2));
 
@@ -126,7 +135,7 @@ public partial class BattleBoard
 
     internal async Task ScriptAction(BattleActor unit, int kind, bool pre, bool post)
     {
-        if (pre && kind != 0) await Hold(0.4);
+        if (pre && kind is not (0 or 11)) await Hold(0.4);
         switch (kind)
         {
             case 0:
@@ -146,6 +155,10 @@ public partial class BattleBoard
                 break;
             case 3:
                 React(unit,unit.Facing,true);
+                PlaySound(8);
+                break;
+            case 4:
+                staged[unit] = new(UnitSheet.Move,9,false);
                 PlaySound(8);
                 break;
             case 6: case 7:
@@ -180,10 +193,27 @@ public partial class BattleBoard
                     await Hold(0.4);
                 }
                 break;
+            case 10:
+                PlaySound(8);
+                Stand(unit,unit.Facing);
+                await Hold(0.1);
+                staged[unit] = new(UnitSheet.Special,3,false,OffsetY:-4);
+                await Hold(0.15);
+                Stand(unit,unit.Facing);
+                break;
+            case 11: case 12:
+                int[] directions = [2,3,0,1];
+                for (int beat = 0; beat < (kind == 11 ? 9 : 5); beat++)
+                {
+                    Stand(unit,directions[beat % 4]);
+                    await Hold(0.1);
+                }
+                if (kind == 11) staged[unit] = new(UnitSheet.Special,4,false);
+                break;
             default: throw new InvalidDataException($"未支持的战场动作 {kind}。");
         }
         QueueRedraw();
-        if (post && kind != 0) await Hold(0.4);
+        if (post && kind is not (0 or 11)) await Hold(0.4);
     }
 
     private void BindPresentation(string directory, byte[] palette)
@@ -207,11 +237,20 @@ public partial class BattleBoard
     internal async Task ShowPhaseChange(PhaseChange change)
     {
         var unit = change.Actor;
+        if (change.AuraTargets is {} targets)
+        {
+            bool attack = change.Value == 0;
+            await PlayEffect(attack ? 0x11 : 0x10,targets,null);
+            await PlayEffect(attack ? 0x22 : 0x25,targets,null);
+            foreach (var target in targets) captions[target] = (BuffNames[change.Value]+"上升",Colors.LightGreen);
+            try { await Hold(0.45); }
+            finally { foreach (var target in targets) captions.Remove(target); QueueRedraw(); }
+            return;
+        }
         string caption = change.Effect switch
         {
             PhaseEffect.Poison => $"中毒 −{change.Value-unit.HP}",
             PhaseEffect.TerrainHealing => $"地形恢复 +{unit.HP-change.Value}",
-            PhaseEffect.Aura => BuffNames[change.Value]+"上升",
             PhaseEffect.BuffExpired => string.Join("、",BuffNames.Where((_,i) => (change.Value & (1<<i)) != 0))+"复原",
             _ => string.Join("、",StatusNames.Where(s => (change.Value & s.Bit) != 0).Select(s => s.Name))+"解除"
         };
@@ -226,6 +265,34 @@ public partial class BattleBoard
     }
 
     internal Task ShowScriptDamage(BattleActor unit,int before) => ShowGauge(unit,unit,before,unit.MP,unit.HP,unit.MP);
+
+    // 0x43E69F chooses one Xben clip per change. Each clip carries its sound and trigger frame.
+    private static readonly (int Down,int Up)[] BuffEffects =
+        [(0x27,0x22),(0x28,0x23),(0x27,0x22),(0x29,0x24),(0x2a,0x25),(0x2f,0x2e)];
+
+    internal async Task ShowScriptChanges(BattleActor unit, SceneStep step)
+    {
+        int stat = step.Items![8];
+        if ((uint)stat < BuffEffects.Length)
+        {
+            int previous = unit.Buff(stat);
+            int level = step.Items[9] switch { 0 => 0, 2 => 6, _ => 3 };
+            if (previous != level)
+                await PlayEffect(level > previous ? BuffEffects[stat].Up : BuffEffects[stat].Down,[unit],null);
+        }
+        int bits = step.X;
+        if (bits == 0xffff) return;
+        int effect = bits switch
+        {
+            _ when (bits & 0x80) != 0 => 0x2c,
+            _ when (bits & 16) != 0 => 0x31,
+            _ when (bits & 8) != 0 => 0x30,
+            _ when (bits & 4) != 0 => 0x33,
+            _ when (bits & 2) != 0 => 0x32,
+            _ => -1
+        };
+        if (effect >= 0) await PlayEffect(effect,[unit],null);
+    }
 
     internal async Task ShowOpeningBanner(string text)
     {
@@ -252,21 +319,23 @@ public partial class BattleBoard
         await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
     }
 
-    private void PlaySound(int number)
+    private AudioStreamWav? Sound(int number)
     {
-        if (footstepPlayer == null) return;
-        if (!footsteps.TryGetValue(number,out var sound))
-        {
-            string name = number >= 100 ? $"Se_m_{number-100:D2}.wav" : $"Se{number:D2}.wav";
-            string path = Path.Combine(soundDirectory,name);
-            if (!File.Exists(path)) return;
-            sound = AudioStreamWav.LoadFromFile(path);
-            if (sound == null) return;
-            footsteps.Add(number,sound);
-        }
-        footstepPlayer.Stop();
-        footstepPlayer.Stream = sound;
-        footstepPlayer.Play();
+        if (sounds.TryGetValue(number,out var cached)) return cached;
+        string name = number >= 200 ? $"Se_e_{number-200:D2}.wav" :
+            number >= 100 ? $"Se_m_{number-100:D2}.wav" : $"Se{number:D2}.wav";
+        string path = Path.Combine(soundDirectory,name);
+        if (!File.Exists(path) || AudioStreamWav.LoadFromFile(path) is not {} sound) return null;
+        sounds.Add(number,sound);
+        return sound;
+    }
+
+    internal void PlaySound(int number, bool restart = true)
+    {
+        if (!soundEnabled || scriptLoop?.Playing == true || Sound(number) is not {} sound) return;
+        if (!restart && soundPlayer.Playing && soundPlayer.Stream == sound) return;
+        soundPlayer.Stream = sound;
+        soundPlayer.Play();
     }
 
     private void DrawStagePose(BattleActor actor, StagePose pose)
@@ -278,6 +347,7 @@ public partial class BattleBoard
         var sheet = ActorSheet(actor,pose.Sheet,terrain,pose.Mirror,tone:pose.Tone);
         if (sheet == null) return;
         var origin = Pixel(actor.Position) + Vector2.One * ((Tile-width)/2);
+        origin.Y += pose.OffsetY;
         if (pose.Mirror) origin.X += width;
         DrawSetTransform(origin,0,new Vector2(pose.Mirror ? -1 : 1,1));
         DrawTextureRectRegion(sheet,new Rect2(0,0,width,height),new Rect2(0,pose.Frame*width,width,height),new Color(1,1,1,pose.Alpha));
@@ -475,8 +545,11 @@ public partial class BattleBoard
         {
             foreach (var impact in cast.Impacts) Stand(impact.Unit,impact.Unit.Facing);
             staged[caster] = new(UnitSheet.Special,4,false);
+            PlaySound(8);
+            await Hold(0.4);
+            PlaySound(39);
             captions[caster] = (cast.Spell.Name,Colors.White);
-            await Hold(0.5);
+            await Hold(1.0);
             captions.Clear();
             Stand(caster,caster.Facing);
             focus(target);
@@ -543,11 +616,31 @@ public partial class BattleBoard
         finally { ClearPresentation(); }
     }
 
+    internal async Task ShowReceivedItem(BattleActor recipient, int id)
+    {
+        try
+        {
+            await ScriptAction(recipient,1,false,false);
+            itemPicture = effects.Item(id);
+            itemAlpha = 1;
+            PlaySound(14);
+            for (int tick = 0; tick < 8; tick++)
+            {
+                itemOrigin = Pixel(recipient.Position)+new Vector2(8,7-tick);
+                await Hold(0.05);
+            }
+            await Hold(0.25);
+        }
+        finally { itemPicture = null; EndPose(recipient); QueueRedraw(); }
+    }
+
     private Task PlayEffect(int id, IEnumerable<BattleActor> targets, Action? impact) =>
         PlayCellEffect(id,targets.Select(unit => unit.Position),impact);
 
     internal async Task PlayCellEffect(int id, IEnumerable<(int X,int Y)> cells, Action? impact = null)
     {
+        // ScrollContainer applies a new scroll offset during layout. Test visibility after it moves.
+        await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
         var centres = cells.Select(cell => Pixel(cell)+TileSize/2)
             .Where(p => InVisibleMap(GetGlobalTransform()*p)).ToArray();
         if (centres.Length == 0) return;

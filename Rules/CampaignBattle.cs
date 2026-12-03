@@ -65,7 +65,7 @@ internal sealed partial class ScriptWorld
     {
         foreach (var (key,value) in values)
         {
-            if ((uint)(key-Units) < 115*36 || (uint)(key-AttackSlots) < 5 ||
+            if (key is ActingPerson or CombatPerson || (uint)(key-Units) < 115*36 || (uint)(key-AttackSlots) < 5 ||
                 (uint)(key-MapBuffer) < 1600+85*85 || (uint)(key-0x55a500) < 115) continue;
             next.values[key] = value;
         }
