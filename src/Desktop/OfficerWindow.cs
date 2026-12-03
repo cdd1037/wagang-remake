@@ -198,22 +198,70 @@ internal partial class OfficerWindow : Window
         {
             int id = officer.Equipment(slot);
             bool present = id is >= 0 and < 255;
-            pageLayout.Text(titles[slot],names[slot]+"∶ "+(present ? records.ItemName(id) : "无"));
-            if (!present) continue;
-            int icon = records.ItemIcon(id);
-            pageLayout.Picture(1410+slot,Texture("item",icon,() => OriginalArt.Bitmap(records.ItemIcons.Read(2,101+2*icon),keyIndexZero:true)));
-            int level = officer.EquipmentLevel(slot);
-            if (slot < 2)
+            var title = pageLayout.Text(titles[slot],names[slot]+"∶ "+(present ? records.ItemName(id) : "无"));
+            if (present)
             {
-                pageLayout.Text(1418+slot*2,"Lv");
-                pageLayout.Text(1419+slot*2,"Exp");
-                pageLayout.Text(slot == 0 ? 1392 : 1395,level.ToString());
-                pageLayout.Meter(chrome,1422+slot,officer.EquipmentExperience(slot),officer.EquipmentNextLevel(slot),5);
+                int icon = records.ItemIcon(id);
+                pageLayout.Picture(1410+slot,Texture("item",icon,() => OriginalArt.Bitmap(records.ItemIcons.Read(2,101+2*icon),keyIndexZero:true)));
+                int level = officer.EquipmentLevel(slot);
+                if (slot < 2)
+                {
+                    pageLayout.Text(1418+slot*2,"Lv");
+                    pageLayout.Text(1419+slot*2,"Exp");
+                    pageLayout.Text(slot == 0 ? 1392 : 1395,level.ToString());
+                    pageLayout.Meter(chrome,1422+slot,officer.EquipmentExperience(slot),officer.EquipmentNextLevel(slot),5);
+                }
+                pageLayout.Text(effects[slot],records.ItemMagnitude(id,slot < 2 ? level : null));
             }
-            pageLayout.Text(effects[slot],records.ItemMagnitude(id,slot < 2 ? level : null));
-            var hit = pageLayout.Place(new(4,(short)(slot*50+2),88,46),new Button { Flat = true, TooltipText = records.ItemName(id) });
-            hit.AddThemeStyleboxOverride("hover",new StyleBoxFlat { BgColor = new Color(0,0,0,0.05f) });
-            hit.Pressed += () => BattleDetail.Item(this,chrome,records,id);
+            BindEquipmentRow(title,pageLayout.Bounds(titles[slot]),pageLayout.Bounds(effects[slot]),id,
+                disabledTitle:slot == 2 && officer.Id == 11);
         }
+    }
+
+    private void BindEquipmentRow(Label title,DialogRect start,DialogRect end,int id,bool disabledTitle)
+    {
+        var highlight = new Control { Visible = false, ShowBehindParent = true, MouseFilter = Control.MouseFilterEnum.Ignore,
+            TextureRepeat = CanvasItem.TextureRepeatEnum.Enabled };
+        title.AddChild(highlight);
+        highlight.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        highlight.Draw += () =>
+        {
+            var rect = new Rect2(Vector2.Zero,highlight.Size);
+            if (title.HasThemeIcon("selection_pattern","OfficerEquipment"))
+                highlight.DrawTextureRectRegion(title.GetThemeIcon("selection_pattern","OfficerEquipment"),rect,
+                    new Rect2(highlight.GlobalPosition,rect.Size),Colors.White,false,false);
+            else
+                highlight.DrawRect(rect,title.GetThemeColor("selection","OfficerEquipment"));
+        };
+        if (disabledTitle)
+        {
+            title.AddThemeColorOverride("font_color",title.GetThemeColor("disabled_text","OfficerEquipment"));
+            title.AddThemeColorOverride("font_shadow_color",title.GetThemeColor("disabled_shadow","OfficerEquipment"));
+            title.AddThemeConstantOverride("shadow_offset_x",1);
+            title.AddThemeConstantOverride("shadow_offset_y",1);
+        }
+
+        // 0x47733C spans the name's top left through the effect's bottom right, even for empty slots.
+        var bounds = new DialogRect(start.X,start.Y,(short)(end.X+end.Width-start.X),(short)(end.Y+end.Height-start.Y));
+        var hit = pageLayout.Place(bounds,new Control { MouseFilter = Control.MouseFilterEnum.Stop });
+        hit.MouseEntered += () =>
+        {
+            highlight.Show();
+            if (!disabledTitle) title.AddThemeColorOverride("font_color",title.GetThemeColor("selection_text","OfficerEquipment"));
+        };
+        hit.MouseExited += () =>
+        {
+            highlight.Hide();
+            if (!disabledTitle) title.RemoveThemeColorOverride("font_color");
+        };
+        hit.GuiInput += input =>
+        {
+            if (input is InputEventMouseButton { Pressed:false, ButtonIndex:MouseButton.Left or MouseButton.Right } button
+                && new Rect2(Vector2.Zero,hit.Size).HasPoint(button.Position) && id is >= 0 and < 255)
+            {
+                hit.AcceptEvent();
+                BattleDetail.Item(this,chrome,records,id);
+            }
+        };
     }
 }

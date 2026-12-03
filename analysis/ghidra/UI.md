@@ -28,6 +28,8 @@
 
 本次已向本地工程的 `wagan.wa` 写入标注，再以只读进程重新打开工程逐条验证。引擎累计核验 2631 条标注、2251 个来源书签和 50 条 UI 交叉引用。搜索 `ShowHoveredUnitSummary` 可从普通悬停追到预测主体，再从 `DrawCurrentBattleResourceGauge` 与 `DrawBattleForecastText` 分别跟踪量条和底行。主窗图标注册见 `0x4752D1`，缩小图窗口类见 `RegisterSmallMapWindowClass`。17 个模板的标题栏结果来自 Windows 实测。复核命令为 `python -B analysis/ghidra/manage.py verify --program wagan.wa`。[战场标注](annotations/battle-reports.tsv) · [绘制及窗口类标注](annotations/ui-runtime.tsv) · [资源与控件](annotations/ui-resources.tsv)
 
+武将情报的装备子页另补三个入口。模板 179 的 `OfficerEquipmentPageDialogProc` 分派鼠标消息，`UpdateOfficerEquipmentHover` 切换悬停槽，`PaintOfficerEquipmentHover` 绘制名称。命中框从名称左上角延伸至效果文字右下角，空槽也能命中。窗口仅重绘前后两栏的名称，使用系统选中色和对齐到客户区原点的 48×48 花纹。左右键释放均可查看已装备物品。[装备页标注](annotations/officer-info.tsv)
+
 ## 早期版本的对照记录
 
 | 界面 | 当前实现与原版的差距 |

@@ -124,7 +124,9 @@ internal sealed class OfficerRecords
         return StoredArchive.ReadEntry(stream, file, id, limit, true);
     }
 
-    public byte[]? DialogPattern(int skin)
+    public byte[]? DialogPattern(int skin) => DialogPattern(skin,[240]);
+
+    public byte[]? DialogPattern(int skin,ReadOnlySpan<byte> channels)
     {
         if (skin >= 4) return null;
         byte[] pixels = Indexed("Ghai.wa", 8 + skin, 48 * 48);
@@ -132,8 +134,13 @@ internal sealed class OfficerRecords
         int Sum(int i) => palette[3*i] + palette[3*i+1] + palette[3*i+2];
         int reference = Sum(22);
         if (reference == 0) return null;
-        for (int i = 0; i < pixels.Length; i++)
-            pixels[i] = (byte)Math.Min(255, 240 * Sum(pixels[i]) / reference);
-        return pixels;
+        var result = new byte[pixels.Length*channels.Length];
+        for (int i=0;i<pixels.Length;i++)
+        {
+            int shade = Sum(pixels[i]);
+            for (int c=0;c<channels.Length;c++)
+                result[i*channels.Length+c] = (byte)Math.Min(255,channels[c]*shade/reference);
+        }
+        return result;
     }
 }

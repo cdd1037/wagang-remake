@@ -27,11 +27,14 @@ wagan.wa	0x476b85	function	FillOfficerAbilityBars	能力页的攻、防、精神
 wagan.wa	0x476eab	function	FillOfficerEquipmentPage	装备页先跳往 0x4D0E6A 处理樊虎的辅助栏，再从 0x476EB4 继续填装备图标、等级、经验和效果。	wagang-godot/docs/rules.md
 wagan.wa	0x476eb4	comment		0x4D0E6A 完成樊虎辅助名称控件的启禁后回到此处。先检查装备页的武器名称控件 1391；存在才依次填武器、护具、辅助。data.wa 的樊虎人物号为 11，Godot _page_equip 对其辅助项同样使用暗色。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x476fe8	comment		武器号为 0xFF 时，名称置「无」，清空等级文字和两条标签，隐藏经验控件 1422，清除效果文字并给图标槽传占位号 0x68。本地 SV05D.WAS 的樊虎三种装备编号均为 0xFF。	wagang-godot/docs/rules.md
-wagan.wa	0x47733c	function	HitTestOfficerEquipmentRows	取鼠标屏幕位置。只在当前窗口是装备页或其直接子窗时，检查各装备的名称控件左上角至效果控件右下角矩形。命中返回槽号 0～2，未命中返回低字节 0xFF。Godot 只为有物品的槽注册点击区。	game/wagan.wa#0x47733c
+wagan.wa	0x47733c	function	HitTestOfficerEquipmentRows	取鼠标屏幕位置。只在当前窗口是装备页或其直接子窗时，检查各装备的名称控件左上角至效果控件右下角矩形。命中返回槽号 0～2，未命中返回低字节 0xFF。命中判断与物品号无关，空槽同样参与名称高亮。	game/wagan.wa#0x47733c
+wagan.wa	0x47748b	function	UpdateOfficerEquipmentHover	0x47733C 返回的槽号变化时，用 0x487608 的名称 ID 表重绘旧、新控件 1391/1394/1397。退出三栏范围则释放鼠标捕获。	analysis/ghidra/UI.md
 wagan.wa	0x47753d	function	OpenOfficerEquipmentSlotDetail	按当前浏览人物及槽号取得等级、经验和物品号，使用装备页的父窗口呼叫 0x40BEF7。合法槽号为 0～2，详情入口再校验物品号。	wagang-godot/docs/rules.md
+wagan.wa	0x4775c6	function	PaintOfficerEquipmentHover	WM_CTLCOLORSTATIC 按 0x487618 查名称 ID，仅当前槽名称使用 COLOR_HIGHLIGHT / COLOR_HIGHLIGHTTEXT。0x4710C8 按顶层客户区原点平铺所选花纹，无花纹则纯色。禁用名称的前景由 0x4714E4 改为系统阴影色。	analysis/ghidra/UI.md
 wagan.wa	0x477697	function	PaintOfficerEquipmentExpControls	从人物记录取武器、护具经验字节，仅响应装备页经验控件 1422 或 1423。选择匹配槽后经 0x47771E 补丁计算上限并绘制。	game/wagan.wa#0x477697
 wagan.wa	0x4776e5	comment		控件未匹配时递增槽号。索引 0、1 分别对应武器和护具经验；未命中任一控件就退出，辅助槽没有经验控件。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x477723	comment		接收补丁返回的槽号 EAX 和上限 ECX，将当前经验、上限、上限交给 0x461448，然后按样式 5 画经验条。经验字节 0xFF 显示 MAX。SV05D.WAS 中管毅的一级轩辕神枪上限 150，一级乌油甲上限 100，均为 0 经验。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x477794	function	OfficerEquipmentPageDialogProc	装备页模板 179。WM_SETCURSOR 命中槽后捕获鼠标，WM_MOUSEMOVE 更新名称高亮，左右键释放均按当前槽调用 0x47753D，详情返回后重新命中。	analysis/ghidra/UI.md
 wagan.wa	0x477b62	function	FillOfficerClassPage	兵种页显示兵模、兵种名、可用武器护具、五项成长等级、机动力、攻击范围及兵种说明。	wagang-godot/docs/rules.md
 wagan.wa	0x4783c1	function	FillOfficerBaseAbilities	填写武艺、统制、智谋、感知和胆魄；人物号小于 210 时还读取列传写入控件 1446。我军的出阵数和撤退数另写入控件 1486。技能文字由调用方的补丁另行处理。	wagang-godot/docs/rules.md
 wagan.wa	0x478688	function	RefreshOfficerInfoDialog	依据人物记录刷新武将情报主区；战场上还会叠加单位的阵营、当前兵力与状态。	wagang-godot/docs/rules.md

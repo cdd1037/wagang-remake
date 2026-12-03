@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Runtime.InteropServices;
 using Godot;
 using Wagang.Original;
 
@@ -154,12 +155,32 @@ internal partial class DialogLayout : Control
         if (window.Size != target) window.Size = target;
     }
 
-    internal static Theme PaperTheme(byte[]? pattern)
+    [DllImport("user32.dll",ExactSpelling = true)]
+    private static extern uint GetSysColor(int index);
+
+    private static Color SystemColor(int index,Color fallback)
+    {
+        if (!OperatingSystem.IsWindows()) return fallback;
+        uint rgb = GetSysColor(index);
+        return Color.Color8((byte)rgb,(byte)(rgb >> 8),(byte)(rgb >> 16));
+    }
+
+    internal static Theme PaperTheme(OfficerRecords records,int skin)
     {
         var theme = new Theme { DefaultFontSize = 12, DefaultFont = new SystemFont {
             FontNames = ["Microsoft YaHei","微软雅黑","Noto Sans CJK SC"] } };
         StyleBox surface = new StyleBoxFlat { BgColor = Color.Color8(240,240,240) };
-        if (pattern != null)
+        var selection = SystemColor(13,Color.Color8(0,120,215));
+        theme.SetColor("selection","OfficerEquipment",selection);
+        theme.SetColor("selection_text","OfficerEquipment",SystemColor(14,Colors.White));
+        theme.SetColor("disabled_text","OfficerEquipment",SystemColor(16,Colors.Gray));
+        theme.SetColor("disabled_shadow","OfficerEquipment",SystemColor(20,Colors.White));
+        if (records.DialogPattern(skin,[(byte)selection.R8,(byte)selection.G8,(byte)selection.B8]) is {} selectedPattern)
+        {
+            using var image = Image.CreateFromData(48,48,false,Image.Format.Rgb8,selectedPattern);
+            theme.SetIcon("selection_pattern","OfficerEquipment",ImageTexture.CreateFromImage(image));
+        }
+        if (records.DialogPattern(skin) is {} pattern)
         {
             using var image = Image.CreateFromData(48,48,false,Image.Format.L8,pattern);
             surface = new StyleBoxTexture { Texture = ImageTexture.CreateFromImage(image),

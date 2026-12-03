@@ -210,7 +210,7 @@ public partial class Battlefield
         settings.Load(DisplaySettings);
         int flags = options.Length > 2 ? options[2] : 0;
         dialogSkin = Math.Clamp(settings.GetValue("display","skin",options.Length > 0x6b ? (int)options[0x6b] : 2).AsInt32(),0,4);
-        Theme = DialogLayout.PaperTheme(OfficerData.DialogPattern(dialogSkin));
+        Theme = DialogLayout.PaperTheme(OfficerData,dialogSkin);
         autoMinimap=settings.GetValue("display","auto_minimap",(flags & 128) != 0).AsBool();
         autoMaximize=settings.GetValue("display","auto_maximize",(flags & 64) != 0).AsBool();
         levelDetail=settings.GetValue("display","level_detail",options.Length > 5 && options[5] != 0).AsBool();
@@ -533,7 +533,7 @@ public partial class Battlefield
         var skin = layout.Place(bounds with { Height = 14 },new OptionButton());
         foreach (string name in new[]{"花色１","花色２","花色３","花色４","无"}) skin.AddItem(name);
         skin.Select(dialogSkin);
-        skin.ItemSelected += i => dialog.Theme = DialogLayout.PaperTheme(OfficerData.DialogPattern((int)i));
+        skin.ItemSelected += i => dialog.Theme = DialogLayout.PaperTheme(OfficerData,(int)i);
         dialog.PopupCentered();
         try
         {
