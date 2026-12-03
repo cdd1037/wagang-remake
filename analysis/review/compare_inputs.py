@@ -13,6 +13,7 @@ PORT = ROOT / "wagang-godot"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(PORT / "tools"))
 import eex
+from dllbmp import bitmaps, to_image
 
 
 def instruction(ins):
@@ -57,22 +58,14 @@ def scenario_results():
 
 
 def bitmap_results():
-    extracted = ROOT / "analysis/original-ui"
-    order = (341, 344, 343, 342)
+    native = dict(bitmaps(str(ROOT / "game/wagan.wa")))
     results = {}
-    with Image.open(extracted / "town-actions.png") as strip:
-        for rid in (106, 302, *order):
-            if rid in order:
-                x = 50 * order.index(rid) + 1
-                expected = strip.crop((x, 1, x + 48, 49))
-            else:
-                with Image.open(extracted / f"toolbar-{rid}.png") as source:
-                    expected = source.copy()
-            with Image.open(PORT / f"game/assets/gfx/ui/exe/{rid}.png") as image:
-                equal = expected.size == image.size and ImageChops.difference(
-                    expected.convert("RGB"), image.convert("RGB")).getbbox() is None
-                results[rid] = dict(size=image.size, rgb_equal=equal,
-                                    opaque=image.convert("RGBA").getchannel("A").getextrema() == (255, 255))
+    for rid in (106, 302, 341, 344, 343, 342):
+        with to_image(native[rid]) as expected, Image.open(PORT / f"game/assets/gfx/ui/exe/{rid}.png") as image:
+            equal = expected.size == image.size and ImageChops.difference(
+                expected.convert("RGB"), image.convert("RGB")).getbbox() is None
+            results[rid] = dict(size=image.size, rgb_equal=equal,
+                                opaque=image.convert("RGBA").getchannel("A").getextrema() == (255, 255))
     return results
 
 

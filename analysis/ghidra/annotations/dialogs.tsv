@@ -85,10 +85,10 @@ wagan.wa	0x46b7ce	function	HandleShopSellDialogMessage	处理卖出窗口 329 �
 wagan.wa	0x46c452	comment		装备窗口 328 初始化时取得 ID 1457 的物品列表；同模板还包含角色下拉、仓容及切换角色按钮。	analysis/review/dialogs/findings.md
 wagan.wa	0x46eee5	function	InitSaveSlotDialogLayout	初始化控件 1487，按 25 行计算目标列表高度，并配合调整取消按钮和窗口。	analysis/review/round2/save-ui/findings.md
 wagan.wa	0x46efdc	function	OpenSaveSlotPicker	以传入模式选择模板，保存为 338，读取为 337。模式保存在对话框对象 +0x1574。	analysis/review/round2/save-ui/findings.md
-wagan.wa	0x46f982	function	RunNativeMessageDialog	保留样式参数、正文指针和可空窗口标题，再将模板编号及父窗口交给 0x46D098，经本进程资源模块运行 DialogBoxParamA。窗口初始化经 0x46F335 调整尺寸并填入控件 1332。	analysis/original-ui/resources.json
+wagan.wa	0x46f982	function	RunNativeMessageDialog	保留样式参数、正文指针和可空窗口标题，再将模板编号及父窗口交给 0x46D098，经本进程资源模块运行 DialogBoxParamA。窗口初始化经 0x46F335 调整尺寸并填入控件 1332。	game/wagan.wa#0x46f982
 wagan.wa	0x46fc40	function	DrawStrategyCastRangeDiagram	用策略记录 +0x0C 选 Jiqi.wa 条目（值 0xFF 换作 0x10），将索引图读入对象 +0x24，再向表面 0x0B 贴 64×64 到本地 (0,0)。本地焦热用 Jiqi[13]。本地 68 个可用策略无 0xFF，Jiqi 只有 0–15 项。	wagang-godot/docs/rules.md
 wagan.wa	0x46fd6f	function	DrawStrategyEffectAreaDiagram	用策略记录 +0x0D 选 Drink.wa 条目（0xFF 换作 1），解入对象 +0x1024，再向表面 0x0C 贴 64×64 到本地 (0,0)。本地焦热用 Drink[0]，全档共 13 项，本地 68 个可用策略的影响范围码均有对应条目。	wagang-godot/docs/rules.md
-wagan.wa	0x46fe96	function	CenterStrategyDetailRangeSurfaces	在策略详情模板 285 的 1319、1320 区域内按 64×64 图面重置定位，外框宽高各加 2，图面子窗口局部置零。Godot 在同一组模板区域中心画两张原尺寸图。	analysis/original-ui/resources.json
+wagan.wa	0x46fe96	function	CenterStrategyDetailRangeSurfaces	在策略详情模板 285 的 1319、1320 区域内按 64×64 图面重置定位，外框宽高各加 2，图面子窗口局部置零。Godot 在同一组模板区域中心画两张原尺寸图。	game/wagan.wa#0x46fe96
 wagan.wa	0x47018c	function	PaintItemDetailExperienceControl	物品详情模板 167 先走基础绘制，再比较绘制目标 HWND 与经验控件 1381。命中才在 0x4701BE 跳到补丁 0x4D3D08 求比例，返回后用对象 +0x29 经验及样式 5 绘制。Godot DetailPanel.exp_max 同样给任意九级物品的比例加 100。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x470686	function	DispatchScrollingPanelMessages	处理窗口尺寸、WM_VSCROLL 与 0x214；尺寸变化仅在 wParam 为 0（恢复或普通尺寸）或 2（最大化）时调用尺寸虚方法。滚动分支调用虚表 +0x30，历史情报模板 341 的绘制子窗使用复用的消息分派。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4706e9	comment		历史滚动分派标志 0x4D18E0 非零时把整个 wParam 和 0 传给滚动方法；普通路径拆成低字和高字。历史方法 0x4D127A 自行从 wParam 低字分派，再在拖动分支 0x4D1368 取高字作为行号。Godot 直接维护行索引。	wagang-godot/docs/mod_patches.md
@@ -100,18 +100,18 @@ wagan.wa	0x472403	function	DrawInsetButtonOrTabIcon	先查图标宽高并以控�
 wagan.wa	0x473202	function	PaintTiledPixelWindowFrame	逐格贴 48×48 的 Kao 图块，样式为零时取 +0x18DC0，非零取 +0x1ABC0，再画三像素阴影和内沿。单挑的 624×384 框恰好铺 13×8 格。原版花色会覆盖 +0x1ABC0，Godot 单挑从固定的 Kao 切片取图。	wagang-godot/docs/duel.md
 wagan.wa	0x47349c	function	SavePixelWindowBackground	窗口原点分别经 0x47FA9E 做无符号饱和减一，宽、高各增 4。保存矩形和像素数，将已保存的窗口面积累加为缓冲偏移，再从当前画面复制背景。头像对白经 0x4D41DE 到此。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4735bb	function	SaveAndPaintTiledPixelWindow	调用 0x47349C 保存背景，再以相同名义矩形和样式调用 0x473202 绘制到表面 0。MOD 的 0x4D41DE 只封装保存步骤，跳过这里的绘框调用。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x474b0f	function	ShowNativeYesNoDialog	构造消息框对象，打开资源 340。标题为空指针时改用「瓦岗山异闻录」；仅 EndDialog 结果 6 返回 1，结果 7 或取消都返回 0。资源使用图标 137，默认按钮为「是」。	analysis/original-ui/resources.json
+wagan.wa	0x474b0f	function	ShowNativeYesNoDialog	构造消息框对象，打开资源 340。标题为空指针时改用「瓦岗山异闻录」；仅 EndDialog 结果 6 返回 1，结果 7 或取消都返回 0。资源使用图标 137，默认按钮为「是」。	game/wagan.wa#0x474b0f
 wagan.wa	0x474b59	function	ShowMainWindowOkDialog	向 0x474B78 转发正文、可选标题和样式参数，并以 0x4B6A68 处主窗口为父窗口。样式 0 的格式化提示路径在 0x42F6DF 调用。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x474b78	function	ShowNativeOkDialog	构造消息框对象并打开资源 339。原模板标题「确认」、默认 ID 1 的按钮文字为 OK，图标为 137，Godot MsgBox.ok 显示「确定」。实际构造调用在 0x474B81。	analysis/original-ui/resources.json
+wagan.wa	0x474b78	function	ShowNativeOkDialog	构造消息框对象并打开资源 339。原模板标题「确认」、默认 ID 1 的按钮文字为 OK，图标为 137，Godot MsgBox.ok 显示「确定」。实际构造调用在 0x474B81。	game/wagan.wa#0x474b78
 wagan.wa	0x474ba7	function	ConfirmQuitFromMainWindow	全局 0x4B6A6C 为零时才提示。使用文本「结束「瓦岗山异闻录」么？」和标题「结束「瓦岗山异闻录」」，仅肯定答复触发后续退出。Godot 系统菜单用相同标题和文本。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x475600	function	InitNativeMessageDialogObject	经 0x40E3A0 初始化对话框基类，再安装虚表 0x487410。调用地址分别为 0x474B25 和 0x474B81，前一字节的 E8 属于 lea 的位移。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x475700	function	InitRetiredTreasureCatalogueDialog	构造原宝物图鉴对象，初始化 +0x0C 的子对象并装入虚表 0x487460。虚表的 0x470E93 创建资源 347 的列表子窗。当前本地菜单历史情报转到 0x4D184C；对本偏移未见直接相对调用。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x4758b0	function	CancelNativeMessageDialog	对话框公用消息处理收到命令 ID 2 时调用此虚方法，以 EndDialog(hwnd,2) 结束。0x474B0F 将此结果折成 0，与否按钮一样不执行退出。	analysis/original-ui/resources.json
+wagan.wa	0x4758b0	function	CancelNativeMessageDialog	对话框公用消息处理收到命令 ID 2 时调用此虚方法，以 EndDialog(hwnd,2) 结束。0x474B0F 将此结果折成 0，与否按钮一样不执行退出。	game/wagan.wa#0x4758b0
 wagan.wa	0x47650f	function	PaintSceneTitleStrip	非战斗时选择绘图表面 0x12，以 Kao.wa +0x1B4C0 的 8×18 竖向渐层填满 256×17，按 160 像素基准减文本字节数计算八像素列，文字绘在本地 Y=1。之后请求刷新区 0。	wagang-godot/docs/gfx.md
 wagan.wa	0x476612	function	PaintScenePlaceStrip	非战斗时选择绘图表面 0x13，用相同 Kao.wa 图块填满 176×17，再按 176 像素基准计算居中列并绘字，最后请求刷新区 1。Godot GameUI 对标题和地名统一用宽 256 的 Label。	wagang-godot/docs/rules.md
-wagan.wa	0x48b4d0	label	SettingsCheckControlFlagPairs	五组 DWORD 控件号及标志掩码：1036/0x2000、1037/0x1000、1038/0x4000、1005/0x8000、1006/0x0800。0x41B95A 保存勾选，0x41BDEC 一带刷回；均可在环境设定模板核对。	analysis/original-ui/resources.json
-wagan.wa	0x48b4f8	label	MessageSpeedRadioControlIds	三个 DWORD 为 1035、1043、1033，依次映射消息速度值 0、1、2。0x41B98B 读取选中项，0x41BE3F 恢复单选状态。本地 KANKYOU 模板和 Godot 的画面从左至右均为慢、普通、快。	analysis/original-ui/resources.json
-wagan.wa	0x48b508	label	MovementSpeedRadioControlIds	三个 DWORD 为 1034、1044、1040，依次映射移动速度值 0、1、2。0x41B9D7 读取选中项，0x41BE95 恢复控件状态。KANKYOU 模板和 Godot 均按快、普通、慢绘制。	analysis/original-ui/resources.json
+wagan.wa	0x48b4d0	label	SettingsCheckControlFlagPairs	五组 DWORD 控件号及标志掩码：1036/0x2000、1037/0x1000、1038/0x4000、1005/0x8000、1006/0x0800。0x41B95A 保存勾选，0x41BDEC 一带刷回；均可在环境设定模板核对。	game/wagan.wa#0x48b4d0
+wagan.wa	0x48b4f8	label	MessageSpeedRadioControlIds	三个 DWORD 为 1035、1043、1033，依次映射消息速度值 0、1、2。0x41B98B 读取选中项，0x41BE3F 恢复单选状态。本地 KANKYOU 模板和 Godot 的画面从左至右均为慢、普通、快。	game/wagan.wa#0x48b4f8
+wagan.wa	0x48b508	label	MovementSpeedRadioControlIds	三个 DWORD 为 1034、1044、1040，依次映射移动速度值 0、1、2。0x41B9D7 读取选中项，0x41BE95 恢复控件状态。KANKYOU 模板和 Godot 均按快、普通、慢绘制。	game/wagan.wa#0x48b508
 wagan.wa	0x492e20	label	DialogPatternSelectionObject	花色状态对象供 0x40AF77 切换、0x40B0B8 判断是否花色二；0x4D1867 在历史有记录时检查低字节是否 ≥4 再拒绝开窗。本地 Niuniu.wa 的 +0x6B 为 2（花色三）。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x49773c	label	TitleMenuSelection	标题对话框的四选一结果。窗口过程写入，外层 0x41BFE7 跳转表按值分派。	analysis/review/round2/title/findings.md
 wagan.wa	0x4a1128	label	MainTitleTextBuffer	0x40BB4F 将传入的 ANSI 字符串复制到这里，再传给原生标题及样式 2 的提示窗口；Godot 保留 Addr.TITLE_TEXT。	wagang-godot/game/src/core/addr.gd

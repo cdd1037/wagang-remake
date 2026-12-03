@@ -4,7 +4,7 @@ Godot .NET 桌面重制工程。从落风麓之战的初始部署开始。用 Go
 
 默认读取仓库根目录的 `game/`，也可在「文件」菜单选择原版目录。开场演出和人物对白中按 Esc 可跳过开场。命令行加 `-- --skip-opening` 可直接进入我军回合。点管毅查看移动范围，点目的格后在人物旁选择命令。右键或 Esc 返回上一层，在命令窗取消会恢复原位和朝向。自由选人时，右键武将查看情报，右键空地询问是否结束回合。友军、敌军依次行动。
 
-[研究资料](analysis/) 包括 [Ghidra 标注](analysis/ghidra/README.md)、[原版界面记录](analysis/original-ui/battle-window.md)和[重制对照记录](analysis/review/README.md)。`game/` 由本机提供，`wagang-godot/` 是单独维护的参考仓库。
+[研究资料](analysis/) 包括 [Ghidra 标注](analysis/ghidra/README.md)、[原版界面标注](analysis/ghidra/UI.md)和[重制对照记录](analysis/review/README.md)。`game/` 由本机提供，`wagang-godot/` 是单独维护的参考仓库。
 
 ## 实现原则
 
@@ -26,7 +26,7 @@ Godot .NET 桌面重制工程。从落风麓之战的初始部署开始。用 Go
 
 战场现从本地 `S_00.wagan` 的场景表读取开场和战场事件 1.1 至 1.21，按原版优先级检查条件。秘藏教学、五处拾取、伏兵、武将撤退、援军抉择以及胜败出口共用同一解释器。教学依次检查六个候选格，发现第一处空地后跳到共用的奖励与对白。每局解析一次，选择、对白和移动演出结束后从下一条指令继续。原剧本的「奖能力」和「hpcur」两段指针运算沿用 C# 战果与掉落规则。[剧本解释器研究](analysis/ghidra/annotations/interpreter.tsv)
 
-火计被目标地形驳回后可回到策略列表重新选择，保留 MP 和行动机会。范围策略先记录整轮命中、数值和异常结果，演出后按行、列写回，再扣费和发经验。战场音乐读取原版曲目清单和背景音乐设置。鼠标停在战场边缘一格内会沿相应方向卷图，角落支持对角卷动。这里采用每 180 毫秒一格的固定步长，方便在地图边缘选人。[策略结算研究](analysis/ghidra/README.md) · [边缘卷图规则](analysis/original-ui/battle-window.md)
+火计被目标地形驳回后可回到策略列表重新选择，保留 MP 和行动机会。范围策略先记录整轮命中、数值和异常结果，演出后按行、列写回，再扣费和发经验。战场音乐读取原版曲目清单和背景音乐设置。鼠标停在战场边缘一格内会沿相应方向卷图，角落支持对角卷动。这里采用每 180 毫秒一格的固定步长，方便在地图边缘选人。[策略结算研究](analysis/ghidra/README.md) · [镜头与卷图标注](analysis/ghidra/annotations/battle.tsv)
 
 在仓库根目录执行 `dotnet run --project tests/BattleChecks.csproj -- game` 可用原版数据验证援军分支、援军减少后的抉择、击退尚师徒、提前或延后撤离，以及秘藏候选格、拾取、败北、策略结算和读档后的随机状态。
 

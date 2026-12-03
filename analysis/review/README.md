@@ -64,7 +64,7 @@ S_44、S_11、R_34 的本地与随库剧本解析一致。R_44 属于有版本�
 
 ## 哪些 UI 沿用了原作
 
-[战场窗口与顶部布局](../original-ui/battle-window.md)记录了进场视野、自动最大化、窗口尺寸改变后的地图和镜头计算，以及工具栏内三个显示区的位置。文中两组客户区尺寸可用于核验重制布局。
+[战场标注](../ghidra/annotations/battle.tsv)记录了窗口缩放、镜头位置和工具栏子窗的原版函数地址。
 
 | 界面 | 本轮核对结果 |
 | --- | --- |
@@ -73,7 +73,7 @@ S_44、S_11、R_34 的本地与随库剧本解析一致。R_44 属于有版本�
 | 出征与位置图 | 重制使用原版 Qusi 底图、格框和 12×12 地形图块。队列命中区域与原版不同。位置图也改成了覆盖式窗口。 |
 | 环境设定、商店、情报等 | 原版 Win32 模板提供标题、字体、控件 ID、顺序和 DLU 坐标。部分 Godot 窗口按这些数据重绘，交互通过共用的 `DlgPanel` 处理。运行时焦点和弹窗行为需逐控件验证。 |
 
-详细证据见[城镇和战场工具栏](toolbar/findings.md)、[剧情对话和出征](dialogue/findings.md)、[设置与其他对话框](dialogs/findings.md)。[原版资源清单](../original-ui/resources.json)包括全部 33 个对话框模板及其 409 个控件。
+详细证据见[城镇和战场工具栏](toolbar/findings.md)、[剧情对话和出征](dialogue/findings.md)、[设置与其他对话框](dialogs/findings.md)。[资源标注](../ghidra/annotations/ui-resources.tsv)列出原版对话框及控件的地址。
 
 ## 战斗命令窗如何避开选中的单位
 
@@ -132,7 +132,7 @@ S_44、S_11、R_34 的本地与随库剧本解析一致。R_44 属于有版本�
 
 ## 复查入口
 
-从项目根目录执行。输入比对需要 Pillow，Win32 模板测量使用 Windows Python 标准库。结果写到标准输出。
+从项目根目录执行。输入比对需要 Pillow 和 pefile，Win32 模板测量使用 Windows Python 标准库。结果写到标准输出。
 
 ```powershell
 python analysis/review/compare_inputs.py

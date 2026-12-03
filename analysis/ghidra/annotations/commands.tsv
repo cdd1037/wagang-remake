@@ -22,25 +22,25 @@ wagan.wa	0x41dbbc	function	InitBattleItemUseContext	按道具编号取 25 字节
 wagan.wa	0x41dc43	function	DispatchBattleItemUse	按 0x3F–0x4C 的道具类型分派处理。仅成功时更新出手者和目标，且仅在第四个参数为零时从堆叠库存扣除一个；返回成功标志。	wagang-godot/docs/rules.md
 wagan.wa	0x41dcc6	comment		共用道具收尾按行动上下文 +0x1C 成功字段决定扣库存和后处理。0x41DC36 初始化该字段为 0，共享动画 0x41CCB6 置为 1；果实、仙人果、印绶的实用检查失败先于共享动画直接返回，故跳过扣除，返回失败状态。	wagang-godot/docs/rules.md
 wagan.wa	0x4335a0	function	ResolveSinglePhysicalStrike	依次计算一击结果、播放出手、施加命中效果并结算。绝招调用此入口执行一次击打。 入口中依次调用 0x405E03、0x405744、0x405889、0x405C6C；绝招包装处调用它。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x43d538	function	RunPlayerMoveSelection	0x4D2865 记录受令人物，回 0x43D544 初始化，0x43D5F8 搜索移动范围。取消返回 EAX=0。点击本单位所在格返回 1，不记录路径或置移动位。实际移动逐格调整朝向并更新坐标，终点登记路径及 +0x0D 的位 4，再返回 1。再移动也借此入口。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43d538	function	RunPlayerMoveSelection	0x4D2865 记录受令人物，回 0x43D544 初始化，0x43D5F8 搜索移动范围。取消返回 EAX=0。点击本单位所在格返回 1，不记录路径或置移动位。实际移动逐格调整朝向并更新坐标，终点登记路径及 +0x0D 的位 4，再返回 1。再移动也借此入口。	game/wagan.wa#0x43d538
 wagan.wa	0x43d544	comment		记录受令人物的补丁跳回此处，初始化选点用坐标，接着检查单位所属槽和行动状态。 此处及下一次调用均进入 0x45F710 初始化坐标；上游补丁 0x4D2875 直接跳回这里。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x43d5f8	comment		恢复移动范围计算，使用刚得到的移动力和单位当前坐标调用 0x438308。 调用 0x438308 前压入单位 +6 的坐标指针。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x43d6aa	comment		移动选点的坐标低字节为 FF 时记结果码 2，经跳表到 0x43D8CD 请求 SE1。0x43D982 清范围并重绘，0x43D9F1 返回 0。0x43DE55 立即退回玩家回合，不打开命令窗或提交步数。	analysis/original-ui/battle-commands.md
-wagan.wa	0x43d9c6	comment		结果码 3（常规流程点击本单位所在格）请求 SE0 并直接返回 1，跳过走格和置位。结果码 4 才从 0x43D9F8 生成路径并执行，其他结果清 EAX 后返回。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43d6aa	comment		移动选点的坐标低字节为 FF 时记结果码 2，经跳表到 0x43D8CD 请求 SE1。0x43D982 清范围并重绘，0x43D9F1 返回 0。0x43DE55 立即退回玩家回合，不打开命令窗或提交步数。	game/wagan.wa#0x43d6aa
+wagan.wa	0x43d9c6	comment		结果码 3（常规流程点击本单位所在格）请求 SE0 并直接返回 1，跳过走格和置位。结果码 4 才从 0x43D9F8 生成路径并执行，其他结果清 EAX 后返回。	game/wagan.wa#0x43d9c6
 wagan.wa	0x43daab	comment		实际走完后传掩码 4 给 0x442718，在单位 +0x0D 提交移动位。此时坐标、朝向已经在走格过程中修改，行动位 2 仍由命令收尾另行处理。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x43db16	comment		选敌 AL 为 FF 时检查连续攻击本地计数 [EBP-0x10]。首次选敌取消直返 0x43DC1F，不转向也不撤回走路；第二次取消转 0x43DC08，0x4D0D62 清相关标志并以掩码 6 结束行动。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43db16	comment		选敌 AL 为 FF 时检查连续攻击本地计数 [EBP-0x10]。首次选敌取消直返 0x43DC1F，不转向也不撤回走路；第二次取消转 0x43DC08，0x4D0D62 清相关标志并以掩码 6 结束行动。	game/wagan.wa#0x43db16
 wagan.wa	0x43db4e	comment		攻击目标兵力归零时检查效果 46 引导攻击，再从射程内搜索可继续打击的单位。 HP 非零直接跳 0x43DBD4，归零分支才向 0x407A09 传装备效果号 0x2E。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x43dc4e	comment		每次回到策略列表前检查行动结束标志。取消单次策略的地图选人可重新选策略。 标志 2 未置位时打开列表；0x43DC7D 区分连续施策取消，0x43DC99 执行选中的策略。	wagang-godot/game/src/battle/battle_input.gd
 wagan.wa	0x43dc7d	comment		此处取消的是 0x4664CB 的策略列表（AL=FF），与处理函数内取消地图目标不同。没有连续标志时只返回外层命令循环；连续标志为 1 时清零并执行 0x442718(6)，保留首法已扣的 MP，第二法未扣费。即使已取消过第二次地图选人，只有随后取消列表才走这个收尾。	wagang-godot/game/src/battle/battle_input.gd
 wagan.wa	0x43dc99	function	ExecuteSelectedStrategyCommand	向 0x425627 提交选中的策略号与单位槽。返回零时跳过 0x4D0D71 和行动置位，保留连续标志；非零才检查连续策略。无后续机会则在 0x43DCC5 调 0x442718(6)。玩家列表随后在 0x43DC4E 复查行动位 2；AI 也调用本函数。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x43dcdc	function	RunPlayerItemCommand	打开战场物品列表。用物失败或取消地图选人后回到该列表，取消列表才返回单位命令窗。 反复调用 0x43DD2B 与 0x43DDA8；取消物品列表的返回码为 0xFF。	analysis/original-ui/battle-commands.md
-wagan.wa	0x43dce9	comment		未结束行动时重新打开战场物品列表。取消友军目标既不扣物，也不退出至单位命令窗。 此段先查行动位，再由 0x43DD2B 重开列表。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43dcdc	function	RunPlayerItemCommand	打开战场物品列表。用物失败或取消地图选人后回到该列表，取消列表才返回单位命令窗。 反复调用 0x43DD2B 与 0x43DDA8；取消物品列表的返回码为 0xFF。	game/wagan.wa#0x43dcdc
+wagan.wa	0x43dce9	comment		未结束行动时重新打开战场物品列表。取消友军目标既不扣物，也不退出至单位命令窗。 此段先查行动位，再由 0x43DD2B 重开列表。	game/wagan.wa#0x43dce9
 wagan.wa	0x43dd2b	function	ChooseBattleInventoryItem	打开战斗道具选择框并返回所选条目，樊虎的交给命令也通过这里选择行囊物品。 本地构建选择框对象、传入当前部队，并返回 0x46EBA9 的结果；0x4D2AD1 复用同一选择入口。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x43dda8	function	UseChosenItemAndFinishAction	将所选物品和受令单位传入物品处理器。仅在使用成功时以标志 6 结束行动。 物品处理 0x41DC43 成功后才调用 0x442718。	analysis/original-ui/battle-commands.md
-wagan.wa	0x43dde3	function	RunPlayerUnitCommandLoop	存起点 +6 和朝向 +0x0F，调用 0x43D538。移动取消立即返回 0。选敌首次取消后经 0x43E1B3、0x4DCB09 复查行动位，仍在临时落点重开命令窗。命令窗 FF 经击破奖励尾后恢复起点、朝向，清移动位和路径长度并返回 0。行动位 2 已提交且命令非 FF 时返回 1，保留最终位置。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43dda8	function	UseChosenItemAndFinishAction	将所选物品和受令单位传入物品处理器。仅在使用成功时以标志 6 结束行动。 物品处理 0x41DC43 成功后才调用 0x442718。	game/wagan.wa#0x43dda8
+wagan.wa	0x43dde3	function	RunPlayerUnitCommandLoop	存起点 +6 和朝向 +0x0F，调用 0x43D538。移动取消立即返回 0。选敌首次取消后经 0x43E1B3、0x4DCB09 复查行动位，仍在临时落点重开命令窗。命令窗 FF 经击破奖励尾后恢复起点、朝向，清移动位和路径长度并返回 0。行动位 2 已提交且命令非 FF 时返回 1，保留最终位置。	game/wagan.wa#0x43dde3
 wagan.wa	0x43e116	comment		击破奖励的末端 0x4DCC1D 跳回此处。按单位 +0x0D 的位 2 及命令结果 FF 退出循环，两者均不成立便在 0x43E139 重开 279 命令窗。攻击首次取消时命令结果仍为攻击且位 2 未置，因此重开。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x43e1b3	comment		各个命令处理返回后的汇合点，包括首次攻击选敌取消。先让 0x4D27A0 自行检查行动位 4、2 和再移动效果 82，再经 0x43E1BE 进入击破奖励扫描。直接关闭命令窗则从 0x43E164 跳过再移动检查。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x43e21c	comment		命令循环退出时只清 0x4CFBFC 的步数低字节，然后刷新单位和缩小图。0x43E237 再按命令非 FF 且行动位 2 已置的条件返回 1，否则返回 0。移动选点取消的早退绕过此处。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43e21c	comment		命令循环退出时只清 0x4CFBFC 的步数低字节，然后刷新单位和缩小图。0x43E237 再按命令非 FF 且行动位 2 已置的条件返回 1，否则返回 0。移动选点取消的早退绕过此处。	game/wagan.wa#0x43e21c
 wagan.wa	0x43e237	comment		策略入口 0x43E198 返回后沿命令通用收尾。外层通过 0x43E242 检查单位行动位 2（且菜单未取消），最终 EAX 才作为已行动结果；列表取消处未设置行动位时，外层不会把 0x43DC99 的寄存器值当已行动。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x43e263	label	BattleCommandResultCases	玩家命令处理的原四项 DWORD 跳表，目标 0x43E18B／0x43E195／0x43E19F／0x43E1A9。0x4D2819 先在表外处理结果索引 4–6（绝招、交给、围攻），再保留四项原分派。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x43e69f	function	AnimateBattleUnitConditionChange	上游释义：按属性变化方向、异常附加或解除选择战场特效。绝招增减能力及回马枪解除异常时也调用。 本地已核到的范围：从该入口的控制流可追到0x479A01。	wagang-godot/docs/mod_patches.md
@@ -50,12 +50,12 @@ wagan.wa	0x4401a8	function	CanBattleUnitStandOnCell	检查候选格对指定部�
 wagan.wa	0x44096c	comment		道具悬停预览调用 0x41C4E9，第三个参数为 1；随后的 NEG、SBB、AND 将检查结果换成内部值 100 或 0。	wagang-godot/docs/rules.md
 wagan.wa	0x442718	function	UpdateBattleActionFlags	把传入掩码经 0x43EF91 置入单位 +0x0D。常规走格成功传 4，普通攻击完成或取消第二次连续选敌传 6，故行动位 2 在该路径收尾提交。仅低字节恰为 6 时先调用 0x4D90BF 处理路径技能。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x443070	function	ReadFamilyTerrainMoveCost	从兵种家族记录 +0x1E 和地形索引取一字节移动消耗。踏破连营寻找可落脚空格时沿用此表。 以地形编号的低字节索引兵种家族记录 +0x1E。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x44e465	comment		0x44E418 的选中单位命令流程返回后，此处把玩家回合局部的选择槽重置为 FF。返回值为 0 时，阶段常态通过 0x44E5E3 → 0x44E6E4 回到 0x44E1E1 自由选人。移动取消和命令窗撤回共用这条外层回路。	analysis/original-ui/battle-commands.md
-wagan.wa	0x44e4fc	comment		自由选人时右键按当前格分流：有部队打开武将情报，空地设置命令 6 以询问结束回合。 模式值 2 时用 0x435884 查部队；空地结束回合的提示串 0x48E120 为“结束所有部队的命令吗？”。	analysis/original-ui/battle-commands.md
+wagan.wa	0x44e465	comment		0x44E418 的选中单位命令流程返回后，此处把玩家回合局部的选择槽重置为 FF。返回值为 0 时，阶段常态通过 0x44E5E3 → 0x44E6E4 回到 0x44E1E1 自由选人。移动取消和命令窗撤回共用这条外层回路。	game/wagan.wa#0x44e465
+wagan.wa	0x44e4fc	comment		自由选人时右键按当前格分流：有部队打开武将情报，空地设置命令 6 以询问结束回合。 模式值 2 时用 0x435884 查部队；空地结束回合的提示串 0x48E120 为“结束所有部队的命令吗？”。	game/wagan.wa#0x44e4fc
 wagan.wa	0x4553be	comment		选号模式 3（同组策略）或 4 令同组标志为 1，0x455431 将它作为旗标传给射程遍历 0x436586，后者在 0x4365F5 测试最低位并先收集原点。模式 2 不加原点。组别按单位槽是否小于 35 判定。	wagang-godot/docs/rules.md
 wagan.wa	0x455479	comment		搜索范围内找不到要求阵营的部队时显示相应提示并结束本轮选点。 目标码 0xFF 时使用 0x48E2FC 或 0x48E314，原文分别说范围内没有我军或敌军部队。	wagang-godot/game/src/battle/battle_input.gd
 wagan.wa	0x45547f	comment		射程扫描返回 FF 时提示「范围内没有我军部队。」或「范围内没有敌军部队。」，清选点循环标志并走公共清理，返回 FF。通过扫描才等待实际地图点击。	wagang-godot/docs/rules.md
-wagan.wa	0x45554b	comment		选敌收到取消坐标时结束本轮输入、把目标号设为 FF 并转入公共清理。合法目标也过同一清理段，仅返回 FF 时在 0x4556E7 请求 SE1。	analysis/original-ui/battle-commands.md
+wagan.wa	0x45554b	comment		选敌收到取消坐标时结束本轮输入、把目标号设为 FF 并转入公共清理。合法目标也过同一清理段，仅返回 FF 时在 0x4556E7 请求 SE1。	game/wagan.wa#0x45554b
 wagan.wa	0x455597	comment		选中格先测射程掩码。格值 FF 时播 SE2、提示「不在范围之内。」并留在选号器；范围内空格不提示也不结束；点错阵营播 SE2 并提示后继续。只有正确阵营的占格者使循环退出并返回槽号。	wagang-godot/docs/rules.md
 wagan.wa	0x4555f9	comment		选择友军目标时拒绝敌方部队，播放 SE 2 并显示部队阵营提示。 此错误分支请求声音 2，并显示 0x48E32C“这是敌军部队。”，随后将返回槽写 0xFF。	wagang-godot/game/src/battle/battle_input.gd
 wagan.wa	0x455659	comment		选择敌方目标时拒绝我军部队，播放 SE 2 并提示不能攻击我军。 此错误分支请求声音 2，并显示 0x48E33C“不能攻击我军部队。”，随后将返回槽写 0xFF。	wagang-godot/game/src/battle/battle_input.gd

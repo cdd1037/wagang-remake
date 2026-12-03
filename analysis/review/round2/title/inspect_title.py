@@ -17,9 +17,7 @@ from ls12 import read_archive
 
 
 def main():
-    resources = json.loads((ROOT / "analysis/original-ui/resources.json").read_text(encoding="utf-8"))
-    controls = resources["dialogs"]["193"]["controls"]
-    layout = measure_template(193, [control["id"] for control in controls])
+    layout = measure_template(193, [1027, 1028, 1058, 1059])
     base_color = ctypes.windll.user32.GetSysColor(15)
     face = [(base_color >> shift) & 255 for shift in (0, 8, 16)]
     palette = decode_palette(read_archive(ROOT / "game/DeDe.WA")[0], quantize=True)

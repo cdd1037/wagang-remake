@@ -19,6 +19,6 @@
 
 ## 复查
 
-- 从工作区根目录运行 `python -B analysis/review/round2/save-ui/template_probe.py`。详见 [模板探针](template_probe.py) · [输出](template_probe.log) · [资源提取](../../../original-ui/resources.json)。
+- 从工作区根目录运行 `python -B analysis/review/round2/save-ui/template_probe.py`。详见 [模板探针](template_probe.py) · [输出](template_probe.log) · [资源标注](../../../ghidra/annotations/ui-resources.tsv)。
 - [运行时调用、填充和绘制反汇编](details.txt) · [消息分发和输入反汇编](save-disasm.txt)。同工作区已有 `analysis/review/toolbar/disasm.py` 可从原版 PE 重新生成地址处的指令。
 

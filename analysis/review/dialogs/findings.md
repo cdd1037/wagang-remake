@@ -1,6 +1,6 @@
 # 对话框审计
 
-原版 `game/wagan.wa` 与提取用 [resources.json](../../original-ui/resources.json) 的 SHA-256 一致（`d1c1a69c3feec6b32a753fce81701abfc33672a503e896e20dc2b861f46f3520`）。重制检出 `bb4237d1ecf651dbda1041c66223d6fd45e7ddae`。VA 按原版固定映射基址 `0x400000` 表示。原版整游戏启动未到达目标对话框。下列原版运行证据来自 Windows 实际加载同一 EXE 的原始模板和原生控件，应用消息处理另以反汇编核对。重制实测用 Windows Godot 4.7.2 stable mono。
+原版 `game/wagan.wa` 的 SHA-256 为 `d1c1a69c3feec6b32a753fce81701abfc33672a503e896e20dc2b861f46f3520`。重制检出 `bb4237d1ecf651dbda1041c66223d6fd45e7ddae`。VA 按原版固定映射基址 `0x400000` 表示。原版整游戏启动未到达目标对话框。下列原版运行证据来自 Windows 实际加载同一 EXE 的原始模板和原生控件，应用消息处理另以反汇编核对。重制实测用 Windows Godot 4.7.2 stable mono。
 
 ## 确定问题：Windows 下原版 GBK 字符串读写失败
 
@@ -13,7 +13,7 @@
 
 - 原版 `KANKYOU` 的确认、取消、BGM、花色分别为 ID 1、2、1036、1488。原始模板的 ID 1488 为 `CBS_DROPDOWNLIST`。VA `0x41badd` 分发 `WM_COMMAND` 到 `0x41bd27`，ID 1 从 `0x41bd38` 调用补丁入口 `0x4d978c`，ID 2 直接结束。ID 1488 且通知值 9（`CBN_SELENDOK`）时，`0x41bd93` / `0x41bd9d` 触发重绘。模板探针实测点击 BGM 后焦点成为 1036，展开花色时第一次 Esc 只关闭下拉，第二次 Esc 才发 ID 2。[原始模板运行日志](native_template_probe.log)
 - 重制 [dlg_panel.gd:288](../../../wagang-godot/game/src/ui/dlg_panel.gd#L288) 调用点击命中但未同步 `focus`。探针使用相同命中坐标点 BGM，勾选已改变而焦点仍停在“取消”。这会使下一次 Space 或 Enter 操作旧焦点。[dlg_panel.gd:381](../../../wagang-godot/game/src/ui/dlg_panel.gd#L381) 在设置窗取得键盘事件前全局执行取消，花色已下拉时会关闭整窗。[dlg_panel.gd:428](../../../wagang-godot/game/src/ui/dlg_panel.gd#L428) 的 Space 分支也不处理 combo，而 [settings_window.gd:180](../../../wagang-godot/game/src/ui/settings_window.gd#L180) 只处理上下键直接改选。有需要时对照 F4 / Alt+Down 的原生路径。重制探针复现了 Space 未展开以及 Esc 关闭整窗。[重制输入日志](settings_runtime.log)
-- ID 1038 窗口自动最大化在模板里是可用的自动复选框（`0x50010003`）。原版开战时读取选项位 `0x4000`。重制桌面战场已接入此选项，设置窗支持鼠标勾选和 Tab、空格操作，触屏外壳仍将它置灰。[设置窗口](../../../wagang-godot/game/src/ui/settings_window.gd) · [开战时的窗口处理](../../original-ui/battle-window.md#开战最大化和调整窗口大小)
+- ID 1038 窗口自动最大化在模板里是可用的自动复选框（`0x50010003`）。原版开战时读取选项位 `0x4000`。重制桌面战场已接入此选项，设置窗支持鼠标勾选和 Tab、空格操作，触屏外壳仍将它置灰。[设置窗口](../../../wagang-godot/game/src/ui/settings_window.gd) · [开战时的窗口处理](../../ghidra/annotations/battle.tsv)
 - 验收时先 Shift+Tab / Tab 将焦点移走，再点击 BGM 后按 Space 并观察只切换 BGM。展开花色后依次按 Esc 两次，并分别检查下拉与窗口的关闭时机、预览和 Niuniu 持久状态。通用焦点改动还需回归原版 186 / ID 1026 的部队列表和 325 的道具列表。
 
 ## 商店、装备和存读档
