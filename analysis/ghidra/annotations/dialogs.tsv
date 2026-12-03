@@ -78,7 +78,7 @@ wagan.wa	0x45e97a	comment		「战场位置」按钮显示并激活已有出战�
 wagan.wa	0x45f4bd	comment		已选角色槽的左键分支用于移除角色，右键分支打开该角色的武将情报。	analysis/review/dialogue/findings.md
 wagan.wa	0x45ffd1	function	RegisterStrategyEffectWindowClass	组装 WNDCLASSA 并调用 0x486370 RegisterClassA。类名指针取 0x48E4F0，指向 MgcEffect，窗口过程为 0x460688，光标为系统 IDC_ARROW。用于策略详情的原生子窗注册，Godot 用画布直接画范围图。	wagang-godot/docs/rules.md
 wagan.wa	0x464d62	function	PaintNativeListCellWithSkinInk	从绘制 DC 取原文字色。花色二时对非纯白字设置高光／对照色；其他花色先用列表虚表 +0x20 判断行可用性，对不可用且非白字的行设置对照色。0x464E11 统一交 0x47130C 画文字，策略、买卖、部队情报列表均复用。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x464f06	comment		列表左键按下处理选中行及鼠标捕获。执行槽操作在松开阶段。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x464f06	comment		0x465053 的 WM_SETCURSOR 经虚表 +0x48 调到 0x464E90；命中有效行即将选中与焦点位设为 3 并捕获鼠标。移动由 0x465225 换行。左右键按下设列表焦点，松开在 0x4652B9 分派操作。	analysis/review/round2/save-ui/findings.md
 wagan.wa	0x465345	comment		鼠标松开后对重新命中的行检查资格，通过后才激活。读取空槽会停留在列表中。	analysis/review/round2/save-ui/findings.md
 wagan.wa	0x46aa02	function	HandleShopBuyDialogMessage	处理买进窗口 327 的消息，初始化分支接入原生物品列表和页签。	analysis/review/dialogs/findings.md
 wagan.wa	0x46b7ce	function	HandleShopSellDialogMessage	处理卖出窗口 329 的消息，初始化分支调用补丁统计仓库占用并显示现存量。	analysis/review/dialogs/findings.md
@@ -95,6 +95,7 @@ wagan.wa	0x4706e9	comment		历史滚动分派标志 0x4D18E0 非零时把整个 
 wagan.wa	0x4710e4	comment		未指定原点时沿子窗口层级取得顶层客户区坐标，供各控件对齐底纹。	analysis/review/round2/title/findings.md
 wagan.wa	0x47130c	function	DrawOffsetControlText	先将文字向右下偏移 1 像素绘制，再画原位正文；用于部分花色高光及禁用文字。	analysis/review/round2/title/findings.md
 wagan.wa	0x471981	function	DrawCommandButtonUsingSystemColors	将系统颜色 15（按钮底色）和 8（窗口文字）及可选图标结构传给 0x4719B4。模板 279 的攻击等按钮经 0x45BDB5 调此入口，取消经 0x45BD84 传空图标。Godot ChoiceMenu 采用主题颜色和灰化调制。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4719b4	function	PaintDialogButtonContent	读取 BM_GETSTATE 的 BST_PUSHED 位。普通按钮按下时文字矩形向右下各移 1 像素。单选和复选标记保留 13×13 像素，文字起点距同侧边缘 18 像素；铺对话框花纹前从裁剪区排除标记。	analysis/ghidra/UI.md
 wagan.wa	0x472281	function	InstallCommandIconsOnInventoryTabs	给页签安装由 CmdIcon.dll 建立的共享图标列表，并按两项分别写入零基图标 0 和 2。模板 325 道具一览、327 买进、329 卖出均有页签；Godot UIStyle.tab_icons 也返回剑与袋。	wagang-godot/docs/gfx.md
 wagan.wa	0x472403	function	DrawInsetButtonOrTabIcon	先查图标宽高并以控件高度求纵向居中，首图标左边距取该垂直空隙加 1。标志位 2 可请求右侧再画一枚，第四参数非零时从共享图标列表绘制，零时使用 DrawState。Godot 行图标采用相同左边距公式。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x473202	function	PaintTiledPixelWindowFrame	逐格贴 48×48 的 Kao 图块，样式为零时取 +0x18DC0，非零取 +0x1ABC0，再画三像素阴影和内沿。单挑的 624×384 框恰好铺 13×8 格。原版花色会覆盖 +0x1ABC0，Godot 单挑从固定的 Kao 切片取图。	wagang-godot/docs/duel.md

@@ -50,7 +50,9 @@ public partial class Battlefield
             button.AddThemeConstantOverride("h_separation",6);
             button.AddThemeStyleboxOverride("normal",CommandButtonStyle(false));
             button.AddThemeStyleboxOverride("hover",CommandButtonStyle(false));
-            button.AddThemeStyleboxOverride("pressed",CommandButtonStyle(true));
+            var pressed = CommandButtonStyle(true);
+            button.AddThemeStyleboxOverride("pressed",pressed);
+            button.AddThemeStyleboxOverride("hover_pressed",pressed);
             button.AddThemeStyleboxOverride("disabled",CommandButtonStyle(false));
             button.AddThemeColorOverride("font_color",Colors.Black);
             button.AddThemeColorOverride("font_hover_color",Colors.Black);
@@ -206,23 +208,16 @@ public partial class Battlefield
             if (!row.Enabled)
                 for (int i = 0; i < 3; i++) item.SetCustomColor(i,Colors.Gray);
         }
-        int? Current() => list.GetSelected() is {} selected && selected.GetMetadata(1).AsBool()
-            ? selected.GetMetadata(0).AsInt32() : null;
-        list.GuiInput += ev =>
+        DialogLayout.BindReportRows(list,(item,button) =>
         {
-            if (ev is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } click ||
-                list.GetItemAtPosition(click.Position) is not {} selected) return;
-            list.AcceptEvent();
-            int id = selected.GetMetadata(0).AsInt32();
-            var records = OfficerData;
-            if (isItem) BattleDetail.Item(picker,chromeArt!,records,id);
-            else BattleDetail.Strategy(picker,chromeArt!,records,game.LearnedStrategies(actor).First(s => s.Id == id),game.Opening.MapId);
-        };
-        list.ItemMouseSelected += (_,button) =>
-        {
-            if (button == (long)MouseButton.Left && Current() is int id) answer.TrySetResult(id);
-        };
-        list.ItemActivated += () => { if (Current() is int id) answer.TrySetResult(id); };
+            int id = item.GetMetadata(0).AsInt32();
+            if (button == MouseButton.Right)
+            {
+                if (isItem) BattleDetail.Item(picker,chromeArt!,OfficerData,id);
+                else BattleDetail.Strategy(picker,chromeArt!,OfficerData,game.LearnedStrategies(actor).First(s => s.Id == id),game.Opening.MapId);
+            }
+            else if (item.GetMetadata(1).AsBool()) answer.TrySetResult(id);
+        });
         picker.PopupCentered();
         list.GrabFocus();
         int? picked = await answer.Task;

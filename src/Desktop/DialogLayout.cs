@@ -40,6 +40,18 @@ internal partial class DialogLayout : Control
         AddChild(child);
         child.Position = r.Position;
         child.Size = r.Size;
+        if (child is CheckBox choice)
+        {
+            // The latched choice and the brief physical press are separate states.
+            void ShadeMark(bool down)
+            {
+                foreach (string key in new[]{ "checkbox_checked_color","checkbox_unchecked_color" })
+                    if (down) choice.AddThemeColorOverride(key,Color.Color8(207,207,207));
+                    else choice.RemoveThemeColorOverride(key);
+            }
+            choice.ButtonDown += () => ShadeMark(true);
+            choice.ButtonUp += () => ShadeMark(false);
+        }
         return child;
     }
 
@@ -165,6 +177,79 @@ internal partial class DialogLayout : Control
         return Color.Color8((byte)rgb,(byte)(rgb >> 8),(byte)(rgb >> 16));
     }
 
+    // Template buttons reserve 13 pixels for the mark and start the caption at pixel 18 (0x4719B4).
+    private static Texture2D ChoiceMark(bool radio,bool check,bool disabled)
+    {
+        using var mark = Image.CreateEmpty(13,13,false,Image.Format.Rgba8);
+        var ink = disabled ? Color.Color8(143,143,143) : Color.Color8(28,28,28);
+        var face = disabled ? Color.Color8(238,238,236) : Colors.White;
+        for (int y=0;y<13;y++)
+        for (int x=0;x<13;x++)
+        {
+            var p = new Vector2(x-6,y-6);
+            float distance = radio ? p.Length() : Mathf.Max(Mathf.Abs(p.X),Mathf.Abs(p.Y));
+            var rim = x+y < 12 ? Color.Color8(116,116,116) : Color.Color8(180,180,180);
+            var color = face.Lerp(rim,Mathf.Clamp(distance-4.7f,0,1));
+            if (check)
+            {
+                float coverage;
+                if (radio) coverage = Mathf.Clamp(3.4f-distance,0,1);
+                else
+                {
+                    var a = Geometry2D.GetClosestPointToSegment(p,new(-3,0),new(-1,2));
+                    var b = Geometry2D.GetClosestPointToSegment(p,new(-1,2),new(3,-3));
+                    coverage = Mathf.Clamp(1.35f-Mathf.Min(p.DistanceTo(a),p.DistanceTo(b)),0,1);
+                }
+                color = color.Lerp(ink,coverage);
+            }
+            color.A = Mathf.Clamp(6.45f-distance,0,1);
+            mark.SetPixel(x,y,color);
+        }
+        return ImageTexture.CreateFromImage(mark);
+    }
+
+    internal static void TrackReportPointer(Tree list)
+    {
+        list.AutoTooltip = false;
+        list.GuiInput += ev =>
+        {
+            if (ev is not InputEventMouseMotion motion) return;
+            var row = list.GetItemAtPosition(motion.Position);
+            if (row == null || !row.IsSelectable(0)) list.DeselectAll();
+            else if (!row.IsSelected(0)) row.Select(0);
+        };
+        list.MouseExited += list.DeselectAll;
+    }
+
+    // A click activates the row under the release. Keyboard activation uses the focused row.
+    internal static void BindReportRows(Tree list,Action<TreeItem,MouseButton> activate)
+    {
+        MouseButton held = MouseButton.None;
+        list.GuiInput += ev =>
+        {
+            if (ev is not InputEventMouseButton click || click.ButtonIndex is not (MouseButton.Left or MouseButton.Right)) return;
+            var item = list.GetItemAtPosition(click.Position);
+            if (click.Pressed)
+            {
+                held = item != null && item.IsSelectable(0) ? click.ButtonIndex : MouseButton.None;
+                return;
+            }
+            bool release = held == click.ButtonIndex;
+            held = MouseButton.None;
+            if (release && item != null && item.IsSelectable(0))
+            {
+                list.AcceptEvent();
+                activate(item,click.ButtonIndex);
+            }
+        };
+        list.FocusExited += () => held = MouseButton.None;
+        list.ItemActivated += () =>
+        {
+            if (!Input.IsMouseButtonPressed(MouseButton.Left) && list.GetSelected() is {} item)
+                activate(item,MouseButton.Left);
+        };
+    }
+
     internal static Theme PaperTheme(OfficerRecords records,int skin)
     {
         var theme = new Theme { DefaultFontSize = 12, DefaultFont = new SystemFont {
@@ -197,7 +282,36 @@ internal partial class DialogLayout : Control
         theme.SetColor("default_color","RichTextLabel",Colors.Black);
         theme.SetColor("font_color","Tree",Colors.Black);
         theme.SetColor("title_button_color","Tree",Colors.Black);
-        theme.SetColor("font_selected_color","Tree",Colors.White);
+        var selectedText = SystemColor(14,Colors.White);
+        var selectedRow = new StyleBoxFlat { BgColor = selection };
+        foreach (string key in new[]{"selected","selected_focus","hovered_selected","hovered_selected_focus"})
+            theme.SetStylebox(key,"Tree",selectedRow);
+        theme.SetStylebox("hovered","Tree",new StyleBoxEmpty());
+        theme.SetStylebox("hovered_dimmed","Tree",new StyleBoxEmpty());
+        theme.SetColor("font_hovered_color","Tree",Colors.Black);
+        theme.SetColor("font_hovered_dimmed_color","Tree",Colors.DimGray);
+        theme.SetColor("font_selected_color","Tree",selectedText);
+        theme.SetColor("font_hovered_selected_color","Tree",selectedText);
+
+        var tip = new StyleBoxFlat { BgColor = SystemColor(24,new Color("ffffe1")),BorderColor = Colors.DimGray,
+            ContentMarginLeft = 5,ContentMarginRight = 5,ContentMarginTop = 2,ContentMarginBottom = 2 };
+        tip.SetBorderWidthAll(1);
+        theme.SetStylebox("panel","TooltipPanel",tip);
+        theme.SetColor("font_color","TooltipLabel",SystemColor(23,Colors.Black));
+        theme.SetColor("font_shadow_color","TooltipLabel",Colors.Transparent);
+        theme.SetConstant("outline_size","TooltipLabel",0);
+        theme.SetFontSize("font_size","TooltipLabel",12);
+
+        foreach (bool radio in new[]{false,true})
+        foreach (bool check in new[]{false,true})
+        foreach (bool disabled in new[]{false,true})
+        {
+            string icon = (radio ? "radio_" : "")+(check ? "checked" : "unchecked")+(disabled ? "_disabled" : "");
+            theme.SetIcon(icon,"CheckBox",ChoiceMark(radio,check,disabled));
+        }
+        theme.SetConstant("h_separation","CheckBox",5);
+        theme.SetColor("checkbox_checked_color","CheckBox",Colors.White);
+        theme.SetColor("checkbox_unchecked_color","CheckBox",Colors.White);
         foreach (string type in new[]{"Button","CheckBox","CheckButton","OptionButton","TabBar","TabContainer"})
         {
             foreach (string state in new[]{"font_color","font_focus_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_selected_color","font_unselected_color","font_outline_color"})
@@ -210,12 +324,39 @@ internal partial class DialogLayout : Control
         var down = (StyleBoxFlat)raised.Duplicate();
         down.BorderWidthTop = down.BorderWidthLeft = 1;
         down.BorderWidthBottom = down.BorderWidthRight = 0;
-        foreach (string state in new[]{"normal","hover","disabled","pressed","hover_pressed"})
-            theme.SetStylebox(state,"Button",state.Contains("pressed") ? down : raised);
+        down.ContentMarginLeft = 3;
+        down.ContentMarginRight = 1;
+        down.ContentMarginTop = 2;
+        down.ContentMarginBottom = 0;
+        var hot = (StyleBoxFlat)raised.Duplicate();
+        hot.BorderColor = Colors.DimGray;
+        hot.BgColor = new Color(1,1,1,0.28f);
+        foreach (string type in new[]{"Button","OptionButton"})
+        {
+            theme.SetStylebox("normal",type,raised);
+            theme.SetStylebox("disabled",type,raised);
+            theme.SetStylebox("hover",type,hot);
+            theme.SetStylebox("pressed",type,down);
+            theme.SetStylebox("hover_pressed",type,down);
+        }
         foreach (string state in new[]{"tab_selected","tab_unselected","tab_hovered","tab_disabled"})
             theme.SetStylebox(state,"TabContainer",state == "tab_selected" ? down : raised);
-        foreach (string state in new[]{"title_button_normal","title_button_hover","title_button_pressed"})
-            theme.SetStylebox(state,"Tree",raised);
+        var focus = new StyleBoxFlat { DrawCenter = false,BorderColor = selection };
+        focus.SetBorderWidthAll(1);
+        foreach (string type in new[]{"Button","CheckBox","OptionButton","Tree"})
+            theme.SetStylebox("focus",type,focus);
+
+        var menuPanel = new StyleBoxFlat { BgColor = SystemColor(4,Color.Color8(240,240,240)),BorderColor = Colors.Gray,
+            ContentMarginLeft = 2,ContentMarginRight = 2,ContentMarginTop = 2,ContentMarginBottom = 2 };
+        menuPanel.SetBorderWidthAll(1);
+        theme.SetStylebox("panel","PopupMenu",menuPanel);
+        theme.SetStylebox("hover","PopupMenu",selectedRow);
+        theme.SetColor("font_color","PopupMenu",SystemColor(7,Colors.Black));
+        theme.SetColor("font_hover_color","PopupMenu",selectedText);
+        theme.SetColor("font_disabled_color","PopupMenu",Colors.Gray);
+        theme.SetStylebox("title_button_normal","Tree",raised);
+        theme.SetStylebox("title_button_hover","Tree",hot);
+        theme.SetStylebox("title_button_pressed","Tree",down);
         foreach (string state in new[]{"normal","hover","pressed","hover_pressed","disabled"})
             theme.SetStylebox(state,"CheckBox",new StyleBoxEmpty());
         theme.SetConstant("v_separation","Tree",0);

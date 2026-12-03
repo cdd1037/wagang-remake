@@ -100,7 +100,7 @@ public partial class Battlefield
         }
         Button PersonButton(Control parent,int id,Vector2 at,Vector2 size,bool candidate)
         {
-            var button = new Button { Position = at, Size = size,Flat = true,TooltipText = people[id].Name };
+            var button = new Button { Position = at, Size = size,Flat = true };
             parent.AddChild(button);
             var sprite = new TextureRect { Position = new(1,0),Texture = sprites[id],MouseFilter = MouseFilterEnum.Ignore };
             button.AddChild(sprite);

@@ -30,16 +30,8 @@ public partial class Battlefield
             }
             tabs.AddChild(list);
             list.CreateItem();
-            list.ItemMouseSelected += (_,button) =>
-            {
-                if (button is (long)MouseButton.Left or (long)MouseButton.Right && list.GetSelected() is {} item)
-                    BattleDetail.Item(list.GetWindow(),chromeArt!,records,item.GetMetadata(0).AsInt32());
-            };
-            list.ItemActivated += () =>
-            {
-                if (list.GetSelected() is {} item && !Input.IsMouseButtonPressed(MouseButton.Left))
-                    BattleDetail.Item(list.GetWindow(),chromeArt!,records,item.GetMetadata(0).AsInt32());
-            };
+            DialogLayout.BindReportRows(list,(item,_) =>
+                BattleDetail.Item(list.GetWindow(),chromeArt!,records,item.GetMetadata(0).AsInt32()));
             return list;
         }
 

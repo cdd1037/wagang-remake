@@ -154,6 +154,7 @@ internal partial class OfficerWindow : Window
             case 2:
                 var spells = pageLayout.Place(pageLayout.Bounds(1313),new Tree { Columns = 2, ColumnTitlesVisible = true, HideRoot = true,
                     SelectMode = Tree.SelectModeEnum.Row });
+                DialogLayout.TrackReportPointer(spells);
                 spells.SetColumnTitle(0,"策略名"); spells.SetColumnTitle(1,"MP");
                 spells.SetColumnExpandRatio(0,3);
                 var root = spells.CreateItem();
@@ -165,11 +166,8 @@ internal partial class OfficerWindow : Window
                     int icon = records.StrategyIcon(s.Id);
                     row.SetIcon(0,Texture("spell",icon,() => OriginalArt.Bitmap(records.StrategyIcons.Read(2,100+2*icon))));
                 }
-                spells.ItemSelected += () =>
-                {
-                    if (spells.GetSelected() is {} row)
-                        BattleDetail.Strategy(this,chrome,records,learned.First(s => s.Id == row.GetMetadata(0).AsInt32()),battle.Opening.MapId);
-                };
+                DialogLayout.BindReportRows(spells,(row,_) =>
+                    BattleDetail.Strategy(this,chrome,records,learned.First(s => s.Id == row.GetMetadata(0).AsInt32()),battle.Opening.MapId));
                 break;
             case 3:
                 pageLayout.Picture(1018,chrome.UnitBackdrop);

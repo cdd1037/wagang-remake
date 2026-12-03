@@ -50,6 +50,7 @@ public partial class Battlefield
             button.AddThemeStyleboxOverride("hover",raised);
             button.AddThemeStyleboxOverride("disabled",raised);
             button.AddThemeStyleboxOverride("pressed",pressed);
+            button.AddThemeStyleboxOverride("hover_pressed",pressed);
             button.AddThemeColorOverride("icon_disabled_color",new Color(1,1,1,0.35f));
             button.Pressed += () => InvokeChrome(id);
             rail.AddChild(button);
@@ -106,6 +107,7 @@ public partial class Battlefield
     private void StyleReport(Tree tree)
     {
         tree.Theme = Theme;
+        DialogLayout.TrackReportPointer(tree);
         tree.AddThemeStyleboxOverride("panel",new StyleBoxEmpty());
         tree.AddThemeConstantOverride("h_separation",3);
         tree.AddThemeConstantOverride("item_margin",3);
@@ -144,13 +146,12 @@ public partial class Battlefield
             ContentMarginTop=0,ContentMarginBottom=0,ContentMarginLeft=6,ContentMarginRight=6 };
         menu.AddThemeStyleboxOverride("normal",menuStyle);
         menu.AddThemeStyleboxOverride("disabled",menuStyle);
+        var active = (StyleBoxFlat)menuStyle.Duplicate();
+        active.BgColor = new Color(0,0,0,0.12f);
         foreach (string state in new[] { "hover", "pressed", "hover_pressed" })
         {
-            if (!menu.HasThemeStylebox(state)) continue;
-            var style = (StyleBox)menu.GetThemeStylebox(state).Duplicate();
-            foreach (Side side in new[] { Side.Left, Side.Top, Side.Right, Side.Bottom })
-                style.SetContentMargin(side,menuStyle.GetContentMargin(side));
-            menu.AddThemeStyleboxOverride(state,style);
+            menu.AddThemeStyleboxOverride(state,active);
+            menu.AddThemeColorOverride("font_"+state+"_color",Colors.Black);
         }
         var popup=menu.GetPopup();
         popup.AddThemeStyleboxOverride("panel",new StyleBoxFlat { BgColor=Color.Color8(240,240,240), BorderColor=Colors.Gray,
@@ -429,8 +430,10 @@ public partial class Battlefield
         {
             if (row != null && row.GetMetadata(1).AsBool()) answer.TrySetResult(row.GetMetadata(0).AsInt32());
         }
-        list.ItemMouseSelected += (pos,button) => { if (button == (long)MouseButton.Left) Pick(list.GetItemAtPosition(pos)); };
-        list.ItemActivated += () => Pick(list.GetSelected());
+        DialogLayout.BindReportRows(list,(row,button) =>
+        {
+            if (button == MouseButton.Left) Pick(row);
+        });
         window.PopupCentered();
         list.GrabFocus();
         // Populate occupied slots off the UI thread. A damaged slot must not prevent opening the others.
@@ -687,11 +690,7 @@ public partial class Battlefield
             }
             details.Display(new OfficerReading(storyScene?.World ?? game!.World,id,actor));
         }
-        tree.ItemMouseSelected += (position,button) =>
-        {
-            if (button is (long)MouseButton.Left or (long)MouseButton.Right) InspectRow(tree.GetItemAtPosition(position));
-        };
-        tree.ItemActivated += () => { if (!Input.IsMouseButtonPressed(MouseButton.Left)) InspectRow(tree.GetSelected()); };
+        DialogLayout.BindReportRows(tree,(row,_) => InspectRow(row));
         dialog.PopupCentered();
         try { await close.Task; }
         finally { dialog.Hide(); dialog.QueueFree(); }

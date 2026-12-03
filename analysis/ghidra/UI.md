@@ -30,6 +30,8 @@
 
 武将情报的装备子页另补三个入口。模板 179 的 `OfficerEquipmentPageDialogProc` 分派鼠标消息，`UpdateOfficerEquipmentHover` 切换悬停槽，`PaintOfficerEquipmentHover` 绘制名称。命中框从名称左上角延伸至效果文字右下角，空槽也能命中。窗口仅重绘前后两栏的名称，使用系统选中色和对齐到客户区原点的 48×48 花纹。左右键释放均可查看已装备物品。[装备页标注](annotations/officer-info.tsv)
 
+单选和复选的标记尺寸、文字预留及普通按钮按下位移可从 `PaintDialogButtonContent`（`0x4719B4`）定位。部队一览使用的列表虚表位于 `0x487700`；`0x465053` 把 WM_SETCURSOR、WM_MOUSEMOVE、左右键松开分别交给虚表 +0x48、+0x4C、+0x50。鼠标移入有效行即可选中，移出清除，松开按当前行执行。工具栏按命令 ID 提供提示文字，见 `0x475116`。[列表与按钮标注](annotations/dialogs.tsv) · [工具栏标注](annotations/toolbar.tsv)
+
 ## 早期版本的对照记录
 
 | 界面 | 当前实现与原版的差距 |
