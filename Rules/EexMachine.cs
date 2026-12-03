@@ -106,11 +106,7 @@ internal static class EexMachine
         {
             bool ok = true;
             foreach (var condition in section.Conditions)
-            {
-                if (matches(condition)) continue;
-                ok = false;
-                break;
-            }
+                ok &= matches(condition); // Later header commands can write variables or consume an event.
             if (ok) selected = section;
         }
         return selected;
@@ -121,20 +117,24 @@ internal static class EexMachine
         Func<EexInstruction,bool> test)
     {
         var last = new List<bool> {true};
-        bool finishAtEnd = false;
+        var finishing = new HashSet<int>();
         for (int pc = 0; pc < section.Body.Length;)
         {
             var op = section.Body[pc++].Resolve(memory.Variable);
             if (op.JumpTo >= 0)
             {
-                if (last.Count > 1) last.RemoveAt(last.Count-1);
+                if (last.Count > 1)
+                {
+                    finishing.Remove(last.Count);
+                    last.RemoveAt(last.Count-1);
+                }
                 section = op.JumpSection!;
                 pc = op.JumpTo;
                 continue;
             }
             if (op.Code == 0)
             {
-                if (finishAtEnd || last.Count == 1) yield break;
+                if (finishing.Contains(last.Count) || last.Count == 1) yield break;
                 last.RemoveAt(last.Count-1);
                 continue;
             }
@@ -161,7 +161,7 @@ internal static class EexMachine
                 catch (InvalidDataException e) { throw new InvalidDataException($"{section.Title} 0x{op.Offset:X}：{e.Message}",e); }
                 continue;
             }
-            if (op.Code is 0x0d or 0x11) finishAtEnd = true;
+            if (op.Code is 0x0d or 0x11) finishing.Add(last.Count);
             yield return op;
             if (op.Code == 0x0c) yield break;
         }

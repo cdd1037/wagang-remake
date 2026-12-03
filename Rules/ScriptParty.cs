@@ -99,6 +99,29 @@ internal sealed partial class ScriptWorld
         SetField(id,16,0);
     }
 
+    internal bool RemoveItem(int item)
+    {
+        if ((uint)item >= 104) return false;
+        var bag = storyBag ?? battle.ScriptBag;
+        if (bag.GetValueOrDefault(item) > 0)
+        {
+            if (--bag[item] == 0) bag.Remove(item);
+            return true;
+        }
+        if (item >= 0x57) return false;
+        for (int person = 0; person < 1024; person++)
+        {
+            if (Field(person,16) != 0) continue;
+            for (int field = 20; field <= 26; field += 3)
+                if (Field(person,field) == item)
+                {
+                    SetField(person,field,255);
+                    return true;
+                }
+        }
+        return false;
+    }
+
     private void RecruitGear(int id,int slot,int level)
     {
         int tier = Math.Min(2,level/18), rank = level < 48 ? level%18/6 : 2;

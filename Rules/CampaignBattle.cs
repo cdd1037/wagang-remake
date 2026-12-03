@@ -38,10 +38,9 @@ internal sealed partial class BattleSession
 
     internal bool ScriptDefeat(int leader)
     {
-        bool Gone(BattleActor u) => u.Presence == UnitPresence.Retired || (u.Presence == UnitPresence.OnMap && u.HP <= 0);
-        if (ScriptActor(leader) is {} protectedUnit && protectedUnit.Data.Slot <= 35 && Gone(protectedUnit)) return true;
+        if (ScriptActor(leader) is {} protectedUnit && protectedUnit.Data.Slot <= 35 && protectedUnit.Defeated) return true;
         return Actors.Any(u => u.Data.Slot == 0 && u.Data.PersonId == 0)
-            ? !Actors.Any(u => u.Data.Slot < 16 && !Gone(u))
+            ? !Actors.Any(u => u.Data.Slot < 16 && !u.Defeated)
             : !Actors.Any(u => u.Data.Side == 0 && u.Active);
     }
 
@@ -65,7 +64,7 @@ internal sealed partial class ScriptWorld
     {
         foreach (var (key,value) in values)
         {
-            if (key is ActingPerson or CombatPerson || (uint)(key-Units) < 115*36 || (uint)(key-AttackSlots) < 5 ||
+            if (key is ActingPerson or CombatPerson or ScenarioCounter || (uint)(key-Units) < 115*36 || (uint)(key-AttackSlots) < 5 ||
                 (uint)(key-MapBuffer) < 1600+85*85 || (uint)(key-0x55a500) < 115) continue;
             next.values[key] = value;
         }

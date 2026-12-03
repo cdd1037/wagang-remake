@@ -49,6 +49,24 @@ internal sealed class StoryGraphics(string directory)
         return rgb;
     }
 
+    private byte[]? portraitPalette;
+
+    public byte[] Portrait(int face)
+    {
+        portraitPalette ??= DisplayPalette(Entry("DeDe.WA",0,768));
+        var indices = Entry("Nao.wa",face,64*80+2);
+        if (indices.Length < 64*80) throw new InvalidDataException("剧情头像不完整。");
+        var rgb = new byte[64*80*3];
+        for (int i = 0; i < 64*80; i++)
+        {
+            int color = indices[i]*3;
+            rgb[i*3] = portraitPalette[color+1];
+            rgb[i*3+1] = portraitPalette[color+2];
+            rgb[i*3+2] = portraitPalette[color];
+        }
+        return rgb;
+    }
+
     public byte[] Figure(int id,bool back) => Entry("yueyue.wa",2*id+(back ? 1 : 0),48*64*20+2,0x500);
 
     public StoryGrid Grid(int id) => new(Entry("Buha.wa",id,20016));

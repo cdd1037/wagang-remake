@@ -8,6 +8,8 @@ namespace Wagang.Rules;
 
 internal sealed record BattleSpoils(int Gold,int[] Items);
 
+internal readonly record struct TerrainChange(Cell Cell,byte Patch,byte Before,byte After);
+
 internal enum PhaseEffect { Aura, StatusRecovery, Poison, TerrainHealing, BuffExpired }
 internal readonly record struct PhaseChange(BattleActor Actor, PhaseEffect Effect, int Value,
     IReadOnlyList<BattleActor>? AuraTargets = null);
@@ -47,6 +49,8 @@ internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
     public int Movement => (Status & 2) != 0 ? 0 : Math.Max(0, Data.Movement +
         (combat.Buff(Data.PersonId,5) switch { > 3 => 2, < 3 => -2, _ => 0 }));
     public bool Active => HP > 0 && Presence == UnitPresence.OnMap;
+    // Combat settles HP before the script or presentation finishes removing the actor.
+    public bool Defeated => Presence == UnitPresence.Retired || (Presence == UnitPresence.OnMap && HP <= 0);
     public bool Available => Active && Data.PlayerControlled && !Acted && (Status & 8) == 0;
     public OpeningAiUnit Ai => new(Data.PersonId, Data.Side, Position, AiMode, Status, HP, MaxHP, Data.Family);
 
@@ -64,8 +68,7 @@ internal sealed partial class BattleSession
     public BattleMap Map { get; }
     public IReadOnlyList<BattleActor> Actors { get; }
     public OpeningEvents Events { get; }
-    internal Dictionary<Cell,byte> FireCells { get; } = [];
-    public HashSet<Cell> TreasureMarkers { get; } = new();
+    internal List<TerrainChange> TerrainChanges { get; } = [];
     public HashSet<Cell> ExitCells { get; } = new();
     public int TurnLimit { get; private set; }
     public string Conditions { get; private set; }
@@ -382,7 +385,7 @@ internal sealed partial class BattleSession
     }
 
     public OpeningEventUnit[] EventUnits() => Actors.Select(a => new OpeningEventUnit(a.Data.PersonId,
-        a.Position.X,a.Position.Y,a.Data.Side,a.HP,a.Active)).ToArray();
+        a.Position.X,a.Position.Y,a.Data.Side,a.HP,a.Presence == UnitPresence.OnMap)).ToArray();
     public ScriptCheckpoint Checkpoint() => new(Turn,Phase,EventUnits(),Flags,Opening.LeaderId,TurnLimit,this);
     public EexSection? PendingEvent() => Stopped ? null : Events.Check(Checkpoint());
 
@@ -400,18 +403,26 @@ internal sealed partial class BattleSession
     {
         switch (step.Kind)
         {
-            case SceneOp.FireTerrain:
-                var burning = (step.X,step.Y);
-                if (step.Value == 0)
+            case SceneOp.ChangeTerrain:
+                var cellChanged = (step.X,step.Y);
+                var change = step.TerrainEdit!.Value;
+                byte patch = change.Patch, terrain = change.Terrain;
+                if (!change.Undo)
                 {
-                    FireCells.TryAdd(burning,Terrain(burning));
-                    World.SetTerrain(step.X,step.Y,26);
+                    if (patch >= 4 && (byte)World.Memory.Variable(0) == 1) patch = 255;
+                    TerrainChanges.Add(new(cellChanged,patch,Terrain(cellChanged),terrain));
+                    World.SetTerrain(step.X,step.Y,terrain);
                 }
-                else if (FireCells.Remove(burning,out byte oldTerrain)) World.SetTerrain(step.X,step.Y,oldTerrain);
-                break;
-            case SceneOp.TreasureMark:
-                if (step.Value == 0) TreasureMarkers.Add((step.X,step.Y));
-                else TreasureMarkers.Remove((step.X,step.Y));
+                else
+                {
+                    if (change.WriteOnUndo) World.SetTerrain(step.X,step.Y,terrain);
+                    int index = TerrainChanges.FindIndex(t => t.Cell == cellChanged && t.Patch == patch);
+                    if (index >= 0)
+                    {
+                        World.SetTerrain(step.X,step.Y,TerrainChanges[index].Before);
+                        TerrainChanges.RemoveAt(index);
+                    }
+                }
                 break;
             case SceneOp.Defeat:
                 Outcome = BattleOutcome.Defeat;
@@ -451,8 +462,11 @@ internal sealed partial class BattleSession
                 break;
             case SceneOp.Retire:
                 var departing = Actor(step.Person);
+                if (departing.Presence != UnitPresence.OnMap) break;
                 departing.Presence = UnitPresence.Retired;
                 departing.Status = 0;
+                if (step.Value != 1 && World.Field(step.Person,16) == 0)
+                    World.SetField(step.Person,15,Math.Min(255,World.Field(step.Person,15)!.Value+1));
                 break;
             case SceneOp.SetAi:
                 var ordered = Actor(step.Person);
@@ -516,7 +530,7 @@ internal sealed partial class BattleSession
 
     private Cell FreeEntryCell(BattleActor actor, Cell dest)
     {
-        bool Available(Cell c) => (At(c) is not { } occupied || occupied == actor)
+        bool Available(Cell c) => (uint)c.X < Map.Columns && (uint)c.Y < Map.Rows && (At(c) is not { } occupied || occupied == actor)
             && movement.TerrainCost(Map,c,actor.Data.Family) != 255;
         if (Available(dest)) return dest;
         return (from y in Enumerable.Range(0,Map.Rows) from x in Enumerable.Range(0,Map.Columns)

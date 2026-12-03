@@ -16,6 +16,7 @@ public partial class BattleBoard
     private readonly Dictionary<BattleActor,CombatReading> strikeReadings = [];
     private readonly List<BattleActor> hitBars = [];
     private readonly Dictionary<BattleActor, (string Text, Color Color)> captions = [];
+    private int loadedMapEffect = -1;
     private BattleEffects effects = null!;
     private string soundDirectory = "";
     private bool presenting, dimField;
@@ -218,6 +219,7 @@ public partial class BattleBoard
 
     private void BindPresentation(string directory, byte[] palette)
     {
+        loadedMapEffect = -1;
         effects = new BattleEffects(directory,palette);
         scriptLoop?.Stop();
         soundDirectory = directory;
@@ -637,7 +639,27 @@ public partial class BattleBoard
     private Task PlayEffect(int id, IEnumerable<BattleActor> targets, Action? impact) =>
         PlayCellEffect(id,targets.Select(unit => unit.Position),impact);
 
-    internal async Task PlayCellEffect(int id, IEnumerable<(int X,int Y)> cells, Action? impact = null)
+    internal async Task ScriptCellEffect(int id,(int X,int Y) cell,bool fast)
+    {
+        await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+        if (!CellVisible(cell)) return;
+        if (id >= 100 && id != 109)
+        {
+            loadedMapEffect = id % 100 <= 8 ? 100+id%100 : -1;
+            return;
+        }
+        if (id == 109)
+        {
+            int loaded = loadedMapEffect;
+            loadedMapEffect = -1;
+            if (loaded < 0 || fast) return;
+            await PlayCellEffect(loaded,[cell]);
+            await Hold(0.2);
+        }
+        else if (!fast) await PlayCellEffect(id,[cell]);
+    }
+
+    private async Task PlayCellEffect(int id, IEnumerable<(int X,int Y)> cells, Action? impact = null)
     {
         // ScrollContainer applies a new scroll offset during layout. Test visibility after it moves.
         await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
@@ -656,6 +678,7 @@ public partial class BattleBoard
             {
                 var frame = animation.Frames[i];
                 if (frame.Control == 1) { impact?.Invoke(); impact = null; }
+                material.SetShaderParameter("own_palette",frame.OwnPalette);
                 material.SetShaderParameter("masked",frame.Mask != null);
                 material.SetShaderParameter("mask_image",frame.Mask ?? frame.Image);
                 material.SetShaderParameter("p2",(float)frame.P2);

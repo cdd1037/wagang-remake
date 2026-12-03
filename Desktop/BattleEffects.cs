@@ -9,7 +9,7 @@ namespace Wagang.Desktop;
 
 internal sealed class BattleEffects(string directory, byte[] palette)
 {
-    internal sealed record Frame(Texture2D Image, Texture2D? Mask, byte P2, byte P3, byte Control);
+    internal sealed record Frame(Texture2D Image, Texture2D? Mask, byte P2, byte P3, byte Control,bool OwnPalette);
     internal sealed record Animation(double Delay, int Sound, Frame[] Frames);
     private readonly Dictionary<int, Animation> animations = [];
     private readonly Dictionary<int, Texture2D> items = [];
@@ -33,8 +33,9 @@ internal sealed class BattleEffects(string directory, byte[] palette)
         return texture;
     }
 
-    private Texture2D Picture(ReadOnlySpan<byte> indices, int width, int height)
+    private Texture2D Picture(ReadOnlySpan<byte> indices, int width, int height,byte[]? colors = null)
     {
+        colors ??= palette;
         int count = width * height;
         if (indices.Length < count) throw new InvalidDataException("原版索引图像长度不足。");
         byte[] pixels = new byte[count * 4];
@@ -42,9 +43,9 @@ internal sealed class BattleEffects(string directory, byte[] palette)
         {
             int p = indices[i] * 3;
             if (p == 0) continue;
-            pixels[4*i] = palette[p+1];
-            pixels[4*i+1] = palette[p+2];
-            pixels[4*i+2] = palette[p];
+            pixels[4*i] = colors[p+1];
+            pixels[4*i+1] = colors[p+2];
+            pixels[4*i+2] = colors[p];
             pixels[4*i+3] = 255;
         }
         using var img = Image.CreateFromData(width,height,false,Image.Format.Rgba8,pixels);
@@ -54,20 +55,32 @@ internal sealed class BattleEffects(string directory, byte[] palette)
     public Animation Get(int id)
     {
         if (animations.TryGetValue(id, out var cached)) return cached;
-        byte[] raw = Entry("Xben.wa",id,4*1024*1024);
+        string name = id >= 100 ? $"Mcall{id-100:D2}.wa" : $"Xben[{id}]";
+        byte[] raw = id >= 100 ? File.ReadAllBytes(Path.Combine(directory,name)) : Entry("Xben.wa",id,4*1024*1024);
         int Word(int at) => BinaryPrimitives.ReadInt32LittleEndian(raw.AsSpan(at));
         if (raw.Length < 20) throw new InvalidDataException("Xben 演出头不完整。");
         int width = Word(8), height = Word(12), delay = Word(4);
         int records = raw[0], imageCount = raw[1], maskCount = raw[2];
         int offset = 20 + 20 * records;
-        if (width <= 0 || height <= 0 || delay <= 0 || records == 0 || imageCount == 0 || raw[3] != 0 ||
-            offset + (long)width * height * (imageCount + maskCount) > raw.Length)
-            throw new InvalidDataException($"Xben 条目 {id} 的画面范围或调色板无效。");
+        if (width <= 0 || height <= 0 || delay <= 0 || records == 0 || imageCount == 0 || raw[3] > 1 ||
+            offset + (long)width * height * (imageCount + maskCount) + raw[3]*768L > raw.Length)
+            throw new InvalidDataException($"{name} 的画面范围或调色板无效。");
         int count = width * height;
         var images = new Texture2D[imageCount];
         var masks = new Texture2D[maskCount];
+        Texture2D[]? alternate = null;
+        byte[]? ownPalette = null;
+        if (raw[3] == 1)
+        {
+            ownPalette = raw.AsSpan(offset+count*(imageCount+maskCount),768).ToArray();
+            for (int i = 0; i < ownPalette.Length; i++) ownPalette[i] = (byte)(ownPalette[i]*17);
+            alternate = new Texture2D[imageCount];
+        }
         for (int i=0; i<imageCount; i++, offset+=count)
+        {
             images[i] = Picture(raw.AsSpan(offset,count),width,height);
+            if (alternate != null) alternate[i] = Picture(raw.AsSpan(offset,count),width,height,ownPalette);
+        }
         for (int i=0; i<maskCount; i++, offset+=count)
         {
             using var img = Image.CreateFromData(width,height,false,Image.Format.L8,raw.AsSpan(offset,count).ToArray());
@@ -81,7 +94,8 @@ internal sealed class BattleEffects(string directory, byte[] palette)
             byte image = raw[at], p2 = raw[at+2];
             if (image >= images.Length || (masked && p2 >= masks.Length))
                 throw new InvalidDataException($"Xben 条目 {id} 引用的图层不存在。");
-            frames[i] = new(images[image],masked ? masks[p2] : null,p2,raw[at+3],raw[at+16]);
+            bool own = alternate != null && raw[at+1] < 40;
+            frames[i] = new(own ? alternate![image] : images[image],masked ? masks[p2] : null,p2,raw[at+3],raw[at+16],own);
         }
         return animations[id] = new(delay/1000.0,100+raw[16],frames);
     }

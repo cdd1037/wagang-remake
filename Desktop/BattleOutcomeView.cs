@@ -18,13 +18,13 @@ public partial class BattleBoard
     private int revealedItems;
     private TaskCompletionSource? rewardWait;
 
-    internal async Task FadeOutBattle()
+    internal async Task FadeBattle(bool toBlack)
     {
         try
         {
             for (int frame = 1; frame <= 8; frame++)
             {
-                battleFade = frame/8f;
+                battleFade = toBlack ? frame/8f : 1-frame/8f;
                 await Hold(0.05);
             }
         }

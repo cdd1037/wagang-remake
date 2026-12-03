@@ -9,6 +9,8 @@ namespace Wagang.Rules;
 
 internal sealed partial class ScriptWorld
 {
+    internal const int ScenarioCounter = 0x4b0777;
+    internal void SetInteraction(int value) => values[0x4b0772] = (ushort)value;
     internal const int AttackSlots = 0x4927f0;
     internal const int ActingPerson = 0x4b5df0, CombatPerson = 0x4b5df4;
     private const int GoldAddress = 0x4b077c;
@@ -27,6 +29,20 @@ internal sealed partial class ScriptWorld
         return Encoding.GetEncoding(936).GetString(end < 0 ? bytes : bytes[..end]);
     }
     internal int Speaker(string name) => speakers.GetValueOrDefault(name,-1);
+    internal void SetPortraitFlags(int value)
+    {
+        int flags = values.GetValueOrDefault(0x4b0781) & 0xf0;
+        values[0x4b0781] = (byte)value == 255 ? flags & 0xe0 : (byte)(flags | value);
+    }
+
+    internal void CopyPerson(int source,int destination)
+    {
+        if ((uint)source >= 1024 || (uint)destination >= 1024 || source == destination) return;
+        // 0x410c3e copies stats, counters, class, level and gear, leaving identity and face intact.
+        for (int field = 2; field <= 26; field++)
+            if (field != 16) SetField(destination,field,Field(source,field)!.Value);
+    }
+
     internal int Portrait(int person) =>
         OfficerRecords.Portrait(person,Field(person,1) ?? 0,(byte)values.GetValueOrDefault(0x4b0781));
     private readonly Dictionary<(int Person,int Field),int>? pending;
@@ -159,7 +175,8 @@ internal sealed partial class ScriptWorld
         battle.RefreshCombatClass(actor,row);
     }
 
-    internal void Transfer(int[] a)
+    // An on-map HP write yields a retreat step before the interpreter reads the next instruction.
+    internal BattleActor? Transfer(int[] a)
     {
         int person = (ushort)a[2], field = a[3];
         if (a[1] == 0)
@@ -173,16 +190,17 @@ internal sealed partial class ScriptWorld
             if (field == 33 && v <= 0 && battle.ScriptActor(person) is {} unit)
             {
                 Memory.Set(10,1);
-                if (pending == null) unit.Presence = UnitPresence.Retired;
+                if (pending == null && unit.Presence == UnitPresence.OnMap) return unit;
             }
         }
         else throw new InvalidDataException($"未知剧本数据方向 {a[1]}。");
+        return null;
     }
 
     internal bool ConditionWrite(EexInstruction op)
     {
         if (op.Code == 0x77) Memory.Calculate(op.Args);
-        else Transfer(op.Args);
+        else if (Transfer(op.Args) is {} leaving) battle.ApplyStep(new(SceneOp.Retire,leaving.Data.PersonId));
         return true;
     }
 
@@ -194,7 +212,7 @@ internal sealed partial class ScriptWorld
     internal bool TestAttribute(int[] a,bool inBattle)
     {
         int id = a[0], attr = a[1];
-        if (inBattle && id is >= 0x400 and <= 0x402) id = battle.Selected?.Data.PersonId ?? -1;
+        if (inBattle && id is >= 0x400 and <= 0x402) id = battle.RewardRecipient(id)?.Data.PersonId ?? -1;
         if ((uint)id >= 1024) return false;
         int value;
         if (attr <= 6) value = Field(id,attr+2)!.Value;
@@ -204,18 +222,24 @@ internal sealed partial class ScriptWorld
         return Compare(value,a[2],a[3]);
     }
 
-    internal void ChangeAttribute(int[] a,bool inBattle)
+    internal BattleActor? ChangeAttribute(int[] a,bool inBattle)
     {
         int id = a[0], attr = a[1], op = a[2];
-        if (inBattle && id is >= 0x400 and <= 0x402) id = battle.Selected?.Data.PersonId ?? -1;
-        if ((uint)id >= 1024) return;
+        if (inBattle && id is >= 0x400 and <= 0x402) id = battle.RewardRecipient(id)?.Data.PersonId ?? -1;
+        if ((uint)id >= 1024) return null;
         int field = attr switch { <= 6 => attr+2, 7 when inBattle => 33, 8 when inBattle => 34,
             >= 10 and <= 14 => attr-1, _ => -1 };
-        if (field < 0 || Field(id,field) is not int old) return;
+        if (field < 0 || Field(id,field) is not int old) return null;
         int maximum = attr switch { <= 4 => 9999, 5 => 65535, 6 or 8 => 255, 7 => int.MaxValue, _ => 120 };
         long value = op switch { 0 => a[3], 1 => (long)old+a[3], 2 when attr == 8 => 0,
             2 => (long)old-a[3], _ => throw new InvalidDataException($"无效的属性运算 {op}。") };
         SetField(id,field,(int)Math.Clamp(value,0,maximum));
+        if (field == 33 && battle.ScriptActor(id) is { HP: <= 0 } unit)
+        {
+            Memory.Set(10,1);
+            if (unit.Presence == UnitPresence.OnMap) return unit;
+        }
+        return null;
     }
 
     private byte ReadByte(int at)
@@ -248,7 +272,7 @@ internal sealed partial class ScriptWorld
             return offset switch
             {
                 4 => (byte)slot, 6 => (byte)Field(pid,29)!, 7 => (byte)Field(pid,30)!,
-                12 => (byte)u.Presence,
+                12 => (byte)u.Presence, 32 => (byte)values.GetValueOrDefault(at,1),
                 13 => (byte)Field(pid,31)!, 14 => (byte)Field(pid,32)!, 15 => (byte)u.Facing,
                 >= 16 and < 20 => (byte)(Field(pid,33)!.Value >> (8*(offset-16))),
                 20 => (byte)Field(pid,34)!, >= 24 and <= 30 => (byte)Field(pid,35+offset-24)!,
@@ -319,10 +343,6 @@ internal sealed partial class ScriptWorld
 internal sealed partial class BattleSession
 {
     internal void SetScriptSaving(int value) => variables[0x4ce004] = value;
-    internal void RemoveScriptItem(int item)
-    {
-        if (rewards.GetValueOrDefault(item) <= 1) rewards.Remove(item); else rewards[item]--;
-    }
 
     internal BattleActor? ScriptUnit(int mode,int person,int slot) => mode switch
     {
@@ -347,7 +367,13 @@ internal sealed partial class BattleSession
     internal bool UniformTerrain(int accessory) => (uint)accessory < itemRecords.Length/25 && itemRecords[accessory*25+17] == 34;
     internal void RefreshCombatClass(BattleActor actor,ReadOnlySpan<byte> cls) => combat.RefreshClass(actor.Data,cls);
 
-    internal int ScriptResource(int kind) => kind switch { 0 => Gold, 1 => BattleNumber/2, 2 => Aftermath.Alignment,
+    internal void SetNextScript(int value)
+    {
+        variables[ScriptWorld.ScenarioCounter] = (byte)value;
+        Aftermath.NextFile = (byte)value+1;
+    }
+
+    internal int ScriptResource(int kind) => kind switch { 0 => Gold, 1 => variables.GetValueOrDefault(ScriptWorld.ScenarioCounter,BattleNumber)/2, 2 => Aftermath.Alignment,
         _ => throw new InvalidDataException($"无效的资源编号 {kind}。") };
 
     internal static int ResourceChange(int old,int mode,int value,int maximum)
@@ -384,6 +410,17 @@ internal sealed partial class BattleSession
             return;
         }
     }
+
+    internal void RunSpecial(int id)
+    {
+        if (id is 0 or 4) World.Memory.Set(4088,combat.Roll(World.Memory.Variable(4088)));
+        else if (id == 5) Aftermath.SystemRecord = (byte)World.Memory.Variable(2699);
+    }
+
+    internal void SetRetreatLine(BattleActor unit,bool enabled) =>
+        variables[0x4b2c50+unit.Data.Slot*36+0x20] = enabled ? 1 : 0;
+    internal bool HasRetreatLine(BattleActor unit) => unit.Data.Side == 0 && unit.Data.PersonId < 49 &&
+        variables.GetValueOrDefault(0x4b2c50+unit.Data.Slot*36+0x20,1) != 0;
 
     internal bool ScriptChance(int percent) => combat.RollPercent() < percent;
     internal ScriptWorld World { get; }

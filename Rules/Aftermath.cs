@@ -70,7 +70,6 @@ internal sealed class AftermathProgress
 internal sealed class AftermathScene
 {
     private readonly EexSection[] sections;
-    private readonly int scenario;
     private readonly AftermathProgress origin;
     internal bool StartedFrom(AftermathProgress progress) => ReferenceEquals(origin,progress);
     private readonly BattleSession battle;
@@ -99,7 +98,6 @@ internal sealed class AftermathScene
         origin = previous;
         int number = scriptNumber ?? previous.NextFile ?? previous.ScriptNumber;
         if ((uint)number >= 200 || (number & 1) != 0) throw new InvalidDataException("当前剧本需要战场入口。");
-        scenario = number/2;
         this.battle = battle;
         random = battle.ScriptRandomState;
         Items = new(battle.Rewards);
@@ -109,6 +107,7 @@ internal sealed class AftermathScene
         Progress.NextFile = null;
         Flags = new(flags);
         Variables = new(variables);
+        if (previous.NextFile.HasValue || previous.Source.Length == 0) Variables[ScriptWorld.ScenarioCounter] = number;
         World = battle.World.Fork(Variables);
         World.UseStoryItems(Items);
         var file = battle.StoryFile(path,number);
@@ -148,7 +147,7 @@ internal sealed class AftermathScene
                 case 0x2d: return clicked == (a[0] & 0xfff);
                 case 0x36: return a[1] == 15 && a[0] is >= 0x57 and <= 0x67
                     ? ScriptWorld.Compare(Items.GetValueOrDefault(a[0]),a[2],a[3]) : World.TestAttribute(a,false);
-                case 0x37: return ScriptWorld.Compare(a[0] switch { 0 => Gold, 1 => scenario, 2 => Progress.Alignment,
+                case 0x37: return ScriptWorld.Compare(a[0] switch { 0 => Gold, 1 => Variables.GetValueOrDefault(ScriptWorld.ScenarioCounter,Progress.ScriptNumber)/2, 2 => Progress.Alignment,
                     _ => throw BattleScript.Unsupported(test) },a[1],a[2]);
                 case 0x6e: return OpeningCombat.ScriptRoll(ref random,100) < a[0];
                 case 0x77: case 0x78: return World.ConditionWrite(test);
@@ -164,7 +163,7 @@ internal sealed class AftermathScene
             yield break;
         }
         Title = section.Title;
-        bool advance = sections.Length == 1, exit = false;
+        bool advance = sections.Length == 1, exit = false, endFile = false;
         foreach (var op in EexMachine.Run(section,World.Memory,Matches))
         {
             var a = op.Args;
@@ -176,9 +175,12 @@ internal sealed class AftermathScene
                     else History.Add(ChronicleEntry.FromScript(category,op.Text));
                     break;
                 case 0x0a: World.ClearLocal(Flags); break;
-                case 0x08: Variables[0x4b0772] = (ushort)a[0]; break;
+                case 0x08: World.SetInteraction(a[0]); break;
                 case 0x0d: advance = true; break;
-                case 0x11: Progress.NextFile = a[0]+1; break;
+                case 0x11:
+                    Variables[ScriptWorld.ScenarioCounter] = (byte)a[0];
+                    endFile = true;
+                    break;
                 case 0x38: World.ChangeAttribute(a,false); break;
                 case 0x3a when a[0] == 0: World.Gold = BattleSession.ResourceChange(Gold,a[1],a[2],9999999); break;
                 case 0x3a when a[0] == 1: Variables[0x4b0776] = (byte)a[2]; break;
@@ -206,10 +208,8 @@ internal sealed class AftermathScene
                         World.Memory.Write(at+2,(uint)(0xff00 | (byte)a[4]),2);
                     }
                     break;
-                case 0x20:
-                    int status = Variables.GetValueOrDefault(0x4b0781) & 0xf0;
-                    Variables[0x4b0781] = (byte)a[0] == 255 ? status & 0xef : (byte)(status | a[0]);
-                    break;
+                case 0x20: World.SetPortraitFlags(a[0]); break;
+                case 0x22: break; // Skip the movie and resume the script at the next instruction.
                 case 0x3e: World.Equip(a,false); break;
                 case 0x52: World.ChangeClass(a[0],a[1]); break;
                 case 0x0b:
@@ -230,8 +230,10 @@ internal sealed class AftermathScene
                 case 0x3d:
                     if ((uint)a[0] < 104) { Items[a[0]] = Items.GetValueOrDefault(a[0])+1; yield return op; }
                     break;
-                case 0x6f:
-                    if (Items.GetValueOrDefault(a[0]) <= 1) Items.Remove(a[0]); else Items[a[0]]--;
+                case 0x6f: World.RemoveItem(a[0]); break;
+                case 0x67:
+                    Variables[0x4b0776] = (byte)Math.Max(0,a[0]-1);
+                    yield return op;
                     break;
                 case 0x74: Variables[0x4ce004] = a[0]; break;
                 case 0x71 when a[0] is 0 or 4:
@@ -242,13 +244,14 @@ internal sealed class AftermathScene
                 default: yield return op; break;
             }
         }
+        if (!exit && endFile && !advance) Progress.NextFile = Variables[ScriptWorld.ScenarioCounter]+1;
         FinishSection(advance && !exit);
     }
 
     private void FinishSection(bool advance)
     {
         if (advance) Progress.Scene++;
-        if (Progress.Scene == Progress.SceneCount) Progress.NextFile ??= Progress.ScriptNumber+1;
+        if (Progress.Scene == Progress.SceneCount) Progress.NextFile ??= Variables.GetValueOrDefault(ScriptWorld.ScenarioCounter,Progress.ScriptNumber)+1;
         Finished = true;
     }
 }

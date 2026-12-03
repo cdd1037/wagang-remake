@@ -16,6 +16,8 @@ public partial class BattleBoard : Control
     private readonly record struct SheetKey(int Sprite, UnitSheet Kind = UnitSheet.Move,
         bool Acted = false, bool Poison = false, int Tone = 0, int MaskOffset = 0, bool MirrorMask = false);
     private readonly Dictionary<SheetKey, Texture2D> sheets = [];
+    private readonly Dictionary<int,Texture2D> terrainPatches = [];
+    private string mapDirectory = "";
     private byte[] battleAtlas = [];
     // Unit status bits, in the native emblem selection order at 0x43ECCD.
     private static readonly (int Bit, int Offset)[] StatusMarks =
@@ -34,6 +36,7 @@ public partial class BattleBoard : Control
     private ScrollContainer? scroll;
     private readonly AudioStreamPlayer soundPlayer = new() { MaxPolyphony = 1 };
     private bool soundEnabled;
+    internal bool SoundEffectsEnabled => soundEnabled;
     private int moveSpeed;
     private Texture2D cursor = null!;
     private Texture2D areaCursor = null!;
@@ -78,6 +81,8 @@ public partial class BattleBoard : Control
                 MovementSprites.FrameSize, MovementSprites.SheetHeight, sprites.ReadRgba(sprite)));
         }
 
+        mapDirectory = directory;
+        terrainPatches.Clear();
         BindGaugeArt(atlas,palette);
         cursor = AtlasTile(atlas, palette, 0x1ec0);
         areaCursor = AtlasTile(atlas, palette, 0x15c0);
@@ -185,6 +190,17 @@ public partial class BattleBoard : Control
         if (session == null)
             return;
 
+        foreach (var change in session.TerrainChanges)
+        {
+            if (change.Patch is < 4 or 255) continue;
+            if (!terrainPatches.TryGetValue(change.Patch,out var patch))
+            {
+                using var image = Image.CreateFromData(3*Tile,3*Tile,false,Image.Format.Rgb8,
+                    session.Map.RenderPatch(mapDirectory,change.Patch));
+                terrainPatches[change.Patch] = patch = ImageTexture.CreateFromImage(image);
+            }
+            DrawTexture(patch,Pixel(change.Cell)-TileSize);
+        }
         var movement = presenting ? [] : session.MovementCells.ToArray();
         foreach (var cell in movement)
             DrawTexture(moveDots, Pixel(cell));
@@ -194,11 +210,11 @@ public partial class BattleBoard : Control
         if (goalVisible)
             foreach (var exit in session.ExitCells)
                 DrawTexture(attackDots, Pixel(exit));
-        foreach (var cell in session.FireCells.Keys)
-            DrawCaption("火",Pixel(cell)+TileSize/2,20,Colors.OrangeRed);
-        foreach (var marker in session.TreasureMarkers)
+        foreach (var change in session.TerrainChanges)
         {
-            Vector2 center = Pixel(marker) + Vector2.One * (Tile / 2);
+            if (change.Patch == 0) DrawCaption("火",Pixel(change.Cell)+TileSize/2,20,Colors.OrangeRed);
+            if (change.Patch != 2) continue;
+            Vector2 center = Pixel(change.Cell) + Vector2.One * (Tile / 2);
             DrawColoredPolygon([center + new Vector2(0,-7), center + new Vector2(5,0),
                 center + new Vector2(0,7), center + new Vector2(-5,0)], new Color(0.93f,0.81f,0.44f));
         }

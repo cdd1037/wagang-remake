@@ -25,10 +25,12 @@ internal sealed record ChronicleEntry(int Id,byte Category,string Text)
 internal enum SceneOp
 {
     Say, Reveal, Revive, Move, Retire, Face, Focus, SetAi, SetFlag, ClearFlag, TurnLimit,
-    Conditions, Goal, Mark, FlashArea, Choice, FadeToBlack, Victory, Reward, RestoreParty, ResultBonus, Spoils,
+    Conditions, Goal, Mark, FlashArea, Choice, FadeFromBlack, FadeToBlack, Victory, Reward, RestoreParty, ResultBonus, Spoils,
     Chronicle, Delay, Music, Action, Notice,
-    FireTerrain, CellEffect, TreasureMark, Sound, Defeat, StageDamage, BattleStart, DuelSetup, DuelEnter, DuelSpeech, DuelStart, DuelAction, DuelBlow, DuelSpecial, DuelWin, DuelClose
+    ChangeTerrain, CellEffect, Sound, SoundDelay, Defeat, StageDamage, BattleStart, DuelSetup, DuelEnter, DuelSpeech, DuelStart, DuelAction, DuelBlow, DuelSpecial, DuelWin, DuelClose
 }
 
+internal readonly record struct TerrainEdit(byte Patch,byte Terrain,bool Undo,bool WriteOnUndo);
+
 internal sealed record SceneStep(SceneOp Kind, int Person = -1, int X = -1, int Y = -1,
-    int Value = 0, string Text = "", int[]? Items = null);
+    int Value = 0, string Text = "", int[]? Items = null,TerrainEdit? TerrainEdit = null);

@@ -53,19 +53,32 @@ internal sealed class BattleMap
 
     public byte[] RenderRgb()
     {
-        int width = Columns * TileSize;
-        var rgb = new byte[tiles.Length * 3];
-        for (int tile = 0; tile < Columns * Rows; tile++)
+        return RenderTiles(tiles,Columns,Rows);
+    }
+
+    internal byte[] RenderPatch(string directory,int patch)
+    {
+        using var file = File.OpenRead(Path.Combine(directory,"Nima.wa"));
+        var indices = StoredArchive.ReadEntry(file,"Nima.wa",2*patch-8,9*TileSize*TileSize+2,true);
+        if (indices.Length < 9*TileSize*TileSize) throw new InvalidDataException("战场地形图块不完整。");
+        return RenderTiles(indices,3,3);
+    }
+
+    private byte[] RenderTiles(byte[] indices,int columns,int rows)
+    {
+        int width = columns * TileSize;
+        var rgb = new byte[width * rows * TileSize * 3];
+        for (int tile = 0; tile < columns * rows; tile++)
         {
-            int left = tile % Columns * TileSize;
-            int top = tile / Columns * TileSize;
+            int left = tile % columns * TileSize;
+            int top = tile / columns * TileSize;
             for (int y = 0; y < TileSize; y++)
             {
                 int source = (tile * TileSize + y) * TileSize;
                 int dest = ((top + y) * width + left) * 3;
                 for (int x = 0; x < TileSize; x++)
                 {
-                    int index = tiles[source + x];
+                    int index = indices[source + x];
                     // The two absent HM00 pixels retain index 0, the desktop palette's black.
                     int color = index * 3;
                     if (index != 0)

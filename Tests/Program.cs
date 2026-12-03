@@ -84,6 +84,7 @@ if (args.Contains("--scripts"))
     var idle = new AftermathScene(directory,new() { Scene = 1 },[],[],session,0);
     Check(!idle.Play(() => 1).Any() && !idle.Finished,"town waits when no section qualifies");
 
+    CheckScriptCommands(directory);
     Console.WriteLine($"Decoded {files} scenario files, {sections} sections, {jumps} jumps ({cross} across sections).");
 }
 
@@ -116,6 +117,90 @@ static List<SceneStep> Play(BattleSession game, EexSection e, int answer)
         }
     }
     return steps;
+}
+
+static void CheckScriptCommands(string directory)
+{
+    var battle = new BattleSession(directory);
+    Play(battle,battle.Events.Introduction,0);
+    var world = battle.World;
+    var hero = battle.Actor(0);
+    EexInstruction Op(int code,params int[] args) => new(0,code,args);
+    List<SceneStep> Execute(params EexInstruction[] ops) => Play(battle,new EexSection("script checks",[],ops),1);
+
+    var movement = Execute(Op(0x32,1,65535,hero.Data.Slot,6,13,1),Op(0x32,1,65535,15,7,13,0));
+    Check(movement.Count == 1 && hero.Position == (6,13) && hero.Facing == 1,$"move only an occupied player slot ({movement.Count}, {hero.Position}, {hero.Facing}, {hero.Presence})");
+    var anchor = battle.Actor(35);
+    Execute(Op(0x6d,0,0,0,35,41,0,3,0));
+    Check(hero.Position == (anchor.Position.X-1,anchor.Position.Y) && hero.Facing == 3,"relative move to the west");
+    var stay = hero.Position;
+    Execute(Op(0x55,1,65535,hero.Data.Slot,1,1,0));
+    Check(hero.Position == stay,"re-entry requires a retired unit");
+    Execute(Op(0x1b,0,0),Op(0x31,1,65535,stay.X,stay.Y,stay.X,stay.Y,0));
+    Check(!battle.HasRetreatLine(hero) && hero.Presence == UnitPresence.Retired,"area withdrawal and retreat line flag");
+    Execute(Op(0x6d,1,65535,hero.Data.Slot,35,41,0,65535,1));
+    Check(hero.Active && hero.HP == hero.MaxHP && hero.Position == stay && hero.Facing == 2,"relative slot re-entry");
+
+    var saved = battle.ScriptRandomState;
+    int expected = OpeningCombat.ScriptRoll(ref saved,73);
+    world.Memory.Set(4088,73);
+    Execute(Op(0x71,0));
+    Check(world.Memory.Variable(4088) == expected && battle.ScriptRandomState == saved,"battle script random stream");
+    world.SetField(1,1,12);
+    Execute(Op(0x20,128));
+    Check(world.Portrait(1) == 19,"battle portrait selector");
+    var copies = EexScenario.Load(directory,25).Scenes[1][54].Body.Where(i => i.Code == 0x6c).ToArray();
+    world.SetField(15,2,2345);
+    world.SetField(15,16,0);
+    world.SetField(1022,16,255);
+    Execute(copies[0]);
+    Check(world.Field(1022,2) == 2345 && world.Field(1022,16) == 255,"S_12 copy excludes party membership");
+    world.SetField(1022,2,1234);
+    Execute(copies[1]);
+    Check(world.Field(15,2) == 1234 && world.Field(15,16) == 0,"S_12 copy back");
+
+    int cellX = 2, cellY = 3;
+    byte old = battle.Terrain((cellX,cellY));
+    world.Memory.Set(0,0);
+    Execute(Op(0x58,14,0,17,cellX,cellY,0,1),Op(0x21,cellX,cellY,0,0,1));
+    Check(battle.Terrain((cellX,cellY)) == 26 && battle.TerrainChanges.Count == 2,"stacked terrain changes");
+    string save = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
+    try
+    {
+        battle.Save(save);
+        battle = BattleSession.FromSave(directory,save);
+        Execute(Op(0x21,cellX,cellY,1,0,1));
+        Check(battle.Terrain((cellX,cellY)) == 17,"saved fire restores gate terrain");
+        Execute(Op(0x58,14,1,10,cellX,cellY,1,1));
+        Check(battle.Terrain((cellX,cellY)) == old && battle.TerrainChanges.Count == 0,"gate undo restores original tile");
+        Execute(Op(0x58,14,1,10,cellX,cellY,1,0));
+        Check(battle.Terrain((cellX,cellY)) == 10,"terrain override without a matching patch");
+    }
+    finally { File.Delete(save); }
+    Check(battle.Map.RenderPatch(directory,14).Length == 144*144*3,"Nima gate patch");
+    Check(new StoryGraphics(directory).Portrait(0).Length == 64*80*3,"Nao story portrait");
+
+    var movieEnding = new AftermathScene(directory,new() { Scene = 15 },[161],[],battle,16);
+    var ending = movieEnding.Play(() => 1).ToArray();
+    Check(movieEnding.Progress.Ended && ending.All(i => i.Code != 0x22) && ending.Last().Code == 0x0f,
+        "R_08 skips both videos and executes the ending");
+
+    var unit = battle.Actor(0);
+    Execute(Op(0x78,899,1,0,33));
+    Check(unit.Presence == UnitPresence.Retired && battle.World.Memory.Variable(10) == 1,"field 33 write retires on-map unit");
+    var hidden = battle.Actors.First(u => u.Presence == UnitPresence.Hidden);
+    Execute(Op(0x38,hidden.Data.PersonId,7,0,0));
+    Check(hidden.Presence == UnitPresence.Hidden && hidden.HP == 0,"hidden unit keeps its deployment state");
+
+    var block = new EexSection("pending end",[],[Op(0x0d),new(0,2,[],SkipTo:4),Op(0x09,1),Op(0),Op(0x09,2),Op(0)]);
+    Check(EexMachine.Run(block,battle.World.Memory,_ => true).Where(op => op.Code == 9)
+        .Select(op => op.Args[0]).SequenceEqual([1,2]),"scene advance waits for the requesting block to end");
+
+    var guards = new EexSection("guards",[Op(5),Op(0x77)],[]);
+    int checkedConditions = 0;
+    var chosen = EexMachine.Select([guards],op => { checkedConditions++; return op.Code != 5; });
+    Check(chosen == null && checkedConditions == 2,"failed header still visits later commands");
+    Console.WriteLine("Passed movement, re-entry, terrain undo across saves, S_12 person copies and the R_08 movie skip.");
 }
 
 BattleSession StartBattle()
@@ -260,11 +345,11 @@ foreach (bool allOccupied in new[] {false,true})
     Check(allOccupied ? moves.Length == 0 : moves.Length == 1 && lesson.Actor(0).Position == candidates[1],
         "discovery did not select first empty cell");
     Check(lesson.World.Memory.Variable(3009) == treasure+1 &&
-        lesson.TreasureMarkers.SetEquals([(11,13),(16,9),(14,4),(15,4)]) && lesson.Flags.Contains(10),"treasure markers");
+        lesson.TerrainChanges.Where(t => t.Patch == 2).Select(t => t.Cell).ToHashSet().SetEquals([(11,13),(16,9),(14,4),(15,4)]) && lesson.Flags.Contains(10),"treasure markers");
     lesson.Actor(0).Position = (11,13);
     Check(lesson.PendingEvent()?.Title == "秘宝01","pickup trigger");
     Play(lesson,lesson.PendingEvent()!,0);
-    Check(!lesson.TreasureMarkers.Contains((11,13)) && lesson.Flags.Contains(21) &&
+    Check(!lesson.TerrainChanges.Any(t => t.Patch == 2 && t.Cell == (11,13)) && lesson.Flags.Contains(21) &&
         lesson.PendingEvent()?.Title != "秘宝01","repeated pickup");
 }
 var defeatGame = StartBattle();
@@ -495,11 +580,11 @@ try
             foreach (var ev in defend.CheckEvents()) Play(defend,ev,1);
             Check(defend.Outcome == BattleOutcome.Defeat && defend.VictoryText!.Contains("山寨"),"fort occupied");
             foreach (var ev in third.CheckEvents()) Play(third,ev,1);
-            Check(third.Flags.Contains(11) && third.FireCells.Count == 6 && third.Terrain((5,12)) == 26,
+            Check(third.Flags.Contains(11) && third.TerrainChanges.Count(t => t.Patch == 0) == 6 && third.Terrain((5,12)) == 26,
                 "eastern breakout and terrain fire");
             third.Save(copyPath);
             third = BattleSession.FromSave(directory,copyPath);
-            Check(third.BattleNumber == 5 && third.Aftermath.ScriptNumber == 6 && third.FireCells.Count == 6 &&
+            Check(third.BattleNumber == 5 && third.Aftermath.ScriptNumber == 6 && third.TerrainChanges.Count(t => t.Patch == 0) == 6 &&
                 third.Terrain((5,12)) == 26,"third battle checkpoint");
             var thirdFile = EexScenario.Load(directory,5);
             foreach (string title in new[] {"谢映登VS殷岳","管毅VS石子海","王伯当VS石子天"})

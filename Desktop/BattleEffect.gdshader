@@ -5,6 +5,7 @@ uniform sampler2D screen : hint_screen_texture, repeat_disable, filter_nearest;
 uniform sampler2D mask_image : repeat_disable, filter_nearest;
 uniform sampler2D palette_lookup : repeat_disable, filter_nearest;
 uniform bool masked;
+uniform bool own_palette;
 uniform float p2;
 uniform float p3;
 
@@ -22,7 +23,7 @@ void fragment() {
     if (masked && a == 255.0) { mix4 = pic4; }
     ivec2 palette_cell = ivec2(int(mix4.r*16.0+mix4.g), int(mix4.b));
     vec3 output_rgb = texelFetch(palette_lookup, palette_cell, 0).rgb;
-    if (!masked && p2 == 0.0) { output_rgb = picture.rgb; }
+    if (!masked && !own_palette && p2 == 0.0) { output_rgb = picture.rgb; }
     bool unchanged = masked ? (a == 0.0 && p3 == 0.0) : (p2 == 16.0 && p3 == 0.0);
     COLOR = vec4(output_rgb, unchanged ? 0.0 : picture.a);
 }

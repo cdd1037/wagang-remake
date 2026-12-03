@@ -19,7 +19,7 @@ internal sealed record OpeningUnit(
 
 // Deployment before the first scripted appearance. The event interpreter moves these units.
 internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnLimit, int MapId,
-    int LeaderId, int FocusId, int Climate, int WeatherLevel, int EnemyLevelOffset)
+    int LeaderId, int BossId, int FocusId, int Climate, int WeatherLevel, int EnemyLevelOffset)
 {
     // wagan.wa 0x406950, then the side-dependent entry mapping at 0x43fc48.
     private static readonly byte[] ClassGraphics =
@@ -91,7 +91,8 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
                 unit.Level, unit.Weapon, unit.Armor, unit.Hidden,
                 unit.TargetPerson, accessory, uniformTerrainCost, System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(person[13..]),unit.Slot,overrides[pid],unit.Destination));
         }
-        return new OpeningBattle(result.AsReadOnly(), settings[2], mapId, settings[7], focus, settings[8], settings[9], levelOffset);
+        return new OpeningBattle(result.AsReadOnly(),(byte)settings[2],mapId,settings[7],settings[5],focus,
+            settings[8] == 65535 ? 0 : settings[8],settings[9] == 65535 ? 1 : settings[9],levelOffset);
     }
 
     internal static int BattleSprite(int cls,int side,int spriteOverride)

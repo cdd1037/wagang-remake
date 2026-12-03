@@ -10,7 +10,7 @@ namespace Wagang.Rules;
 
 internal sealed partial class BattleSession
 {
-    private const int SaveVersion = 7;
+    private const int SaveVersion = 8;
     private readonly byte[] originalDigest;
     public int Music { get; private set; } = 255;
     public bool CanSave => variables.GetValueOrDefault(0x4ce004,1) != 0 && (Outcome == BattleOutcome.Victory || (!Stopped && Phase == OpeningPhase.Player)) && Input == PlayerInput.SelectUnit
@@ -57,11 +57,11 @@ internal sealed partial class BattleSession
                 foreach (var (x,y) in cells.Order()) { w.Write(x); w.Write(y); }
             }
             Cells(ExitCells);
-            Cells(TreasureMarkers);
-            w.Write(FireCells.Count);
-            foreach (var (cell,terrain) in FireCells.OrderBy(p => p.Key))
+            w.Write(TerrainChanges.Count);
+            foreach (var change in TerrainChanges)
             {
-                w.Write(cell.X); w.Write(cell.Y); w.Write(terrain);
+                w.Write(change.Cell.X); w.Write(change.Cell.Y);
+                w.Write(change.Patch); w.Write(change.Before); w.Write(change.After);
             }
             w.Write(Chronicle.Count);
             foreach (var entry in Chronicle) { w.Write(entry.Id); w.Write(entry.Category); w.Write(entry.Text); }
@@ -111,8 +111,7 @@ internal sealed partial class BattleSession
         using var header = new BinaryReader(file);
         if (file.Length is < 72 or > 4*1024*1024 || !header.ReadBytes(4).AsSpan().SequenceEqual("WGBS"u8))
             throw new InvalidDataException("文件不是有效的重制版战场存档。");
-        int version = header.ReadInt32();
-        if (version != SaveVersion) throw new InvalidDataException("此战场存档版本不受支持。");
+        if (header.ReadInt32() != SaveVersion) throw new InvalidDataException("此战场存档版本不受支持。");
         byte[] checksum = header.ReadBytes(32);
         byte[] payload = header.ReadBytes(checked((int)(file.Length-file.Position)));
         if (!checksum.AsSpan().SequenceEqual(SHA256.HashData(payload))) throw new InvalidDataException("战场存档已损坏。");
@@ -170,15 +169,11 @@ internal sealed partial class BattleSession
         }
         ReadMap(variables);
         ReadMap(rewards);
-        void ReadCells(HashSet<Cell> cells)
-        {
-            int count = Number(0,Map.Columns*Map.Rows);
-            for (int i = 0; i < count; i++) cells.Add(ReadCell());
-        }
-        ReadCells(ExitCells);
-        ReadCells(TreasureMarkers);
-        int fires = Number(0,Map.Columns*Map.Rows);
-        for (int i = 0; i < fires; i++) FireCells.Add(ReadCell(),r.ReadByte());
+        int exits = Number(0,Map.Columns*Map.Rows);
+        for (int i = 0; i < exits; i++) ExitCells.Add(ReadCell());
+        int changes = Number(0,65536);
+        for (int i = 0; i < changes; i++)
+            TerrainChanges.Add(new(ReadCell(),r.ReadByte(),r.ReadByte(),r.ReadByte()));
         int lines = Number(0,65536);
         for (int i = 0; i < lines; i++) Chronicle.Add(new(r.ReadInt32(),r.ReadByte(),r.ReadString()));
         Number(Actors.Count,Actors.Count);

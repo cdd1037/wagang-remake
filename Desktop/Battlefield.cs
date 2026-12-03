@@ -413,7 +413,7 @@ public partial class Battlefield : VBoxContainer
         int choice = 0;
         foreach (var step in game!.Scene(e,() => choice))
         {
-            if (skipOpening && step.Kind is not (SceneOp.Move or SceneOp.Music or SceneOp.DuelClose or SceneOp.Choice))
+            if (skipOpening && step.Kind is not (SceneOp.Move or SceneOp.Music or SceneOp.DuelClose or SceneOp.Choice or SceneOp.CellEffect))
             {
                 if (step.Kind == SceneOp.Spoils) game.AwardSpoils(game.PrepareSpoils(step.Value,step.Items!));
                 else if (step.Kind == SceneOp.ResultBonus) game.ResultBonus();
@@ -482,6 +482,9 @@ public partial class Battlefield : VBoxContainer
                 case SceneOp.Notice:
                     await ShowNotice(step.Text);
                     break;
+                case SceneOp.SoundDelay:
+                    if (board.SoundEffectsEnabled) await ToSignal(GetTree().CreateTimer(step.Value/10.0),SceneTreeTimer.SignalName.Timeout);
+                    break;
                 case SceneOp.Delay:
                     if (step.Value > 0) await ToSignal(GetTree().CreateTimer(step.Value/10.0),SceneTreeTimer.SignalName.Timeout);
                     break;
@@ -500,11 +503,17 @@ public partial class Battlefield : VBoxContainer
                 case SceneOp.Retire:
                     var departing = game.Actor(step.Person);
                     if (!board.CellVisible(departing.Position)) FocusCell(departing.Position);
+                    if (step.Value != 1 && game.HasRetreatLine(departing))
+                    {
+                        officerRecords ??= new OfficerRecords(directory,chromeArt!.Engine);
+                        string line = officerRecords.Text(650+step.Person).Replace("\\n","\n");
+                        if (line.Length != 0) await Speak(step.Person,line,retreat:true);
+                    }
                     await board.Withdraw(departing,step.Value);
                     game.ApplyStep(step);
                     break;
                 case SceneOp.CellEffect:
-                    await board.PlayCellEffect(step.Value,[(step.X,step.Y)]);
+                    await board.ScriptCellEffect(step.Value,(step.X,step.Y),skipOpening);
                     break;
                 case SceneOp.Focus:
                     FocusCell(step.Person >= 0 ? game!.Actor(step.Person).Position : (step.X,step.Y));
@@ -542,8 +551,8 @@ public partial class Battlefield : VBoxContainer
                     game!.ApplyStep(step);
                     await ShowGoalArea();
                     break;
-                case SceneOp.FadeToBlack:
-                    await board.FadeOutBattle();
+                case SceneOp.FadeFromBlack: case SceneOp.FadeToBlack:
+                    await board.FadeBattle(step.Kind == SceneOp.FadeToBlack);
                     break;
                 case SceneOp.Victory:
                     game!.ApplyStep(step);
@@ -614,12 +623,12 @@ public partial class Battlefield : VBoxContainer
 
     private string SkipCaption => playingOpening ? "跳过开场" : storyScene != null ? "快进本段" : "";
 
-    private Task Speak(int person,string text)
+    private Task Speak(int person,string text,bool retreat = false)
     {
         var actor = game!.ScriptActor(person);
         if (person >= 0 && storyScene == null)
         {
-            if (actor == null || !board.OnPresentedMap(actor)) return Task.CompletedTask;
+            if (actor == null || (!retreat && !board.OnPresentedMap(actor))) return Task.CompletedTask;
             var field = board.MessageField().Size;
             scroll.ScrollHorizontal = (actor.Position.X-(int)field.X/48/2)*48;
             scroll.ScrollVertical = (actor.Position.Y-(int)field.Y/48/2)*48;

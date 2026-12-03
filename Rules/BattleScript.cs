@@ -48,7 +48,8 @@ internal sealed record ScriptCheckpoint(int Turn, OpeningPhase Phase, IReadOnlyL
             0x77 => Battle.World.ConditionWrite(test),
             0x78 => Battle.World.ConditionWrite(test),
             0x43 => (TurnLimit > 0 && Turn > TurnLimit) || Battle.ScriptDefeat(Leader),
-            0x42 => !Units.Any(u => u.OnMap && u.Side >= 2),
+            0x42 => !Units.Any(u => u.Active && u.Side >= 2) ||
+                Battle.ScriptActor(Battle.Opening.BossId) is { Data.Slot: >= 35 } boss && boss.Defeated,
             0x3f => Compare(Turn,a[0],a[1]),
             0x40 => (int)Phase == a[0],
             0x41 => Compare(Units.Count(u => u.OnMap && SideMatches(u.Side,a[0]) &&
@@ -63,11 +64,42 @@ internal static class BattleScript
     internal static InvalidDataException Unsupported(EexInstruction i) =>
         new($"未支持的 EEX 指令或参数 0x{i.Code:X2}（0x{i.Offset:X}）。");
 
+    private static IEnumerable<SceneStep> TerrainSteps(EexInstruction op,BattleSession battle)
+    {
+        int[] a = op.Args;
+        bool fire = op.Code == 0x21;
+        int x = fire ? a[0] : a[3], y = fire ? a[1] : a[4];
+        if ((uint)x >= battle.Map.Columns || (uint)y >= battle.Map.Rows || (fire && a[2] > 1)) yield break;
+        int patch = fire ? 0 : a[0], terrain = fire ? 26 : a[2];
+        bool undo = (fire ? a[2] : a[1]) != 0;
+        bool scroll = (fire ? a[3] : a[5]) is not (0 or 65535);
+        bool quiet = (fire ? a[4] : a[6]) is not (0 or 65535);
+        int index = battle.TerrainChanges.FindIndex(t => t.Cell == (x,y) && t.Patch == patch);
+        if (scroll && (undo ? index >= 0 : !quiet)) yield return new(SceneOp.Focus,X:x,Y:y);
+        int previous = index < 0 ? -1 : battle.TerrainChanges[index].After;
+        yield return new(SceneOp.ChangeTerrain,X:x,Y:y,TerrainEdit:new((byte)patch,(byte)terrain,undo,!fire && scroll));
+        if ((undo && previous < 0) || (!undo && quiet)) yield break;
+        if (patch < 4)
+        {
+            if (!undo && patch is 0 or 2) yield return new(SceneOp.Sound,Person:19,Value:1);
+            yield break;
+        }
+        if ((undo ? previous : terrain) == 17)
+        {
+            bool beside = new[] {(x-1,y),(x+1,y),(x,y-1),(x,y+1)}.Any(c =>
+                (uint)c.Item1 < battle.Map.Columns && (uint)c.Item2 < battle.Map.Rows && battle.Terrain(c) == 17);
+            if (undo || !beside) yield return new(SceneOp.Sound,Person:18,Value:1);
+            yield return new(SceneOp.SoundDelay,Value:(undo ? beside : !beside) ? 15 : 25);
+        }
+        else if (!undo && terrain is 12 or 15)
+            yield return new(SceneOp.Sound,Person:terrain == 12 ? 16 : 15,Value:1);
+    }
+
     internal static IEnumerable<SceneStep> Run(EexSection section, BattleSession battle, Func<int> choice)
     {
         int[] duelists = [];
         int winner = -1;
-        bool victory = false;
+        bool victory = false, endFile = false;
         string defeatReason = "";
         foreach (var i in EexMachine.Run(section,battle.World.Memory,op => battle.Checkpoint().Matches(op,choice())))
         {
@@ -76,24 +108,20 @@ internal static class BattleScript
             {
                 // OpeningBattle consumed the deployment and map records when creating the roster.
                 case 0x44: case 0x45: case 0x46: case 0x47: case 0x48: case 0x4b:
-                case 0x27: case 0x1c: case 0x08:
+                case 0x27:
                     break;
+                case 0x08: battle.World.SetInteraction(a[0]); break;
                 case 0x4a: battle.World.ConfigureBattleSortie(a); break;
                 case 0x5a: yield return new(SceneOp.BattleStart); break;
                 case 0x4d:
                     foreach (var target in battle.ScriptTargets(a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7]))
                         yield return new(SceneOp.StageDamage,target.Data.PersonId,X:a[10],Value:a[11],Items:a);
                     break;
-                case 0x21:
-                    if ((uint)a[0] < battle.Map.Columns && (uint)a[1] < battle.Map.Rows && a[2] is 0 or 1)
-                    {
-                        if (a[3] is not (0 or 65535) && a[4] != 1) yield return new(SceneOp.Focus,X:a[0],Y:a[1]);
-                        yield return new(SceneOp.FireTerrain,X:a[0],Y:a[1],Value:a[2]);
-                        if (a[2] == 0 && a[4] != 1) yield return new(SceneOp.Sound,Person:19,Value:1);
-                    }
+                case 0x21: case 0x58:
+                    foreach (var step in TerrainSteps(i,battle)) yield return step;
                     break;
                 case 0x6b when a[2] == 65535: break;
-                case 0x6b when a[2] < 100:
+                case 0x6b:
                     if (a[3] != 0) yield return new(SceneOp.Focus,X:a[0],Y:a[1]);
                     yield return new(SceneOp.CellEffect,X:a[0],Y:a[1],Value:a[2]);
                     break;
@@ -123,12 +151,22 @@ internal static class BattleScript
                         ? OpeningCombat.DuelExperience(battle.Actor(duelists[0]).Level-battle.Actor(duelists[1]).Level) : 0;
                     yield return new(SceneOp.DuelClose,Person:duelists[1],X:duelists[0],Value:award);
                     break;
+                case 0x1b:
+                    if (battle.ScriptActor(a[0]) is {} speakerUnit) battle.SetRetreatLine(speakerUnit,a[1] != 0);
+                    break;
+                case 0x1f: yield return new(SceneOp.Focus,X:a[0],Y:a[1]); break;
+                case 0x20: battle.World.SetPortraitFlags(a[0]); break;
+                case 0x6c: battle.World.CopyPerson(a[0],a[1]); break;
+                case 0x71: battle.RunSpecial(a[0]); break;
+                case 0x11:
+                    battle.SetNextScript(a[0]);
+                    endFile = true;
+                    break;
                 case 0x0e: yield return new(SceneOp.Defeat,Text:defeatReason); yield break;
                 case 0x23: yield return new(SceneOp.Sound,Person:a[0],Value:a[1]); break;
-                case 0x58 when a[0] == 2:
-                    yield return new(SceneOp.TreasureMark,X:a[3],Y:a[4],Value:a[1]); break;
                 case 0x0c: yield break;
                 case 0x0d: victory = true; break;
+                case 0x1c: yield return new(SceneOp.FadeFromBlack); break;
                 case 0x1d: yield return new(SceneOp.FadeToBlack); break;
                 case 0x09: yield return new(SceneOp.Delay,Value:a[0]); break;
                 case 0x0b: yield return new(a[1] == 0 ? SceneOp.ClearFlag : SceneOp.SetFlag,Value:a[0]); break;
@@ -152,18 +190,30 @@ internal static class BattleScript
                 case 0x24: yield return new(SceneOp.Music,Value:a[0]); break;
                 case 0x31 when a[0] is 0 or 0xffff:
                 case 0x53 when a[0] is 0 or 0xffff:
-                    if (battle.ScriptActor(a[1]) == null) break;
-                    yield return new(SceneOp.Retire,Person:a[1],Value:i.Code == 0x31 ? 1 : a[7] == 1 ? 2 : 0);
+                    var leaving = a[1] is >= 0x400 and <= 0x402 ? battle.RewardRecipient(a[1]) : battle.ScriptActor(a[1]);
+                    if (leaving?.Presence != UnitPresence.OnMap) break;
+                    yield return new(SceneOp.Retire,Person:leaving.Data.PersonId,Value:i.Code == 0x31 ? 1 : a[7] == 1 ? 2 : 0);
                     break;
-                case 0x53 when a[0] == 1:
+                case 0x31: case 0x53:
                     var departing = battle.EventUnits().Where(u => u.OnMap && ScriptCheckpoint.SideMatches(u.Side,a[6])
                         && u.X >= a[2] && u.X <= a[4] && u.Y >= a[3] && u.Y <= a[5]);
                     foreach (var unit in departing.OrderBy(u => u.Y).ThenBy(u => u.X))
-                        yield return new(SceneOp.Retire,Person:unit.PersonId,Value:a[7] is 0 or 0xffff ? 0 : 1);
+                        yield return new(SceneOp.Retire,Person:unit.PersonId,Value:i.Code == 0x31 ? 1 : a[7] is 0 or 0xffff ? 0 : 1);
                     break;
-                case 0x32 when a[0] == 0:
-                case 0x55 when a[0] == 0:
-                    yield return new(i.Code == 0x55 ? SceneOp.Revive : SceneOp.Move,a[1],a[3],a[4],a[5]);
+                case 0x32: case 0x55: case 0x6d:
+                    var moving = battle.ScriptUnit(a[0],a[1],a[2]);
+                    bool reenter = i.Code == 0x55 || (i.Code == 0x6d && a[7] == 1);
+                    if (moving == null || (reenter ? !moving.Defeated : moving.Presence != UnitPresence.OnMap)) break;
+                    int destX = a[3], destY = a[4], direction = a[5];
+                    if (i.Code == 0x6d)
+                    {
+                        if (battle.ScriptActor(a[3]) is not {} anchor) break;
+                        static int Offset(int position,int offset) => offset <= 40 ? position+offset : Math.Max(0,position-(offset-40));
+                        destX = Offset(anchor.Position.X,a[4]);
+                        destY = Offset(anchor.Position.Y,a[5]);
+                        direction = a[6];
+                    }
+                    yield return new(reenter ? SceneOp.Revive : SceneOp.Move,moving.Data.PersonId,destX,destY,direction);
                     break;
                 case 0x3d:
                     if ((uint)a[0] < 104)
@@ -173,8 +223,9 @@ internal static class BattleScript
                     }
                     break;
                 case 0x49: break; // The 0x59 reward screen has already closed.
-                case 0x4c:
-                    if (battle.ScriptUnit(a[0],a[1],a[2]) is {} hidden && hidden.Presence == UnitPresence.Hidden && hidden.HP > 0)
+                case 0x30: case 0x4c:
+                    var hidden = i.Code == 0x30 ? battle.ScriptActor(a[0]) : battle.ScriptUnit(a[0],a[1],a[2]);
+                    if (hidden?.Presence == UnitPresence.Hidden)
                         yield return new(SceneOp.Reveal,Person:hidden.Data.PersonId);
                     break;
                 case 0x4e:
@@ -208,7 +259,8 @@ internal static class BattleScript
                     if (a[5] != 0) yield return new(SceneOp.Delay,Value:4);
                     break;
                 case 0x50:
-                    yield return new(SceneOp.Action,a[0],a[2],a[3],a[1]);
+                    if (a[1] != 0xffff && battle.AtPerson(a[0]) != null)
+                        yield return new(SceneOp.Action,a[0],a[2],a[3],a[1]);
                     break;
                 case 0x51: yield return new(SceneOp.RestoreParty); break;
                 case 0x59: yield return new(SceneOp.Spoils,Value:a[0],Items:[a[1],a[3],a[5]]); break;
@@ -218,16 +270,21 @@ internal static class BattleScript
                             yield return new(SceneOp.Mark,X:x,Y:y);
                     yield return new(SceneOp.FlashArea,Value:a[4]);
                     break;
-                case 0x5c: yield return new(SceneOp.Focus,Person:a[0]); break;
+                case 0x5c:
+                    if (battle.ScriptActor(a[0]) is {} focus && focus.Presence == UnitPresence.OnMap)
+                        yield return new(SceneOp.Focus,Person:a[0]);
+                    break;
                 case 0x5d when a[0] == 1: yield return new(SceneOp.TurnLimit,Value:battle.TurnLimit+a[1]); break;
                 case 0x5d when a[0] == 0:
                     if (battle.Turn+1 < a[1]) yield return new(SceneOp.TurnLimit,Value:a[1]);
                     break;
-                case 0x78: battle.World.Transfer(a); break;
-                case 0x38: battle.World.ChangeAttribute(a,true); break;
+                case 0x78: case 0x38:
+                    var defeated = i.Code == 0x78 ? battle.World.Transfer(a) : battle.World.ChangeAttribute(a,true);
+                    if (defeated != null) yield return new(SceneOp.Retire,defeated.Data.PersonId);
+                    break;
                 case 0x3a: battle.ChangeResource(a); break;
                 case 0x74: battle.SetScriptSaving(a[0]); break;
-                case 0x6f: battle.RemoveScriptItem(a[0]); break;
+                case 0x6f: battle.World.RemoveItem(a[0]); break;
                 case 0x75: battle.World.SetField(a[0],27,a[1]); break;
                 case 0x0a: battle.World.ClearLocal(battle.Flags); break;
                 case 0x3b: break; // Recruitment is a town operation.
@@ -238,11 +295,10 @@ internal static class BattleScript
                 default: throw Unsupported(i);
             }
         }
+        if (ReferenceEquals(section,battle.Events.AfterVictory)) yield break;
         if (victory)
-        {
             foreach (var outro in Run(battle.Events.AfterVictory,battle,choice)) yield return outro;
-            yield return new(SceneOp.Victory);
-        }
+        if (victory || endFile) yield return new(SceneOp.Victory);
     }
 
 }

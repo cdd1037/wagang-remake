@@ -20,6 +20,9 @@ public partial class BattleBoard
     private Texture2D? storyBackground;
     private readonly Dictionary<int,Figure> figures = [];
     private readonly Dictionary<(int Sprite,bool Back),Texture2D> figureSheets = [];
+    private readonly Dictionary<int,Texture2D> classicFaces = [];
+    private int fadingPortrait = -1;
+    private float portraitAlpha = 1;
     private readonly Dictionary<int,(Texture2D Texture,Vector2 Position)> portraits = [];
     private string place = "", title = "", caption = "";
     private float fade;
@@ -34,7 +37,7 @@ public partial class BattleBoard
     private int backgroundKind = -1, backgroundImage, storyMusic = 255;
     internal Action<int>? TownClicked { get; set; }
 
-    internal void BeginStoryView(string path,TownView? view,Func<int,Texture2D?> face)
+    internal void BeginStoryView(string path,TownView? view,Func<int,int> face)
     {
         storyGraphics = new(path);
         figurePalette = storyGraphics.FigurePalette();
@@ -49,7 +52,7 @@ public partial class BattleBoard
             fade = view.Dark ? 1 : 0;
             foreach (var f in view.Figures) figures[f.Person] = new(f.Sprite,f.X,f.Y,f.Facing,f.Pose);
             foreach (var p in view.Portraits)
-                if (face(p.Person) is {} portrait) portraits[p.Person] = (portrait,new(p.X,p.Y));
+                portraits[p.Person] = (ClassicFace(face(p.Person)),new(p.X,p.Y));
             storyMusic = view.Music;
             PlayMusic(storyMusic);
         }
@@ -72,6 +75,8 @@ public partial class BattleBoard
         figures.Clear();
         portraits.Clear();
         figureSheets.Clear();
+        classicFaces.Clear();
+        fadingPortrait = -1;
         ScriptSound(0,255);
         PlayMusic(255);
         ClearPresentation();
@@ -245,8 +250,8 @@ public partial class BattleBoard
                 new Rect2(source+new Vector2(0,frame*64),clipped.Size));
         }
         Canvas();
-        foreach (var p in portraits.Values)
-            DrawTextureRect(p.Texture,new Rect2(p.Position,new Vector2(80,80)),false);
+        foreach (var (id,p) in portraits)
+            DrawTexture(p.Texture,p.Position,new Color(1,1,1,id == fadingPortrait ? portraitAlpha : 1));
         var font = ThemeDB.FallbackFont;
         DrawString(font,new Vector2(8,-24),title,HorizontalAlignment.Left,320,15);
         DrawString(font,new Vector2(8,-5),place,HorizontalAlignment.Left,320,15);
@@ -277,7 +282,9 @@ public partial class BattleBoard
             int[] a = op.Args;
             if (!figures.TryGetValue(a[1],out var f)) continue;
             var path = storyGrid?.Route(f.X,f.Y,a[3],a[4]);
-            if (path != null) paths.Add((f,a[5],path));
+            if (path == null || paths.Count == 32 || paths.Any(p => p.Figure == f)) continue;
+            f.Pose = 0;
+            paths.Add((f,a[5],path));
         }
         int length = paths.Count == 0 ? 0 : paths.Max(p => p.Steps.Count);
         for (int step = 0; step < length; step++)
@@ -299,7 +306,28 @@ public partial class BattleBoard
         QueueRedraw();
     }
 
-    internal async Task StoryCommand(EexInstruction op,Func<bool> fast,Func<int,Texture2D?> face,Func<int,int> graphic)
+    private Texture2D ClassicFace(int face)
+    {
+        if (classicFaces.TryGetValue(face,out var cached)) return cached;
+        using var image = Image.CreateFromData(64,80,false,Image.Format.Rgb8,storyGraphics!.Portrait(face));
+        return classicFaces[face] = ImageTexture.CreateFromImage(image);
+    }
+
+    private async Task FadePortrait(int id,int ticks,bool appear,Func<bool> fast)
+    {
+        fadingPortrait = id;
+        try
+        {
+            for (int i = 0; i < ticks && !fast(); i++)
+            {
+                portraitAlpha = appear ? (i+1f)/ticks : 1-(i+1f)/ticks;
+                await Hold(0.05);
+            }
+        }
+        finally { fadingPortrait = -1; }
+    }
+
+    internal async Task StoryCommand(EexInstruction op,Func<bool> fast,Func<int,int> face,Func<int,int> graphic)
     {
         int[] a = op.Args;
         switch (op.Code)
@@ -310,7 +338,8 @@ public partial class BattleBoard
                 place = caption = "";
                 break;
             case 0x30:
-                var figure = new Figure(graphic(a[0]),a[1],a[2],a[3],a[4]);
+                if (figures.ContainsKey(a[0]) || figures.Count >= 128) break;
+                var figure = new Figure(graphic(a[0]),(ushort)a[1],(ushort)a[2],a[3],(uint)a[4] <= 18 ? a[4] : 0);
                 FigureSheet(figure,false);
                 FigureSheet(figure,true);
                 figures[a[0]] = figure;
@@ -323,7 +352,9 @@ public partial class BattleBoard
             case 0x31: figures.Remove(a[1] & 0xfff); break;
             case 0x2f: figures.Clear(); break;
             case 0x29:
-                if (face(a[0]) is {} portrait) portraits[a[0]] = (portrait,new(a[1],a[2]));
+                if ((uint)a[0] >= 1024) break;
+                portraits[a[0]] = (ClassicFace(face(a[0])),new(a[1],a[2]));
+                if (fade < 1) await FadePortrait(a[0],15,true,fast);
                 break;
             case 0x2a:
                 if (portraits.TryGetValue(a[0],out var p))
@@ -339,7 +370,10 @@ public partial class BattleBoard
                     portraits[a[0]] = (p.Texture,target);
                 }
                 break;
-            case 0x2b: portraits.Remove(a[0]); break;
+            case 0x2b:
+                if (portraits.ContainsKey(a[0])) await FadePortrait(a[0],16,false,fast);
+                portraits.Remove(a[0]);
+                break;
             case 0x17: place = op.Text.Split("\n&",2)[0]; break;
             case 0x18: title = op.Text; break;
             case 0x24: storyMusic = a[0]; PlayMusic(storyMusic); break;

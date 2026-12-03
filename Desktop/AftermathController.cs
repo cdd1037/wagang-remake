@@ -27,7 +27,7 @@ public partial class Battlefield
             officerWindow?.Hide();
             SetTownChrome(true);
             scroll.HorizontalScrollMode = scroll.VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever;
-            board.BeginStoryView(directory,storyScene.Progress.View,PersonFace);
+            board.BeginStoryView(directory,storyScene.Progress.View,storyScene.World.Portrait);
             board.TownAlignment = storyScene.Progress.Alignment;
             while (true)
             {
@@ -181,7 +181,7 @@ public partial class Battlefield
                 case 0x2c:
                     await board.ShowNarration(op,() => fastStory,messageSpeed,waitForDialogue);
                     break;
-                default: await board.StoryCommand(op,() => fastStory,PersonFace,scene.Graphic); break;
+                default: await board.StoryCommand(op,() => fastStory,scene.World.Portrait,scene.Graphic); break;
             }
         }
         await Walk();
