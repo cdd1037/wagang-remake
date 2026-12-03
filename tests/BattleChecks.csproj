@@ -6,6 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Original/*.cs;../Rules/*.cs" />
+    <Compile Include="../src/Original/*.cs;../src/Rules/*.cs" />
   </ItemGroup>
 </Project>

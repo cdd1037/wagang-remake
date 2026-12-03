@@ -1,7 +1,7 @@
 using Wagang.Original;
 using Wagang.Rules;
 
-string directory = Path.GetFullPath(args.Length == 0 ? "../game" : args[0]);
+string directory = Path.GetFullPath(args.Length == 0 ? "game" : args[0]);
 
 if (args.Contains("--scripts"))
 {
