@@ -11,6 +11,8 @@ internal sealed record BattleSpoils(int Gold,int[] Items);
 internal enum PhaseEffect { Aura, StatusRecovery, Poison, TerrainHealing, BuffExpired }
 internal readonly record struct PhaseChange(BattleActor Actor, PhaseEffect Effect, int Value);
 
+internal enum BattleOutcome { InProgress, Victory, Defeat }
+
 internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget }
 
 internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
@@ -74,7 +76,8 @@ internal sealed partial class BattleSession
     public OpeningPhase Phase { get; private set; } = OpeningPhase.Player;
     public PlayerInput Input { get; private set; }
     public BattleActor? Selected { get; private set; }
-    public bool Stopped { get; private set; }
+    public BattleOutcome Outcome { get; private set; }
+    public bool Stopped => Outcome != BattleOutcome.InProgress;
     public HashSet<int> Flags { get; } = new();
     public IReadOnlyDictionary<int, int> Rewards => rewards;
     private readonly Dictionary<int, int> rewards = new();
@@ -358,7 +361,7 @@ internal sealed partial class BattleSession
     public OpeningEventUnit[] EventUnits() => Actors.Select(a => new OpeningEventUnit(a.Data.PersonId,
         a.Position.X,a.Position.Y,a.Data.Side,a.HP,a.Active)).ToArray();
     public ScriptCheckpoint Checkpoint() => new(Turn,Phase,EventUnits(),Flags,Opening.LeaderId,TurnLimit);
-    public EexSection? PendingEvent() => Events.Check(Checkpoint());
+    public EexSection? PendingEvent() => Stopped ? null : Events.Check(Checkpoint());
 
     public IEnumerable<SceneStep> Scene(EexSection section, Func<int> choice)
     {
@@ -379,7 +382,7 @@ internal sealed partial class BattleSession
                 else TreasureMarkers.Remove((step.X,step.Y));
                 break;
             case SceneOp.Defeat:
-                Stopped = true;
+                Outcome = BattleOutcome.Defeat;
                 VictoryText = Chronicle.LastOrDefault() ?? "战斗失败";
                 break;
             case SceneOp.Music: Music = step.Value; break;
@@ -438,7 +441,7 @@ internal sealed partial class BattleSession
                     a.Acted = false;
                 }
                 break;
-            case SceneOp.Victory: Stopped = true; break;
+            case SceneOp.Victory: Outcome = BattleOutcome.Victory; break;
         }
     }
 

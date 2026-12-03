@@ -426,9 +426,13 @@ public partial class Battlefield : VBoxContainer
                     game!.ApplyStep(step);
                     await ShowGoalArea();
                     break;
+                case SceneOp.FadeToBlack:
+                    await board.FadeOutBattle();
+                    break;
                 case SceneOp.Victory:
                     game!.ApplyStep(step);
-                    board.PlayMusic(255);
+                    board.QueueRedraw();
+                    if (await Dialog("瓦岗山异闻录","保存过关进度吗？",true)) await ChooseBattleSave(true);
                     return;
                 default:
                     game!.ApplyStep(step);

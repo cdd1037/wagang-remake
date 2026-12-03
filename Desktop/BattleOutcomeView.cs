@@ -13,10 +13,37 @@ public partial class BattleBoard
     private Texture2D[] gaugeIcons = [], gaugeFills = [], equipmentIcons = [];
 
     private BattleSpoils? spoils;
-    private float wipe;
+    private float wipe, battleFade;
     private bool showFee, showLoot;
     private int revealedItems;
     private TaskCompletionSource? rewardWait;
+
+    internal async Task FadeOutBattle()
+    {
+        try
+        {
+            for (int frame = 1; frame <= 8; frame++)
+            {
+                battleFade = frame/8f;
+                await Hold(0.05);
+            }
+        }
+        finally { battleFade = 0; }
+    }
+
+    private void DrawVictorySummary()
+    {
+        var field = VisibleField;
+        DrawRect(field,Colors.Black);
+        string[] lines = (session!.VictoryText ?? "").Split('\n',StringSplitOptions.RemoveEmptyEntries);
+        var pos = field.GetCenter()+new Vector2(0,-16*lines.Length);
+        DrawCaption("落风麓之战　胜利",pos,32,Colors.Gold);
+        foreach (var line in lines)
+        {
+            pos.Y += 32;
+            DrawCaption(line,pos,20,Colors.White);
+        }
+    }
 
     private Rect2 VisibleField => scroll == null ? new Rect2(Vector2.Zero,Size) :
         new Rect2(scroll.ScrollHorizontal,scroll.ScrollVertical,(float)scroll.GetHScrollBar().Page,

@@ -268,7 +268,8 @@ public partial class Battlefield
             picker.Canceled += () => chosen.TrySetResult(null);
             AddChild(picker);
             picker.CurrentDir = folder;
-            if (writing) picker.CurrentFile = $"落风麓-回合{game!.Turn:D2}.wgb";
+            if (writing) picker.CurrentFile = game!.Outcome == BattleOutcome.Victory
+                ? "落风麓-过关.wgb" : $"落风麓-回合{game.Turn:D2}.wgb";
             picker.PopupCenteredRatio(0.7f);
             string? file;
             try { file = await chosen.Task; }
@@ -283,8 +284,9 @@ public partial class Battlefield
             else
             {
                 var next = BattleSession.FromSave(directory,path);
+                string where = next.Outcome == BattleOutcome.Victory ? "落风麓战果" : $"落风麓第 {next.Turn} 回合";
                 if (game != null && !game.Stopped &&
-                    !await Dialog("读取战场进度",$"回到落风麓第 {next.Turn} 回合？当前未保存的行动将被替换。",true)) return;
+                    !await Dialog("读取战场进度",$"读取{where}？当前未保存的行动将被替换。",true)) return;
                 await Load(directory,false,next);
             }
         }

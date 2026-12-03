@@ -51,6 +51,7 @@ BattleSession StartBattle()
     return game;
 }
 
+BattleSession? clearedBattle = null;
 foreach (bool escape in new[] {false,true})
 foreach (bool lostAlly in new[] {false,true})
 foreach (int choice in new[] {1,2})
@@ -95,6 +96,9 @@ foreach (int choice in new[] {1,2})
     {
         Check(game.Gold > 0 && game.Flags.IsSupersetOf([0,100,600]) && !game.Flags.Contains(53),"retreat spoils and exit");
         Check(!game.Actor(0).Active && game.Actor(35).Active,"retreat roster");
+        Check(steps.TakeLast(3).Select(step => step.Kind).SequenceEqual([SceneOp.Music,SceneOp.FadeToBlack,SceneOp.Victory])
+            && game.Music == 255 && game.CanSave,"original victory scene and save checkpoint");
+        clearedBattle = game;
     }
     else
     {
@@ -196,6 +200,13 @@ string copyPath = savePath+".copy";
 try
 {
     field.Save(savePath);
+    // V1 files have the same hashed payload up to the saved RNG and end there.
+    byte[] legacy = File.ReadAllBytes(savePath)[..^2];
+    System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(legacy.AsSpan(4),1);
+    System.Security.Cryptography.SHA256.HashData(legacy.AsSpan(40),legacy.AsSpan(8,32));
+    File.WriteAllBytes(copyPath,legacy);
+    var old = BattleSession.FromSave(directory,copyPath);
+    Check(!old.Stopped && old.Actor(0).Reading == field.Actor(0).Reading,"version 1 player save");
     var resumed = BattleSession.FromSave(directory,savePath);
     resumed.Save(copyPath);
     Check(File.ReadAllBytes(savePath).SequenceEqual(File.ReadAllBytes(copyPath)),"saved state did not round-trip");
@@ -217,9 +228,15 @@ try
     File.WriteAllBytes(copyPath,damaged);
     try { BattleSession.FromSave(directory,copyPath); throw new Exception("damaged save accepted"); }
     catch (InvalidDataException) { }
+    clearedBattle!.Save(savePath);
+    var cleared = BattleSession.FromSave(directory,savePath);
+    Check(cleared.Outcome == BattleOutcome.Victory && cleared.PendingEvent() == null &&
+        cleared.VictoryText == clearedBattle.VictoryText && cleared.Phase == clearedBattle.Phase,"victory resume");
+    cleared.Save(copyPath);
+    Check(File.ReadAllBytes(savePath).SequenceEqual(File.ReadAllBytes(copyPath)),"repeated victory rewards");
 }
 finally { File.Delete(savePath); File.Delete(copyPath); }
-Console.WriteLine("Passed save/load round-trip, deterministic phase recovery and corrupt save rejection.");
+Console.WriteLine("Passed player and victory save round-trips, version 1 import, deterministic phase recovery and corrupt save rejection.");
 
 namespace Wagang.Rules
 {

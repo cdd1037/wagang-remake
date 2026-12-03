@@ -104,8 +104,11 @@ internal static class BattleScript
                 case 0x58 when a[0] == 2:
                     yield return new(SceneOp.TreasureMark,X:a[3],Y:a[4],Value:a[1]); break;
                 case 0x0c: yield break;
-                // The next scene after the opening battle is the victory screen.
-                case 0x0d: yield return new(SceneOp.Victory); yield break;
+                case 0x0d:
+                    foreach (var outro in Run(battle.Events.AfterVictory,battle,choice)) yield return outro;
+                    yield return new(SceneOp.Victory);
+                    yield break;
+                case 0x1d: yield return new(SceneOp.FadeToBlack); break;
                 case 0x09: yield return new(SceneOp.Delay,Value:a[0]); break;
                 case 0x0b: yield return new(a[1] == 0 ? SceneOp.ClearFlag : SceneOp.SetFlag,Value:a[0]); break;
                 case 0x12: yield return new(SceneOp.Choice,Text:i.Text); break;

@@ -17,6 +17,7 @@ internal sealed class OpeningEvents
 {
     private readonly EexSection[] scripted;
     public EexSection Introduction { get; }
+    public EexSection AfterVictory { get; }
     public string VictoryConditions { get; }
     public string Goal { get; }
 
@@ -24,6 +25,7 @@ internal sealed class OpeningEvents
     {
         Introduction = EexSection.Read(script,0,0,0,(_,title) =>
             title == "初始化数据" ? EexSection.OpeningVariables : null)[0];
+        AfterVictory = EexSection.Read(script,2,0,0,(_,_) => null)[0];
         VictoryConditions = Introduction.Body.Single(i => i.Code == 0x19).Text;
         Goal = Introduction.Body.Single(i => i.Code == 0x1a).Text;
         // Section zero is the release's disabled debug script. Battle events are polled in reverse file order.
