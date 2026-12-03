@@ -1,6 +1,6 @@
 # 瓦岗山异闻录 · 桌面重制
 
-Godot .NET 桌面重制工程。从落风麓之战的初始部署开始。用 Godot 4.7.2 .NET 版打开 [`src/project.godot`](src/project.godot)，构建后按 F5。从命令行也可在仓库根目录执行 `dotnet build Wagang.sln`，再用 Godot .NET 运行 `godot --path src`。
+Godot .NET 桌面重制工程。从落风麓之战的初始部署开始。安装 .NET 10 SDK，用 Godot 4.7.2 .NET 版打开 [`src/project.godot`](src/project.godot)，构建后按 F5。从命令行也可在仓库根目录执行 `dotnet build Wagang.sln`，再用 Godot .NET 运行 `godot --path src`。
 
 默认读取仓库根目录的 `game/`，也可在「文件」菜单选择原版目录。开场演出和人物对白中按 Esc 可跳过开场。命令行加 `-- --skip-opening` 可直接进入我军回合。点管毅查看移动范围，点目的格后在人物旁选择命令。右键或 Esc 返回上一层，在命令窗取消会恢复原位和朝向。自由选人时，右键武将查看情报，右键空地询问是否结束回合。友军、敌军依次行动。
 

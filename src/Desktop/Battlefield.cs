@@ -22,6 +22,7 @@ public partial class Battlefield : VBoxContainer
     private bool pickingSiege;
     private OfficerWindow? officerWindow;
     private OfficerRecords? officerRecords;
+    private OfficerRecords OfficerData => officerRecords ??= new(directory, chromeArt!.Engine);
     private int displayedHeroLevel;
     private string directory = "";
     private ScriptMessageView messages = null!;
@@ -387,8 +388,7 @@ public partial class Battlefield : VBoxContainer
             bool speaks = Random.Shared.Next(100) < 25;
             if (technique.Length > 0) speaks = hit.Attacker != 1;
             if (!speaks) return;
-            officerRecords ??= new OfficerRecords(directory,chromeArt!.Engine);
-            await Speak(hit.Attacker,officerRecords.CriticalLine(hit.Attacker));
+            await Speak(hit.Attacker,OfficerData.CriticalLine(hit.Attacker));
         });
     }
 
@@ -507,8 +507,7 @@ public partial class Battlefield : VBoxContainer
                     if (!board.CellVisible(departing.Position)) FocusCell(departing.Position);
                     if (step.Value != 1 && game.HasRetreatLine(departing))
                     {
-                        officerRecords ??= new OfficerRecords(directory,chromeArt!.Engine);
-                        string line = officerRecords.Text(650+step.Person).Replace("\\n","\n");
+                        string line = OfficerData.Text(650+step.Person).Replace("\\n","\n");
                         if (line.Length != 0) await Speak(step.Person,line,retreat:true);
                     }
                     await board.Withdraw(departing,step.Value);
@@ -601,9 +600,8 @@ public partial class Battlefield : VBoxContainer
     private readonly Dictionary<int,Texture2D> dialogueFaces = new();
     private Texture2D? SmallPortrait(BattleActor actor)
     {
-        officerRecords ??= new OfficerRecords(directory,chromeArt!.Engine);
         int face = game!.World.Portrait(actor.Data.PersonId);
-        return OriginalArt.Bitmap(officerRecords.Faces.Read(2,2301+face),keyBlack:true);
+        return OriginalArt.Bitmap(OfficerData.Faces.Read(2,2301+face),keyBlack:true);
     }
 
     private Texture2D? PersonFace(int person)
@@ -616,8 +614,7 @@ public partial class Battlefield : VBoxContainer
     {
         if (!dialogueFaces.TryGetValue(face,out var image))
         {
-            officerRecords ??= new OfficerRecords(directory,chromeArt!.Engine);
-            image = OriginalArt.Bitmap(officerRecords.Faces.Read(2,301+face),keyBlack:true);
+            image = OriginalArt.Bitmap(OfficerData.Faces.Read(2,301+face),keyBlack:true);
             if (image != null) dialogueFaces.Add(face,image);
         }
         return image;
@@ -676,10 +673,10 @@ public partial class Battlefield : VBoxContainer
     {
         if (officerWindow == null)
         {
-            officerRecords ??= new OfficerRecords(directory, chromeArt!.Engine);
+            var records = OfficerData;
             officerWindow = new OfficerWindow { Visible = false, ForceNative = true };
             AddChild(officerWindow);
-            officerWindow.Setup(game!,officerRecords,board);
+            officerWindow.Setup(game!,records,board);
         }
         if (!officerWindow.Visible) ScaleNativeWindow(officerWindow,desktopScale);
         officerWindow.Display(actor);

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
-using Wagang.Original;
 using Wagang.Rules;
 
 namespace Wagang.Desktop;
@@ -15,7 +14,7 @@ public partial class Battlefield
         var battle = game!;
         var world = storyScene?.World ?? battle.World;
         var bag = storyScene?.Items.AsEnumerable() ?? battle.Rewards;
-        var records = officerRecords ??= new OfficerRecords(directory,chromeArt!.Engine);
+        var records = OfficerData;
         var tabs = new TabContainer();
         var icons = new Dictionary<int,Texture2D?>();
 
@@ -47,7 +46,7 @@ public partial class Battlefield
         var gear = List("武具一览",["名称","持有者","属性","效果","Lv","Exp","特殊效果"],[104,76,48,56,36,44,66]);
         var items = List("道具一览",["名称","库存","功效","效果"],[108,44,120,56]);
 
-        void Row(Tree list,int id,params string[] values)
+        void Row(Tree list,int id,params ReadOnlySpan<string> values)
         {
             var item = list.CreateItem(list.GetRoot());
             item.SetMetadata(0,id);
@@ -91,8 +90,7 @@ public partial class Battlefield
         if (storyScene != null)
             foreach (var entry in storyScene.History) entry.ApplyTo(entries);
         if (entries.Count == 0) { await Dialog("历史情报","目前无记录"); return; }
-        officerRecords ??= new OfficerRecords(directory,chromeArt!.Engine);
-        if (officerRecords.DialogPattern() is not {} pattern)
+        if (OfficerData.DialogPattern() is not {} pattern)
         {
             await Dialog("历史情报","需要设置对话框花色");
             return;

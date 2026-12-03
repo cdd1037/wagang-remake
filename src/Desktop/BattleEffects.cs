@@ -15,8 +15,7 @@ internal sealed class BattleEffects(string directory, byte[] palette)
     private readonly Dictionary<int, Texture2D> items = [];
     public readonly NativeResources Engine = new(Path.Combine(directory, "wagan.wa"));
     private readonly byte[] lookupRgb = MakeLookup(palette);
-    private Texture2D? lookup;
-    public Texture2D Lookup => lookup ??= LookupTexture(lookupRgb);
+    public Texture2D Lookup => field ??= LookupTexture(lookupRgb);
 
     private byte[] Entry(string name, int id, int limit)
     {
@@ -79,7 +78,7 @@ internal sealed class BattleEffects(string directory, byte[] palette)
         for (int i=0; i<imageCount; i++, offset+=count)
         {
             images[i] = Picture(raw.AsSpan(offset,count),width,height);
-            if (alternate != null) alternate[i] = Picture(raw.AsSpan(offset,count),width,height,ownPalette);
+            alternate?[i] = Picture(raw.AsSpan(offset,count),width,height,ownPalette);
         }
         for (int i=0; i<maskCount; i++, offset+=count)
         {

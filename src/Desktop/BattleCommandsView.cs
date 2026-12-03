@@ -198,9 +198,9 @@ public partial class Battlefield
                 list.GetItemAtPosition(click.Position) is not {} selected) return;
             list.AcceptEvent();
             int id = selected.GetMetadata(0).AsInt32();
-            officerRecords ??= new OfficerRecords(directory,chromeArt!.Engine);
-            if (isItem) BattleDetail.Item(picker,officerRecords,id);
-            else BattleDetail.Strategy(picker,officerRecords,game.LearnedStrategies(actor).First(s => s.Id == id),game.Opening.MapId);
+            var records = OfficerData;
+            if (isItem) BattleDetail.Item(picker,records,id);
+            else BattleDetail.Strategy(picker,records,game.LearnedStrategies(actor).First(s => s.Id == id),game.Opening.MapId);
         };
         var answer = new TaskCompletionSource<int?>();
         picker.GetOkButton().Disabled = true;
