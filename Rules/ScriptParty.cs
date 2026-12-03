@@ -1,0 +1,133 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+namespace Wagang.Rules;
+
+internal sealed partial class ScriptWorld
+{
+    internal void ClearLocal(HashSet<int> flags)
+    {
+        flags.RemoveWhere(flag => flag < 256);
+        Memory.Write(0x55ac06,0,2);
+        Memory.Write(0x55e9d4,1);
+    }
+
+    private int PartyLevel()
+    {
+        var levels = Enumerable.Range(0,26).Where(id => Field(id,16) == 0)
+            .Select(id => Field(id,18)!.Value).OrderDescending().Take(15).ToArray();
+        return levels.Length == 0 ? 1 : Math.Max(1,levels.Sum()/levels.Length);
+    }
+
+    internal void Join(int[] a,HashSet<int> members,Dictionary<int,int> bag)
+    {
+        int id = a[0];
+        if ((uint)id >= 1024) return;
+        bool joined = Field(id,16) == 0;
+        if (a[1] is 255 or 65535)
+        {
+            if (joined)
+                for (int slot = 0; slot < 3; slot++)
+                {
+                    int item = Field(id,20+3*slot)!.Value;
+                    if (item < 104) bag[item] = bag.GetValueOrDefault(item)+1;
+                    EquipSlot(id,slot,255,255,255);
+                }
+            SetField(id,16,255);
+            members.Remove(id);
+            return;
+        }
+        if (a[1] is not (0 or 1)) throw new InvalidDataException($"未知入队方式 {a[1]}。");
+        if (!joined && a[1] == 0)
+        {
+            int adjustment = a[2] == 65535 ? 0 : a[2] <= 99 ? a[2] : 99-a[2];
+            int level = Math.Clamp(PartyLevel()+adjustment,1,70);
+            for (int f = 1; f <= 26; f++) SetField(id,f,PersonDefault(id,f));
+            int cls = Field(id,17)!.Value;
+            for (int i = 0; i < 7; i++)
+            {
+                int growth = classes[cls*27+2+i];
+                if (i < 5) growth = Math.Max(1,(growth+Math.Clamp(Field(id,9+i)!.Value/10-5,2,5))/2);
+                int field = 2+i;
+                if (i == 6 && Field(id,field) == 1) continue;
+                SetField(id,field,Math.Min(i == 6 ? 255 : 9999,Field(id,field)!.Value+level*growth));
+            }
+            SetField(id,18,level);
+            if (level == 70) SetField(id,19,255);
+            if (cls <= 38) SetField(id,17,cls/3*3+(level >= 40 ? 2 : level >= 20 ? 1 : 0));
+            for (int slot = 0; slot < 2; slot++) RecruitGear(id,slot,level);
+        }
+        members.Add(id);
+        SetField(id,16,0);
+    }
+
+    private void RecruitGear(int id,int slot,int level)
+    {
+        int tier = Math.Min(2,level/18), rank = level < 48 ? level%18/6 : 2;
+        if (rank == 0) { rank = tier > 0 ? 3 : 1; tier = Math.Max(0,tier-1); }
+        int first = slot == 0 ? 0 : 14, end = slot == 0 ? 14 : 18;
+        int cls = Field(id,17)!.Value;
+        for (int kind = first; kind < end; kind++)
+        {
+            if (classes[cls*27+9+kind] == 0) continue;
+            int item = (slot == 0 ? 0 : 38) + tier + (kind-first)/2*3;
+            EquipSlot(id,slot,item,rank,rank == 3 ? 255 : 0);
+            return;
+        }
+    }
+
+    private void EquipSlot(int id,int slot,int item,int level,int xp)
+    {
+        int field = 20+slot*3;
+        SetField(id,field,item);
+        if (slot == 2) return;
+        SetField(id,field+1,level);
+        SetField(id,field+2,xp);
+    }
+
+    private bool CanEquip(int id,int cls,int item,int slot)
+    {
+        int kind = items[item*25+17];
+        int category = kind < 14 ? 0 : kind < 18 ? 1 : kind is < 63 or > 80 ? 2 : 3;
+        if (category != slot) return false;
+        if (slot < 2) return classes[cls*27+9+kind] != 0;
+        int family = cls <= 38 ? cls/3 : cls-26, restriction = items[item*25+23];
+        return id != 11 && (restriction == 255 || restriction == family ||
+            (item == 76 && family is 8 or 9 or 18 or 24));
+    }
+
+    internal void ChangeClass(int id,int cls)
+    {
+        if ((uint)id >= 1024) return;
+        SetField(id,17,cls);
+        for (int slot = 0; slot < 3; slot++)
+            if (Field(id,20+slot*3) is int item && item < 104 && !CanEquip(id,cls,item,slot))
+                EquipSlot(id,slot,255,255,255);
+    }
+
+    internal void Equip(int[] a,bool inBattle)
+    {
+        int id = a[0];
+        if ((uint)id >= 1024 || (inBattle && battle.ScriptActor(id) == null)) return;
+        int cls = Field(id,17)!.Value;
+        for (int slot = 0; slot < 3; slot++)
+        {
+            int code = a[1+slot*2];
+            if (code is 0 or 65535) continue;
+            if ((inBattle ? code : a[1]) == 1) { EquipSlot(id,slot,255,255,255); continue; }
+            int item = code+(slot switch { 0 => -2, 1 => 36, _ => 51 });
+            if ((uint)item >= 104 || !CanEquip(id,cls,item,slot)) continue;
+            int max = slot < 2 && (items[item*25+17] & 1) != 0 ? 10 : 3;
+            int rank = slot == 2 ? 255 : a[2+slot*2];
+            if (rank is 0 or 65535)
+            {
+                int level = Field(id,18)!.Value;
+                rank = max == 10 ? level/7+1 : level < 48 ? level%18/6+1 : 3;
+            }
+            rank = Math.Min(rank,max);
+            EquipSlot(id,slot,item,rank,rank == max ? 255 : 0);
+        }
+    }
+}

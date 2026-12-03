@@ -17,7 +17,7 @@ internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget }
 
 internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
 {
-    public OpeningUnit Data { get; } = data;
+    public OpeningUnit Data { get; internal set; } = data;
     public Cell Position { get; internal set; } = (data.X, data.Y);
     public int Portrait { get; internal set; } = data.Portrait;
     public int Facing { get; internal set; } = data.Facing;
@@ -121,12 +121,14 @@ internal sealed partial class BattleSession
         TurnLimit = Opening.TurnLimit;
         Actors = Opening.Units.Select(data => new BattleActor(data, combat)).ToArray();
         byId = Actors.ToDictionary(a => a.Data.PersonId);
+        World = new(this,directory,variables);
+        Map.ScriptTerrain = World.Terrain;
     }
 
     public BattleActor Actor(int id) => byId[id];
     internal BattleActor? AtPerson(int id) => byId.TryGetValue(id,out var actor) && actor.Active ? actor : null;
     public BattleActor? At(Cell cell) => Actors.FirstOrDefault(a => a.Active && a.Position == cell);
-    public byte Terrain(Cell cell) => Map.TerrainAt(cell.X, cell.Y);
+    public byte Terrain(Cell cell) => Map.TerrainAt(cell.X,cell.Y);
 
     private Dictionary<Cell,List<Cell>> PathsFor(BattleActor actor, int budget)
     {
@@ -211,6 +213,7 @@ internal sealed partial class BattleSession
             dx, dy, Behind(attacker, defender, dx, dy), Behind(defender, attacker, -dx, -dy),
             allowCounter: (defender.Status & 0x20) == 0);
         if (attacker.Data.PlayerControlled && Phase == OpeningPhase.Player) CollectDrops(field);
+        RememberAttack(strikes);
         return strikes;
     }
 
@@ -360,7 +363,7 @@ internal sealed partial class BattleSession
 
     public OpeningEventUnit[] EventUnits() => Actors.Select(a => new OpeningEventUnit(a.Data.PersonId,
         a.Position.X,a.Position.Y,a.Data.Side,a.HP,a.Active)).ToArray();
-    public ScriptCheckpoint Checkpoint() => new(Turn,Phase,EventUnits(),Flags,Opening.LeaderId,TurnLimit);
+    public ScriptCheckpoint Checkpoint() => new(Turn,Phase,EventUnits(),Flags,Opening.LeaderId,TurnLimit,this);
     public EexSection? PendingEvent() => Stopped ? null : Events.Check(Checkpoint());
 
     public IEnumerable<SceneStep> Scene(EexSection section, Func<int> choice)
@@ -387,8 +390,18 @@ internal sealed partial class BattleSession
                 break;
             case SceneOp.Music: Music = step.Value; break;
             case SceneOp.StageDamage:
-                Actor(step.Person).Status |= step.X;
-                combat.LoseHealth(step.Person,step.Value);
+                var changed = Actor(step.Person);
+                int[] spec = step.Items!;
+                if ((uint)spec[8] < 6) combat.SetBuff(step.Person,spec[8],spec[9] switch { 0 => 0, 2 => 6, _ => 3 });
+                if (step.X != 65535) changed.Status = (step.X & 128) == 0 ? changed.Status | step.X :
+                    changed.Status & ~step.X & 127;
+                if (step.Value is not (0 or 65535))
+                {
+                    int damage = (ushort)step.Value;
+                    combat.LoseHealth(step.Person,changed.HP-damage <= 1 ? changed.HP : damage);
+                }
+                if (spec[12] is not (0 or 65535))
+                    combat.ChangeMagic(step.Person,Math.Max(1,changed.MP-(byte)spec[12])-changed.MP);
                 break;
             case SceneOp.DuelClose:
                 if (step.Value > 0) combat.AwardDuel(step.Person,step.Value);
@@ -415,6 +428,11 @@ internal sealed partial class BattleSession
             case SceneOp.SetAi:
                 var ordered = Actor(step.Person);
                 ordered.AiMode = step.Value;
+                if (step.Items is {} ai && ai[7] is 3 or 5 && ScriptActor(ai[8]) != null)
+                {
+                    variables[0x4b2c50+ordered.Data.Slot*36+8] = ScriptActor(ai[8])!.Data.Slot;
+                    ordered.Data = ordered.Data with { TargetPerson = ai[8] };
+                }
                 ordered.Destination = step.X < 0 ? null : (step.X,step.Y);
                 break;
             case SceneOp.Face:
@@ -427,10 +445,6 @@ internal sealed partial class BattleSession
             case SceneOp.Goal: Goal = step.Text; break;
             case SceneOp.Mark: ExitCells.Add((step.X,step.Y)); break;
             case SceneOp.FlashArea: RepeatGoalFlash = step.Value is 0 or 0xffff; break;
-            case SceneOp.AddVariable: variables[step.X] = variables.GetValueOrDefault(step.X) + step.Value; break;
-            case SceneOp.SetVariable: variables[step.X] = step.Value; break;
-            case SceneOp.ReadPortrait: variables[step.X] = Actor(step.Person).Portrait; break;
-            case SceneOp.WritePortrait: Actor(step.Person).Portrait = variables.GetValueOrDefault(step.X); break;
             case SceneOp.Chronicle: Chronicle.Add(step.Text); break;
             case SceneOp.Reward: rewards[step.Value] = rewards.GetValueOrDefault(step.Value) + 1; break;
             case SceneOp.RestoreParty:

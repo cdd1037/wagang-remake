@@ -54,6 +54,20 @@ internal sealed class CombatGear
         for (int i = 0; i < experience.Length; i++) experience[i] = reader.ReadInt32();
     }
 
+    internal void SetScriptField(int field,int value)
+    {
+        int slot = field/3;
+        switch (field%3)
+        {
+            case 0:
+                if (value != 255 && value >= items.Length/25) throw new InvalidDataException($"剧本装备编号 {value} 无效。");
+                ids[slot] = value == 255 ? -1 : value;
+                break;
+            case 1: levels[slot] = value; break;
+            case 2: experience[slot] = value; break;
+        }
+    }
+
     public int Id(int slot) => ids[slot];
     public int Level(int slot) => levels[slot];
     public int Experience(int slot) => experience[slot];

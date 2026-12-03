@@ -10,11 +10,11 @@ namespace Wagang.Rules;
 
 internal sealed partial class BattleSession
 {
-    // V2 adds outcome and phase to the V1 layout. V3 also keeps R_01 scene boundaries in victory files.
-    private const int SaveVersion = 3;
+    // V4 preserves pointer cells and script field overrides in the sparse variable map.
+    private const int SaveVersion = 4;
     private readonly byte[] originalDigest;
     public int Music { get; private set; } = 255;
-    public bool CanSave => (Outcome == BattleOutcome.Victory || (!Stopped && Phase == OpeningPhase.Player)) && Input == PlayerInput.SelectUnit
+    public bool CanSave => variables.GetValueOrDefault(0x4ce004,1) != 0 && (Outcome == BattleOutcome.Victory || (!Stopped && Phase == OpeningPhase.Player)) && Input == PlayerInput.SelectUnit
         && Selected == null && pendingCast == null;
 
     private static byte[] OriginalDigest(string directory)
@@ -77,11 +77,8 @@ internal sealed partial class BattleSession
             w.Write(combat.RandomState);
             w.Write((byte)Outcome);
             w.Write((byte)Phase);
-            if (Outcome == BattleOutcome.Victory)
-            {
-                w.Write(VictoryText ?? "战斗胜利");
-                Aftermath.Write(w);
-            }
+            if (Outcome == BattleOutcome.Victory) w.Write(VictoryText ?? "战斗胜利");
+            Aftermath.Write(w);
         }
         byte[] payload = buffer.ToArray();
         string temporary = path+"."+Guid.NewGuid().ToString("N")+".tmp";
@@ -108,7 +105,7 @@ internal sealed partial class BattleSession
         if (file.Length is < 72 or > 4*1024*1024 || !header.ReadBytes(4).AsSpan().SequenceEqual("WGBS"u8))
             throw new InvalidDataException("文件不是有效的重制版战场存档。");
         int version = header.ReadInt32();
-        if (version is < 1 or > SaveVersion) throw new InvalidDataException("此战场存档版本不受支持。");
+        if (version != SaveVersion) throw new InvalidDataException("此战场存档版本不受支持。");
         byte[] checksum = header.ReadBytes(32);
         byte[] payload = header.ReadBytes(checked((int)(file.Length-file.Position)));
         if (!checksum.AsSpan().SequenceEqual(SHA256.HashData(payload))) throw new InvalidDataException("战场存档已损坏。");
@@ -118,18 +115,12 @@ internal sealed partial class BattleSession
         if (!r.ReadBytes(32).AsSpan().SequenceEqual(next.originalDigest))
             throw new InvalidDataException("存档使用的首战剧本或原版规则数据与当前目录不同。");
         next.ReadState(r);
-        if (version >= 2)
-        {
-            next.Outcome = (BattleOutcome)r.ReadByte();
-            next.Phase = (OpeningPhase)r.ReadByte();
-            if (!Enum.IsDefined(next.Phase) || !next.CanSave)
-                throw new InvalidDataException("存档中的战役阶段无效。");
-            if (next.Outcome == BattleOutcome.Victory)
-            {
-                next.VictoryText = r.ReadString();
-                if (version >= 3) next.Aftermath = AftermathProgress.Read(r);
-            }
-        }
+        next.Outcome = (BattleOutcome)r.ReadByte();
+        next.Phase = (OpeningPhase)r.ReadByte();
+        if (!Enum.IsDefined(next.Outcome) || !Enum.IsDefined(next.Phase) || !next.CanSave)
+            throw new InvalidDataException("存档中的战役阶段无效。");
+        if (next.Outcome == BattleOutcome.Victory) next.VictoryText = r.ReadString();
+        next.Aftermath = AftermathProgress.Read(r);
         if (stream.Position != stream.Length) throw new InvalidDataException("战场存档尾部数据无效。");
         return next;
     }
@@ -181,6 +172,7 @@ internal sealed partial class BattleSession
             a.AiMode = Number(0,255);
             a.Destination = r.ReadBoolean() ? ReadCell() : null;
             combat.ReadUnit(r,a.Data.PersonId);
+            World.RefreshActor(a);
         }
         combat.RandomState = r.ReadUInt32();
     }

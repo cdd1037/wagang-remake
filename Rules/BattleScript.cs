@@ -7,7 +7,7 @@ using Wagang.Original;
 namespace Wagang.Rules;
 
 internal sealed record ScriptCheckpoint(int Turn, OpeningPhase Phase, IReadOnlyList<OpeningEventUnit> Units,
-    IReadOnlySet<int> Flags, int Leader, int TurnLimit)
+    IReadOnlySet<int> Flags, int Leader, int TurnLimit, BattleSession Battle)
 {
     private static bool Compare(int value, int threshold, int mode) => mode switch
     {
@@ -26,18 +26,27 @@ internal sealed record ScriptCheckpoint(int Turn, OpeningPhase Phase, IReadOnlyL
 
     internal bool Matches(EexInstruction test, int choice = 0)
     {
+        test = test.Resolve(Battle.World.Memory.Variable);
         int[] a = test.Args;
         return test.Code switch
         {
             2 => true,
+            4 => (choice == 1 ? 1 : 0) == a[0],
+            0x79 => Battle.World.Memory.Compare(a),
+            0x6e => Battle.ScriptChance(a[0]),
             5 => a.All(Flags.Contains) && !test.FlagsOff!.Any(Flags.Contains),
             0x13 => a[0] == choice,
             0x25 => Select(a[0]).Any(u => u.X == a[1] && u.Y == a[2]),
             0x26 => Select(a[0]).Any(u => u.X >= Math.Min(a[1],a[3]) && u.X <= Math.Max(a[1],a[3])
                 && u.Y >= Math.Min(a[2],a[4]) && u.Y <= Math.Max(a[2],a[4])),
-            0x2e when a[2] == 1 => Select(a[0]).Any(u => Select(a[1]).Any(v => u.PersonId != v.PersonId
-                && Math.Abs(u.X-v.X) <= 1 && Math.Abs(u.Y-v.Y) <= 1)),
-            0x36 when a[1] == 7 => Units.Any(u => u.PersonId == a[0] && Compare(u.HitPoints,a[2],a[3])),
+            0x2e => a[0] < 0x400 && Select(a[0]).Any(u => Select(a[1]).Any(v => u.PersonId != v.PersonId
+                && Math.Abs(u.X-v.X) <= 1 && Math.Abs(u.Y-v.Y) <= 1 && (a[2] != 0 || a[1] >= 0x200 ||
+                Battle.CanAttack(Battle.Actor(u.PersonId),Battle.Actor(v.PersonId)) &&
+                Battle.CanAttack(Battle.Actor(v.PersonId),Battle.Actor(u.PersonId))))),
+            0x36 => Battle.World.TestAttribute(a,true),
+            0x37 => Compare(Battle.ScriptResource(a[0]),a[1],a[2]),
+            0x77 => Battle.World.ConditionWrite(test),
+            0x78 => Battle.World.ConditionWrite(test),
             0x43 => Turn > TurnLimit || !Units.Any(u => u.PersonId == Leader && u.Active),
             0x42 => !Units.Any(u => u.OnMap && u.Side >= 2),
             0x3f => Compare(Turn,a[0],a[1]),
@@ -58,25 +67,20 @@ internal static class BattleScript
     {
         int[] duelists = [];
         int winner = -1;
-        for (int pc = 0; pc < section.Body.Length;)
+        bool victory = false;
+        foreach (var i in EexMachine.Run(section,battle.World.Memory,op => battle.Checkpoint().Matches(op,choice())))
         {
-            var i = section.Body[pc++];
-            if (i.SkipTo >= 0)
-            {
-                if (!battle.Checkpoint().Matches(i,choice())) pc = i.SkipTo;
-                continue;
-            }
-            if (i.JumpTo >= 0) { pc = i.JumpTo; continue; }
             var a = i.Args;
             switch (i.Code)
             {
                 // OpeningBattle consumed the deployment and map records when creating the roster.
                 case 0x44: case 0x45: case 0x46: case 0x47: case 0x48: case 0x4a: case 0x4b:
-                case 0x27: case 0x1c: case 0x08: case EexSection.OpeningVariables:
+                case 0x27: case 0x1c: case 0x08:
                     break;
                 case 0x5a: yield return new(SceneOp.BattleStart); break;
-                case 0x4d when a[0] == 0 && a[9] == 0xffff && a[12] == 0:
-                    yield return new(SceneOp.StageDamage,Person:a[1],X:a[10],Value:a[11]);
+                case 0x4d:
+                    foreach (var target in battle.ScriptTargets(a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7]))
+                        yield return new(SceneOp.StageDamage,target.Data.PersonId,X:a[10],Value:a[11],Items:a);
                     break;
                 case 0x68:
                     duelists = battle.Actor(a[0]).Data.Side < 2 ? [a[1],a[0]] : [a[0],a[1]];
@@ -104,21 +108,19 @@ internal static class BattleScript
                 case 0x58 when a[0] == 2:
                     yield return new(SceneOp.TreasureMark,X:a[3],Y:a[4],Value:a[1]); break;
                 case 0x0c: yield break;
-                case 0x0d:
-                    foreach (var outro in Run(battle.Events.AfterVictory,battle,choice)) yield return outro;
-                    yield return new(SceneOp.Victory);
-                    yield break;
+                case 0x0d: victory = true; break;
                 case 0x1d: yield return new(SceneOp.FadeToBlack); break;
                 case 0x09: yield return new(SceneOp.Delay,Value:a[0]); break;
                 case 0x0b: yield return new(a[1] == 0 ? SceneOp.ClearFlag : SceneOp.SetFlag,Value:a[0]); break;
                 case 0x12: yield return new(SceneOp.Choice,Text:i.Text); break;
-                case 0x14: case 0x69: yield return new(SceneOp.Say,Text:i.Text); break;
+                case 0x14: case 0x15: case 0x69: yield return new(SceneOp.Say,Text:i.Text); break;
                 case 0x16: yield return new(SceneOp.Chronicle,Text:i.Text); break;
                 case 0x19: yield return new(SceneOp.Conditions,Text:i.Text); break;
                 case 0x1a: yield return new(SceneOp.Goal,Text:i.Text); break;
                 case 0x24: yield return new(SceneOp.Music,Value:a[0]); break;
-                case 0x31 when a[0] == 0:
-                case 0x53 when a[0] == 0:
+                case 0x31 when a[0] is 0 or 0xffff:
+                case 0x53 when a[0] is 0 or 0xffff:
+                    if (battle.ScriptActor(a[1]) == null) break;
                     yield return new(SceneOp.Retire,Person:a[1],Value:i.Code == 0x31 ? 1 : a[7] == 1 ? 2 : 0);
                     break;
                 case 0x53 when a[0] == 1:
@@ -131,12 +133,24 @@ internal static class BattleScript
                 case 0x55 when a[0] == 0:
                     yield return new(i.Code == 0x55 ? SceneOp.Revive : SceneOp.Move,a[1],a[3],a[4],a[5]);
                     break;
-                case 0x3d: yield return new(SceneOp.Reward,Person:a[3],Value:a[0]); break;
+                case 0x3d:
+                    if ((uint)a[0] < 104) yield return new(SceneOp.Reward,Person:a[3],Value:a[0]);
+                    break;
                 case 0x49: break; // The 0x59 reward screen has already closed.
-                case 0x4c when a[0] == 0: yield return new(SceneOp.Reveal,Person:a[1]); break;
-                case 0x4e when a[0] is 0 or 0xffff && a[7] is 1 or 6:
-                    yield return new(SceneOp.SetAi,a[1],a[7] == 6 ? a[9] : -1,a[7] == 6 ? a[10] : -1,
-                        Wagang.Original.OpeningBattle.AiModes[a[7]]);
+                case 0x4c:
+                    if (battle.ScriptUnit(a[0],a[1],a[2]) is {} hidden && hidden.Retired && hidden.HP > 0)
+                        yield return new(SceneOp.Reveal,Person:hidden.Data.PersonId);
+                    break;
+                case 0x4e:
+                    if ((uint)a[7] >= OpeningBattle.AiModes.Length) break;
+                    var targets = a[0] is 0 or 65535 ? battle.Actors.Where(u => u.Data.PersonId == a[1]) :
+                        battle.ScriptTargets(2,0,0,a[2],a[3],a[4],a[5],a[6]);
+                    foreach (var u in targets.Where(u => !u.Data.PlayerControlled))
+                    {
+                        bool cell = a[7] is 4 or 6 && (uint)a[9] < battle.Map.Columns && (uint)a[10] < battle.Map.Rows;
+                        yield return new(SceneOp.SetAi,u.Data.PersonId,cell ? a[9] : -1,cell ? a[10] : -1,
+                            OpeningBattle.AiModes[a[7]],Items:a);
+                    }
                     break;
                 case 0x4f:
                     if (battle.AtPerson(a[0]) is not {} source) break;
@@ -173,17 +187,25 @@ internal static class BattleScript
                 case 0x5d when a[0] == 0:
                     if (battle.Turn+1 < a[1]) yield return new(SceneOp.TurnLimit,Value:a[1]);
                     break;
-                case 0x77 when a[0] == 2 && a[3] == 0 && a[2] is 0 or 1 or 2:
-                    yield return new(a[2] == 2 ? SceneOp.SetVariable : SceneOp.AddVariable,
-                        X:a[1],Value:a[2] == 1 ? -a[4] : a[4]);
-                    break;
-                case 0x78 when a[3] == 1 && a[1] is 0 or 1:
-                    yield return new(a[1] == 0 ? SceneOp.ReadPortrait : SceneOp.WritePortrait,Person:a[2],X:a[0]);
-                    break;
+                case 0x78: battle.World.Transfer(a); break;
+                case 0x38: battle.World.ChangeAttribute(a,true); break;
+                case 0x3a: battle.ChangeResource(a); break;
+                case 0x74: battle.SetScriptSaving(a[0]); break;
+                case 0x6f: battle.RemoveScriptItem(a[0]); break;
+                case 0x75: battle.World.SetField(a[0],27,a[1]); break;
+                case 0x0a: battle.World.ClearLocal(battle.Flags); break;
+                case 0x3b: break; // Recruitment is a town operation.
+                case 0x3e: battle.World.Equip(a,true); break;
+                case 0x52: battle.World.ChangeClass(a[0],a[1]); break;
                 case EexSection.DropsAtActionEnd: break; // BattleSession.CollectDrops sampled the defeated units at command exit.
                 case EexSection.ResultBonus: yield return new(SceneOp.ResultBonus); break;
                 default: throw Unsupported(i);
             }
+        }
+        if (victory)
+        {
+            foreach (var outro in Run(battle.Events.AfterVictory,battle,choice)) yield return outro;
+            yield return new(SceneOp.Victory);
         }
     }
 

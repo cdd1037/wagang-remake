@@ -182,7 +182,7 @@ internal sealed partial class OpeningCombat
         int[] raw = [person[18], person[19], person[20], person[21], person[22]];
         int baseHP = BinaryPrimitives.ReadUInt16LittleEndian(person[23..]);
         var result = new Combatant(unit, raw, dataClass.Slice(2,7).ToArray(), gear, baseHP, person[25],
-            gear.Effect(42) ?? dataClass[1]);
+            dataClass[1]);
         if (unit.PlayerControlled)
         {
             Grow(result, unit.Level);
@@ -312,12 +312,14 @@ internal sealed partial class OpeningCombat
         stat >= target * 2 ? 20 + (stat - target * 2) * 80 / target :
         stat >= target ? 2 + (stat - target) * 18 / target : 1;
 
-    public int Roll(int count)
+    public int Roll(int count) => ScriptRoll(ref randomState,count);
+
+    internal static int ScriptRoll(ref uint state,int count)
     {
         // The original executable's 0x47FAE7 generator and 0x47FB13 modulus.
         if (count < 2) return 0;
-        randomState = unchecked(randomState * 0x41c64e6d + 0x3039);
-        return (int)((randomState >> 16) & 0x7fff) % count;
+        state = unchecked(state * 0x41c64e6d + 0x3039);
+        return (int)((state >> 16) & 0x7fff) % count;
     }
 
     private static byte[] ReadTable(string path, int entry, int size)
@@ -331,7 +333,7 @@ internal sealed partial class OpeningCombat
     private sealed class Combatant(OpeningUnit unit, int[] raw, byte[] growth, CombatGear gear,
         int baseHealth, int baseMagic, int range)
     {
-        public OpeningUnit Deployment { get; } = unit;
+        public OpeningUnit Deployment { get; set; } = unit;
         public int[] Raw { get; } = raw;
         public byte[] Growth { get; } = growth;
         public int[] Stats { get; } = (int[])raw.Clone();
@@ -349,7 +351,8 @@ internal sealed partial class OpeningCombat
         public int BaseMagic { get; set; } = baseMagic;
         public int MaxHealth => Math.Clamp(BaseHealth + Gear.Bonus(5), 1, 9999);
         public int MaxMagic => Math.Clamp(BaseMagic + Gear.Bonus(6), 1, 255);
-        public int Range { get; } = range;
+        public int ClassRange { get; set; } = range;
+        public int Range => Gear.Effect(42) ?? ClassRange;
         public int Health { get; set; }
         public int Magic { get; set; }
     }

@@ -129,7 +129,7 @@ public partial class BattleBoard
         QueueRedraw();
     }
 
-    internal async Task StoryCommand(EexInstruction op,Func<bool> fast,Func<int,Texture2D?> face)
+    internal async Task StoryCommand(EexInstruction op,Func<bool> fast,Func<int,Texture2D?> face,Func<int,int> graphic)
     {
         int[] a = op.Args;
         switch (op.Code)
@@ -143,7 +143,7 @@ public partial class BattleBoard
                 place = caption = "";
                 break;
             case 0x30:
-                var figure = new Figure(effects.Engine.WordAt(0x565000+a[0]*2),a[1],a[2],a[3],a[4]);
+                var figure = new Figure(graphic(a[0]),a[1],a[2],a[3],a[4]);
                 FigureSheet(figure,false);
                 FigureSheet(figure,true);
                 figures[a[0]] = figure;
@@ -153,6 +153,7 @@ public partial class BattleBoard
                 if (a[1] != 0xffff) f.Pose = a[1];
                 if (op.Code == 0x33 && a[2] != 0xffff) f.Facing = a[2]&3;
                 break;
+            case 0x31 when a[0] == 0: figures.Remove(a[1]); break;
             case 0x2f: figures.Clear(); break;
             case 0x29:
                 if (face(a[0]) is {} portrait) portraits[a[0]] = (portrait,new(a[1],a[2]));

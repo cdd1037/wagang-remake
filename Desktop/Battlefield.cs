@@ -327,7 +327,7 @@ public partial class Battlefield : VBoxContainer
         int choice = 0;
         foreach (var step in game!.Scene(e,() => choice))
         {
-            if (skipOpening && step.Kind is not (SceneOp.Move or SceneOp.Music or SceneOp.DuelClose))
+            if (skipOpening && step.Kind is not (SceneOp.Move or SceneOp.Music or SceneOp.DuelClose or SceneOp.Choice))
             {
                 game.ApplyStep(step);
                 continue;

@@ -82,6 +82,7 @@ internal sealed partial class BattleSession
                 Terrain(leader.Position), x, y, Behind(target,leader,x,y)));
         }
         if (leader.Data.PlayerControlled && Phase == OpeningPhase.Player) CollectDrops(before);
+        RememberAttack(hits);
         return hits;
     }
 }

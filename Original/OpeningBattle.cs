@@ -10,7 +10,7 @@ internal sealed record OpeningUnit(
     int PersonId, string Name, int Sprite, int X, int Y, int Facing, int Side,
     int Movement, int Family, int ClassId, int AiMode,
     int Level, int Weapon, int Armor, bool Hidden = false,
-    int TargetPerson = -1, int Accessory = -1, bool UniformTerrainCost = false, int Portrait = 0)
+    int TargetPerson = -1, int Accessory = -1, bool UniformTerrainCost = false, int Portrait = 0, int Slot = 0)
 {
     public bool PlayerControlled => AiMode == 7;
 }
@@ -79,20 +79,25 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
             int accessory = unit.Accessory < 0 ? person[31] : unit.Accessory;
             // 虎类豹 makes eligible terrain cost one movement point (wagan.wa 0x4DB478).
             bool uniformTerrainCost = accessory != 0xff && items[accessory * 25 + 17] == 34;
-            int graphic = overrides[pid] switch
-            {
-                0 => ClassGraphics[cls],
-                <= 5 => 0x35 + 3 * (overrides[pid] - 1) + cls % 3,
-                6 => cls < 0x28 ? 0x44 : 0x45,
-                _ => overrides[pid] + 0x3f
-            };
-            int sprite = graphic < 43 ? graphic * 3 + unit.Side : graphic + 86;
+            int sprite = BattleSprite(cls,unit.Side,overrides[pid]);
             result.Add(new OpeningUnit(pid, names.GetString(terminator < 0 ? name : name[..terminator]),
                 sprite, unit.X, unit.Y, unit.Facing, unit.Side, movement, family, cls, unit.AiMode,
                 unit.Level, unit.Weapon, unit.Armor, unit.Hidden,
-                unit.TargetPerson, accessory, uniformTerrainCost, System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(person[13..])));
+                unit.TargetPerson, accessory, uniformTerrainCost, System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(person[13..]),unit.Slot));
         }
         return new OpeningBattle(result.AsReadOnly(), settings[2], mapId, settings[7], focus, settings[8], settings[9], levelOffset);
+    }
+
+    internal static int BattleSprite(int cls,int side,int spriteOverride)
+    {
+        int graphic = spriteOverride switch
+        {
+            0 => ClassGraphics[cls],
+            <= 5 => 0x35 + 3*(spriteOverride-1) + cls%3,
+            6 => cls < 0x28 ? 0x44 : 0x45,
+            _ => spriteOverride+0x3f
+        };
+        return graphic < 43 ? graphic*3+side : graphic+86;
     }
 
     private static void ReadDeployments(int[] roster, Dictionary<int, Deployment> units, bool enemy, int battleLevel)
@@ -111,7 +116,7 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
             int target = args[hiddenIndex + 7];
             units.Add(pid, new Deployment(args[hiddenIndex + 1], args[hiddenIndex + 2], args[hiddenIndex + 3],
                 enemy ? 2 : 1, AiModes[ai == 0xffff ? 1 : ai], args[hiddenIndex] is not (0 or 0xffff),
-                battleLevel + levelAdjustment, TargetPerson: target == 0xffff ? -1 : target));
+                battleLevel + levelAdjustment, TargetPerson: target == 0xffff ? -1 : target, Slot:(enemy ? 35 : 15)+i));
         }
     }
 
@@ -162,5 +167,5 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
 
     private sealed record Deployment(int X, int Y, int Facing, int Side, int AiMode, bool Hidden, int Level,
         int Weapon = -1, int Armor = -1, int TargetPerson = -1,
-        int Accessory = -1);
+        int Accessory = -1, int Slot = 0);
 }

@@ -41,7 +41,7 @@ public partial class BattleBoard
         {
             DrawCaption("盟定贾家楼",pos,32,Colors.Gold);
             pos.Y += 36;
-            DrawCaption($"战后剧情　{session.Aftermath.Scene} / {AftermathProgress.SceneCount}",pos,19,Colors.White);
+            DrawCaption($"战后剧情　{session.Aftermath.Scene} / {session.Aftermath.SceneCount}",pos,19,Colors.White);
             return;
         }
         DrawCaption("落风麓之战　胜利",pos,32,Colors.Gold);

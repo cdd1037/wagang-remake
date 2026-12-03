@@ -46,7 +46,14 @@ public partial class Battlefield
                     case 0x12:
                         answer = await ScriptChoice(storyScene.Title,op.Text,false);
                         break;
-                    case 0x14:
+                    case 0x6a: case 0x0f:
+                        board.PlayMusic(255);
+                        await Dialog(storyScene.Title,op.Code == 0x6a ? "游戏结束" : "全剧终");
+                        break;
+                    case 0x3d:
+                        if (!fastStory) await Dialog("获得道具",$"得到了{battle.ItemName(op.Args[0])}！");
+                        break;
+                    case 0x14: case 0x15: case 0x16: case 0x69:
                         if (!fastStory) await ShowScript(storyScene.Title,op.Text);
                         break;
                     case 0x67:
@@ -55,7 +62,7 @@ public partial class Battlefield
                     case 0x3a:
                         if (!fastStory) await Dialog("路线倾向",$"{storyScene.Progress.Alignment} / 100");
                         break;
-                    default: await board.StoryCommand(op,() => fastStory,StoryFace); break;
+                    default: await board.StoryCommand(op,() => fastStory,StoryFace,storyScene.Graphic); break;
                 }
             }
             await Walk();

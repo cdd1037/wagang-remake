@@ -3,6 +3,59 @@ using Wagang.Rules;
 
 string directory = Path.GetFullPath(args.Length == 0 ? "../game" : args[0]);
 
+if (args.Contains("--scripts"))
+{
+    int files = 0, sections = 0, jumps = 0, cross = 0;
+    foreach (string path in Directory.EnumerateFiles(directory,"?_*.wagan").Order())
+    {
+        if (Path.GetFileName(path)[0] is not ('R' or 'S')) continue;
+        using var reader = new BinaryReader(File.OpenRead(path));
+        foreach (var scene in EexSection.ReadFile(reader))
+        foreach (var section in scene)
+        {
+            sections++;
+            foreach (var op in section.Body.Where(op => op.Code == 0x76))
+            {
+                Check(op.JumpSection!.Body[op.JumpTo].Offset == op.Offset+8L+op.Args[0],"relative jump target");
+                if (!ReferenceEquals(op.JumpSection,section)) cross++;
+                jumps++;
+            }
+        }
+        files++;
+    }
+    var session = new BattleSession(directory);
+    var world = session.World;
+    var memory = world.Memory;
+    memory.Set(800,unchecked((int)0xcafebabe));
+    memory.Set(801,0);
+    memory.Calculate([1,0,2,5,800]);
+    memory.Calculate([1,0,0,0,2]);
+    memory.Calculate([0,0,2,0,unchecked((int)0x89abcdef)]);
+    Check((uint)memory.Variable(800) == 0xcdefbabe && memory.Variable(801) == 0x89ab,"unaligned EV alias");
+    memory.Calculate([2,801,1,0,65535]);
+    Check(memory.Variable(801) == 0,"saturating unsigned subtraction");
+
+    var second = EexScenario.Load(directory,3);
+    var retreat = second.Scenes[1].Single(s => s.Title == "张大宾撤退确认");
+    Play(session,retreat,1);
+    Check(memory.Variable(0) == 115 && memory.Variable(2001) == session.Actor(0).HP &&
+        memory.Variable(2001+35) == session.Actor(59).HP && session.Flags.Contains(50) &&
+        session.Rewards.GetValueOrDefault(87) == 1,"S_01 retreat scans 115 slots and awards item");
+
+    var prologue = new AftermathScene(directory,new(),[],[],session,0);
+    var opening = prologue.Play(() => 1).ToList();
+    Check(prologue.Finished && prologue.Progress.Scene == 1 && prologue.Progress.Recruits.Contains(0)
+        && opening.Any(i => i.Code == 0x14),"R_00 prologue");
+    var clicked = new AftermathScene(directory,new() { Scene = 1 },[26],[],session,0);
+    var reply = clicked.Play(() => 1,616).ToList();
+    Check(clicked.Finished && clicked.Title == "攻击" && clicked.Progress.Scene == 1
+        && reply.Any(i => i.Code == 0x33 && i.Args[0] == 616),"R_00 interactive section returns to the same scene");
+    var idle = new AftermathScene(directory,new() { Scene = 1 },[],[],session,0);
+    Check(!idle.Play(() => 1).Any() && !idle.Finished,"town waits when no section qualifies");
+
+    Console.WriteLine($"Decoded {files} scenario files, {sections} sections, {jumps} jumps ({cross} across sections).");
+}
+
 static void Check(bool ok, string message)
 {
     if (!ok) throw new InvalidOperationException(message);
@@ -168,11 +221,12 @@ foreach (bool allOccupied in new[] {false,true})
         soldiers[i].Position = allOccupied || i == 0 ? candidates[i] : (i,0);
     var script = lesson.PendingEvent()!;
     Check(script.Title == "秘藏教学","turn two discovery trigger");
+    int treasure = lesson.World.Memory.Variable(3009);
     var steps = Play(lesson,script,0);
     var moves = steps.Where(s => s.Kind == SceneOp.Move).ToArray();
     Check(allOccupied ? moves.Length == 0 : moves.Length == 1 && lesson.Actor(0).Position == candidates[1],
         "discovery did not select first empty cell");
-    Check(steps.Count(s => s.Kind == SceneOp.AddVariable && s.X == 3009 && s.Value == 1) == 1 &&
+    Check(lesson.World.Memory.Variable(3009) == treasure+1 &&
         lesson.TreasureMarkers.SetEquals([(11,13),(16,9),(14,4),(15,4)]) && lesson.Flags.Contains(10),"treasure markers");
     lesson.Actor(0).Position = (11,13);
     Check(lesson.PendingEvent()?.Title == "秘宝01","pickup trigger");
@@ -200,13 +254,6 @@ string copyPath = savePath+".copy";
 try
 {
     field.Save(savePath);
-    // V1 files have the same hashed payload up to the saved RNG and end there.
-    byte[] legacy = File.ReadAllBytes(savePath)[..^2];
-    System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(legacy.AsSpan(4),1);
-    System.Security.Cryptography.SHA256.HashData(legacy.AsSpan(40),legacy.AsSpan(8,32));
-    File.WriteAllBytes(copyPath,legacy);
-    var old = BattleSession.FromSave(directory,copyPath);
-    Check(!old.Stopped && old.Actor(0).Reading == field.Actor(0).Reading,"version 1 player save");
     var resumed = BattleSession.FromSave(directory,savePath);
     resumed.Save(copyPath);
     Check(File.ReadAllBytes(savePath).SequenceEqual(File.ReadAllBytes(copyPath)),"saved state did not round-trip");
@@ -234,15 +281,6 @@ try
         cleared.VictoryText == clearedBattle.VictoryText && cleared.Phase == clearedBattle.Phase,"victory resume");
     cleared.Save(copyPath);
     Check(File.ReadAllBytes(savePath).SequenceEqual(File.ReadAllBytes(copyPath)),"repeated victory rewards");
-    // A V2 victory file ends immediately after the original reward text.
-    using var tail = new MemoryStream();
-    using (var writer = new BinaryWriter(tail,System.Text.Encoding.UTF8,true)) cleared.Aftermath.Write(writer);
-    byte[] priorVictory = File.ReadAllBytes(savePath)[..^(int)tail.Length];
-    System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(priorVictory.AsSpan(4),2);
-    System.Security.Cryptography.SHA256.HashData(priorVictory.AsSpan(40),priorVictory.AsSpan(8,32));
-    File.WriteAllBytes(copyPath,priorVictory);
-    var v2 = BattleSession.FromSave(directory,copyPath);
-    Check(v2.CanContinueStory && v2.VictoryText == cleared.VictoryText,"version 2 victory checkpoint");
     var artwork = new StoryGraphics(directory);
     var backgrounds = new HashSet<int>();
     var figures = new HashSet<int>();
@@ -252,7 +290,7 @@ try
     {
         var storyGame = BattleSession.FromSave(directory,savePath);
         int decisions = 0;
-        for (int index = 0; index < AftermathProgress.SceneCount; index++)
+        for (int index = 0; index < 5; index++)
         {
             var scene = storyGame.BeginStory(directory);
             int answer = 0;
@@ -286,7 +324,7 @@ try
             storyGame = BattleSession.FromSave(directory,copyPath);
             Check(storyGame.Aftermath.Scene == index+1,"story scene checkpoint");
         }
-        Check(decisions == 2 && !storyGame.CanContinueStory && storyGame.Aftermath.Recruits.SetEquals([11,21]),
+        Check(decisions == 2 && storyGame.Aftermath.NextFile == 3 && !storyGame.CanContinueStory && storyGame.Aftermath.Recruits.SetEquals([11,21]),
             "after-battle decisions and recruits");
         Check(storyGame.Aftermath.Alignment == 50+(first == 1 ? 1 : -1)+(last == 1 ? -2 : 3),
             "route choice resources");
@@ -294,7 +332,7 @@ try
     Console.WriteLine("Passed five R_01 story checkpoints and all four choice combinations.");
 }
 finally { File.Delete(savePath); File.Delete(copyPath); }
-Console.WriteLine("Passed player and victory save round-trips, version 1 import, deterministic phase recovery and corrupt save rejection.");
+Console.WriteLine("Passed player and victory save round-trips, deterministic phase recovery and corrupt save rejection.");
 
 namespace Wagang.Rules
 {

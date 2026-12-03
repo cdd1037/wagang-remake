@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
 using Wagang.Original;
 
 namespace Wagang.Rules;
@@ -12,11 +10,12 @@ namespace Wagang.Rules;
 internal sealed class AftermathProgress
 {
     public int Scene { get; set; }
-    public const int SceneCount = 5;
+    public int ScriptNumber { get; set; } = 2; // R_01 follows the standalone S_00 entry.
+    public int SceneCount { get; set; }
+    public int? NextFile { get; set; }
+    public bool Ended { get; set; }
     public int Alignment { get; set; } = 50; // R_00 initial value for the standalone battle entry.
     public byte SystemRecord { get; set; }
-    public Dictionary<int,int> Portraits { get; } = [];
-    public Dictionary<int,int> PersonBytes { get; } = [];
     public HashSet<int> Recruits { get; } = [];
     public byte[] Source { get; set; } = [];
 
@@ -25,12 +24,12 @@ internal sealed class AftermathProgress
         w.Write((byte)Scene);
         w.Write((byte)Alignment);
         w.Write(SystemRecord);
+        w.Write(ScriptNumber);
+        w.Write(SceneCount);
+        w.Write(NextFile ?? -1);
+        w.Write(Ended);
+        w.Write((byte)Source.Length);
         w.Write(Source);
-        foreach (var map in new[] {Portraits,PersonBytes})
-        {
-            w.Write(map.Count);
-            foreach (var (key,value) in map.OrderBy(p => p.Key)) { w.Write(key); w.Write(value); }
-        }
         w.Write(Recruits.Count);
         foreach (int person in Recruits.Order()) w.Write(person);
     }
@@ -38,24 +37,28 @@ internal sealed class AftermathProgress
     public static AftermathProgress Read(BinaryReader r)
     {
         var p = new AftermathProgress { Scene = r.ReadByte(), Alignment = r.ReadByte(), SystemRecord = r.ReadByte() };
-        if (p.Scene > SceneCount || p.Alignment > 100) throw new InvalidDataException("剧情存档阶段无效。");
-        p.Source = p.Scene == 0 ? [] : r.ReadBytes(32);
+        p.ScriptNumber = r.ReadInt32();
+        p.SceneCount = r.ReadInt32();
+        int next = r.ReadInt32();
+        p.NextFile = next < 0 ? null : next;
+        p.Ended = r.ReadBoolean();
+        int length = r.ReadByte();
+        if ((uint)p.ScriptNumber > 199 || (p.ScriptNumber & 1) != 0 || p.SceneCount is < 0 or > 255 ||
+            next is < -1 or > 200 || length is not (0 or 32)) throw new InvalidDataException("存档剧本位置无效。");
+        p.Source = r.ReadBytes(length);
+        if (p.Scene > p.SceneCount || p.Alignment > 100) throw new InvalidDataException("剧情存档阶段无效。");
         int Count()
         {
             int count = r.ReadInt32();
             return count is >= 0 and <= 1024 ? count : throw new InvalidDataException("剧情存档人物数量无效。");
         }
-        foreach (var map in new[] {p.Portraits,p.PersonBytes})
-            for (int i = Count(); i > 0; i--) map.Add(r.ReadInt32(),r.ReadInt32());
         for (int i = Count(); i > 0; i--) p.Recruits.Add(r.ReadInt32());
         return p;
     }
 
     public AftermathProgress Copy()
     {
-        var copy = new AftermathProgress { Scene = Scene, Alignment = Alignment, SystemRecord = SystemRecord, Source = Source };
-        foreach (var p in Portraits) copy.Portraits.Add(p.Key,p.Value);
-        foreach (var p in PersonBytes) copy.PersonBytes.Add(p.Key,p.Value);
+        var copy = new AftermathProgress { ScriptNumber = ScriptNumber, NextFile = NextFile, SceneCount = SceneCount, Ended = Ended, Scene = Scene, Alignment = Alignment, SystemRecord = SystemRecord, Source = Source };
         copy.Recruits.UnionWith(Recruits);
         return copy;
     }
@@ -63,104 +66,196 @@ internal sealed class AftermathProgress
 
 internal sealed class AftermathScene
 {
-    private readonly EexSection section;
-    private readonly Dictionary<string,int> speakers = [];
-    private readonly byte[] people;
+    private readonly EexSection[] sections;
+    private readonly int scenario;
+    private readonly AftermathProgress origin;
+    internal bool StartedFrom(AftermathProgress progress) => ReferenceEquals(origin,progress);
+    private readonly BattleSession battle;
+    private uint random;
+    internal int Gold => World.Gold;
+    internal Dictionary<int,int> Items { get; }
+    internal uint RandomState => random;
     internal AftermathProgress Progress { get; }
     internal HashSet<int> Flags { get; }
     internal Dictionary<int,int> Variables { get; }
+    internal ScriptWorld World { get; }
+    internal BattleSession Owner => battle;
     internal bool Finished { get; private set; }
     private bool started;
-    public string Title => section.Title;
-    public int Speaker(string name) => speakers.GetValueOrDefault(name,-1);
-    public int Face(int id) => Progress.Portraits.GetValueOrDefault(id,BitConverter.ToUInt16(people,id*32+13));
+    public string Title { get; private set; } = "";
+    public int Speaker(string name) => World.Speaker(name);
+    public int Face(int id) => World.Field(id,1) ?? 0;
+    public int Graphic(int id) => World.Field(id,0) ?? 0;
 
     internal AftermathScene(string path,AftermathProgress previous,IEnumerable<int> flags,
-        Dictionary<int,int> variables,IEnumerable<BattleActor> actors)
+        Dictionary<int,int> variables,BattleSession battle,int? scriptNumber = null)
     {
+        origin = previous;
+        int number = scriptNumber ?? previous.NextFile ?? previous.ScriptNumber;
+        if ((uint)number >= 200 || (number & 1) != 0) throw new InvalidDataException("当前剧本需要战场入口。");
+        scenario = number/2;
+        this.battle = battle;
+        random = battle.ScriptRandomState;
+        Items = new(battle.Rewards);
         Progress = previous.Copy();
+        if (previous.NextFile.HasValue) { Progress.Scene = 0; Progress.Source = []; }
+        Progress.ScriptNumber = number;
+        Progress.NextFile = null;
         Flags = new(flags);
         Variables = new(variables);
-        byte[] script = File.ReadAllBytes(Path.Combine(path,"R_01.wagan"));
-        byte[] digest = SHA256.HashData(script);
-        if (Progress.Source.Length != 0 && !Progress.Source.AsSpan().SequenceEqual(digest))
-            throw new InvalidDataException("存档使用的战后剧本与当前目录不同。");
-        Progress.Source = digest;
-        using var r = new BinaryReader(new MemoryStream(script,false));
-        section = EexSection.Read(r,previous.Scene,0,0,(_,_) => null)[0];
-        people = StoredArchive.ReadEntry(Path.Combine(path,"data.wa"),0,1024*32);
-        var encoding = Encoding.GetEncoding(936);
-        for (int id = 0; id < people.Length/32; id++)
-        {
-            var name = people.AsSpan(id*32,13);
-            int end = name.IndexOf((byte)0);
-            if (end != 0) speakers.TryAdd(encoding.GetString(end < 0 ? name : name[..end]),id);
-        }
-        if (previous.Scene == 0)
-            foreach (var a in actors) Progress.Portraits.TryAdd(a.Data.PersonId,a.Portrait);
+        World = battle.World.Fork(Variables);
+        World.UseStoryItems(Items);
+        var file = battle.StoryFile(path,number);
+        if (Progress.Source.Length != 0 && !Progress.Source.AsSpan().SequenceEqual(file.Digest))
+            throw new InvalidDataException("存档使用的剧情剧本与当前目录不同。");
+        Progress.Source = file.Digest;
+        Progress.SceneCount = file.Scenes.Length;
+        if ((uint)Progress.Scene >= file.Scenes.Length) throw new InvalidDataException("剧情场景编号越界。");
+        sections = file.Scenes[Progress.Scene];
+        Title = sections.FirstOrDefault()?.Title ?? "";
     }
 
-    public IEnumerable<EexInstruction> Play(Func<int> answer)
+    public IEnumerable<EexInstruction> Play(Func<int> answer,int clicked = -1,bool sortie = false)
     {
         if (started) throw new InvalidOperationException("本段剧情已开始。");
         started = true;
-        for (int pc = 0; pc < section.Body.Length;)
+        bool Matches(EexInstruction raw)
         {
-            var op = section.Body[pc++];
-            var a = op.Args;
-            if (op.SkipTo >= 0)
+            var test = raw.Resolve(World.Memory.Variable);
+            var a = test.Args;
+            switch (test.Code)
             {
-                bool enter = op.Code switch
-                {
-                    2 or 0x12 => true,
-                    5 => a.All(Flags.Contains) && !op.FlagsOff!.Any(Flags.Contains),
-                    0x13 => answer() == a[0],
-                    _ => throw BattleScript.Unsupported(op)
-                };
-                if (!enter) pc = op.SkipTo;
-                if (op.Code == 0x12) yield return op;
-                continue;
+                case 2: return true;
+                case 4: return (answer() == 1 ? 1 : 0) == a[0];
+                case 5: return a.All(Flags.Contains) && !test.FlagsOff!.Any(Flags.Contains);
+                case 7: bool pending = sortie; sortie = false; return pending;
+                case 0x13: return answer() == a[0];
+                case 0x2d: return clicked == (a[0] & 0xfff);
+                case 0x36: return a[1] == 15 && a[0] is >= 0x57 and <= 0x67
+                    ? ScriptWorld.Compare(Items.GetValueOrDefault(a[0]),a[2],a[3]) : World.TestAttribute(a,false);
+                case 0x37: return ScriptWorld.Compare(a[0] switch { 0 => Gold, 1 => scenario, 2 => Progress.Alignment,
+                    _ => throw BattleScript.Unsupported(test) },a[1],a[2]);
+                case 0x6e: return OpeningCombat.ScriptRoll(ref random,100) < a[0];
+                case 0x77: case 0x78: return World.ConditionWrite(test);
+                case 0x79: return World.Memory.Compare(a);
+                default: throw BattleScript.Unsupported(test);
             }
+        }
+
+        var section = EexMachine.Select(sections,Matches);
+        if (section == null)
+        {
+            if (sections.Length == 0) { FinishSection(true); }
+            yield break;
+        }
+        Title = section.Title;
+        bool advance = sections.Length == 1, exit = false;
+        foreach (var op in EexMachine.Run(section,World.Memory,Matches))
+        {
+            var a = op.Args;
             switch (op.Code)
             {
-                case 0x0a: Flags.RemoveWhere(flag => flag < 256); break;
-                case 0x08: case 0x0d: break;
+                case 0x0a: World.ClearLocal(Flags); break;
+                case 0x08: Variables[0x4b0772] = (ushort)a[0]; break;
+                case 0x0d: advance = true; break;
+                case 0x11: Progress.NextFile = a[0]+1; break;
+                case 0x38: World.ChangeAttribute(a,false); break;
+                case 0x3a when a[0] == 0: World.Gold = BattleSession.ResourceChange(Gold,a[1],a[2],9999999); break;
+                case 0x3a when a[0] == 1: Variables[0x4b0776] = (byte)a[2]; break;
                 case 0x3a when a[0] == 2:
-                    Progress.Alignment = Math.Clamp(Progress.Alignment + (a[1] == 1 ? a[2] : -a[2]),0,100);
+                    if (a[1] != 0 || (uint)a[2] <= 100)
+                        Progress.Alignment = BattleSession.ResourceChange(Progress.Alignment,a[1],a[2],100);
                     yield return op;
                     break;
-                case 0x77 when a[0] == 2 && a[3] == 0:
-                    Variables[a[1]] = a[2] == 2 ? a[4] : Variables.GetValueOrDefault(a[1])+(a[2] == 0 ? a[4] : -a[4]);
+                case 0x06:
+                    World.Memory.Write(0x4b09ec,(uint)Math.Max(1,a[1]),1);
+                    for (int k = 0; k < 5; k++)
+                    {
+                        World.Memory.Write(0x4b09f0+4*k,(uint)a[2+k]);
+                        World.Memory.Write(0x4b0a04+4*k,(uint)a[7+k]);
+                    }
+                    World.SetField(0xc02,27,a[0] == 0 ? 0 : 1);
                     break;
-                case 0x78 when a[3] == 1:
-                    if (a[1] == 0) Variables[a[0]] = Face(a[2]);
-                    else Progress.Portraits[a[2]] = Variables.GetValueOrDefault(a[0]);
+                case 0x28: Variables[0x4b0772] = a[0]; World.SetField(0xc02,27,0); break;
+                case 0x4b:
+                    if ((uint)a[0] < 15 && World.Memory.Read(0x55e9d4) != 0)
+                    {
+                        int at = 0x55e9d8+3*a[0];
+                        World.Memory.Write(at,(uint)a[1],1);
+                        World.Memory.Write(at+1,(uint)a[2],1);
+                        World.Memory.Write(at+2,(uint)(0xff00 | (byte)a[4]),2);
+                    }
                     break;
-                case 0x3b when a[1] == 0: Progress.Recruits.Add(a[0]); break;
-                case 0x75: Progress.PersonBytes[a[0]] = a[1]; break;
+                case 0x20:
+                    int status = Variables.GetValueOrDefault(0x4b0781) & 0xf0;
+                    Variables[0x4b0781] = (byte)a[0] == 255 ? status & 0xef : (byte)(status | a[0]);
+                    break;
+                case 0x3e: World.Equip(a,false); break;
+                case 0x52: World.ChangeClass(a[0],a[1]); break;
+                case 0x0b:
+                    if (a[1] == 0) Flags.Remove(a[0]); else Flags.Add(a[0]);
+                    break;
+                case 0x78:
+                    World.Transfer(a);
+                    break;
+                case 0x0c: exit = true; break;
+                case 0x6a: case 0x0f:
+                    Progress.Ended = true;
+                    yield return op;
+                    Finished = true;
+                    yield break;
+                case 0x3b:
+                    World.Join(a,Progress.Recruits,Items);
+                    break;
+                case 0x3d:
+                    if ((uint)a[0] < 104) { Items[a[0]] = Items.GetValueOrDefault(a[0])+1; yield return op; }
+                    break;
+                case 0x6f:
+                    if (Items.GetValueOrDefault(a[0]) <= 1) Items.Remove(a[0]); else Items[a[0]]--;
+                    break;
+                case 0x74: Variables[0x4ce004] = a[0]; break;
+                case 0x71 when a[0] is 0 or 4:
+                    World.Memory.Set(4088,OpeningCombat.ScriptRoll(ref random,World.Memory.Variable(4088)));
+                    break;
+                case 0x75: World.SetField(a[0],27,a[1]); break;
                 case 0x71 when a[0] == 5: Progress.SystemRecord = (byte)Variables.GetValueOrDefault(2699); break;
                 default: yield return op; break;
             }
         }
+        FinishSection(advance && !exit);
+    }
+
+    private void FinishSection(bool advance)
+    {
+        if (advance) Progress.Scene++;
+        if (Progress.Scene == Progress.SceneCount) Progress.NextFile ??= Progress.ScriptNumber+1;
         Finished = true;
     }
 }
 
 internal sealed partial class BattleSession
 {
+    private EexScenario? storyFile;
+    internal EexScenario StoryFile(string path,int number) => storyFile = EexScenario.Load(path,number,storyFile);
+    internal uint ScriptRandomState => combat.RandomState;
     public AftermathProgress Aftermath { get; private set; } = new();
-    public bool CanContinueStory => Outcome == BattleOutcome.Victory && Aftermath.Scene < AftermathProgress.SceneCount;
-    public AftermathScene BeginStory(string path) => CanContinueStory ? new(path,Aftermath,Flags,variables,Actors) :
+    public bool CanContinueStory => Outcome == BattleOutcome.Victory && !Aftermath.Ended && (Aftermath.NextFile is {} next ? next < 200 && (next & 1) == 0 : Aftermath.Source.Length == 0 || Aftermath.Scene < Aftermath.SceneCount);
+    public AftermathScene BeginStory(string path) => CanContinueStory ? new(path,Aftermath,Flags,variables,this) :
         throw new InvalidOperationException("当前没有待播放的战后剧情。");
 
     public void FinishStory(AftermathScene story)
     {
-        if (!CanContinueStory || !story.Finished || story.Progress.Scene != Aftermath.Scene) return;
+        if (!CanContinueStory || !story.Finished || story.Owner != this || !story.StartedFrom(Aftermath)) return;
         Flags.Clear();
         Flags.UnionWith(story.Flags);
         variables.Clear();
         foreach (var p in story.Variables) variables.Add(p.Key,p.Value);
+        story.World.CommitFields(World);
+        foreach (var actor in Actors) World.RefreshActor(actor);
         Aftermath = story.Progress.Copy();
-        Aftermath.Scene++;
+        Gold = story.Gold;
+        rewards.Clear();
+        foreach (var (id,count) in story.Items) rewards[id] = count;
+        combat.RandomState = story.RandomState;
     }
 }

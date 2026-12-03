@@ -21,31 +21,29 @@ internal sealed class OpeningEvents
     public string VictoryConditions { get; }
     public string Goal { get; }
 
-    private OpeningEvents(BinaryReader script)
+    private OpeningEvents(EexScenario file)
     {
-        Introduction = EexSection.Read(script,0,0,0,(_,title) =>
-            title == "初始化数据" ? EexSection.OpeningVariables : null)[0];
-        AfterVictory = EexSection.Read(script,2,0,0,(_,_) => null)[0];
+        var scenes = file.Scenes;
+        Introduction = scenes[0][0];
+        AfterVictory = scenes[2][0];
         VictoryConditions = Introduction.Body.Single(i => i.Code == 0x19).Text;
         Goal = Introduction.Body.Single(i => i.Code == 0x1a).Text;
-        // Section zero is the release's disabled debug script. Battle events are polled in reverse file order.
-        scripted = EexSection.Read(script,1,1,21,(index,title) => (index,title) switch
-        {
-            (6,_) when title.Split(',') is [var x,var y] && int.TryParse(x,out _) && int.TryParse(y,out _) =>
-                EexSection.TreasureTerrain,
-            (8 or 19 or 20,"奖能力") => EexSection.ResultBonus,
-            (14 or 16 or 18,"hpcur") => EexSection.DropsAtActionEnd,
-            _ => null
-        });
+        scripted = file.Number == 1 ? scenes[1][1..] : scenes[1];
     }
 
-    public static OpeningEvents Load(string directory)
+    public static OpeningEvents Load(string directory,int number = 1)
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        using var file = new BinaryReader(File.OpenRead(Path.Combine(directory,"S_00.wagan")));
+        if ((number & 1) == 0) throw new InvalidDataException("战场入口需要 S 剧本。");
+        var file = EexScenario.Load(directory,number,routine:(scene,index,title) => (number,scene,index,title) switch
+        {
+            (1,1,8 or 19 or 20,"奖能力") => EexSection.ResultBonus,
+            (1,1,14 or 16 or 18,"hpcur") => EexSection.DropsAtActionEnd,
+            _ => null
+        });
         return new OpeningEvents(file);
     }
 
     public EexSection? Check(ScriptCheckpoint state) =>
-        scripted.LastOrDefault(section => Array.TrueForAll(section.Conditions, test => state.Matches(test)));
+        EexMachine.Select(scripted,test => state.Matches(test));
 }

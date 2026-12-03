@@ -47,7 +47,9 @@ internal sealed class BattleMap
         return new BattleMap(columns, rows, terrain, tiles, palette);
     }
 
-    public byte TerrainAt(int x, int y) => terrain[2 + y * Columns + x];
+    internal Func<int,int,byte>? ScriptTerrain { get; set; }
+    internal byte BaseTerrain(int x,int y) => terrain[2+y*Columns+x];
+    public byte TerrainAt(int x,int y) => ScriptTerrain?.Invoke(x,y) ?? BaseTerrain(x,y);
 
     public byte[] RenderRgb()
     {
