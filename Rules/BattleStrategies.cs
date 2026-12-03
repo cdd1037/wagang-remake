@@ -10,7 +10,12 @@ namespace Wagang.Rules;
 
 internal sealed record StrategyImpact(BattleActor Unit, int HealthChange, string Description,
     bool Poison = false, int RaisedStats = 0, int LoweredStats = 0);
-internal sealed record StrategyCast(BattleActor Caster, BattleStrategy Spell, IReadOnlyList<StrategyImpact> Impacts);
+internal sealed record StrategyCast(BattleActor Caster, BattleStrategy Spell, IReadOnlyList<StrategyImpact> Impacts)
+{
+    public StrategyImpact[] SettlementOrder { get; } = Impacts.OrderBy(i => i.Unit.Position.Y)
+        .ThenBy(i => i.Unit.Position.X).ToArray();
+    public int AbsorbedHealth => Spell.Id == 20 ? -SettlementOrder[0].HealthChange : 0;
+}
 
 internal sealed record BattleStrategy(int Id, string Name, int Effect, int Side, int Range, int Area, int Mp,int Icon,
     byte[] LearningLevels)
@@ -172,8 +177,7 @@ internal sealed partial class BattleSession
         var before = EventUnits();
         var caster = cast.Caster;
         var results = new List<(int Person,bool Killed,bool Hurt)>();
-        var ordered = cast.Impacts.OrderBy(hit => hit.Unit.Position.Y).ThenBy(hit => hit.Unit.Position.X).ToArray();
-        foreach (var hit in ordered)
+        foreach (var hit in cast.SettlementOrder)
         {
             var unit = hit.Unit;
             int pid = unit.Data.PersonId;
@@ -187,7 +191,7 @@ internal sealed partial class BattleSession
             results.Add((pid,unit.HP == 0,hit.HealthChange < 0));
         }
         combat.ChangeMagic(caster.Data.PersonId,-cast.Spell.Mp);
-        if (cast.Spell.Id == 20) combat.ChangeHealth(caster.Data.PersonId,-ordered[0].HealthChange);
+        if (cast.AbsorbedHealth != 0) combat.ChangeHealth(caster.Data.PersonId,cast.AbsorbedHealth);
         combat.AwardStrategyExperience(caster.Data.PersonId,cast.Spell.Side,results);
         if (caster.Data.PlayerControlled) CollectDrops(before);
         pendingCast = null;

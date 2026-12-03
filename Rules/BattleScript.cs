@@ -91,7 +91,7 @@ internal static class BattleScript
                     yield return new(i.Code == 0x55 ? SceneOp.Revive : SceneOp.Move,a[1],a[3],a[4],a[5]);
                     break;
                 case 0x3d: yield return new(SceneOp.Reward,Value:a[0]); break;
-                case 0x49: break; // The desktop result window displays the spoils at victory.
+                case 0x49: break; // The 0x59 reward screen has already closed.
                 case 0x4c when a[0] == 0: yield return new(SceneOp.Reveal,Person:a[1]); break;
                 case 0x4e when a[0] is 0 or 0xffff && a[7] is 1 or 6:
                     yield return new(SceneOp.SetAi,a[1],a[7] == 6 ? a[9] : -1,a[7] == 6 ? a[10] : -1,

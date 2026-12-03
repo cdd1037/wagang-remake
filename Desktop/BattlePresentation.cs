@@ -212,11 +212,11 @@ public partial class BattleBoard
             var point = Pixel(actor.Position) + new Vector2(Tile/2,6);
             DrawCaption(caption.Text,point,16,caption.Color);
         }
+        if (gauge != null) DrawGauge(gauge);
+        if (spoils != null) DrawSpoils(spoils);
         if (banner.Length > 0)
         {
-            var viewport = scroll == null ? new Rect2(Vector2.Zero,Size) :
-                new Rect2(scroll.ScrollHorizontal,scroll.ScrollVertical,(float)scroll.GetHScrollBar().Page,
-                    (float)scroll.GetVScrollBar().Page);
+            var viewport = VisibleField;
             int fontSize = viewport.Size.X >= 720 ? 64 : 48;
             DrawCaption(banner,viewport.GetCenter()+new Vector2(0,fontSize/3),fontSize,Colors.White);
         }
@@ -354,7 +354,7 @@ public partial class BattleBoard
         finally { ClearPresentation(); }
     }
 
-    internal async Task ShowCast(BattleActor caster, StrategyCast cast, Action focusTarget)
+    internal async Task ShowCast(BattleActor caster, StrategyCast cast, BattleActor target, Action<BattleActor> focus)
     {
         presenting = true;
         try
@@ -365,7 +365,7 @@ public partial class BattleBoard
             await Hold(0.5);
             captions.Clear();
             Stand(caster,caster.Facing);
-            focusTarget();
+            focus(target);
             void Impact()
             {
                 foreach (var result in cast.Impacts)
@@ -377,11 +377,23 @@ public partial class BattleBoard
             int id = effects.Engine.ByteAt(0x4866c0+cast.Spell.Id);
             await PlayEffect(id,cast.Impacts.Select(impact => impact.Unit),Impact);
             await Hold(0.35);
+            captions.Clear();
+            foreach (var hit in cast.SettlementOrder)
+            {
+                if (hit.HealthChange == 0) continue;
+                if (!CellVisible(hit.Unit.Position)) focus(hit.Unit);
+                await ShowGauge(hit.Unit,caster,hit.Unit.HP,hit.Unit.MP,hit.Unit.HP+hit.HealthChange,hit.Unit.MP);
+            }
+            if (!CellVisible(caster.Position)) focus(caster);
+            int casterHP = caster.HP + (cast.Impacts.FirstOrDefault(hit => hit.Unit == caster)?.HealthChange ?? 0);
+            await ShowGauge(caster,target,casterHP,caster.MP,Math.Min(caster.MaxHP,casterHP+cast.AbsorbedHealth),
+                Math.Max(0,caster.MP-cast.Spell.Mp));
         }
         finally { ClearPresentation(); }
     }
 
-    internal async Task ShowItem(BattleActor user, BattleActor target, int id, int type, string outcome, Action focusTarget)
+    internal async Task ShowItem(BattleActor user, BattleActor target, int id, int type, string outcome,
+        (int HP,int MP) before, Action focusTarget)
     {
         presenting = true;
         try
@@ -406,8 +418,13 @@ public partial class BattleBoard
             itemPicture = null;
             int effect = type switch { >=65 and <=68 => 44, 70 or 71 => 34, 72 => 35, 73 => 36, 74 => 37, _ => -1 };
             if (effect >= 0) await PlayEffect(effect,[target],null);
-            captions[target] = (outcome,Colors.LightGreen);
-            await Hold(0.5);
+            if (before != (target.HP,target.MP))
+                await ShowGauge(target,user,before.HP,before.MP,target.HP,target.MP);
+            else
+            {
+                captions[target] = (outcome,Colors.LightGreen);
+                await Hold(0.5);
+            }
         }
         finally { ClearPresentation(); }
     }

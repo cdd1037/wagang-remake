@@ -79,6 +79,7 @@ public partial class BattleBoard : Control
                 MovementSprites.FrameSize, MovementSprites.SheetHeight, sprites.ReadRgba(sprite)));
         }
 
+        BindGaugeArt(atlas,palette);
         cursor = AtlasTile(atlas, palette, 0x1ec0);
         areaCursor = AtlasTile(atlas, palette, 0x15c0);
         attackBorder = AtlasTile(atlas, palette, 0x0cc0);
@@ -152,6 +153,11 @@ public partial class BattleBoard : Control
 
     public override void _GuiInput(InputEvent @event)
     {
+        if (SkipRewardWait(@event))
+        {
+            AcceptEvent();
+            return;
+        }
         if (@event is InputEventMouseButton { Pressed: true } button
             && button.ButtonIndex is MouseButton.Left or MouseButton.Right
             && TryCell(button.Position, out var cell)

@@ -231,6 +231,7 @@ public partial class Battlefield
         if (game?.Input != PlayerInput.CommandTarget) return false;
         var actor = game.Selected!;
         var target = game.At(pos);
+        var before = (HP:target?.HP ?? 0, MP:target?.MP ?? 0);
         var result = game.UseCommand(pos);
         if (!result.Completed)
         {
@@ -257,7 +258,7 @@ public partial class Battlefield
         else if (result.ItemId is {} item)
         {
             FocusCell(actor.Position);
-            await board.ShowItem(actor,target!,item,game.ItemType(item),result.ItemOutcome,() => FocusCell(pos));
+            await board.ShowItem(actor,target!,item,game.ItemType(item),result.ItemOutcome,before,() => FocusCell(pos));
         }
         await CompleteAction();
         return true;

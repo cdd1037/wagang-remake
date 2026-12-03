@@ -26,7 +26,7 @@ static List<SceneStep> Play(BattleSession game, OpeningEvent e, int answer)
                 choice = answer;
                 break;
             case SceneOp.ResultBonus: game.ResultBonus(); break;
-            case SceneOp.Spoils: game.AwardSpoils(step.Value,step.Items!); break;
+            case SceneOp.Spoils: game.AwardSpoils(game.PrepareSpoils(step.Value,step.Items!)); break;
             default: game.ApplyStep(step); break;
         }
     }

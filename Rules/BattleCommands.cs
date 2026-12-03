@@ -27,7 +27,7 @@ internal sealed partial class BattleSession
     }
 
     public int ItemType(int id) => itemRecords[id*25+17];
-    public int ItemIcon(int id) => itemRecords[id*25+19];
+    public int ItemIcon(int id) => itemRecords[id*25+20];
     private int ItemValue(int id) => itemRecords[id*25+21];
     public IEnumerable<int> Consumables() =>
         rewards.Where(p => p.Value > 0 && p.Key is >= 87 and <= 103).Select(p => p.Key).Order();

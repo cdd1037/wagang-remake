@@ -122,6 +122,11 @@ public partial class Battlefield : VBoxContainer
 
     public override void _UnhandledInput(InputEvent input)
     {
+        if (board.SkipRewardWait(input))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (!busy && game != null && !game.Stopped && game.Selected != null && input.IsActionPressed("ui_cancel"))
         {
             GetViewport().SetInputAsHandled();
@@ -243,7 +248,7 @@ public partial class Battlefield : VBoxContainer
     private async Task PresentCast(BattleActor caster, BattleActor target, StrategyCast cast)
     {
         FocusCell(caster.Position);
-        try { await board.ShowCast(caster,cast,() => FocusCell(target.Position)); }
+        try { await board.ShowCast(caster,cast,target,actor => FocusCell(actor.Position)); }
         finally { game!.FinishCast(cast); }
     }
 
@@ -360,7 +365,9 @@ public partial class Battlefield : VBoxContainer
                     if (game!.ResultBonus() is string bonus) await Dialog("能力提升",bonus);
                     break;
                 case SceneOp.Spoils:
-                    game!.AwardSpoils(step.Value,step.Items!);
+                    var spoils = game!.PrepareSpoils(step.Value,step.Items!);
+                    await board.ShowSpoils(spoils);
+                    game.AwardSpoils(spoils);
                     break;
                 case SceneOp.FlashArea:
                     game!.ApplyStep(step);
@@ -369,7 +376,6 @@ public partial class Battlefield : VBoxContainer
                 case SceneOp.Victory:
                     game!.ApplyStep(step);
                     board.PlayMusic(255);
-                    await Dialog("落风麓之战 · 战果",game.VictoryText ?? "战斗胜利");
                     return;
                 default:
                     game!.ApplyStep(step);

@@ -6,6 +6,8 @@ using Cell = (int X, int Y);
 
 namespace Wagang.Rules;
 
+internal sealed record BattleSpoils(int Gold,int[] Items);
+
 internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget }
 
 internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
@@ -412,18 +414,18 @@ internal sealed partial class BattleSession
         return $"{hero.Data.Name}　{names[bonus.Stat]}提升 {bonus.Amount}";
     }
 
-    public void AwardSpoils(int baseGold, int[] items)
+    public BattleSpoils PrepareSpoils(int baseGold, int[] slots) =>
+        new(baseGold + 700 + 100 * Actor(Opening.LeaderId).Level,
+            slots.Where(id => (uint)id < itemRecords.Length / 25).ToArray());
+
+    public void AwardSpoils(BattleSpoils spoils)
     {
-        int money = baseGold + 700 + 100 * Actor(Opening.LeaderId).Level;
-        Gold += money;
-        var lines = new List<string>{ $"金钱　{money}" };
-        foreach (int id in items)
+        Gold = Math.Min(9999999, Gold + spoils.Gold);
+        var lines = new List<string>{ $"酬金　{spoils.Gold}" };
+        foreach (int id in spoils.Items)
         {
-            if (id == 0xffff) continue;
             rewards[id] = rewards.GetValueOrDefault(id) + 1;
-            var name = itemRecords.AsSpan(id*25,17);
-            int end = name.IndexOf((byte)0);
-            lines.Add(System.Text.Encoding.GetEncoding(936).GetString(end < 0 ? name : name[..end]) + "　×1");
+            lines.Add(ItemName(id) + "　×1");
         }
         VictoryText = string.Join("\n",lines);
     }
