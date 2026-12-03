@@ -1,0 +1,158 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Wagang.Original;
+using Cell = (int X, int Y);
+
+namespace Wagang.Rules;
+
+internal enum BattleCommandKind { Item, Strategy, Special }
+internal sealed record BattleCommand(BattleCommandKind Kind, int Id = -1);
+internal sealed record CommandResult(bool Completed, string Text, CombatHit? Hit = null,
+    StrategyCast? Cast = null, int? ItemId = null, string ItemOutcome = "",
+    bool RaiseAttack = false, bool LowerAttack = false, bool ReopenStrategies = false);
+
+internal sealed partial class BattleSession
+{
+    private BattleCommand? pendingCommand;
+    public BattleCommandKind? TargetKind => pendingCommand?.Kind;
+    public int StrategyCursorArea => Input == PlayerInput.CommandTarget &&
+        pendingCommand is { Kind: BattleCommandKind.Strategy } spell ? strategies[spell.Id].Area : 0;
+
+    public string ItemName(int id)
+    {
+        var bytes = itemRecords.AsSpan(id*25,17);
+        return OriginalText.ReadField(bytes);
+    }
+
+    public int ItemType(int id) => itemRecords[id*25+17];
+    public int ItemIcon(int id) => itemRecords[id*25+20];
+    private int ItemValue(int id) => itemRecords[id*25+21];
+    public IEnumerable<int> Consumables() =>
+        rewards.Where(p => p.Value > 0 && p.Key is >= 87 and <= 103).Select(p => p.Key).Order();
+    public string ItemEffect(int id) => ItemType(id) switch
+    {
+        63 => ItemValue(id) == 255 ? "恢复全部兵力" : $"恢复兵力 {ItemValue(id)}",
+        64 => $"恢复策略值 {ItemValue(id)}",
+        65 => "解除混乱、迷失", 66 => "解除中毒、麻痹", 67 => "解除异常状态", 68 => "解除穷计、怯力",
+        69 => "五项基本能力提升", 70 => "提升武艺", 71 => "提升智谋", 72 => "提升统制", 73 => "提升感知",
+        74 => "提升胆魄", 75 => "提升等级", 76 => "提升兵种", _ => ""
+    };
+
+    public static bool CanUseItemType(int id) => id is >= 87 and <= 95 or >= 98 and <= 102;
+    public string? SpecialMoveName(BattleActor actor) => actor.Data.PersonId == 0 ? "苍龙过阵枪" : null;
+
+    public string? SelectCommand(BattleCommand command)
+    {
+        if (Input != PlayerInput.Command || Selected is not { Available: true } actor) return "当前无法下达命令。";
+        switch (command.Kind)
+        {
+            case BattleCommandKind.Item:
+                if (!CanUseItemType(command.Id) || rewards.GetValueOrDefault(command.Id) < 1) return "没有可使用的道具。";
+                break;
+            case BattleCommandKind.Strategy:
+                if ((actor.Status & 4) != 0) return "正处于穷计状态。";
+                var spell = strategies[command.Id];
+                if (!Learned(actor,spell) || !SupportsStrategy(spell)) return "无法使用该策略。";
+                if (actor.MP < spell.Mp) return "ＭＰ不足。";
+                if (spell.Effect == 0 && WeatherKind > 1 && combat.EquipmentEffect(actor.Data.PersonId,50) == null)
+                    return "在恶劣天气时无法使用。";
+                break;
+            case BattleCommandKind.Special:
+                if (SpecialMoveName(actor) == null) return "无法施展绝招。";
+                if (actor.MP != actor.MaxMP && actor.MaxMP != 1 && combat.EquipmentEffect(actor.Data.PersonId,58) == null)
+                    return "MP未满";
+                break;
+        }
+        pendingCommand = command;
+        Input = PlayerInput.CommandTarget;
+        return null;
+    }
+
+    private bool InCommandRange(BattleActor actor,BattleCommand command,Cell dest)
+    {
+        int x = dest.X - actor.Position.X,y = dest.Y - actor.Position.Y;
+        return command.Kind switch
+        {
+            BattleCommandKind.Item => OpeningCombat.InRange(1,x,y,true),
+            BattleCommandKind.Strategy => OpeningCombat.InRange(EffectiveCastRange(actor,strategies[command.Id]),x,y,strategies[command.Id].Side == 1),
+            _ => InRange(actor,dest)
+        };
+    }
+
+    private IEnumerable<Cell> CommandTargetCells()
+    {
+        if (Selected == null || pendingCommand == null) yield break;
+        for (int y = 0; y < Map.Rows; y++)
+            for (int x = 0; x < Map.Columns; x++)
+                if (InCommandRange(Selected,pendingCommand,(x,y))) yield return (x,y);
+    }
+
+    public CommandResult UseCommand(Cell dest)
+    {
+        if (Selected is not { Available: true } actor || pendingCommand is not {} action || Input != PlayerInput.CommandTarget)
+            return new(false,"当前无法下达命令。");
+        if (!InCommandRange(actor,action,dest)) return new(false,"不在范围之内。");
+        if (At(dest) is not {} target) return new(false,"请选择部队。");
+        bool friendly = target.Data.Side < 2;
+        string result;
+        CombatHit? hit = null;
+        StrategyCast? cast = null;
+        string itemOutcome = "";
+        bool raiseAttack = false, lowerAttack = false;
+        switch (action.Kind)
+        {
+            case BattleCommandKind.Item:
+                if (!friendly) return new(false,"这是敌军部队。");
+                if (rewards.GetValueOrDefault(action.Id) < 1) return new(false,"没有可使用的道具。");
+                string? effect = ApplyItem(action.Id,target);
+                if (effect == null) return new(false,"该项能力已经达到100，不能再提升了。");
+                itemOutcome = effect;
+                if (--rewards[action.Id] == 0) rewards.Remove(action.Id);
+                actor.Face(actor.Position,dest);
+                result = $"{actor.Data.Name}使用{ItemName(action.Id)}\n{target.Data.Name}　{effect}";
+                break;
+            case BattleCommandKind.Strategy:
+                var spell = strategies[action.Id];
+                if (friendly != (spell.Side == 1)) return new(false,"不能对这支部队使用。");
+                if (spell.Effect == 0 && !FitsTerrain(spell,Terrain(dest)) && combat.EquipmentEffect(actor.Data.PersonId,50) == null)
+                {
+                    Cancel();
+                    return new(false,"不能在这里使用。",ReopenStrategies:true);
+                }
+                if (!CanCastAt(actor,actor.Position,spell,target)) return new(false,"不能在这里使用。");
+                cast = CastStrategy(actor,spell,target);
+                result = $"{actor.Data.Name}施展{spell.Name}";
+                break;
+            default:
+                if (!CanAttack(actor,target)) return new(false,"请选择敌军部队。");
+                var field = EventUnits();
+                actor.Face(actor.Position,dest);
+                combat.ChangeMagic(actor.Data.PersonId,-actor.MP);
+                raiseAttack = actor.Buff(0) < 6;
+                lowerAttack = target.Buff(0) > 0;
+                hit = combat.CanglongStrike(actor.Data.PersonId,target.Data.PersonId,Terrain(actor.Position),Terrain(dest));
+                variables[ScriptWorld.CombatPerson] = actor.Data.PersonId;
+                CollectDrops(field);
+                result = $"{SpecialMoveName(actor)}\n{target.Data.Name}　兵力 −{hit.Value.Damage}";
+                break;
+        }
+        pendingCommand = null;
+        Input = PlayerInput.Command;
+        return new(true,result,hit,cast,action.Kind == BattleCommandKind.Item ? action.Id : null,itemOutcome,raiseAttack,lowerAttack && target.Active);
+    }
+
+    private string? ApplyItem(int id,BattleActor target)
+    {
+        int pid = target.Data.PersonId, value = ItemValue(id), type = ItemType(id);
+        if (type == 63) return $"兵力 +{combat.ChangeHealth(pid,value == 255 ? target.MaxHP : value)}";
+        if (type == 64) return $"策略值 +{combat.ChangeMagic(pid,value == 255 ? target.MaxMP : value)}";
+        if (type is >= 65 and <= 68)
+        {
+            target.Status &= ~(type switch { 65 => 0x48, 66 => 0x12, 67 => 0x7e, _ => 0x24 });
+            return ItemEffect(id);
+        }
+        int stat = type switch { 70 => 0, 71 => 2, 72 => 1, 73 => 3, 74 => 4, _ => throw new InvalidOperationException() };
+        return combat.TryUseFruit(pid,stat,value) ? ItemEffect(id) + $" +{value}" : null;
+    }
+}

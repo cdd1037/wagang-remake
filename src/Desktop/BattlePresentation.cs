@@ -18,59 +18,11 @@ public partial class BattleBoard
     private readonly Dictionary<BattleActor, (string Text, Color Color)> captions = [];
     private int loadedMapEffect = -1;
     private BattleEffects effects = null!;
-    private string soundDirectory = "";
     private bool presenting, dimField;
     private string banner = "";
     private Texture2D? itemPicture;
     private Vector2 itemOrigin;
     private float itemAlpha;
-
-    private AudioStreamPlayer? scriptLoop;
-    internal void ScriptSound(int number,int mode)
-    {
-        if (mode is 0 or 255)
-        {
-            scriptLoop?.Stop();
-            soundPlayer.Stop();
-        }
-        if (!soundEnabled || mode == 255) return;
-        if (mode != 0) { PlaySound(number); return; }
-        // Loop settings belong to this playback, not to the cached one-shot stream.
-        if (Sound(number)?.Duplicate() is not AudioStreamWav wave) return;
-        if (scriptLoop == null) { scriptLoop = new AudioStreamPlayer(); AddChild(scriptLoop); }
-        wave.LoopEnd = Math.Max(0,(int)Math.Round(wave.GetLength()*wave.MixRate)-1);
-        wave.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
-        scriptLoop.Stream = wave;
-        scriptLoop.Play();
-    }
-
-    private readonly AudioStreamPlayer musicPlayer = new();
-    private int currentTrack = 255;
-    private string[] tracks = [];
-
-    public override void _ExitTree() => PlayMusic(255);
-
-    internal void BindMusic(string directory, bool enabled, int openingTrack)
-    {
-        if (musicPlayer.GetParent() == null) AddChild(musicPlayer);
-        string list = Path.Combine(directory,"mp3list.txt");
-        tracks = enabled && AudioServer.GetDriverName() != "Dummy" && File.Exists(list) ? File.ReadAllLines(list,System.Text.Encoding.GetEncoding(936))
-            .Select(line => line.Trim()).Where(line => line.Length > 0).ToArray() : [];
-        PlayMusic(openingTrack);
-    }
-
-    internal void PlayMusic(int id)
-    {
-        currentTrack = id;
-        musicPlayer.Stop();
-        musicPlayer.Stream = null;
-        if (id is 255 or 0xffff || (uint)id >= tracks.Length) return;
-        string path = Path.Combine(soundDirectory,tracks[id].Replace('\\',Path.DirectorySeparatorChar));
-        if (!File.Exists(path) || AudioStreamMP3.LoadFromFile(path) is not {} song) return;
-        song.Loop = true;
-        musicPlayer.Stream = song;
-        musicPlayer.Play();
-    }
 
     internal void EndPose(BattleActor unit) => staged.Remove(unit);
 
@@ -221,8 +173,6 @@ public partial class BattleBoard
     {
         loadedMapEffect = -1;
         effects = new BattleEffects(directory,palette);
-        scriptLoop?.Stop();
-        soundDirectory = directory;
         ClearPresentation();
     }
 
@@ -319,25 +269,6 @@ public partial class BattleBoard
     {
         QueueRedraw();
         await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
-    }
-
-    private AudioStreamWav? Sound(int number)
-    {
-        if (sounds.TryGetValue(number,out var cached)) return cached;
-        string name = number >= 200 ? $"Se_e_{number-200:D2}.wav" :
-            number >= 100 ? $"Se_m_{number-100:D2}.wav" : $"Se{number:D2}.wav";
-        string path = Path.Combine(soundDirectory,name);
-        if (!File.Exists(path) || AudioStreamWav.LoadFromFile(path) is not {} sound) return null;
-        sounds.Add(number,sound);
-        return sound;
-    }
-
-    internal void PlaySound(int number, bool restart = true)
-    {
-        if (!soundEnabled || scriptLoop?.Playing == true || Sound(number) is not {} sound) return;
-        if (!restart && soundPlayer.Playing && soundPlayer.Stream == sound) return;
-        soundPlayer.Stream = sound;
-        soundPlayer.Play();
     }
 
     private void DrawStagePose(BattleActor actor, StagePose pose)

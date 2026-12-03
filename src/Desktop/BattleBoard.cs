@@ -30,13 +30,9 @@ public partial class BattleBoard : Control
     private double idleElapsed;
     private long idleBeat;
     private readonly Dictionary<int, (int X, int Y)> drawnPositions = [];
-    private readonly Dictionary<int, AudioStreamWav> sounds = [];
     private BattleSession? session;
     private MovementSprites? movementSprites;
     private ScrollContainer? scroll;
-    private readonly AudioStreamPlayer soundPlayer = new() { MaxPolyphony = 1 };
-    private bool soundEnabled;
-    internal bool SoundEffectsEnabled => soundEnabled;
     private int moveSpeed;
     private Texture2D cursor = null!;
     private Texture2D areaCursor = null!;
@@ -64,6 +60,7 @@ public partial class BattleBoard : Control
             }
         }
         AddChild(soundPlayer);
+        AddChild(musicPlayer);
     }
 
     internal void Bind(BattleSession session, MovementSprites sprites, string directory, int moveSpeed, bool soundEnabled)
@@ -99,9 +96,7 @@ public partial class BattleBoard : Control
         foreach (var pair in loadedSheets)
             sheets.Add(new SheetKey(pair.Key), pair.Value);
 
-        this.soundEnabled = soundEnabled;
-        sounds.Clear();
-        soundPlayer.Stop();
+        BindSound(directory, soundEnabled);
 
         drawnPositions.Clear();
         foreach (var actor in session.Actors)
@@ -428,24 +423,6 @@ public partial class BattleBoard : Control
         edgeElapsed = 0;
         scroll.ScrollHorizontal += direction.X*Tile;
         scroll.ScrollVertical += direction.Y*Tile;
-    }
-
-    private void PlayFootstep(int family, byte terrain)
-    {
-        // wagan.wa 0x43F38B uses terrain sounds first, then the movement-family table.
-        int number = terrain switch
-        {
-            2 => 27,
-            7 => 26,
-            9 or 13 => 29,
-            10 => 28,
-            _ => session!.World.Tables.MovementClass(family) switch
-            {
-                0 => 24, 1 => 25,
-                _ => 23
-            }
-        };
-        PlaySound(number, restart:false);
     }
 
     private static int Direction((int X, int Y) from, (int X, int Y) to, int fallback)

@@ -1,0 +1,169 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+namespace Wagang.Original;
+
+internal readonly record struct SortieMember(int Person,int Level);
+
+internal sealed record OpeningUnit(
+    int PersonId, string Name, int Sprite, int X, int Y, int Facing, int Side,
+    int Movement, int Family, int ClassId, int AiMode,
+    int Level, int Weapon, int Armor, bool Hidden = false,
+    int TargetPerson = -1, int Accessory = -1, bool UniformTerrainCost = false, int Portrait = 0, int Slot = 0, int SpriteOverride = 0, (int X,int Y)? Destination = null)
+{
+    public bool PlayerControlled => AiMode == 7;
+}
+
+// Deployment before the first scripted appearance. The event interpreter moves these units.
+internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnLimit, int MapId,
+    int LeaderId, int BossId, int FocusId, int Climate, int WeatherLevel, int EnemyLevelOffset)
+{
+    // wagan.wa 0x406950, then the side-dependent entry mapping at 0x43fc48.
+    private static readonly byte[] ClassGraphics =
+    [
+        34, 35, 36, 0, 1, 2, 6, 7, 8, 3, 4, 5, 9, 10, 11, 18, 19, 20,
+        12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25, 26, 27, 28, 29, 43,
+        44, 45, 37, 38, 39, 33, 40, 32, 31, 30, 41, 46, 47, 48, 49, 42, 50, 51, 52
+    ];
+
+    // Deployment modes to runtime action modes, wagan.wa 0x48e380.
+    internal static readonly byte[] AiModes = [3, 1, 2, 0, 0, 4, 4];
+
+    public static OpeningBattle Load(string directory,EexSection intro,SortieMember[] party)
+    {
+        int[] Args(int op) => intro.Body.First(i => i.Code == op).Args;
+        string data = Path.Combine(directory, "data.wa");
+        // data.wa entries 0 and 3, parsed by wagan.wa 0x408be3 and 0x4093ef.
+        byte[] people = StoredArchive.ReadEntry(data, 0, 1024 * 32);
+        byte[] items = StoredArchive.ReadEntry(data, 1, 104 * 25);
+        byte[] classes = StoredArchive.ReadEntry(data, 3, 53 * 27);
+        byte[] overrides = File.ReadAllBytes(Path.Combine(directory, "person.wa"));
+
+        int[] settings = Args(0x45);
+        int levelOffset = settings[3] == 65535 ? 0 : settings[3] <= 50 ? settings[3] : 50-settings[3];
+        var units = new Dictionary<int,Deployment>();
+        int openingWeapon = -1;
+        if (party.Length == 0)
+        {
+            using var story = OpenScript(directory,"R_00.wagan");
+            int[] join = ReadAt(story,0x112,0x3b,[2,0x0e,0x3e]);
+            int[] equipment = ReadAt(story,0x2216,0x3e,[2,0x3b,0x49,0x3c,0x49,0x3d]);
+            int[] sprite = ReadAt(story,0x51d48,0x75,[2,0x50]);
+            overrides[sprite[0]] = checked((byte)sprite[1]);
+            party = [new(join[0],1+join[2])];
+            openingWeapon = equipment[1]-2;
+        }
+        var positions = intro.Body.Where(i => i.Code == 0x4b).ToDictionary(i => i.Args[0],i => i.Args);
+        for (int k = 0; k < party.Length; k++)
+        {
+            if (!positions.TryGetValue(k,out var entry)) throw new InvalidDataException($"未找到出战槽 {k} 的部署位置。");
+            units.Add(party[k].Person,new(entry[1],entry[2],entry[3],0,7,entry[4] == 1,
+                party[k].Level,Weapon:k == 0 ? openingWeapon : -1,Slot:k));
+        }
+        var levels = party.Select(member => member.Level).Order().ToArray();
+        int cut = levels.Length/4;
+        int battleLevel = Math.Max(1,levels.Skip(cut).Take(levels.Length-2*cut).Sum()/(levels.Length-2*cut)+levelOffset);
+        ReadDeployments(Args(0x46),units,false,battleLevel);
+        ReadDeployments(Args(0x47),units,true,battleLevel);
+        int focus = intro.Body.FirstOrDefault(i => i.Code == 0x5c)?.Args[0] ?? party[0].Person;
+        int mapId = Args(0x27)[4];
+        var result = new List<OpeningUnit>();
+        foreach ((int pid, Deployment unit) in units)
+        {
+            ReadOnlySpan<byte> person = people.AsSpan(pid * 32, 32);
+            ReadOnlySpan<byte> name = person[..13];
+            int cls = person[0x1a];
+            if (cls < 39 && unit.Promotion > 0) cls += unit.Level >= 40 && unit.Promotion == 2 ? 2 : unit.Level >= 20 ? 1 : 0;
+            int family = cls <= 38 ? cls / 3 : cls - 26;
+            int movement = classes[cls * 27];
+            int accessory = unit.Accessory < 0 ? person[31] : unit.Accessory;
+            // 虎类豹 makes eligible terrain cost one movement point (wagan.wa 0x4DB478).
+            bool uniformTerrainCost = accessory != 0xff && items[accessory * 25 + 17] == 34;
+            int sprite = BattleSprite(cls,unit.Side,overrides[pid]);
+            result.Add(new OpeningUnit(pid, OriginalText.ReadField(name),
+                sprite, unit.X, unit.Y, unit.Facing, unit.Side, movement, family, cls, unit.AiMode,
+                unit.Level, unit.Weapon, unit.Armor, unit.Hidden,
+                unit.TargetPerson, accessory, uniformTerrainCost, System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(person[13..]),unit.Slot,overrides[pid],unit.Destination));
+        }
+        return new OpeningBattle(result.AsReadOnly(),(byte)settings[2],mapId,settings[7],settings[5],focus,
+            settings[8] == 65535 ? 0 : settings[8],settings[9] == 65535 ? 1 : settings[9],levelOffset);
+    }
+
+    internal static int BattleSprite(int cls,int side,int spriteOverride)
+    {
+        int graphic = spriteOverride switch
+        {
+            0 => ClassGraphics[cls],
+            <= 5 => 0x35 + 3*(spriteOverride-1) + cls%3,
+            6 => cls < 0x28 ? 0x44 : 0x45,
+            _ => spriteOverride+0x3f
+        };
+        return graphic < 43 ? graphic*3+Math.Min(side,2) : graphic+86;
+    }
+
+    private static void ReadDeployments(int[] roster, Dictionary<int, Deployment> units, bool enemy, int battleLevel)
+    {
+        int stride = enemy ? 12 : 11;
+        int hiddenIndex = enemy ? 2 : 1;
+        int count = enemy ? 80 : 20;
+        int slot = enemy ? 35 : 15;
+        for (int i = 0; i < count; i++)
+        {
+            var args = roster.AsSpan(i*stride,stride);
+            int pid = args[0];
+            if (pid == 0xffff)
+                continue;
+            int ai = args[hiddenIndex + 6];
+            int levelAdjustment = args[hiddenIndex + 4];
+            int target = args[hiddenIndex + 7];
+            int promotion = args[hiddenIndex+5] == 65535 ? 2 : args[hiddenIndex+5];
+            int level = levelAdjustment switch { 65535 => battleLevel, <= 50 => battleLevel+levelAdjustment,
+                _ => battleLevel-(levelAdjustment-50) };
+            int facing = args[hiddenIndex+3] <= 3 ? args[hiddenIndex+3] : 2;
+            units.Add(pid, new Deployment(args[hiddenIndex + 1], args[hiddenIndex + 2], facing,
+                enemy ? (args[1] is 0 or 65535 ? 2 : 3) : 1, AiModes[ai == 0xffff ? 1 : ai], args[hiddenIndex] is not (0 or 0xffff),
+                Math.Clamp(level,1,70), TargetPerson: target == 0xffff ? -1 : target, Slot:slot++,
+                Promotion:promotion,Destination: ai is 4 or 6 ? (args[hiddenIndex+8],args[hiddenIndex+9]) : null));
+        }
+    }
+
+    private static BinaryReader OpenScript(string directory, string name)
+    {
+        var reader = new BinaryReader(File.OpenRead(Path.Combine(directory, name)));
+        if (reader.ReadBytes(4).AsSpan().SequenceEqual("EEX\0"u8))
+            return reader;
+        reader.Dispose();
+        throw new InvalidDataException($"{name} 缺少 EEX 文件头。");
+    }
+
+    private static int[] ReadAt(BinaryReader script, int offset, int opcode, int[] tags)
+    {
+        script.BaseStream.Position = offset;
+        ExpectWord(script, opcode);
+        return ReadArgs(script, tags);
+    }
+
+    private static int[] ReadArgs(BinaryReader script, int[] tags)
+    {
+        var args = new int[tags.Length];
+        for (int i = 0; i < tags.Length; i++)
+        {
+            if (tags[i] != 0)
+                ExpectWord(script, tags[i]);
+            args[i] = tags[i] == 4 ? script.ReadInt32() : script.ReadUInt16();
+        }
+        return args;
+    }
+
+    private static void ExpectWord(BinaryReader script, int word)
+    {
+        if (script.ReadUInt16() != word)
+            throw new InvalidDataException($"首战剧本偏移 0x{script.BaseStream.Position - 2:x} 格式不符。");
+    }
+
+    private sealed record Deployment(int X, int Y, int Facing, int Side, int AiMode, bool Hidden, int Level,
+        int Weapon = -1, int Armor = -1, int TargetPerson = -1,
+        int Accessory = -1, int Slot = 0, int Promotion = 0,(int X,int Y)? Destination = null);
+}

@@ -54,6 +54,10 @@ func run() -> void:
             previous_stream = wave
             if wave.data == poison.data:
                 print("Passed S_00 scripted turn and poison effect playback.")
+                player.stop()
+                scene.queue_free()
+                await scene.tree_exited
+                await process_frame
                 quit(0)
                 return
             if wave.data == turn.data:
