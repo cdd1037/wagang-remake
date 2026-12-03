@@ -155,6 +155,36 @@ var magic = StartBattle();
 magic.CheckStrategies(Check);
 Console.WriteLine("Passed terrain rejection and deferred strategy settlement.");
 
+field.AdvancePhase();
+string savePath = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
+string copyPath = savePath+".copy";
+try
+{
+    field.Save(savePath);
+    var resumed = BattleSession.FromSave(directory,savePath);
+    resumed.Save(copyPath);
+    Check(File.ReadAllBytes(savePath).SequenceEqual(File.ReadAllBytes(copyPath)),"saved state did not round-trip");
+    Check(resumed.Turn == field.Turn && resumed.Actor(59).Destination == (19,0) &&
+        resumed.Flags.Contains(30) && resumed.Flags.Contains(6),"restored checkpoint");
+    for (int i = 0; i < 3; i++)
+    {
+        field.AdvancePhase();
+        resumed.AdvancePhase();
+        field.ApplyPhaseStart();
+        resumed.ApplyPhaseStart();
+    }
+    field.Save(savePath);
+    resumed.Save(copyPath);
+    Check(File.ReadAllBytes(savePath).SequenceEqual(File.ReadAllBytes(copyPath)),"checkpoint RNG diverged");
+    byte[] damaged = File.ReadAllBytes(copyPath);
+    damaged[^1] ^= 32;
+    File.WriteAllBytes(copyPath,damaged);
+    try { BattleSession.FromSave(directory,copyPath); throw new Exception("damaged save accepted"); }
+    catch (InvalidDataException) { }
+}
+finally { File.Delete(savePath); File.Delete(copyPath); }
+Console.WriteLine("Passed save/load round-trip, deterministic phase recovery and corrupt save rejection.");
+
 namespace Wagang.Rules
 {
     // These setups are compiled only by the standalone rules checks.

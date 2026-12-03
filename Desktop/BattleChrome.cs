@@ -186,8 +186,9 @@ public partial class Battlefield
 
     private bool ChromeEnabled(int id)
     {
-        if (id is 101 or 102) return false;
         if (busy) return false;
+        if (id == 101) return game?.CanSave == true;
+        if (id == 102) return directory.Length != 0 && game?.Selected == null;
         if (id is 104 or 112 or PickDirectory or 40073) return true;
         if (game == null || game.Input != PlayerInput.SelectUnit || (id==110 && game.Stopped)) return false;
         return game.Phase == OpeningPhase.Player || game.Stopped;
@@ -222,6 +223,7 @@ public partial class Battlefield
     {
         switch (id)
         {
+            case 101: case 102: await ChooseBattleSave(id == 101); break;
             case 104: case 112:
                 if (await Dialog("瓦岗山异闻录","结束「瓦岗山异闻录」么？",true)) GetTree().Quit();
                 break;
@@ -244,6 +246,50 @@ public partial class Battlefield
                 await Dialog("历史情报",records.Count==0 ? "目前无记录" : string.Join("\n",records.Select(VisibleRecord)));
                 break;
             case 40073: await Dialog("版本情报","兴唐传·瓦岗山异闻录【归唐之章完结篇】\n轩辕学院 2005–2024\n桌面独立重制"); break;
+        }
+    }
+
+    private async Task ChooseBattleSave(bool writing)
+    {
+        const string folder = "user://battles";
+        try
+        {
+            Directory.CreateDirectory(ProjectSettings.GlobalizePath(folder));
+            var picker = new FileDialog
+            {
+                Title = writing ? "保存战场进度" : "读取战场进度",
+                Access = FileDialog.AccessEnum.Userdata,
+                FileMode = writing ? FileDialog.FileModeEnum.SaveFile : FileDialog.FileModeEnum.OpenFile,
+                Filters = ["*.wgb ; 战场存档"], Transient = true, Exclusive = true
+            };
+            var chosen = new TaskCompletionSource<string?>();
+            picker.FileSelected += path => chosen.TrySetResult(path);
+            picker.Canceled += () => chosen.TrySetResult(null);
+            AddChild(picker);
+            picker.CurrentDir = folder;
+            if (writing) picker.CurrentFile = $"落风麓-回合{game!.Turn:D2}.wgb";
+            picker.PopupCenteredRatio(0.7f);
+            string? file;
+            try { file = await chosen.Task; }
+            finally { picker.Hide(); picker.QueueFree(); }
+            if (file == null) return;
+            string path = ProjectSettings.GlobalizePath(file);
+            if (writing)
+            {
+                game!.Save(path);
+                await Dialog("战场进度",$"已保存到 {Path.GetFileName(path)}。");
+            }
+            else
+            {
+                var next = BattleSession.FromSave(directory,path);
+                if (game != null && !game.Stopped &&
+                    !await Dialog("读取战场进度",$"回到落风麓第 {next.Turn} 回合？当前未保存的行动将被替换。",true)) return;
+                await Load(directory,false,next);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+        {
+            await Dialog(writing ? "保存失败" : "读取失败",ex.Message);
         }
     }
 

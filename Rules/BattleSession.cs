@@ -101,6 +101,7 @@ internal sealed partial class BattleSession
 
     public BattleSession(string directory)
     {
+        originalDigest = OriginalDigest(directory);
         itemRecords = StoredArchive.ReadEntry(System.IO.Path.Combine(directory,"data.wa"),1,104*25);
         Events = OpeningEvents.Load(directory);
         Opening = OpeningBattle.Load(directory,Events.Introduction.Script!);
@@ -352,6 +353,7 @@ internal sealed partial class BattleSession
     {
         switch (step.Kind)
         {
+            case SceneOp.Music: Music = step.Value; break;
             case SceneOp.StageDamage:
                 Actor(step.Person).Status |= step.X;
                 combat.LoseHealth(step.Person,step.Value);

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Wagang.Original;
 
 namespace Wagang.Rules;
@@ -33,6 +34,24 @@ internal sealed class CombatGear
                 : unit.Level >= 48 ? 3 : unit.Level%18/6 + 1;
         }
         if (unit.Accessory is >= 0 and < 104) ids[2] = unit.Accessory;
+    }
+
+    internal void Write(BinaryWriter writer)
+    {
+        foreach (int id in ids) writer.Write(id);
+        foreach (int level in levels) writer.Write(level);
+        foreach (int exp in experience) writer.Write(exp);
+    }
+
+    internal void Read(BinaryReader reader)
+    {
+        for (int i = 0; i < ids.Length; i++)
+        {
+            ids[i] = reader.ReadInt32();
+            if (ids[i] < -1 || ids[i] >= items.Length/25) throw new InvalidDataException("存档中的装备编号无效。");
+        }
+        for (int i = 0; i < levels.Length; i++) levels[i] = reader.ReadInt32();
+        for (int i = 0; i < experience.Length; i++) experience[i] = reader.ReadInt32();
     }
 
     public int Id(int slot) => ids[slot];

@@ -70,11 +70,11 @@ public partial class Battlefield : VBoxContainer
         Refresh();
     }
 
-    private async Task Load(string path, bool save)
+    private async Task Load(string path, bool save, BattleSession? restored = null)
     {
         try
         {
-            var next = new BattleSession(path);
+            var next = restored ?? new BattleSession(path);
             var map = next.Map;
             using var image = Image.CreateFromData(map.Columns * 48,map.Rows * 48,false,Image.Format.Rgb8,map.RenderRgb());
             var texture = ImageTexture.CreateFromImage(image);
@@ -93,7 +93,7 @@ public partial class Battlefield : VBoxContainer
             officerWindow = null;
             officerRecords = null;
             dialogueFaces.Clear();
-            board.BindMusic(path,options.Length <= 2 || (options[2] & 0x20) != 0,255);
+            board.BindMusic(path,options.Length <= 2 || (options[2] & 0x20) != 0,next.Music);
             BindCommandArt(path);
             BindChrome(path,next,options.Length > 2 && (options[2] & 0x80) != 0);
             if (save)
@@ -103,14 +103,17 @@ public partial class Battlefield : VBoxContainer
                 if (config.Save(Settings) != Error.Ok) GD.PushWarning("无法保存原版目录设置。");
             }
             await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-            FocusCell(next.Actor(next.Opening.FocusId).Position);
-            playingOpening = true;
-            skipOpening = OS.GetCmdlineUserArgs().Contains("--skip-opening");
-            try { await PlayScene(next.Events.Introduction); }
-            finally
+            if (restored == null)
             {
-                playingOpening = skipOpening = false;
-                board.FinishOpening();
+                FocusCell(next.Actor(next.Opening.FocusId).Position);
+                playingOpening = true;
+                skipOpening = OS.GetCmdlineUserArgs().Contains("--skip-opening");
+                try { await PlayScene(next.Events.Introduction); }
+                finally
+                {
+                    playingOpening = skipOpening = false;
+                    board.FinishOpening();
+                }
             }
             FocusCell(next.Actor(next.Opening.LeaderId).Position);
         }
@@ -376,6 +379,7 @@ public partial class Battlefield : VBoxContainer
                     if (step.Value > 0) await ToSignal(GetTree().CreateTimer(step.Value/10.0),SceneTreeTimer.SignalName.Timeout);
                     break;
                 case SceneOp.Music:
+                    game.ApplyStep(step);
                     board.PlayMusic(step.Value);
                     break;
                 case SceneOp.Action:
