@@ -297,6 +297,7 @@ public partial class BattleBoard
 
     private void DrawPresentation()
     {
+        if (storyGraphics != null) { DrawStory(); return; }
         if (session?.Outcome == BattleOutcome.Victory) { DrawVictorySummary(); return; }
         if (battleFade > 0) { DrawRect(VisibleField,new Color(0,0,0,battleFade)); return; }
         if (duelists.Length != 0) { DrawDuel(); return; }

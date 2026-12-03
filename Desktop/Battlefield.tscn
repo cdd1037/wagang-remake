@@ -133,6 +133,11 @@ size_flags_vertical = 0
 unique_name_in_owner = true
 script = ExtResource("2")
 
+[node name="ContinueStory" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+text = "继续剧情"
+
 [node name="CommandLayer" type="CanvasLayer" parent="."]
 layer = 1
 

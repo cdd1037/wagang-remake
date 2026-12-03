@@ -234,6 +234,64 @@ try
         cleared.VictoryText == clearedBattle.VictoryText && cleared.Phase == clearedBattle.Phase,"victory resume");
     cleared.Save(copyPath);
     Check(File.ReadAllBytes(savePath).SequenceEqual(File.ReadAllBytes(copyPath)),"repeated victory rewards");
+    // A V2 victory file ends immediately after the original reward text.
+    using var tail = new MemoryStream();
+    using (var writer = new BinaryWriter(tail,System.Text.Encoding.UTF8,true)) cleared.Aftermath.Write(writer);
+    byte[] priorVictory = File.ReadAllBytes(savePath)[..^(int)tail.Length];
+    System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(priorVictory.AsSpan(4),2);
+    System.Security.Cryptography.SHA256.HashData(priorVictory.AsSpan(40),priorVictory.AsSpan(8,32));
+    File.WriteAllBytes(copyPath,priorVictory);
+    var v2 = BattleSession.FromSave(directory,copyPath);
+    Check(v2.CanContinueStory && v2.VictoryText == cleared.VictoryText,"version 2 victory checkpoint");
+    var artwork = new StoryGraphics(directory);
+    var backgrounds = new HashSet<int>();
+    var figures = new HashSet<int>();
+    var engine = new NativeResources(Path.Combine(directory,"wagan.wa"));
+    foreach (int first in new[] {1,2})
+    foreach (int last in new[] {1,2})
+    {
+        var storyGame = BattleSession.FromSave(directory,savePath);
+        int decisions = 0;
+        for (int index = 0; index < AftermathProgress.SceneCount; index++)
+        {
+            var scene = storyGame.BeginStory(directory);
+            int answer = 0;
+            bool metChai = false;
+            foreach (var op in scene.Play(() => answer))
+            {
+                if (op.Code == 0x27)
+                {
+                    int kind = op.Args[0], img = op.Args[1+kind];
+                    int entry = img + (kind == 0 ? 0 : kind == 1 ? 114 : 40);
+                    if (backgrounds.Add(entry))
+                    {
+                        Check(artwork.Background(entry).Length == 640*400*3,"story backdrop");
+                        if (kind == 2 && img == 70)
+                            Check(artwork.Grid(img).Route(46,94,46,50) is { Count: > 0 },"valley route");
+                    }
+                }
+                if (op.Code == 0x30 && figures.Add(op.Args[0]))
+                {
+                    int sprite = engine.WordAt(0x565000+op.Args[0]*2);
+                    Check(artwork.Figure(sprite,false).Length >= 61440 && artwork.Figure(sprite,true).Length >= 61440,
+                        "native story figure");
+                }
+                if (op.Code == 0x12) { answer = index == 0 ? first : last; decisions++; }
+                if (op.Code == 0x14 && op.Text.Contains("&柴绍")) metChai = true;
+            }
+            if (index == 0) Check(metChai,"first encounter with Chai Shao");
+            storyGame.FinishStory(scene);
+            storyGame.FinishStory(scene);
+            storyGame.Save(copyPath);
+            storyGame = BattleSession.FromSave(directory,copyPath);
+            Check(storyGame.Aftermath.Scene == index+1,"story scene checkpoint");
+        }
+        Check(decisions == 2 && !storyGame.CanContinueStory && storyGame.Aftermath.Recruits.SetEquals([11,21]),
+            "after-battle decisions and recruits");
+        Check(storyGame.Aftermath.Alignment == 50+(first == 1 ? 1 : -1)+(last == 1 ? -2 : 3),
+            "route choice resources");
+    }
+    Console.WriteLine("Passed five R_01 story checkpoints and all four choice combinations.");
 }
 finally { File.Delete(savePath); File.Delete(copyPath); }
 Console.WriteLine("Passed player and victory save round-trips, version 1 import, deterministic phase recovery and corrupt save rejection.");

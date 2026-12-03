@@ -200,14 +200,19 @@ public partial class Battlefield
         foreach (var (id,button) in toolButtons)
         {
             button.Disabled=!ChromeEnabled(id);
-            button.TooltipText=id==109 && game?.Stopped==true ? "重新开始" : ChromeCaption(id);
+            button.TooltipText=id==109 && game?.Stopped==true ? (game.CanContinueStory ? "继续剧情" : "重新开始") : ChromeCaption(id);
         }
         foreach (var menu in mainMenus)
         {
             menu.Disabled=busy || game is { Selected:not null };
             var popup=menu.GetPopup();
             for (int i=0;i<popup.ItemCount;i++)
-                if (!popup.IsItemSeparator(i)) popup.SetItemDisabled(i,!ChromeEnabled(popup.GetItemId(i)));
+            {
+                if (popup.IsItemSeparator(i)) continue;
+                int id = popup.GetItemId(i);
+                if (id == 109) popup.SetItemText(i,toolButtons[id].TooltipText);
+                popup.SetItemDisabled(i,!ChromeEnabled(id));
+            }
         }
         if (game == null || chromeArt == null) return;
         if (readyTurn != game.Turn) { readyIndex=0; readyTurn=game.Turn; }
@@ -268,7 +273,7 @@ public partial class Battlefield
             picker.Canceled += () => chosen.TrySetResult(null);
             AddChild(picker);
             picker.CurrentDir = folder;
-            if (writing) picker.CurrentFile = game!.Outcome == BattleOutcome.Victory
+            if (writing) picker.CurrentFile = game!.Aftermath.Scene > 0 ? $"盟定贾家楼-剧情{game.Aftermath.Scene:D2}.wgb" : game.Outcome == BattleOutcome.Victory
                 ? "落风麓-过关.wgb" : $"落风麓-回合{game.Turn:D2}.wgb";
             picker.PopupCenteredRatio(0.7f);
             string? file;
@@ -284,7 +289,7 @@ public partial class Battlefield
             else
             {
                 var next = BattleSession.FromSave(directory,path);
-                string where = next.Outcome == BattleOutcome.Victory ? "落风麓战果" : $"落风麓第 {next.Turn} 回合";
+                string where = next.Aftermath.Scene > 0 ? $"战后剧情第 {next.Aftermath.Scene} 段结束处" : next.Outcome == BattleOutcome.Victory ? "落风麓战果" : $"落风麓第 {next.Turn} 回合";
                 if (game != null && !game.Stopped &&
                     !await Dialog("读取战场进度",$"读取{where}？当前未保存的行动将被替换。",true)) return;
                 await Load(directory,false,next);

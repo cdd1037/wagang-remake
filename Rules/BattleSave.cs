@@ -10,8 +10,8 @@ namespace Wagang.Rules;
 
 internal sealed partial class BattleSession
 {
-    // Version 2 appends the battle outcome and phase to the original player-checkpoint layout.
-    private const int SaveVersion = 2;
+    // V2 adds outcome and phase to the V1 layout. V3 also keeps R_01 scene boundaries in victory files.
+    private const int SaveVersion = 3;
     private readonly byte[] originalDigest;
     public int Music { get; private set; } = 255;
     public bool CanSave => (Outcome == BattleOutcome.Victory || (!Stopped && Phase == OpeningPhase.Player)) && Input == PlayerInput.SelectUnit
@@ -77,7 +77,11 @@ internal sealed partial class BattleSession
             w.Write(combat.RandomState);
             w.Write((byte)Outcome);
             w.Write((byte)Phase);
-            if (Outcome == BattleOutcome.Victory) w.Write(VictoryText ?? "战斗胜利");
+            if (Outcome == BattleOutcome.Victory)
+            {
+                w.Write(VictoryText ?? "战斗胜利");
+                Aftermath.Write(w);
+            }
         }
         byte[] payload = buffer.ToArray();
         string temporary = path+"."+Guid.NewGuid().ToString("N")+".tmp";
@@ -120,7 +124,11 @@ internal sealed partial class BattleSession
             next.Phase = (OpeningPhase)r.ReadByte();
             if (!Enum.IsDefined(next.Phase) || !next.CanSave)
                 throw new InvalidDataException("存档中的战役阶段无效。");
-            if (next.Outcome == BattleOutcome.Victory) next.VictoryText = r.ReadString();
+            if (next.Outcome == BattleOutcome.Victory)
+            {
+                next.VictoryText = r.ReadString();
+                if (version >= 3) next.Aftermath = AftermathProgress.Read(r);
+            }
         }
         if (stream.Position != stream.Length) throw new InvalidDataException("战场存档尾部数据无效。");
         return next;

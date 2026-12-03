@@ -43,6 +43,7 @@ public partial class Battlefield : VBoxContainer
         });
         GetNode<Button>("%Goal").Pressed += () => Run(ShowConditions);
         end.Pressed += () => Run(EndOrRestart);
+        GetNode<Button>("%ContinueStory").Pressed += () => Run(ContinueStory);
         GetNode<Button>("%Undo").Pressed += () => Run(Cancel);
         GetNode<Button>("%Wait").Pressed += () => Run(CompleteAction);
         GetNode<Button>("%Attack").Pressed += () => Run(() =>
@@ -137,6 +138,12 @@ public partial class Battlefield : VBoxContainer
 
     public override void _UnhandledInput(InputEvent input)
     {
+        if (storyScene != null && input.IsActionPressed("ui_cancel"))
+        {
+            fastStory = true;
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (playingOpening && input.IsActionPressed("ui_cancel"))
         {
             skipOpening = true;
@@ -221,6 +228,7 @@ public partial class Battlefield : VBoxContainer
     private async Task EndOrRestart()
     {
         if (game == null) return;
+        if (game.CanContinueStory) { await ContinueStory(); return; }
         if (game.Stopped) { await Load(directory,false); return; }
         if (game.Input != PlayerInput.SelectUnit) return;
         if (await Dialog("结束回合", "结束所有部队的命令吗？", true)) await PlayPhases();
@@ -444,9 +452,9 @@ public partial class Battlefield : VBoxContainer
         }
     }
 
-    private async Task<int> ScriptChoice(string title,string text)
+    private async Task<int> ScriptChoice(string title,string text,bool useMinimap = true)
     {
-        bool mapWasVisible = ShowChoiceMinimap();
+        bool mapWasVisible = useMinimap && ShowChoiceMinimap();
         var window = new Window { Title = title, Transient = true, Exclusive = true,
             Unresizable = true, Size = new Vector2I(288,112) };
         var choices = new VBoxContainer();
@@ -467,7 +475,7 @@ public partial class Battlefield : VBoxContainer
         int choice = await result.Task;
         window.Hide();
         window.QueueFree();
-        RestoreChoiceMinimap(mapWasVisible);
+        if (useMinimap) RestoreChoiceMinimap(mapWasVisible);
         return choice;
     }
 
@@ -497,9 +505,14 @@ public partial class Battlefield : VBoxContainer
 
     private Texture2D? SpeakerPortrait(string speaker)
     {
+        if (storyScene != null) return StoryFace(storyScene.Speaker(speaker));
         var actor = game!.Actors.FirstOrDefault(u => u.Data.Name == speaker);
         if (actor == null) return null;
-        int face = OfficerRecords.Portrait(actor.Data.PersonId,actor.Portrait);
+        return FaceTexture(OfficerRecords.Portrait(actor.Data.PersonId,actor.Portrait));
+    }
+
+    private Texture2D? FaceTexture(int face)
+    {
         if (!dialogueFaces.TryGetValue(face,out var image))
         {
             officerRecords ??= new OfficerRecords(directory,chromeArt!.Engine);
@@ -514,7 +527,7 @@ public partial class Battlefield : VBoxContainer
         if (!text.StartsWith('&')) { await Dialog(title,text); return; }
         foreach (var speech in text.Split('&',StringSplitOptions.RemoveEmptyEntries))
         {
-            if (skipOpening) return;
+            if (skipOpening || fastStory) return;
             int line = speech.IndexOf('\n');
             if (line >= 0)
             {
@@ -555,7 +568,8 @@ public partial class Battlefield : VBoxContainer
         GetNode<Button>("%ChooseDirectory").Disabled = busy;
         GetNode<Button>("%Goal").Disabled = busy || game == null;
         end.Disabled = busy || game == null || game.Input != PlayerInput.SelectUnit;
-        end.Text = game?.Stopped == true ? "重新开始" : "结束回合";
+        end.Text = game?.CanContinueStory == true ? "继续剧情" : game?.Stopped == true ? "重新开始" : "结束回合";
+        GetNode<Button>("%ContinueStory").Visible = !busy && game?.CanContinueStory == true;
         var commands = GetNode<Control>("%Commands");
         commands.Visible = !busy && game?.Input == PlayerInput.Command;
         if (commands.Visible) GetNode<Button>("%Attack").Disabled = !game!.Actors.Any(a => game.CanAttack(game.Selected!,a));
@@ -596,6 +610,12 @@ public partial class Battlefield : VBoxContainer
         dialog.OkButtonText = "确定";
         if (dialog is ConfirmationDialog confirmation) confirmation.CancelButtonText = "取消";
         var answer = new TaskCompletionSource<bool>();
+        if (storyScene != null)
+            dialog.AddButton("快进本段",true).Pressed += () =>
+            {
+                fastStory = true;
+                answer.TrySetResult(true);
+            };
         if (playingOpening)
             dialog.AddButton("跳过开场",true).Pressed += () =>
             {

@@ -13,9 +13,10 @@ internal static class StoredArchive
         return ReadEntry(file, Path.GetFileName(path), index, maxBytes);
     }
 
-    internal static byte[] ReadEntry(Stream file, string name, int index, int maxBytes, bool allowCompression = false)
+    internal static byte[] ReadEntry(Stream file, string name, int index, int maxBytes, bool allowCompression = false, long archiveStart = 0)
     {
         Span<byte> signature = stackalloc byte[4];
+        file.Position = archiveStart;
         file.ReadExactly(signature);
         if (!signature.SequenceEqual("Ls12"u8))
             throw new InvalidDataException($"{name} 缺少 Ls12 文件头。");
@@ -23,31 +24,31 @@ internal static class StoredArchive
         const int firstDescriptor = 0x110;
         const int descriptorSize = 12;
         Span<byte> descriptor = stackalloc byte[descriptorSize];
-        file.Position = firstDescriptor;
+        file.Position = archiveStart + firstDescriptor;
         file.ReadExactly(descriptor);
         uint dataStart = BinaryPrimitives.ReadUInt32BigEndian(descriptor[8..]);
         long position = firstDescriptor + (long)index * descriptorSize;
-        if (index < 0 || position + descriptorSize > dataStart || dataStart > file.Length)
+        if (index < 0 || position + descriptorSize > dataStart || dataStart > file.Length-archiveStart)
             throw new InvalidDataException($"{name} 没有有效的条目 {index}。");
 
-        file.Position = position;
+        file.Position = archiveStart + position;
         file.ReadExactly(descriptor);
         uint stored = BinaryPrimitives.ReadUInt32BigEndian(descriptor);
         uint size = BinaryPrimitives.ReadUInt32BigEndian(descriptor[4..]);
         uint offset = BinaryPrimitives.ReadUInt32BigEndian(descriptor[8..]);
-        if (stored == 0 || stored > int.MaxValue || size > maxBytes || offset < dataStart || (long)offset + stored > file.Length)
+        if (stored == 0 || stored > int.MaxValue || size > maxBytes || offset < dataStart || (long)offset + stored > file.Length-archiveStart)
             throw new InvalidDataException($"{name} 条目 {index} 的范围无效。");
         if (stored != size && !allowCompression)
             throw new InvalidDataException($"{name} 条目 {index} 使用了压缩格式，此版本只支持地图的直存条目。");
 
-        file.Position = offset;
+        file.Position = archiveStart + offset;
         var bytes = new byte[stored];
         file.ReadExactly(bytes);
         if (stored == size)
             return bytes;
 
         Span<byte> literals = stackalloc byte[256];
-        file.Position = 0x10;
+        file.Position = archiveStart + 0x10;
         file.ReadExactly(literals);
         return Decode(bytes, literals, (int)size);
     }
