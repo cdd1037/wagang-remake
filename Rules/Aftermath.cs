@@ -91,8 +91,6 @@ internal sealed class AftermathScene
     public bool HasSortie => World.Field(0xc02,27) != 0 && sections.Any(s => s.Conditions.Any(i => i.Code == 7));
     public HashSet<int> ClickablePeople() => sections.SelectMany(s => s.Conditions).Where(i => i.Code == 0x2d)
         .Select(i => i.Resolve(World.Memory.Variable).Args[0] & 0xfff).ToHashSet();
-    public int Speaker(string name) => World.Speaker(name);
-    public int Face(int id) => World.Field(id,1) ?? 0;
     public int Graphic(int id) => World.Field(id,0) ?? 0;
 
     internal AftermathScene(string path,AftermathProgress previous,IEnumerable<int> flags,

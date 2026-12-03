@@ -50,7 +50,7 @@ public partial class Battlefield
             button.AddThemeStyleboxOverride("disabled",raised);
             button.AddThemeStyleboxOverride("pressed",pressed);
             button.AddThemeColorOverride("icon_disabled_color",new Color(1,1,1,0.35f));
-            button.Pressed += () => Run(() => ChromeCommand(id));
+            button.Pressed += () => InvokeChrome(id);
             rail.AddChild(button);
             toolButtons.Add(id,button);
         }
@@ -65,6 +65,7 @@ public partial class Battlefield
         scroll.GetHScrollBar().ValueChanged += _ => miniature.QueueRedraw();
         scroll.GetVScrollBar().ValueChanged += _ => miniature.QueueRedraw();
         scroll.Resized += miniature.QueueRedraw;
+        scroll.Resized += board.QueueRedraw;
         var timer = new Timer { WaitTime=0.5, Autostart=true };
         timer.Timeout += SyncWindowDpi;
         timer.Timeout += () =>
@@ -142,7 +143,7 @@ public partial class Battlefield
         foreach (int id in ids)
             if (id == 0) popup.AddSeparator();
             else popup.AddItem(ChromeCaption(id),id);
-        popup.IdPressed += id => Run(() => ChromeCommand((int)id));
+        popup.IdPressed += id => InvokeChrome((int)id);
         GetNode<HBoxContainer>("%Menus").AddChild(menu);
         mainMenus.Add(menu);
     }
@@ -150,13 +151,26 @@ public partial class Battlefield
     private void BindChrome(string path,BattleSession battle,bool defaultMinimap)
     {
         chromeArt = new BattleChromeArt(path,battle);
-        int slot=0;
-        foreach (var (id,_) in Tools)
+        SetTownChrome(false);
+        GetNode<Label>("%MapTitle").Text = battle.BattleLabel;
+        var commands = GetNode<HBoxContainer>("%TownCommandRow");
+        foreach (var (name,id) in new[]{ ("出征",341),("装备",344),("买进",343),("卖出",342) })
         {
-            if (id == 0) continue;
-            if (chromeArt.Toolbar != null)
-                toolButtons[id].Icon=new AtlasTexture { Atlas=chromeArt.Toolbar, Region=new Rect2(slot*24,0,24,24) };
-            slot++;
+            var button = name == "出征" ? GetNode<Button>("%TownSortie") : commands.GetNodeOrNull<Button>(name);
+            if (button == null)
+            {
+                button = new Button { Name = name,Disabled = true,TooltipText = $"{name}（尚未接入）" };
+                commands.AddChild(button);
+            }
+            button.CustomMinimumSize = new(50,50);
+            button.Icon = OriginalArt.Bitmap(chromeArt.Engine.Read(2,id));
+            button.Text = button.Icon == null ? name : "";
+            button.IconAlignment = HorizontalAlignment.Center;
+            button.TextureFilter = TextureFilterEnum.Nearest;
+            var style = new StyleBoxFlat { BgColor = Colors.Silver };
+            foreach (Side side in Enum.GetValues<Side>()) style.SetContentMargin(side,1);
+            foreach (string state in new[]{"normal","hover","disabled"}) button.AddThemeStyleboxOverride(state,style);
+            button.ExpandIcon = true;
         }
         GetNode<TextureRect>("%TitleBand").Texture=chromeArt.TitleBand;
         GetNode<TextureRect>("%RoundBand").Texture=chromeArt.TitleBand;
@@ -166,6 +180,8 @@ public partial class Battlefield
         var settings=new ConfigFile();
         settings.Load(DisplaySettings);
         autoMinimap=settings.GetValue("display","auto_minimap",defaultMinimap).AsBool();
+        messageSpeed=Math.Clamp(settings.GetValue("display","message_speed",messageSpeed).AsInt32(),0,3);
+        waitForDialogue=settings.GetValue("display","manual_dialogue",waitForDialogue).AsBool();
         if (autoMinimap) Callable.From(() => OpenMinimap()).CallDeferred();
         readyTurn=-1;
         weatherKind=-1;
@@ -187,6 +203,8 @@ public partial class Battlefield
 
     private bool ChromeEnabled(int id)
     {
+        if (storyScene != null)
+            return townInput != null && !townReport && id is 107 or 40147 or 40150 or 40151 or 40073;
         if (busy) return false;
         if (id == 101) return game?.CanSave == true;
         if (id == 102) return directory.Length != 0 && game?.Selected == null;
@@ -204,7 +222,7 @@ public partial class Battlefield
         }
         foreach (var menu in mainMenus)
         {
-            menu.Disabled=busy || game is { Selected:not null };
+            menu.Disabled=storyScene != null ? townInput == null || townReport : busy || game is { Selected:not null };
             var popup=menu.GetPopup();
             for (int i=0;i<popup.ItemCount;i++)
             {
@@ -225,6 +243,35 @@ public partial class Battlefield
         UpdateWeather();
     }
 
+    private void SetTownChrome(bool town)
+    {
+        int slot = 0;
+        foreach (var (id,_) in Tools)
+        {
+            if (id == 0) continue;
+            var button = toolButtons[id];
+            button.Visible = !town || slot < 8;
+            var texture = town ? chromeArt!.TownToolbar : chromeArt!.Toolbar;
+            button.Icon = texture == null || !button.Visible ? null : new AtlasTexture
+                { Atlas = texture, Region = new Rect2(slot*24,0,24,town ? 28 : 24) };
+            slot++;
+        }
+        foreach (string node in new[]{"Weather","TitleBand","RoundBand","TurnProgress","MapTitle","Cell","Round"})
+            GetNode<Control>("%"+node).Visible = !town;
+        GetNode<Control>("Top").CustomMinimumSize = new(0,town ? 34 : 56);
+    }
+
+    private bool townReport;
+    private async void InvokeChrome(int id)
+    {
+        if (!ChromeEnabled(id)) return;
+        if (storyScene == null) { Run(() => ChromeCommand(id)); return; }
+        townReport = true;
+        RefreshChrome();
+        try { await ChromeCommand(id); }
+        finally { townReport = false; RefreshChrome(); }
+    }
+
     private async Task ChromeCommand(int id)
     {
         switch (id)
@@ -240,16 +287,9 @@ public partial class Battlefield
             case 108: OpenMinimap(); break;
             case 110: await FindReadyUnit(); break;
             case 105: await ShowRoster(); break;
-            case 40147:
-                string[] holdings=game!.Rewards.Where(p=>p.Value>0).OrderBy(p=>p.Key)
-                    .Select(p=>$"{game.ItemName(p.Key)}　×{p.Value}").ToArray();
-                await Dialog("持有道具一览",holdings.Length==0 ? "无" : string.Join("\n",holdings));
-                break;
+            case 40147: await ShowHoldings(); break;
             case 40150: await ShowTerrainTables(); break;
-            case 40151:
-                var records=game!.Chronicle;
-                await Dialog("历史情报",records.Count==0 ? "目前无记录" : string.Join("\n",records.Select(entry => entry.Text)));
-                break;
+            case 40151: await ShowChronicle(); break;
             case 40073: await Dialog("版本情报","兴唐传·瓦岗山异闻录【归唐之章完结篇】\n轩辕学院 2005–2024\n桌面独立重制"); break;
         }
     }
@@ -345,11 +385,27 @@ public partial class Battlefield
 
     private async Task ShowDisplaySettings()
     {
+        var box = new VBoxContainer();
+        var row = new HBoxContainer();
+        box.AddChild(row);
+        row.AddChild(new Label { Text="讯息显示速度" });
+        var speed = new OptionButton();
+        foreach (string caption in new[]{"快","普通","慢"}) speed.AddItem(caption);
+        speed.Select(Math.Min(messageSpeed,2));
+        row.AddChild(speed);
+        var manual = new CheckButton { Text="会话窗口不自动关闭", ButtonPressed=waitForDialogue };
+        box.AddChild(manual);
         var option=new CheckButton { Text="战斗时，自动显示战场缩小图", ButtonPressed=autoMinimap };
-        if (!await ShowChromePanel("环境设定",option,new Vector2I(310,110))) return;
+        box.AddChild(option);
+        if (!await ShowChromePanel("环境设定",box,new Vector2I(320,192))) return;
         autoMinimap=option.ButtonPressed;
+        waitForDialogue=manual.ButtonPressed;
+        messageSpeed=speed.Selected;
         var config=new ConfigFile();
+        config.Load(DisplaySettings);
         config.SetValue("display","auto_minimap",autoMinimap);
+        config.SetValue("display","message_speed",messageSpeed);
+        config.SetValue("display","manual_dialogue",waitForDialogue);
         if (config.Save(DisplaySettings)!=Error.Ok) GD.PushWarning("战场显示设置保存失败。");
     }
 

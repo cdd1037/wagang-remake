@@ -132,8 +132,16 @@ internal static class BattleScript
                 case 0x1d: yield return new(SceneOp.FadeToBlack); break;
                 case 0x09: yield return new(SceneOp.Delay,Value:a[0]); break;
                 case 0x0b: yield return new(a[1] == 0 ? SceneOp.ClearFlag : SceneOp.SetFlag,Value:a[0]); break;
-                case 0x12: yield return new(SceneOp.Choice,Text:i.Text); break;
-                case 0x14: case 0x15: case 0x69: yield return new(SceneOp.Say,Text:i.Text); break;
+                case 0x12: yield return new(SceneOp.Choice,Person:a[1],Text:i.Text); break;
+                case 0x14: yield return new(SceneOp.Say,Text:i.Text); break;
+                case 0x15:
+                    if (a[1] == 0xffff) break;
+                    var speaker = battle.ScriptActor(a[0]);
+                    if (speaker?.Presence != UnitPresence.OnMap) speaker = battle.ScriptActor(a[1]);
+                    if (speaker?.Presence == UnitPresence.OnMap)
+                        yield return new(SceneOp.Say,Person:speaker.Data.PersonId,Text:i.Text.Split("\n&",2)[0]);
+                    break;
+                case 0x69: yield return new(SceneOp.Notice,Text:i.Text); break;
                 case 0x16:
                     int category = battle.World.Memory.TakeChronicleCategory();
                     if (category == 0) defeatReason = i.Text;

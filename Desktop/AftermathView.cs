@@ -23,6 +23,11 @@ public partial class BattleBoard
     private readonly Dictionary<int,(Texture2D Texture,Vector2 Position)> portraits = [];
     private string place = "", title = "", caption = "";
     private float fade;
+    internal int TownAlignment { get; set; }
+    private int meterArrow, townActionX, captionClicks;
+    private bool readingCaption;
+    private Texture2D[] meterTiles = [];
+    private HBoxContainer? townCommands;
     private byte[] figurePalette = [];
     private static readonly Vector2I[] StorySteps = [Vector2I.Up,Vector2I.Right,Vector2I.Down,Vector2I.Left];
 
@@ -33,6 +38,8 @@ public partial class BattleBoard
     {
         storyGraphics = new(path);
         figurePalette = storyGraphics.FigurePalette();
+        meterTiles = new[]{0,0x40,0xc0}.Select(at => AtlasTile(battleAtlas,figurePalette,at,8)).ToArray();
+        townCommands = GetNode<HBoxContainer>("%TownCommandRow");
         fade = 1;
         presenting = true;
         if (view != null)
@@ -55,6 +62,9 @@ public partial class BattleBoard
         backgroundImage = 0;
         storyMusic = 255;
         TownClicked = null;
+        townCommands?.Hide();
+        townCommands = null;
+        meterArrow = 0;
         storyGraphics = null;
         storyBackground = null;
         storyGrid = null;
@@ -85,14 +95,38 @@ public partial class BattleBoard
     {
         var view = VisibleField;
         float scale = Math.Min(view.Size.X/640,view.Size.Y/440);
-        return (scale,(view.GetCenter()-new Vector2(320,200)*scale).Round());
+        return (scale,(view.GetCenter()-new Vector2(320,180)*scale).Round());
     }
 
     private static Vector2 FigurePosition(Figure f) => new(8*(f.X-f.Y)+312,4*(f.X+f.Y)-256);
 
+    internal Rect2 MessageField()
+    {
+        if (storyGraphics == null) return new Rect2(GlobalPosition+VisibleField.Position,VisibleField.Size);
+        var (scale,origin) = StoryCanvas();
+        return new Rect2(GlobalPosition+origin,new Vector2(640,400)*scale);
+    }
+
+    internal Vector2? SpeakerPosition(int person)
+    {
+        if (storyGraphics != null)
+        {
+            var (scale,origin) = StoryCanvas();
+            if (figures.TryGetValue(person,out var f))
+                return GlobalPosition+origin+(FigurePosition(f)+new Vector2(24,40))*scale;
+            if (portraits.TryGetValue(person,out var p))
+                return GlobalPosition+origin+(p.Position+new Vector2(40,40))*scale;
+            return null;
+        }
+        return session?.ScriptActor(person) is {} actor ? GlobalPosition+Pixel(actor.Position)+TileSize/2 : null;
+    }
+
     private bool HandleTownClick(InputEvent input)
     {
-        if (storyGraphics == null || input is not InputEventMouseButton { Pressed:true, ButtonIndex:MouseButton.Left } click) return false;
+        if (storyGraphics == null) return false;
+        if (input is not InputEventMouseButton { Pressed:true } click) return true;
+        if (click.ButtonIndex is MouseButton.Left or MouseButton.Right && AdvanceNarration()) return true;
+        if (click.ButtonIndex != MouseButton.Left) return true;
         var (scale,origin) = StoryCanvas();
         if (scale <= 0 || TownClicked == null) return true;
         var pos = (click.Position-origin)/scale;
@@ -104,6 +138,78 @@ public partial class BattleBoard
                 break;
             }
         return true;
+    }
+
+    internal void ShowTownCommands(bool visible,IReadOnlySet<int> flags)
+    {
+        townActionX = 590;
+        foreach (var (name,flag) in new[]{ ("卖出",0xf3),("买进",0xf2),("装备",0xf1) })
+        {
+            var button = townCommands!.GetNode<Button>(name);
+            button.Visible = !flags.Contains(flag);
+            if (button.Visible) townActionX -= 50;
+        }
+        townCommands!.ResetSize();
+        townCommands.Visible = visible;
+        LayoutSortie();
+    }
+
+    private void LayoutSortie()
+    {
+        if (townCommands?.Visible != true) return;
+        var (scale,origin) = StoryCanvas();
+        townCommands.Position = (origin+new Vector2(townActionX,350)*scale).Round();
+        townCommands.Scale = Vector2.One*scale;
+    }
+
+    internal bool AdvanceNarration()
+    {
+        if (!readingCaption) return false;
+        captionClicks++;
+        return true;
+    }
+
+    internal async Task ShowNarration(EexInstruction op,Func<bool> fast,int speed,bool manual)
+    {
+        bool Flag(int index) => op.Args[index] is not (0 or 0xffff);
+        if (!Flag(1) || Flag(2) && caption.Count(c => c == '\n') >= 2) caption = "";
+        else if (Flag(2)) caption += "\n";
+        readingCaption = true;
+        try
+        {
+            string[] parts = op.Text.Replace("\r","").Split('\n');
+            for (int line=0;line<parts.Length;line++)
+            {
+                if (line > 0) caption += "\n";
+                int clicks = captionClicks;
+                foreach (char ch in parts[line])
+                {
+                    caption += ch;
+                    if (speed != 0 && !fast() && clicks == captionClicks) await Hold(0.05);
+                }
+            }
+            QueueRedraw();
+            if (!Flag(3) || fast()) return;
+            int initial = captionClicks;
+            int ticks = speed switch { 0 => 5, 1 => 10, _ => 20 };
+            while (!fast() && initial == captionClicks && (manual || speed == 3 || ticks-- > 0)) await Hold(0.1);
+        }
+        finally { readingCaption = false; }
+    }
+
+    internal async Task ShowAlignment(int value,int mode,Func<bool> fast)
+    {
+        int start = TownAlignment;
+        if (mode != 0)
+            for (int i=1;i<=5 && !fast();i++)
+            {
+                TownAlignment = start+(value-start)*i/5;
+                meterArrow = i%2 == 0 ? 0 : mode == 2 ? -1 : 1;
+                await Hold(0.15);
+            }
+        TownAlignment = value;
+        meterArrow = 0;
+        QueueRedraw();
     }
 
     private Texture2D FigureSheet(Figure f,bool back)
@@ -144,14 +250,24 @@ public partial class BattleBoard
         foreach (var p in portraits.Values)
             DrawTextureRect(p.Texture,new Rect2(p.Position,new Vector2(80,80)),false);
         var font = ThemeDB.FallbackFont;
-        DrawString(font,new Vector2(6,-4),title,fontSize:17);
-        DrawString(font,new Vector2(6,419),place,fontSize:16);
+        DrawString(font,new Vector2(8,-24),title,HorizontalAlignment.Left,320,15);
+        DrawString(font,new Vector2(8,-5),place,HorizontalAlignment.Left,320,15);
+        int fill = Math.Clamp(TownAlignment*2,1,200);
+        DrawTextureRect(meterTiles[TownAlignment < 16 ? 1 : 0],new Rect2(342,-15,fill,8),true);
+        if (fill < 200) DrawTextureRect(meterTiles[TownAlignment < 85 ? 2 : 1],new Rect2(342+fill,-15,200-fill,8),true);
+        if (meterArrow != 0) DrawString(font,new(545,-6),meterArrow > 0 ? "▲" : "▼",fontSize:12);
         if (caption.Length != 0)
         {
-            DrawRect(new Rect2(0,288,640,112),new Color(0,0,0,0.65f));
-            DrawMultilineString(font,new Vector2(18,314),caption,HorizontalAlignment.Left,604,17,4);
+            if (backgroundKind == 1) DrawRect(new Rect2(0,320,640,80),new Color(0,0,0,0.27f));
+            int y = 328;
+            foreach (string line in caption.Split('\n'))
+            {
+                if (y >= 400) break;
+                DrawString(font,new Vector2(64,y+font.GetAscent(18)),line,width:576,fontSize:18);
+                y += 24;
+            }
         }
-        if (fade > 0) DrawRect(new Rect2(0,-20,640,440),new Color(0,0,0,fade));
+        if (fade > 0) DrawRect(new Rect2(0,0,640,400),new Color(0,0,0,fade));
         DrawSetTransform(Vector2.Zero);
     }
 
@@ -226,14 +342,8 @@ public partial class BattleBoard
                 }
                 break;
             case 0x2b: portraits.Remove(a[0]); break;
-            case 0x17: place = op.Text; break;
+            case 0x17: place = op.Text.Split("\n&",2)[0]; break;
             case 0x18: title = op.Text; break;
-            case 0x2c:
-                if (a[1] == 0 || (a[2] != 0 && caption.Count(c => c == '\n') >= 3)) caption = "";
-                else if (a[2] != 0 && caption.Length != 0) caption += "\n";
-                caption += op.Text;
-                if (!fast()) await Hold(Math.Clamp(op.Text.Length*0.05,0.2,2)+(a[3] == 1 ? 1.2 : 0));
-                break;
             case 0x24: storyMusic = a[0]; PlayMusic(storyMusic); break;
             case 0x23: ScriptSound(a[0],a[1]); break;
             case 0x09:

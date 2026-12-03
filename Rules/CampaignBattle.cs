@@ -9,7 +9,7 @@ namespace Wagang.Rules;
 internal sealed partial class BattleSession
 {
     public bool CanEnterBattle => Outcome == BattleOutcome.Victory && !Aftermath.Ended && Aftermath.NextFile is 3 or 5;
-    public string BattleLabel => BattleNumber == 1 ? "落风麓之战" : EexScenario.FileName(BattleNumber)[..4];
+    public string BattleLabel { get; }
 
     public BattleSession EnterBattle(string directory)
     {

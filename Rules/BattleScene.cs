@@ -26,7 +26,7 @@ internal enum SceneOp
 {
     Say, Reveal, Revive, Move, Retire, Face, Focus, SetAi, SetFlag, ClearFlag, TurnLimit,
     Conditions, Goal, Mark, FlashArea, Choice, FadeToBlack, Victory, Reward, RestoreParty, ResultBonus, Spoils,
-    Chronicle, Delay, Music, Action,
+    Chronicle, Delay, Music, Action, Notice,
     FireTerrain, CellEffect, TreasureMark, Sound, Defeat, StageDamage, BattleStart, DuelSetup, DuelEnter, DuelSpeech, DuelStart, DuelAction, DuelBlow, DuelSpecial, DuelWin, DuelClose
 }
 

@@ -126,6 +126,11 @@ public partial class BattleBoard : Control
 
     public override void _Process(double delta)
     {
+        if (storyGraphics != null)
+        {
+            LayoutSortie();
+            return;
+        }
         // 0x44E230 arms four tenths, then advances the shared eight-phase counter.
         if (session != null && !session.Stopped && !presenting && animated == null)
         {

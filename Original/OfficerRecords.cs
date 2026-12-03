@@ -34,6 +34,14 @@ internal sealed class OfficerRecords
     }
 
     public string Text(int id) => Decode(descriptions.AsSpan(id * 200, 200));
+    public static string BattleName(string directory,int map)
+    {
+        using var file = File.OpenRead(Path.Combine(directory,"Fhua.wa"));
+        file.Position = (250L+map)*200;
+        Span<byte> record = stackalloc byte[200];
+        file.ReadExactly(record);
+        return Decode(record);
+    }
     // 0x4075A7 resolves the runtime face before 0x4092A4 adds the large-bitmap base.
     // R_00 / S_00 start with the story portrait flags clear.
     public static int Portrait(int person, int stored, byte storyFlags = 0)
@@ -62,6 +70,34 @@ internal sealed class OfficerRecords
     public int ClassValue(int cls, int field) => classes[cls * 27 + field];
     public string ItemName(int id) => Decode(items.AsSpan(id * 25, 17));
     public int ItemIcon(int id) => items[id * 25 + 20];
+    public string ItemKind(int id)
+    {
+        int type = items[id*25+17];
+        int kind = type < 18 ? type/2 : type is >= 63 and <= 80 ? 10 : 9;
+        return engine.TextAt(engine.IntAt(0x48bc20+kind*4));
+    }
+
+    public string ItemUse(int id)
+    {
+        int code = items[id*25+17]-18;
+        if (code < 0) return "";
+        int table = code < 60 ? 0x48bc50+code*4 : 0x410f50+(code-63)*4;
+        return engine.TextAt(engine.IntAt(table));
+    }
+
+    public string ItemMagnitude(int id,int? level)
+    {
+        int code = items[id*25+17]-18, value = items[id*25+21];
+        if (code < 0) return level.HasValue ? $"+{Math.Min(255,value+(level.Value-1)*items[id*25+23])}" : "—";
+        return code switch
+        {
+            2 or 6 or 7 or 8 or 11 or 12 or 14 or 45 or 46 or >= 52 and <= 56 or 72 or 73 =>
+                value == 255 ? "ALL" : value == 0 ? "--" : $"+{value}",
+            9 or 10 or 13 or 21 or 27 or 34 or 35 or 37 or 70 => $"+{value}%",
+            41 or 43 => $"-{value}%",
+            _ => "--"
+        };
+    }
     public int Price(int id) => items[id * 25 + 19] == 255 ? -1 : items[id * 25 + 19] * 100;
     public int StrategyIcon(int id) => strategies[id * 70 + 16];
 

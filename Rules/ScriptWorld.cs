@@ -26,6 +26,8 @@ internal sealed partial class ScriptWorld
         return Encoding.GetEncoding(936).GetString(end < 0 ? bytes : bytes[..end]);
     }
     internal int Speaker(string name) => speakers.GetValueOrDefault(name,-1);
+    internal int Portrait(int person) =>
+        OfficerRecords.Portrait(person,Field(person,1) ?? 0,(byte)values.GetValueOrDefault(0x4b0781));
     private readonly Dictionary<(int Person,int Field),int>? pending;
     internal int Gold { get => pending == null ? battle.Gold : storyGold; set { if (pending == null) battle.SetScriptGold(value); else storyGold = Math.Clamp(value,0,9999999); } }
     private int storyGold;
@@ -86,7 +88,10 @@ internal sealed partial class ScriptWorld
         {
             0 => graphics[p], 14 or 15 => 0, 1 => d[13] | d[14]<<8,
             >= 2 and <= 6 => d[18+f-2], 7 => Math.Min(500,d[23]|d[24]<<8), 8 => Math.Min(250,(int)d[25]),
-            >= 9 and <= 13 => d[18+f-9], 16 => d[17], 17 => d[26], 18 => Math.Max(1,(int)d[27]),
+            >= 9 and <= 13 => d[18+f-9],
+            // Slots 0..14 came from the party's sortie list, including R_00's recruit in the standalone entry.
+            16 => battle.ScriptActor(p) is { Data.Slot: < 15 } ? 0 : d[17],
+            17 => d[26], 18 => Math.Max(1,(int)d[27]),
             19 => d[27] >= 70 ? 255 : d[28], 20 => d[29], 21 => d[29] == 255 ? 255 : 1, 22 => 0,
             23 => d[30], 24 => d[30] == 255 ? 255 : 1, 25 => 0, 26 => d[31],
             _ => throw new InvalidDataException($"未知人物字段 {f}。")

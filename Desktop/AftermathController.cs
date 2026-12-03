@@ -14,22 +14,21 @@ public partial class Battlefield
     private AftermathScene? storyScene;
     private bool fastStory;
 
-    private Texture2D? StoryFace(int person)
-    {
-        if (storyScene == null || person < 0) return null;
-        return FaceTexture(OfficerRecords.Portrait(person,storyScene.Face(person)));
-    }
-
     private async Task ContinueStory()
     {
         var battle = game!;
         bool minimap = smallWindow.Visible;
+        var horizontal = scroll.HorizontalScrollMode;
+        var vertical = scroll.VerticalScrollMode;
         try
         {
             storyScene = battle.BeginStory(directory);
             smallWindow.Hide();
             officerWindow?.Hide();
-            board.BeginStoryView(directory,storyScene.Progress.View,StoryFace);
+            SetTownChrome(true);
+            scroll.HorizontalScrollMode = scroll.VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever;
+            board.BeginStoryView(directory,storyScene.Progress.View,PersonFace);
+            board.TownAlignment = storyScene.Progress.Alignment;
             while (true)
             {
                 int clicked = -1;
@@ -66,6 +65,9 @@ public partial class Battlefield
             storyScene = null;
             fastStory = false;
             board.EndStoryView();
+            scroll.HorizontalScrollMode = horizontal;
+            scroll.VerticalScrollMode = vertical;
+            SetTownChrome(false);
             if (minimap) OpenMinimap();
         }
     }
@@ -78,16 +80,18 @@ public partial class Battlefield
         var choices = scene.ClickablePeople();
         townInput = new();
         var controls = GetNode<Control>("%TownActions");
-        var sortie = GetNode<Button>("%TownSortie");
-        sortie.Visible = scene.HasSortie;
+        board.ShowTownCommands(scene.HasSortie,scene.Flags);
         controls.Show();
+        RefreshChrome();
         board.TownClicked = person => { if (choices.Contains(person)) townInput?.TrySetResult(person); };
         try { return await townInput.Task; }
         finally
         {
             board.TownClicked = null;
             townInput = null;
+            GetNode<Control>("%TownCommandRow").Hide();
             controls.Hide();
+            RefreshChrome();
         }
     }
 
@@ -152,7 +156,7 @@ public partial class Battlefield
             switch (op.Code)
             {
                 case 0x12:
-                    answer = await ScriptChoice(scene.Title,op.Text,false);
+                    answer = await ScriptChoice(op.Args[1],op.Text,false);
                     break;
                 case 0x6a: case 0x0f:
                     board.PlayMusic(255);
@@ -161,16 +165,23 @@ public partial class Battlefield
                 case 0x3d:
                     if (!fastStory) await Dialog("获得道具",$"得到了{battle.ItemName(op.Args[0])}！");
                     break;
-                case 0x14: case 0x15: case 0x16: case 0x69:
-                    if (!fastStory) await ShowScript(scene.Title,op.Text);
+                case 0x14:
+                    if (!fastStory) await ShowScript(op.Text);
+                    break;
+                case 0x15: break; // The unit dialogue handler only runs on a battlefield.
+                case 0x16: case 0x69:
+                    if (!fastStory) await ShowNotice(op.Text);
                     break;
                 case 0x67:
                     if (!fastStory) await Dialog($"第 {op.Args[0]} 章",op.Text);
                     break;
                 case 0x3a:
-                    if (!fastStory) await Dialog("路线倾向",$"{scene.Progress.Alignment} / 100");
+                    await board.ShowAlignment(scene.Progress.Alignment,op.Args[1],() => fastStory);
                     break;
-                default: await board.StoryCommand(op,() => fastStory,StoryFace,scene.Graphic); break;
+                case 0x2c:
+                    await board.ShowNarration(op,() => fastStory,messageSpeed,waitForDialogue);
+                    break;
+                default: await board.StoryCommand(op,() => fastStory,PersonFace,scene.Graphic); break;
             }
         }
         await Walk();

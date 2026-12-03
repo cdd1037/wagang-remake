@@ -10,6 +10,7 @@ namespace Wagang.Desktop;
 internal sealed class BattleChromeArt
 {
     public Texture2D? Toolbar { get; }
+    public Texture2D? TownToolbar { get; }
     public Texture2D TitleBand { get; }
     public Texture2D ProgressBand { get; }
     public Texture2D Miniature { get; }
@@ -27,6 +28,7 @@ internal sealed class BattleChromeArt
         if (palette.Length != 768) throw new InvalidDataException("战场色表尺寸有误。");
         Engine = new NativeResources(Path.Combine(directory, "wagan.wa"));
         Toolbar = OriginalArt.Bitmap(Engine.Read(2,302));
+        TownToolbar = OriginalArt.Bitmap(Engine.Read(2,106));
         Families = StoredArchive.ReadEntry(Path.Combine(directory,"data.wa"),4,27*60);
         if (Families.Length != 27*60) throw new InvalidDataException("兵种地形表尺寸有误。");
         byte[] kao = File.ReadAllBytes(Path.Combine(directory,"Kao.wa"));

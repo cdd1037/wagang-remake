@@ -138,19 +138,25 @@ unique_name_in_owner = true
 visible = false
 text = "继续剧情"
 
-[node name="TownActions" type="HBoxContainer" parent="."]
+[node name="TownActions" type="HBoxContainer" parent="Top"]
 unique_name_in_owner = true
 visible = false
-alignment = 1
+anchor_left = 1.0
+anchor_right = 1.0
+grow_horizontal = 0
 
-[node name="Hint" type="Label" parent="TownActions"]
-text = "点击场景中的人物或地点"
-
-[node name="TownSortie" type="Button" parent="TownActions"]
+[node name="TownCommandRow" type="HBoxContainer" parent="Viewport/MapImage/Board"]
 unique_name_in_owner = true
-text = "出战"
+visible = false
+theme_override_constants/separation = 0
 
-[node name="TownReturn" type="Button" parent="TownActions"]
+[node name="TownSortie" type="Button" parent="Viewport/MapImage/Board/TownCommandRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50,50)
+tooltip_text = "出征"
+text = "出征"
+
+[node name="TownReturn" type="Button" parent="Top/TownActions"]
 unique_name_in_owner = true
 text = "返回战果"
 

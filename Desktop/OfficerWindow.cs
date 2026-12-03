@@ -192,8 +192,8 @@ internal partial class OfficerWindow : Window
         next.Disabled = index < 0 || index + 1 >= list.Length;
         Clear(primary);
         Clear(details);
-        int face = OfficerRecords.Portrait(id,actor.Portrait);
-        Picture(primary, Texture("face",face,() => OriginalArt.Bitmap(records.Faces.Read(2,301+face))),120,120);
+        int face = battle.World.Portrait(id);
+        Picture(primary, Texture("face",face,() => OriginalArt.Bitmap(records.Faces.Read(2,301+face),keyBlack:true)),120,120);
         string name = string.Concat(actor.Data.Name.Where(c => c is < '0' or > '9'));
         string side = actor.Data.Side switch { 0 => "我军", 1 => "友军", _ => "敌军" };
         Line(primary,$"{name}　〔{side}〕");

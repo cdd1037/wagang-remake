@@ -120,6 +120,7 @@ internal sealed partial class BattleSession
         itemRecords = StoredArchive.ReadEntry(System.IO.Path.Combine(directory,"data.wa"),1,104*25);
         Events = events ?? OpeningEvents.Load(directory,number);
         Opening = OpeningBattle.Load(directory,Events.Introduction,party);
+        BattleLabel = OfficerRecords.BattleName(directory,Opening.MapId);
         strategies = BattleStrategy.Load(directory);
         currentWeatherLevel = Opening.WeatherLevel;
         Map = BattleMap.Load(directory, Opening.MapId);
@@ -133,6 +134,7 @@ internal sealed partial class BattleSession
         Actors = Opening.Units.Select(data => new BattleActor(data, combat)).ToArray();
         byId = Actors.ToDictionary(a => a.Data.PersonId);
         World = new(this,directory,variables,engine,scriptTables);
+        if (number == 1) World.Memory.Set(4093,1); // R_00 opens the chronicle in chronological order.
         // 0x48 supplies the final equipment codes for each generated deployment.
         foreach (var group in Events.Introduction.Body.Where(i => i.Code == 0x48).GroupBy(i => i.Args[0]))
             if (ScriptActor(group.Key) is { Data.Slot: >= 15 }) World.Equip(group.Last().Args,true);

@@ -174,7 +174,9 @@ foreach (int choice in new[] {1,2})
         .SequenceEqual(new[] {167,42,359,360,240,241,212,213}),"reinforcement roster");
     Check(steps.Count(s => s.Kind == SceneOp.Revive) == (lostAlly ? 1 : 0),"revival");
     Check(steps.First(s => s.Kind == SceneOp.Say).Text.Contains("定方，你没事吧") == lostAlly,"dialogue branch");
-    Check(steps.Single(s => s.Kind == SceneOp.Choice).Text == "先行撤退\n自己断后","choice prompt");
+    var prompt = steps.Single(s => s.Kind == SceneOp.Choice);
+    Check(prompt.Text == "先行撤退\n自己断后" && prompt.Person == e.Body.Single(op => op.Code == 0x12).Args[1],
+        "choice prompt and portrait subject");
     Check(game.Stopped == (choice == 1),"victory branch");
     if (choice == 1)
     {

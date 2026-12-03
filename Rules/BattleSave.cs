@@ -165,6 +165,7 @@ internal sealed partial class BattleSession
         void ReadMap(Dictionary<int,int> values)
         {
             int count = Number(0,65536);
+            values.Clear();
             for (int i = 0; i < count; i++) values.Add(r.ReadInt32(),r.ReadInt32());
         }
         ReadMap(variables);

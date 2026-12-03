@@ -24,6 +24,9 @@ public partial class Battlefield : VBoxContainer
     private OfficerRecords? officerRecords;
     private int displayedHeroLevel;
     private string directory = "";
+    private ScriptMessageView messages = null!;
+    private int messageSpeed;
+    private bool waitForDialogue;
 
     public override void _Ready()
     {
@@ -34,6 +37,21 @@ public partial class Battlefield : VBoxContainer
         InitChrome();
         InitForecast();
         InitCommandButtons();
+        messages = new ScriptMessageView { Field = board.MessageField, Skip = () =>
+        {
+            if (playingOpening) skipOpening = true;
+            if (storyScene != null) fastStory = true;
+        } };
+        GetNode<CanvasLayer>("CommandLayer").AddChild(messages);
+        messages.VisibilityChanged += () =>
+        {
+            // An already focused embedded minimap keeps the keyboard grab until it is hidden.
+            bool reopen = messages.Visible && smallWindow.Visible && smallWindow.HasFocus();
+            if (reopen) smallWindow.Hide();
+            smallWindow.Unfocusable = messages.Visible;
+            if (reopen) smallWindow.Show();
+            if (messages.Visible) GetWindow().GrabFocus();
+        };
         var folder = GetNode<FileDialog>("%Folder");
         GetNode<Button>("%ChooseDirectory").Pressed += () => folder.PopupCenteredRatio(0.7f);
         folder.DirSelected += selected => Run(async () =>
@@ -84,6 +102,8 @@ public partial class Battlefield : VBoxContainer
             var texture = ImageTexture.CreateFromImage(image);
             string optionsPath = Path.Combine(path,"savedata","Niuniu.wa");
             byte[] options = File.Exists(optionsPath) ? File.ReadAllBytes(optionsPath) : [];
+            messageSpeed = options.Length > 4 ? options[4] : 1;
+            waitForDialogue = options.Length <= 2 || (options[2] & 8) != 0;
             int moveSpeed = options.Length > 3 && options[3] <= 2 ? options[3] : 1;
             board.Bind(next, MovementSprites.Open(path), path, moveSpeed);
             GetNode<TextureRect>("%MapImage").Texture = texture;
@@ -100,6 +120,8 @@ public partial class Battlefield : VBoxContainer
             board.BindMusic(path,options.Length <= 2 || (options[2] & 0x20) != 0,next.Music);
             BindCommandArt(path);
             BindChrome(path,next,options.Length > 2 && (options[2] & 0x80) != 0);
+            var marks = new NativeResources(Path.Combine(path,"mark.wa"));
+            messages.SetMarks(OriginalArt.Bitmap(marks.Read(2,2),keyBlack:true),OriginalArt.Bitmap(marks.Read(2,3),keyBlack:true));
             if (save)
             {
                 var config = new ConfigFile();
@@ -146,6 +168,11 @@ public partial class Battlefield : VBoxContainer
 
     public override void _UnhandledInput(InputEvent input)
     {
+        if (input.IsActionPressed("ui_accept") && board.AdvanceNarration())
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (storyScene != null && input.IsActionPressed("ui_cancel"))
         {
             if (townInput != null) townInput.TrySetResult(LeaveTownView);
@@ -310,7 +337,7 @@ public partial class Battlefield : VBoxContainer
             if (technique.Length > 0) speaks = hit.Attacker != 1;
             if (!speaks) return;
             officerRecords ??= new OfficerRecords(directory,chromeArt!.Engine);
-            await Dialog(game!.Actor(hit.Attacker).Data.Name,officerRecords.CriticalLine(hit.Attacker));
+            await Speak(hit.Attacker,officerRecords.CriticalLine(hit.Attacker));
         });
     }
 
@@ -387,7 +414,11 @@ public partial class Battlefield : VBoxContainer
                     game.ApplyStep(step);
                     break;
                 case SceneOp.Say:
-                    await ShowScript(e.Title,step.Text);
+                    if (step.Person >= 0) await Speak(step.Person,step.Text);
+                    else await ShowScript(step.Text);
+                    break;
+                case SceneOp.Notice:
+                    await ShowNotice(step.Text);
                     break;
                 case SceneOp.Delay:
                     if (step.Value > 0) await ToSignal(GetTree().CreateTimer(step.Value/10.0),SceneTreeTimer.SignalName.Timeout);
@@ -435,7 +466,7 @@ public partial class Battlefield : VBoxContainer
                     if (step.Value is >= 0 and < 4) actor.Facing = step.Value;
                     break;
                 case SceneOp.Choice:
-                    choice = await ScriptChoice(e.Title,step.Text);
+                    choice = await ScriptChoice(step.Person,step.Text);
                     break;
                 case SceneOp.ResultBonus:
                     if (game!.ResultBonus() is string bonus) await Dialog("能力提升",bonus);
@@ -459,7 +490,7 @@ public partial class Battlefield : VBoxContainer
                     return;
                 default:
                     game!.ApplyStep(step);
-                    if (step.Kind == SceneOp.Goal) await ShowScript("作战目标",step.Text);
+                    if (step.Kind == SceneOp.Goal) await ShowNotice(step.Text);
                     break;
             }
             board.QueueRedraw();
@@ -467,31 +498,15 @@ public partial class Battlefield : VBoxContainer
         }
     }
 
-    private async Task<int> ScriptChoice(string title,string text,bool useMinimap = true)
+    private async Task<int> ScriptChoice(int person,string text,bool useMinimap = true)
     {
         bool mapWasVisible = useMinimap && ShowChoiceMinimap();
-        var window = new Window { Title = title, Transient = true, Exclusive = true,
-            Unresizable = true, Size = new Vector2I(288,112) };
-        var choices = new VBoxContainer();
-        window.AddChild(choices);
-        choices.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        var result = new TaskCompletionSource<int>();
-        string[] options = text.Replace("\r","").Split('\n',StringSplitOptions.RemoveEmptyEntries);
-        for (int i = 0; i < options.Length; i++)
+        try
         {
-            int number = i + 1;
-            var button = new Button { Text = options[i], SizeFlagsVertical = SizeFlags.ExpandFill };
-            button.Pressed += () => result.TrySetResult(number);
-            choices.AddChild(button);
+            if (useMinimap) GetWindow().GrabFocus();
+            return await messages.Choose(text,PersonFace(person == 0xffff ? 0 : person));
         }
-        AddChild(window);
-        window.PopupCentered();
-        choices.GetChild<Button>(0).GrabFocus();
-        int choice = await result.Task;
-        window.Hide();
-        window.QueueFree();
-        if (useMinimap) RestoreChoiceMinimap(mapWasVisible);
-        return choice;
+        finally { if (useMinimap) RestoreChoiceMinimap(mapWasVisible); }
     }
 
     private async Task ShowConditions()
@@ -514,16 +529,14 @@ public partial class Battlefield : VBoxContainer
     private Texture2D? SmallPortrait(BattleActor actor)
     {
         officerRecords ??= new OfficerRecords(directory,chromeArt!.Engine);
-        int face = OfficerRecords.Portrait(actor.Data.PersonId,actor.Portrait);
-        return OriginalArt.Bitmap(officerRecords.Faces.Read(2,2301+face));
+        int face = game!.World.Portrait(actor.Data.PersonId);
+        return OriginalArt.Bitmap(officerRecords.Faces.Read(2,2301+face),keyBlack:true);
     }
 
-    private Texture2D? SpeakerPortrait(string speaker)
+    private Texture2D? PersonFace(int person)
     {
-        if (storyScene != null) return StoryFace(storyScene.Speaker(speaker));
-        var actor = game!.Actors.FirstOrDefault(u => u.Data.Name == speaker);
-        if (actor == null) return null;
-        return FaceTexture(OfficerRecords.Portrait(actor.Data.PersonId,actor.Portrait));
+        if ((uint)person >= 1024) return null;
+        return FaceTexture((storyScene?.World ?? game!.World).Portrait(person));
     }
 
     private Texture2D? FaceTexture(int face)
@@ -531,25 +544,51 @@ public partial class Battlefield : VBoxContainer
         if (!dialogueFaces.TryGetValue(face,out var image))
         {
             officerRecords ??= new OfficerRecords(directory,chromeArt!.Engine);
-            image = OriginalArt.Bitmap(officerRecords.Faces.Read(2,301+face));
+            image = OriginalArt.Bitmap(officerRecords.Faces.Read(2,301+face),keyBlack:true);
             if (image != null) dialogueFaces.Add(face,image);
         }
         return image;
     }
 
-    private async Task ShowScript(string title, string text)
+    private string SkipCaption => playingOpening ? "跳过开场" : storyScene != null ? "快进本段" : "";
+
+    private Task Speak(int person,string text)
     {
-        if (!text.StartsWith('&')) { await Dialog(title,text); return; }
-        foreach (var speech in text.Split('&',StringSplitOptions.RemoveEmptyEntries))
+        var actor = game!.ScriptActor(person);
+        if (person >= 0 && storyScene == null)
+        {
+            if (actor == null || !board.OnPresentedMap(actor)) return Task.CompletedTask;
+            FocusCell(actor.Position);
+        }
+        string name = person < 0 ? "" : (storyScene?.World ?? game.World).PersonName(person);
+        var center = board.MessageField().GetCenter();
+        var pos = board.SpeakerPosition(person);
+        double hold = waitForDialogue || messageSpeed == 3 ? -1 : messageSpeed switch { 0 => 1.5, 1 => 1, 2 => 2, _ => 0 };
+        return messages.Talk(name,text,PersonFace(person),pos?.Y > center.Y,pos?.X > center.X,messageSpeed == 0,hold,SkipCaption);
+    }
+
+    private Task ShowNotice(string text)
+    {
+        if (text.StartsWith('|'))
+            return storyScene == null ? board.ShowOpeningBanner(text[1..]) :
+                messages.Talk("",text[1..],null,false,false,true,1,SkipCaption,isNotice:true);
+        return messages.Talk("",text,null,false,false,true,-1,SkipCaption,isNotice:true);
+    }
+
+    private async Task ShowScript(string text)
+    {
+        var parts = text.Replace("\r","").Split('&');
+        if (parts[0].Length != 0 || parts.Length == 1) await Speak(-1,parts[0]);
+        foreach (var speech in parts.Skip(1))
         {
             if (skipOpening || fastStory) return;
             int line = speech.IndexOf('\n');
             if (line >= 0)
             {
                 string speaker = speech[..line].Trim();
-                await Dialog(speaker,speech[(line + 1)..],portrait:SpeakerPortrait(speaker));
+                await Speak((storyScene?.World ?? game!.World).Speaker(speaker),speech[(line + 1)..]);
             }
-            else await Dialog(title,speech);
+            else await Speak(-1,speech);
         }
     }
 
@@ -610,31 +649,19 @@ public partial class Battlefield : VBoxContainer
         scroll.ScrollVertical = (cell.Y * 48 + 24) - (int)scroll.Size.Y / 2;
     }
 
-    private async Task<bool> Dialog(string title,string message,bool confirm = false, Texture2D? portrait = null)
+    private async Task<bool> Dialog(string title,string message,bool confirm = false)
     {
         AcceptDialog dialog = confirm ? new ConfirmationDialog() : new AcceptDialog();
         dialog.Title = title.Trim();
         string body = message.Trim().Replace("\r","");
-        if (portrait == null)
-        {
-            dialog.DialogText = body;
-            dialog.DialogAutowrap = true;
-        }
-        else
-        {
-            var row = new HBoxContainer();
-            dialog.AddChild(row);
-            row.AddChild(new TextureRect { Texture = portrait, CustomMinimumSize = new Vector2(120,120),
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered });
-            row.AddChild(new Label { Text = body, AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-        }
+        dialog.DialogText = body;
+        dialog.DialogAutowrap = true;
         dialog.Transient = true;
         dialog.Exclusive = true;
         dialog.OkButtonText = "确定";
         if (dialog is ConfirmationDialog confirmation) confirmation.CancelButtonText = "取消";
         var answer = new TaskCompletionSource<bool>();
-        if (storyScene != null)
+        if (storyScene != null && !townReport)
             dialog.AddButton("快进本段",true).Pressed += () =>
             {
                 fastStory = true;
