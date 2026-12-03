@@ -230,6 +230,25 @@ internal sealed partial class ScriptWorld
         int field = attr switch { <= 6 => attr+2, 7 when inBattle => 33, 8 when inBattle => 34,
             >= 10 and <= 14 => attr-1, _ => -1 };
         if (field < 0 || Field(id,field) is not int old) return null;
+        if (op == 1 && attr is >= 10 and <= 14)
+        {
+            // 0x406e5c reads four bytes starting at the ability, then writes only its low byte.
+            int word = 0;
+            for (int k = 0; k < 4; k++)
+            {
+                int offset = 0x21+attr-10+k;
+                int b = offset switch
+                {
+                    <= 0x25 => Field(id,9+offset-0x21)!.Value,
+                    0x26 => people[id*32+16],
+                    0x27 => Field(id,14)!.Value,
+                    _ => 0 // Reserved byte at person+0x28, cleared on initialization.
+                };
+                word |= b << (8*k);
+            }
+            SetField(id,field,(byte)Math.Min(unchecked(word+a[3]),120));
+            return null;
+        }
         int maximum = attr switch { <= 4 => 9999, 5 => 65535, 6 or 8 => 255, 7 => int.MaxValue, _ => 120 };
         long value = op switch { 0 => a[3], 1 => (long)old+a[3], 2 when attr == 8 => 0,
             2 => (long)old-a[3], _ => throw new InvalidDataException($"无效的属性运算 {op}。") };

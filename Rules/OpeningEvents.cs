@@ -27,8 +27,8 @@ internal sealed class OpeningEvents
         var scenes = file.Scenes;
         Introduction = scenes[0][0];
         AfterVictory = scenes[2][0];
-        VictoryConditions = Introduction.Body.Single(i => i.Code == 0x19).Text;
-        Goal = Introduction.Body.Single(i => i.Code == 0x1a).Text;
+        VictoryConditions = Introduction.Body.First(i => i.Code == 0x19).Text;
+        Goal = Introduction.Body.First(i => i.Code == 0x1a).Text;
         scripted = file.Number == 1 ? scenes[1][1..] : scenes[1];
     }
 

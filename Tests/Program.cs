@@ -93,6 +93,10 @@ static void Check(bool ok, string message)
     if (!ok) throw new InvalidOperationException(message);
 }
 
+async Task<BattleSession> EnterBattle(BattleSession battle) =>
+    await battle.EnterBattle(directory,_ => throw new InvalidOperationException("Unexpected second sortie selection.")) ??
+        throw new InvalidOperationException("Expected a campaign battle.");
+
 static List<SceneStep> Play(BattleSession game, EexSection e, int answer)
 {
     int choice = 0;
@@ -127,6 +131,24 @@ static void CheckScriptCommands(string directory)
     var hero = battle.Actor(0);
     EexInstruction Op(int code,params int[] args) => new(0,code,args);
     List<SceneStep> Execute(params EexInstruction[] ops) => Play(battle,new EexSection("script checks",[],ops),1);
+
+    var intellect = EexScenario.Load(directory,0).Scenes.SelectMany(s => s).SelectMany(s => s.Body)
+        .First(i => i.Code == 0x38 && i.Args.SequenceEqual([0,12,1,2]));
+    var storyWorld = world.Fork([]);
+    storyWorld.ChangeAttribute(intellect.Args,false);
+    Check(storyWorld.Field(0,11) == 120,"R_00 intellect reward reads adjacent ability bytes");
+    for (int f = 9; f <= 12; f++) world.SetField(0,f,f == 9 ? 40 : 0);
+    Execute(Op(0x38,0,10,1,2));
+    Check(world.Field(0,9) == 42,"ability reward with zero adjacent bytes");
+    world.SetField(0,12,255);
+    Execute(Op(0x38,0,10,1,2));
+    Check(world.Field(0,9) == 44 && world.Field(0,12) == 255,"signed ability sum writes only its low byte");
+
+    Execute(Op(0x5b,1,2,2,3,0));
+    Check(battle.RepeatGoalFlash && battle.ExitCells.Count == 4,"repeatable goal rectangle");
+    int edge = battle.Map.Columns-1;
+    Execute(Op(0x5b,edge,5,65535,6,1));
+    Check(!battle.RepeatGoalFlash && battle.ExitCells.SetEquals([(edge,5),(edge,6)]),"latest goal replaces and clips the previous rectangle");
 
     var movement = Execute(Op(0x32,1,65535,hero.Data.Slot,6,13,1),Op(0x32,1,65535,15,7,13,0));
     Check(movement.Count == 1 && hero.Position == (6,13) && hero.Facing == 1,$"move only an occupied player slot ({movement.Count}, {hero.Position}, {hero.Facing}, {hero.Presence})");
@@ -169,6 +191,7 @@ static void CheckScriptCommands(string directory)
     {
         battle.Save(save);
         battle = BattleSession.FromSave(directory,save);
+        Check(!battle.RepeatGoalFlash && battle.ExitCells.SetEquals([(edge,5),(edge,6)]),"saved latest goal rectangle");
         Execute(Op(0x21,cellX,cellY,1,0,1));
         Check(battle.Terrain((cellX,cellY)) == 17,"saved fire restores gate terrain");
         Execute(Op(0x58,14,1,10,cellX,cellY,1,1));
@@ -467,7 +490,7 @@ try
         if (first == 1 && last == 1)
         {
             Check(storyGame.CanEnterBattle,"pending second sortie");
-            var secondBattle = storyGame.EnterBattle(directory);
+            var secondBattle = await EnterBattle(storyGame);
             var players = secondBattle.Actors.Where(a => a.Data.PlayerControlled).ToArray();
             Check(players.Select(a => a.Data.PersonId).SequenceEqual(new[] {0,11,21}) &&
                 players.All(a => a.Presence == UnitPresence.Hidden && !a.Active) && secondBattle.Actor(0).Level == storyGame.Actor(0).Level &&
@@ -566,7 +589,7 @@ try
             Check(Enumerable.Range(0,5).Select(i => secondBattle.World.Memory.Read(0x48b350+4*i))
                 .SequenceEqual(new uint[] {0,24,21,11,65535}),"R_02 forced sortie order");
             Check(secondBattle.Aftermath.NextFile == 5 && secondBattle.Aftermath.Recruits.Contains(13),"R_02 sortie");
-            var third = secondBattle.EnterBattle(directory);
+            var third = await EnterBattle(secondBattle);
             Play(third,third.Events.Introduction,1);
             Check(third.BattleNumber == 5 && third.Goal.Contains("歼灭") && third.Actor(24).Active &&
                 third.Actors.Where(u => u.Data.PlayerControlled).Select(u => u.Data.PersonId)
@@ -604,6 +627,55 @@ try
             foreach (var ev in third.CheckEvents()) Play(third,ev,1);
             Check(third.Outcome == BattleOutcome.Victory && third.BeginStory(directory).Progress.ScriptNumber == 6,
                 "S_02 commander events and victory handoff");
+            void VisitFourth(int clicked = -1,int[]? selected = null)
+            {
+                var scene = third.BeginStory(directory);
+                foreach (var op in scene.Play(() => 1,clicked,selected != null,selected)) { }
+                Check(scene.Finished,$"R_03 scene {scene.Progress.Scene} interaction {clicked}");
+                third.FinishStory(scene);
+            }
+            VisitFourth();
+            VisitFourth();
+            VisitFourth();
+            VisitFourth(527);
+            VisitFourth();
+            VisitFourth(4);
+            if (!third.BeginStory(directory).HasSortie) VisitFourth(4);
+            var fourthPlan = third.BeginStory(directory).World.SortiePlan();
+            Check(fourthPlan.Forced.SequenceEqual([0,4,8,23]) && fourthPlan.Optional.Contains(24) &&
+                fourthPlan.Optional.Contains(11),"R_03 optional and forced party members");
+            VisitFourth(selected:[24,11]);
+            Check(third.CanEnterBattle && third.Aftermath.NextFile == 7,"R_03 handoff");
+            third.Save(copyPath);
+            var handoff = BattleSession.FromSave(directory,copyPath);
+            var fourth = await EnterBattle(handoff);
+            int[] selectedParty = [0,4,8,23,24,11];
+            Check(fourth.World.ReadSortie().SequenceEqual(selectedParty) && fourth.Actor(11).Position == (22,14) &&
+                fourth.Actor(24).Data.Slot == 4 && fourth.ScriptActor(13) == null,"S_03 deploys the saved town selection in slot order");
+            Play(fourth,fourth.Events.Introduction,1);
+            Check(fourth.Goal == "击退盛彦师！" && fourth.Conditions.Contains("击退盛彦师") && fourth.Actor(24).Position == (14,10),
+                "S_03 northern bank route");
+            var south = await EnterBattle(handoff);
+            Play(south,south.Events.Introduction,2);
+            Check(south.Goal == "击退丁天庆！" && south.Conditions.Contains("击退丁天庆") && south.Actor(24).Position == (14,16),
+                "S_03 southern bank route");
+            foreach (var ev in fourth.CheckEvents()) Play(fourth,ev,1);
+            fourth.Save(copyPath);
+            var restoredFourth = BattleSession.FromSave(directory,copyPath);
+            Check(restoredFourth.BattleNumber == 7 && restoredFourth.Goal == fourth.Goal &&
+                restoredFourth.World.ReadSortie().SequenceEqual(selectedParty),"S_03 checkpoint");
+            foreach (var (route,commander) in new[] { (restoredFourth,10),(south,6) })
+            {
+                route.DefeatForCheck(commander);
+                foreach (var ev in route.CheckEvents()) Play(route,ev,1);
+                Check(route.Flags.Contains(52) && route.Flags.Contains(53) && route.Actor(90).Active,
+                    $"S_03 commander {commander} retreat and ambush");
+                foreach (var enemy in route.Actors.Where(a => a.Active && a.Data.Side >= 2)) route.DefeatForCheck(enemy.Data.PersonId);
+                foreach (var ev in route.CheckEvents()) Play(route,ev,1);
+                Check(route.Outcome == BattleOutcome.Victory && route.BeginStory(directory).Progress.ScriptNumber == 8,
+                    $"S_03 commander {commander} victory and R_04 handoff");
+            }
+            Console.WriteLine("Passed R_03 town selection, both S_03 openings, save, ambush and R_04 handoff.");
             Console.WriteLine("Passed S_02 deployment, both opening routes, fire persistence, fort loss, three duels and victory.");
             Console.WriteLine("Passed R_02 guest room, offerings, prison, room checkpoint and sortie.");
             Console.WriteLine("Passed S_01 deployment, save, ambush, reinforcements, victory and R_02 entry.");

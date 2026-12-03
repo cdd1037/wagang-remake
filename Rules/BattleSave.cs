@@ -118,7 +118,7 @@ internal sealed partial class BattleSession
         using var stream = new MemoryStream(payload,false);
         using var r = new BinaryReader(stream);
         int number = r.ReadInt32(), count = r.ReadInt32();
-        if (number is not (1 or 3 or 5) || count < 0 || count > 15 || (count == 0) != (number == 1))
+        if ((number != 1 && !SupportedCampaignBattle(number)) || count < 0 || count > 15 || (count == 0) != (number == 1))
             throw new InvalidDataException("存档出战队列无效。");
         var party = new Wagang.Original.SortieMember[count];
         var ids = new HashSet<int>();

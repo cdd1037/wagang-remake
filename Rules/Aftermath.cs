@@ -127,10 +127,8 @@ internal sealed class AftermathScene
         if (sortie)
         {
             if (!HasSortie) yield break;
-            var plan = World.SortiePlan();
-            var party = plan.Forced.Concat(optional ?? []).ToArray();
-            if (party.Length == 0 || party.Length > plan.Maximum || party.Distinct().Count() != party.Length ||
-                (optional ?? []).Except(plan.Optional).Any()) yield break;
+            var party = World.SortiePlan().Select(optional ?? []);
+            if (party == null) yield break;
             World.SetSortie(party);
         }
         bool Matches(EexInstruction raw)

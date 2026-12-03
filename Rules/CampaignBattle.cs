@@ -2,24 +2,36 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Wagang.Original;
 
 namespace Wagang.Rules;
 
 internal sealed partial class BattleSession
 {
-    public bool CanEnterBattle => Outcome == BattleOutcome.Victory && !Aftermath.Ended && Aftermath.NextFile is 3 or 5;
+    internal static bool SupportedCampaignBattle(int number) => number is 3 or 5 or 7;
+    public bool CanEnterBattle => Outcome == BattleOutcome.Victory && !Aftermath.Ended &&
+        Aftermath.NextFile is int number && SupportedCampaignBattle(number);
     public string BattleLabel { get; }
 
-    public BattleSession EnterBattle(string directory)
+    public async Task<BattleSession?> EnterBattle(string directory,Func<SortiePlan,Task<int[]?>> choose)
     {
         if (!CanEnterBattle) throw new InvalidOperationException("当前没有待进入的战场。");
         int number = Aftermath.NextFile!.Value;
         var events = OpeningEvents.Load(directory,number);
-        var prepare = events.Introduction.Body.First(i => i.Code == 0x4a).Resolve(World.Memory.Variable).Args;
-        var staging = World.Fork(new(variables));
-        staging.ConfigureBattleSortie(prepare);
-        var persons = staging.SortiePlan().Forced;
+        var prepare = events.Introduction.Body.FirstOrDefault(i => i.Code == 0x4a);
+        int[] persons;
+        if (prepare == null) persons = World.ReadSortie();
+        else
+        {
+            var staging = World.Fork(new(variables));
+            staging.ConfigureBattleSortie(prepare.Resolve(World.Memory.Variable).Args);
+            var plan = staging.SortiePlan();
+            int[]? optional = plan.Optional.Length == 0 ? [] : await choose(plan);
+            if (optional == null) return null;
+            persons = plan.Select(optional) ?? throw new InvalidDataException("选择的出战队列无效。");
+        }
+        if (persons.Length == 0) throw new InvalidDataException("进入战场时出战队列为空。");
         var party = persons.Select(p => new SortieMember(p,World.Field(p,18)!.Value)).ToArray();
         var next = new BattleSession(directory,number,party,events);
         World.CopyCampaignTo(next.World,persons);

@@ -486,8 +486,15 @@ internal sealed partial class BattleSession
             case SceneOp.TurnLimit: TurnLimit = step.Value; break;
             case SceneOp.Conditions: Conditions = step.Text; break;
             case SceneOp.Goal: Goal = step.Text; break;
-            case SceneOp.Mark: ExitCells.Add((step.X,step.Y)); break;
-            case SceneOp.FlashArea: RepeatGoalFlash = step.Value is 0 or 0xffff; break;
+            case SceneOp.FlashArea:
+                var area = step.Items!;
+                int left = Math.Min((byte)area[0],Map.Columns-1), right = Math.Min((byte)area[2],Map.Columns-1);
+                int top = Math.Min((byte)area[1],Map.Rows-1), bottom = Math.Min((byte)area[3],Map.Rows-1);
+                ExitCells.Clear();
+                for (int y = top; y <= bottom; y++)
+                    for (int x = left; x <= right; x++) ExitCells.Add((x,y));
+                RepeatGoalFlash = area[4] is 0 or 0xffff;
+                break;
             case SceneOp.Chronicle: ChronicleEntry.FromScript(step.Value,step.Text).ApplyTo(Chronicle); break;
             case SceneOp.Reward: rewards[step.Value] = rewards.GetValueOrDefault(step.Value) + 1; break;
             case SceneOp.RestoreParty:

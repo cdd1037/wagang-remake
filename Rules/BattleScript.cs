@@ -265,10 +265,7 @@ internal static class BattleScript
                 case 0x51: yield return new(SceneOp.RestoreParty); break;
                 case 0x59: yield return new(SceneOp.Spoils,Value:a[0],Items:[a[1],a[3],a[5]]); break;
                 case 0x5b:
-                    for (int y = a[1]; y <= a[3]; y++)
-                        for (int x = a[0]; x <= a[2]; x++)
-                            yield return new(SceneOp.Mark,X:x,Y:y);
-                    yield return new(SceneOp.FlashArea,Value:a[4]);
+                    yield return new(SceneOp.FlashArea,Items:a);
                     break;
                 case 0x5c:
                     if (battle.ScriptActor(a[0]) is {} focus && focus.Presence == UnitPresence.OnMap)

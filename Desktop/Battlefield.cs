@@ -105,7 +105,9 @@ public partial class Battlefield : VBoxContainer
         var previous = game;
         try
         {
-            var next = entering ? previous!.EnterBattle(path) : restored ?? new BattleSession(path);
+            var next = entering ? await previous!.EnterBattle(path,plan => ChooseSortie(plan,previous.World.PersonName)) :
+                restored ?? new BattleSession(path);
+            if (next == null) return;
             var map = next.Map;
             using var image = Image.CreateFromData(map.Columns * 48,map.Rows * 48,false,Image.Format.Rgb8,map.RenderRgb());
             var texture = ImageTexture.CreateFromImage(image);

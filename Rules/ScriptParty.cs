@@ -5,7 +5,15 @@ using System.Linq;
 
 namespace Wagang.Rules;
 
-internal sealed record SortiePlan(int Maximum,int[] Forced,int[] Optional);
+internal sealed record SortiePlan(int Maximum,int[] Forced,int[] Optional)
+{
+    internal int[]? Select(int[] optional)
+    {
+        var party = Forced.Concat(optional).ToArray();
+        return party.Length > 0 && party.Length <= Maximum && party.Distinct().Count() == party.Length &&
+            optional.All(Optional.Contains) ? party : null;
+    }
+}
 
 internal sealed partial class ScriptWorld
 {
@@ -35,6 +43,19 @@ internal sealed partial class ScriptWorld
                     optional.Add(id);
             }
         return new(maximum,forced.ToArray(),optional.ToArray());
+    }
+
+    internal int[] ReadSortie()
+    {
+        var party = new List<int>();
+        for (int k = 0; k < 16; k++)
+        {
+            int id = (ushort)Memory.Read(0x48b350+4*k);
+            if (id == 65535) return party.ToArray();
+            if (id >= 1024 || party.Contains(id)) throw new InvalidDataException("剧本出战队列无效。");
+            party.Add(id);
+        }
+        throw new InvalidDataException("剧本出战队列缺少结束标记。");
     }
 
     internal void SetSortie(IReadOnlyList<int> party)
