@@ -9,17 +9,19 @@ internal partial class BattleMiniature : Control
     private BattleChromeArt art = null!;
     private BattleSession battle = null!;
     private ScrollContainer scroll = null!;
+    private Func<BattleActor,bool> onMap = null!;
     private Func<bool> canDrag = null!;
     private bool dragging;
     private Vector2I press;
     private Rect2I initial, preview;
 
-    public void Bind(BattleChromeArt art, BattleSession battle, ScrollContainer scroll, Func<bool> canDrag)
+    public void Bind(BattleChromeArt art, BattleSession battle, ScrollContainer scroll, Func<BattleActor,bool> onMap, Func<bool> canDrag)
     {
         this.art = art;
         this.battle = battle;
         this.scroll = scroll;
         this.canDrag = canDrag;
+        this.onMap = onMap;
         dragging = false;
         CustomMinimumSize = art.Miniature.GetSize();
         TextureFilter = TextureFilterEnum.Nearest;
@@ -43,7 +45,7 @@ internal partial class BattleMiniature : Control
         DrawTexture(art.Miniature,Vector2.Zero);
         foreach (var actor in battle.Actors)
         {
-            if (!actor.Active) continue;
+            if (!onMap(actor)) continue;
             var point = new Vector2(actor.Position.X*6,actor.Position.Y*6);
             var index = actor.Data.Side switch { 0 => 0x2a, 1 => 0xad, _ => 0xac };
             DrawRect(new Rect2(point,new Vector2(5,5)),art.PaletteColor(index));

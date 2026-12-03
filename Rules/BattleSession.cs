@@ -24,6 +24,7 @@ internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
     public bool Retired { get; internal set; } = data.Hidden;
     public int AiMode { get; internal set; } = data.AiMode;
     public Cell? Destination { get; internal set; }
+    public CombatReading Reading => combat.Reading(Data.PersonId);
     public int HP => combat.Health(Data.PersonId);
     public int MaxHP => combat.MaxHealth(Data.PersonId);
     public int MP => combat.Magic(Data.PersonId);

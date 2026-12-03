@@ -61,6 +61,7 @@ public partial class Battlefield
         miniature.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         AddChild(smallWindow);
         smallWindow.CloseRequested += smallWindow.Hide;
+        board.StrikeVisibilityChanged += miniature.QueueRedraw;
         scroll.GetHScrollBar().ValueChanged += _ => miniature.QueueRedraw();
         scroll.GetVScrollBar().ValueChanged += _ => miniature.QueueRedraw();
         scroll.Resized += miniature.QueueRedraw;
@@ -160,7 +161,7 @@ public partial class Battlefield
         GetNode<TextureRect>("%TitleBand").Texture=chromeArt.TitleBand;
         GetNode<TextureRect>("%RoundBand").Texture=chromeArt.TitleBand;
         GetNode<TextureRect>("%TurnProgress").Texture=chromeArt.ProgressBand;
-        miniature.Bind(chromeArt,battle,scroll,() => !busy && !battle.Stopped && battle.Phase == OpeningPhase.Player);
+        miniature.Bind(chromeArt,battle,scroll,board.OnPresentedMap,() => !busy && !battle.Stopped && battle.Phase == OpeningPhase.Player);
         smallWindow.Hide();
         var settings=new ConfigFile();
         settings.Load(DisplaySettings);

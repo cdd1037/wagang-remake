@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using System.Collections.Generic;
 using Godot;
 using Wagang.Rules;
 
@@ -7,7 +8,7 @@ namespace Wagang.Desktop;
 
 public partial class BattleBoard
 {
-    private sealed record Gauge(BattleActor Unit, Rect2 Bounds, int HP, int MP);
+    private sealed record Gauge(BattleActor Unit, Rect2 Bounds, CombatReading Reading);
     private Gauge? gauge;
     private Texture2D[] gaugeIcons = [], gaugeFills = [], equipmentIcons = [];
 
@@ -57,18 +58,52 @@ public partial class BattleBoard
         return below.Intersects(otherTile) ? Place(preferred.Position.X,otherTile.Position.Y-size.Y) : below;
     }
 
-    private async Task ShowGauge(BattleActor unit, BattleActor other, int hp, int mp, int nextHP, int nextMP)
+    private void DrawHitBar(BattleActor unit,CombatReading reading)
     {
-        if (hp == nextHP && mp == nextMP) return;
+        var origin = Pixel(unit.Position)+new Vector2(1,Tile-13);
+        var rect = new Rect2(origin,new Vector2(Tile-2,13));
+        DrawRect(rect,Colors.Black);
+        float fill = (Tile-4)*reading.HP/(float)reading.MaxHP;
+        if (fill > 0) DrawRect(new Rect2(origin+Vector2.One,new Vector2(fill,11)),Color.Color8(64,125,63));
+        DrawString(ThemeDB.FallbackFont,origin+new Vector2(0,11),reading.HP.ToString(),
+            HorizontalAlignment.Center,Tile-2,11,Colors.White);
+    }
+
+    internal async Task ShowGrowth(IReadOnlyList<GrowthChange> changes,BattleActor other)
+    {
+        foreach (var change in changes)
+            await ShowGauge(session!.Actor(change.Person),other,change.Before,change.After);
+    }
+
+    private Task ShowGauge(BattleActor unit,BattleActor other,int hp,int mp,int nextHP,int nextMP)
+    {
+        var current = unit.Reading;
+        return ShowGauge(unit,other,current with { HP = hp, MP = mp },current with { HP = nextHP, MP = nextMP });
+    }
+
+    private async Task ShowGauge(BattleActor unit,BattleActor other,CombatReading before,CombatReading after)
+    {
+        if (before == after) return;
         var bounds = GaugeBounds(unit,other);
         try
         {
-            gauge = new(unit,bounds,hp,mp);
-            for (int remaining = 4; remaining >= 0; remaining--)
+            for (int tick = 0; tick < 4; tick++)
             {
+                int Blend(int start,int end) => start+(end-start)*tick/4;
+                // Level changes can reset an experience counter or replace it with the MAX sentinel.
+                var reading = before with
+                {
+                    HP = Blend(before.HP,after.HP), MP = Blend(before.MP,after.MP),
+                    Experience = Blend(before.Experience,before.Level == after.Level ? after.Experience : 100),
+                    WeaponExperience = before.WeaponLevel == after.WeaponLevel
+                        ? Blend(before.WeaponExperience,after.WeaponExperience) : before.WeaponExperience,
+                    ArmorExperience = before.ArmorLevel == after.ArmorLevel
+                        ? Blend(before.ArmorExperience,after.ArmorExperience) : before.ArmorExperience
+                };
+                gauge = new(unit,bounds,reading);
                 await Hold(0.05);
-                gauge = new(unit,bounds,nextHP + (hp-nextHP)/4*remaining,nextMP + (mp-nextMP)/4*remaining);
             }
+            gauge = new(unit,bounds,after);
             await Hold(unit.Data.Side == 0 ? 0.2 : 0.1);
         }
         finally { gauge = null; QueueRedraw(); }
@@ -78,24 +113,26 @@ public partial class BattleBoard
     {
         DrawPanel(box.Bounds);
         var unit = box.Unit;
+        var reading = box.Reading;
         var pos = box.Bounds.Position + new Vector2(8,8);
         var font = ThemeDB.FallbackFont;
         var color = unit.Data.Side switch { 0 => Colors.Gold, 1 => Colors.LightGreen, _ => Colors.LightSalmon };
         DrawString(font,pos+new Vector2(0,14),unit.Data.Name,width:71,fontSize:14,modulate:color);
-        DrawString(font,pos+new Vector2(72,14),$"Lv{unit.Level,2}",fontSize:14);
+        DrawString(font,pos+new Vector2(72,14),$"Lv{reading.Level,2}",fontSize:14);
         string cls = effects.Engine.TextAt(effects.Engine.IntAt(0x48bea8+4*unit.Data.ClassId));
         DrawString(font,pos+new Vector2(112,14),cls,width:65,fontSize:14);
-        Bar(0,box.HP,unit.MaxHP);
-        Bar(1,box.MP,unit.MaxMP);
+        Bar(0,reading.HP,reading.MaxHP);
+        Bar(1,reading.MP,reading.MaxMP);
         if (unit.Data.Side != 0) return;
-        Bar(2,unit.Experience,100);
+        Bar(2,reading.Experience,100);
         for (int slot = 0; slot < 2; slot++)
         {
             if (unit.Equipment(slot) < 0) continue;
             var icon = pos + new Vector2(16+slot*88,112);
             DrawTexture(equipmentIcons[slot],icon);
-            int exp = unit.EquipmentExperience(slot);
-            DrawString(font,icon+new Vector2(24,13),exp == 255 ? "MAX" : exp.ToString(),fontSize:13);
+            int level = slot == 0 ? reading.WeaponLevel : reading.ArmorLevel;
+            int exp = slot == 0 ? reading.WeaponExperience : reading.ArmorExperience;
+            DrawString(font,icon+new Vector2(19,13),exp == 255 ? "MAX" : $"L{level}  {exp}",fontSize:13);
         }
 
         void Bar(int row,int value,int max)

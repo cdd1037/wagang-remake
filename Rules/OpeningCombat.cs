@@ -6,8 +6,6 @@ using Wagang.Original;
 
 namespace Wagang.Rules;
 
-internal readonly record struct CombatHit(int Attacker, int Defender, int Damage, bool Critical, bool Secondary = false);
-
 internal readonly record struct CombatTarget(int PersonId, byte Terrain, bool Confused);
 
 internal sealed partial class OpeningCombat
@@ -146,7 +144,7 @@ internal sealed partial class OpeningCombat
         AddVolley(source, target, terrainA, terrainD, defenderConfused, false, secondary, hits);
         if (target.Health > 0 && RollPercent() < FollowupChance(source.Agility, target.Agility))
             AddVolley(source, target, terrainA, terrainD, defenderConfused, false, secondary, hits);
-        AwardHits(source,hits,0);
+        AwardHits(source,hits);
         if (allowCounter && !defenderConfused && !source.Gear.Effect(44).HasValue)
             hits.AddRange(CounterOnly(defender,attacker,terrainD,terrainA,-dx,-dy,piercingCounterTarget));
         return hits;
@@ -160,7 +158,7 @@ internal sealed partial class OpeningCombat
         var hits = new List<CombatHit>();
         AddVolley(counter,units[attacker],terrainD,terrainA,false,true,
             PiercingOffset(defender,dx,dy).HasValue ? extra : null,hits);
-        AwardHits(counter,hits,0);
+        AwardHits(counter,hits);
         return hits;
     }
 
@@ -170,10 +168,11 @@ internal sealed partial class OpeningCombat
         var defender = units[target];
         // 0x4D3AD3 sets the attack stages after the technique has dealt its forced critical.
         var hit = ApplyHit(source,defender,terrainA,terrainD,false,false,true,out _,true);
-        AwardHits(source,[hit],0);
+        var hits = new List<CombatHit> { hit };
+        AwardHits(source,hits);
         source.Buffs[Attack] = 6;
         defender.Buffs[Attack] = 0;
-        return hit;
+        return hits[0];
     }
 
     private Combatant InitializeUnit(OpeningUnit unit, ReadOnlySpan<byte> person, ReadOnlySpan<byte> dataClass,
@@ -244,8 +243,10 @@ internal sealed partial class OpeningCombat
         critical = sharedCritical ?? RollPercent() < (attacker.Gear.Effect(41).HasValue ? 100 : FollowupChance(attacker.Morale, defender.Morale));
         if (critical)
             damage = Math.Min(defender.Health, damage * 3 / 2);
+        int target = defender.Deployment.PersonId;
+        var before = Reading(target);
         defender.Health -= damage;
-        return new CombatHit(attacker.Deployment.PersonId, defender.Deployment.PersonId, damage, critical);
+        return new CombatHit(attacker.Deployment.PersonId,target,before,defender.Health,critical);
     }
 
     public int PhysicalHitChance(int attacker, int defender, bool confused)

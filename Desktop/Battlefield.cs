@@ -273,8 +273,10 @@ public partial class Battlefield : VBoxContainer
     private async Task PresentCast(BattleActor caster, BattleActor target, StrategyCast cast)
     {
         FocusCell(caster.Position);
+        IReadOnlyList<GrowthChange> growth;
         try { await board.ShowCast(caster,cast,target,actor => FocusCell(actor.Position)); }
-        finally { game!.FinishCast(cast); }
+        finally { growth = game!.FinishCast(cast); }
+        await board.ShowGrowth(growth,target);
     }
 
     private Task PresentStrikes(IReadOnlyList<CombatHit> hits, string technique = "")

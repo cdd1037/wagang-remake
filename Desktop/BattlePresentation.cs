@@ -13,7 +13,8 @@ public partial class BattleBoard
 {
     private readonly record struct StagePose(UnitSheet Sheet, int Frame, bool Mirror, int Tone = 0, int ClipHeight = int.MaxValue, float Alpha = 1);
     private readonly Dictionary<BattleActor, StagePose> staged = [];
-    private readonly HashSet<BattleActor> awaitingStrike = [];
+    private readonly Dictionary<BattleActor,CombatReading> strikeReadings = [];
+    private readonly List<BattleActor> hitBars = [];
     private readonly Dictionary<BattleActor, (string Text, Color Color)> captions = [];
     private BattleEffects effects = null!;
     private string soundDirectory = "";
@@ -236,7 +237,8 @@ public partial class BattleBoard
     private void ClearPresentation()
     {
         staged.Clear();
-        awaitingStrike.Clear();
+        strikeReadings.Clear();
+        hitBars.Clear();
         captions.Clear();
         banner = "";
         dimField = presenting = false;
@@ -303,6 +305,7 @@ public partial class BattleBoard
             var point = Pixel(actor.Position) + new Vector2(Tile/2,6);
             DrawCaption(caption.Text,point,16,caption.Color);
         }
+        foreach (var unit in hitBars) DrawHitBar(unit,strikeReadings[unit]);
         if (gauge != null) DrawGauge(gauge);
         if (spoils != null) DrawSpoils(spoils);
         if (banner.Length > 0)
@@ -330,8 +333,9 @@ public partial class BattleBoard
         {
             foreach (var hit in hits)
             {
-                awaitingStrike.Add(session.Actor(hit.Attacker));
-                awaitingStrike.Add(session.Actor(hit.Defender));
+                strikeReadings.TryAdd(session.Actor(hit.Defender),hit.Before);
+                if (hit.Growth is {} growth)
+                    foreach (var change in growth) strikeReadings.TryAdd(session.Actor(change.Person),change.Before);
             }
             for (int start=0; start<hits.Count;)
             {
@@ -350,16 +354,16 @@ public partial class BattleBoard
                 await StrikeSteps(hits,start,end);
                 staged.Clear();
                 captions.Clear();
-                awaitingStrike.Clear();
-                for (int i=end; i<hits.Count; i++)
+                if (hits[end-1].Growth is {} growth)
                 {
-                    awaitingStrike.Add(session.Actor(hits[i].Attacker));
-                    awaitingStrike.Add(session.Actor(hits[i].Defender));
+                    foreach (var change in growth) strikeReadings[session.Actor(change.Person)] = change.After;
+                    await ShowGrowth(growth,session.Actor(main.Defender));
                 }
+                StrikeVisibilityChanged?.Invoke();
                 start=end;
             }
         }
-        finally { ClearPresentation(); }
+        finally { ClearPresentation(); StrikeVisibilityChanged?.Invoke(); }
     }
 
     private async Task StrikeSteps(IReadOnlyList<CombatHit> hits, int start, int end)
@@ -373,10 +377,25 @@ public partial class BattleBoard
         int family = attacker.Data.Family;
         int swing = (uint)family < 27 ? effects.Engine.ByteAt(0x4400df+family) : 0;
         bool hurt = main.Damage > 0;
+        int impactFrame = -1;
         Stand(defender,guard);
         for (int step=0; step<23; step++)
         {
             int action = step<22 ? effects.Engine.ByteAt(table+step) : 9;
+            if (action == 4)
+            {
+                impactFrame = step;
+                for (int i = start; i < end; i++) hitBars.Add(session.Actor(hits[i].Defender));
+            }
+            if (impactFrame >= 0)
+            {
+                int elapsed = Math.Min(4,step-impactFrame+1);
+                for (int i = start; i < end; i++)
+                {
+                    var hit = hits[i];
+                    strikeReadings[session.Actor(hit.Defender)] = hit.Before with { HP = hit.Before.HP-hit.Damage*elapsed/4 };
+                }
+            }
             switch (action)
             {
                 case 0: case 8:
@@ -385,6 +404,7 @@ public partial class BattleBoard
                     if (action == 8)
                     {
                         captions.Clear();
+                        hitBars.Clear();
                         for (int i=start+1; i<end; i++) staged.Remove(session.Actor(hits[i].Defender));
                     }
                     break;
@@ -425,7 +445,7 @@ public partial class BattleBoard
                                 React(target,Direction(target.Position,attacker.Position,target.Facing),hit.Damage>0);
                                 PlaySound((hit.Damage>0 ? 35 : 30)+(main.Critical ? 1 : 0));
                             }
-                            if (hit.Damage > 0) captions[target] = ($"−{hit.Damage}",hit.Critical ? Colors.Gold : Colors.White);
+                            captions[target] = (hit.Damage > 0 ? $"−{hit.Damage}" : "格挡",hit.Critical ? Colors.Gold : Colors.White);
                         }
                     }
                     break;

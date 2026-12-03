@@ -184,6 +184,8 @@ Play(defeatGame,loss,0);
 Check(defeatGame.Stopped && defeatGame.VictoryText == defeatGame.Chronicle.Last(),"defeat chronicle");
 Console.WriteLine("Passed tutorial branches, single-use treasure pickups and defeat.");
 
+StartBattle().CheckPhysicalPlayback(Check);
+Console.WriteLine("Passed grouped attacks, piercing, follow-up, counter and growth playback records.");
 var magic = StartBattle();
 magic.CheckStrategies(Check);
 Console.WriteLine("Passed terrain rejection and deferred strategy settlement.");
@@ -225,6 +227,46 @@ namespace Wagang.Rules
     internal sealed partial class BattleSession
     {
         internal void DefeatForCheck(int person) => combat.LoseHealth(person,Actor(person).HP);
+
+        internal void CheckPhysicalPlayback(Action<bool,string> check)
+        {
+            var hero = Actor(0);
+            var enemy = Actor(210);
+            var helper = Actor(35);
+            hero.Position = (6,6);
+            enemy.Position = (7,6);
+            helper.Position = (7,7);
+            enemy.Status = helper.Status = 0;
+            combat.AddStat(0,3,1000);
+            combat.AddStat(210,1,1000);
+            combat.RestoreHealth(210);
+            combat.RandomState = 512;
+            var states = Actors.ToDictionary(u => u.Data.PersonId,u => u.Reading);
+            var hits = Siege(hero,enemy).ToList();
+            check(hits.Count(h => h.Attacker == 0 && !h.Secondary) == 2 && hits.Any(h => h.Attacker == 210) &&
+                hits.Any(h => h.Attacker == 35) && helper.Acted,"siege swing order");
+            helper.Position = (5,6);
+            var piercing = Strike(enemy,hero);
+            check(piercing.Any(h => h.Attacker == 210 && h.Defender == 35 && h.Secondary),"piercing target");
+            hits.AddRange(piercing);
+            var settledSeed = combat.RandomState;
+            foreach (var hit in hits)
+            {
+                check(states[hit.Defender] == hit.Before,"hit playback started from a later state");
+                check(hit.Damage >= 0 && hit.RemainingHP >= 0,"out of bounds damage");
+                states[hit.Defender] = hit.Before with { HP = hit.RemainingHP };
+                if (hit.Growth is not {} growth) continue;
+                foreach (var change in growth)
+                {
+                    check(states[change.Person] == change.Before,"growth playback order");
+                    states[change.Person] = change.After;
+                }
+            }
+            check(states.All(pair => Actor(pair.Key).Reading == pair.Value) && settledSeed == combat.RandomState,
+                "playback diverged from the settled battle");
+            check(hits.Any(h => h.Growth is { Count: > 0 }),
+                "missing growth");
+        }
 
         internal void CheckStrategies(Action<bool,string> check)
         {

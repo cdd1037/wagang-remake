@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Wagang.Rules;
 
@@ -101,12 +102,18 @@ internal sealed partial class OpeningCombat
         ? Math.Min(200, 32 + difference*8) : Math.Max(10, 32 + difference*4);
 
     // S_00 has no scripted enemy commander in its battle settings. Award the maximum once per sequence.
-    private void AwardHits(Combatant attacker, IReadOnlyList<CombatHit> hits, int start)
+    private void AwardHits(Combatant attacker,List<CombatHit> hits)
+    {
+        var participants = hits.Select(hit => hit.Defender).Append(attacker.Deployment.PersonId);
+        var growth = RecordGrowth(participants,() => ApplyHitExperience(attacker,hits));
+        hits[^1] = hits[^1] with { Growth = growth };
+    }
+
+    private void ApplyHitExperience(Combatant attacker,IReadOnlyList<CombatHit> hits)
     {
         int exp = 0, weapon = 0;
-        for (int i = start; i < hits.Count; i++)
+        foreach (var hit in hits)
         {
-            var hit = hits[i];
             var target = units[hit.Defender];
             int difference = target.Level - attacker.Level;
             int points = hit.Damage > 0 && target.Health == 0 ? KillExperience(difference)

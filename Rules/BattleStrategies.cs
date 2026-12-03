@@ -171,9 +171,9 @@ internal sealed partial class BattleSession
         return pendingCast = new(caster,spell,impacts);
     }
 
-    public void FinishCast(StrategyCast cast)
+    public IReadOnlyList<GrowthChange> FinishCast(StrategyCast cast)
     {
-        if (!ReferenceEquals(cast,pendingCast)) return;
+        if (!ReferenceEquals(cast,pendingCast)) return [];
         var before = EventUnits();
         var caster = cast.Caster;
         var results = new List<(int Person,bool Killed,bool Hurt)>();
@@ -192,9 +192,11 @@ internal sealed partial class BattleSession
         }
         combat.ChangeMagic(caster.Data.PersonId,-cast.Spell.Mp);
         if (cast.AbsorbedHealth != 0) combat.ChangeHealth(caster.Data.PersonId,cast.AbsorbedHealth);
-        combat.AwardStrategyExperience(caster.Data.PersonId,cast.Spell.Side,results);
+        var growth = combat.RecordGrowth(results.Select(r => r.Person).Append(caster.Data.PersonId),
+            () => combat.AwardStrategyExperience(caster.Data.PersonId,cast.Spell.Side,results));
         if (caster.Data.PlayerControlled) CollectDrops(before);
         pendingCast = null;
+        return growth;
     }
 
     private StrategyImpact RollImpact(BattleActor caster,BattleStrategy spell,BattleActor target)

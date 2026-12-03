@@ -168,6 +168,10 @@ public partial class BattleBoard : Control
         }
     }
 
+    internal event Action? StrikeVisibilityChanged;
+    internal bool OnPresentedMap(BattleActor actor) => staged.ContainsKey(actor) || animated?.PersonId == actor.Data.PersonId ||
+        (strikeReadings.TryGetValue(actor,out var state) ? state.HP > 0 && !actor.Retired : actor.Active);
+
     public override void _Draw()
     {
         if (session == null)
@@ -193,7 +197,7 @@ public partial class BattleBoard : Control
             DrawMapCursor(session.StrategyCursorArea);
         foreach (var actor in session.Actors)
         {
-            if (!actor.Active && !staged.ContainsKey(actor) && !awaitingStrike.Contains(actor) && animated?.PersonId != actor.Data.PersonId)
+            if (!OnPresentedMap(actor))
                 continue;
 
             drawnPositions[actor.Data.PersonId] = actor.Position;
@@ -314,7 +318,8 @@ public partial class BattleBoard : Control
         bool idle = pose.Step < 0;
         bool poison = idle && (actor.Status & 0x10) != 0 && (phase & 2) != 0;
         int direction = pose.Facing switch { 0 => 1, 1 or 3 => 2, _ => 0 };
-        bool weak = idle && actor.HP < actor.MaxHP / 5;
+        bool weak = idle && (strikeReadings.TryGetValue(actor,out var reading)
+            ? reading.HP < reading.MaxHP/5 : actor.HP < actor.MaxHP/5);
         bool mirror = pose.Facing == 1 && !weak;
         var sheet = ActorSheet(actor,terrain:pose.Terrain,mirror:mirror,acted:idle && actor.Acted,poison:poison);
         if (sheet == null) return;
