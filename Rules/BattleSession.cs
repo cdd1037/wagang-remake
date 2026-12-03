@@ -1,0 +1,509 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Wagang.Original;
+using Cell = (int X, int Y);
+
+namespace Wagang.Rules;
+
+internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget }
+
+internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
+{
+    public OpeningUnit Data { get; } = data;
+    public Cell Position { get; internal set; } = (data.X, data.Y);
+    public int Facing { get; internal set; } = data.Facing;
+    public int Status { get; internal set; } = data.Status;
+    public bool Acted { get; internal set; }
+    public bool Retired { get; internal set; } = data.Hidden;
+    public int AiMode { get; internal set; } = data.AiMode;
+    public Cell? Destination { get; internal set; }
+    public int HP => combat.Health(Data.PersonId);
+    public int MaxHP => combat.MaxHealth(Data.PersonId);
+    public int MP => combat.Magic(Data.PersonId);
+    public int MaxMP => combat.MaxMagic(Data.PersonId);
+    public int Level => combat.Level(Data.PersonId);
+    public int Experience => combat.Experience(Data.PersonId);
+    public int Stat(int stat) => combat.Stat(Data.PersonId,stat);
+    public int RawStat(int stat) => combat.RawStat(Data.PersonId,stat);
+    public int BaseStat(int stat) => combat.BaseStat(Data.PersonId,stat);
+    public int Buff(int stat) => combat.Buff(Data.PersonId,stat);
+    public int EquipmentExperience(int slot) => combat.EquipmentExperience(Data.PersonId,slot);
+    public int EquipmentNextLevel(int slot) => combat.EquipmentNextLevel(Data.PersonId,slot);
+    public int Equipment(int slot) => combat.Equipment(Data.PersonId,slot);
+    public int EquipmentLevel(int slot) => combat.EquipmentLevel(Data.PersonId,slot);
+    public int Movement => (Status & 2) != 0 ? 0 : Math.Max(0, Data.Movement +
+        (combat.Buff(Data.PersonId,5) switch { > 3 => 2, < 3 => -2, _ => 0 }));
+    public bool Active => HP > 0 && !Retired;
+    public bool Available => Active && Data.PlayerControlled && !Acted && (Status & 8) == 0;
+    public OpeningAiUnit Ai => new(Data.PersonId, Data.Side, Position, AiMode, Status, HP, MaxHP, Data.Family);
+
+    internal void Face(Cell from, Cell to)
+    {
+        int x = to.X - from.X, y = to.Y - from.Y;
+        if (x == 0 && y == 0) return;
+        Facing = Math.Abs(x) >= Math.Abs(y) ? (x > 0 ? 1 : 3) : (y > 0 ? 2 : 0);
+    }
+}
+
+internal sealed partial class BattleSession
+{
+    public OpeningBattle Opening { get; }
+    public BattleMap Map { get; }
+    public IReadOnlyList<BattleActor> Actors { get; }
+    public OpeningEvents Events { get; }
+    public TreasureLesson Lesson { get; }
+    public HashSet<Cell> TreasureMarkers { get; } = new();
+    public HashSet<Cell> ExitCells { get; } = new();
+    public int TurnLimit { get; private set; }
+    public string Conditions { get; private set; }
+    public string Goal { get; private set; }
+    public string? VictoryText { get; private set; }
+    public int Gold { get; private set; }
+    public List<string> Chronicle { get; } = new();
+    public bool RepeatGoalFlash { get; private set; }
+    private readonly string originalDirectory;
+    private readonly byte[] itemRecords;
+    private readonly Dictionary<int,int> variables = new();
+    public int Turn { get; private set; } = 1;
+    public OpeningPhase Phase { get; private set; } = OpeningPhase.Player;
+    public PlayerInput Input { get; private set; }
+    public BattleActor? Selected { get; private set; }
+    public bool Stopped { get; private set; }
+    public HashSet<int> Flags { get; } = new();
+    public IReadOnlyDictionary<int, int> Rewards => rewards;
+    private readonly Dictionary<int, int> rewards = new();
+    private readonly MovementRange movement;
+    private readonly OpeningCombat combat;
+    private readonly Dictionary<int,BattleActor> byId;
+    private Dictionary<Cell,List<Cell>> paths = new();
+    private Cell origin;
+    private int startingFacing;
+    public bool HasPendingMove(BattleActor actor) => Selected == actor && actor.Position != origin;
+    public IEnumerable<Cell> MovementCells => Input == PlayerInput.Move ? paths.Keys : Enumerable.Empty<Cell>();
+    public IEnumerable<Cell> AttackCells
+    {
+        get
+        {
+            if (Input == PlayerInput.CommandTarget)
+            {
+                foreach (var cell in CommandTargetCells()) yield return cell;
+                yield break;
+            }
+            if (Selected == null || Input is not (PlayerInput.Move or PlayerInput.Target)) yield break;
+            for (int y = 0; y < Map.Rows; y++)
+                for (int x = 0; x < Map.Columns; x++)
+                    if (InRange(Selected, (x,y))) yield return (x,y);
+        }
+    }
+
+    public BattleSession(string directory)
+    {
+        originalDirectory = directory;
+        itemRecords = StoredArchive.ReadEntry(System.IO.Path.Combine(directory,"data.wa"),1,104*25);
+        Opening = OpeningBattle.Load(directory);
+        strategies = BattleStrategy.Load(directory);
+        currentWeatherLevel = Opening.WeatherLevel;
+        Map = BattleMap.Load(directory, Opening.MapId);
+        combat = OpeningCombat.Load(directory, Opening);
+        movement = MovementRange.Load(directory);
+        Events = OpeningEvents.Load(directory);
+        Conditions = Events.VictoryConditions;
+        Goal = Events.Goal;
+        TurnLimit = Opening.TurnLimit;
+        Lesson = TreasureLesson.Load(directory);
+        Actors = Opening.Units.Select(data => new BattleActor(data, combat)).ToArray();
+        byId = Actors.ToDictionary(a => a.Data.PersonId);
+    }
+
+    public BattleActor Actor(int id) => byId[id];
+    public BattleActor? At(Cell cell) => Actors.FirstOrDefault(a => a.Active && a.Position == cell);
+    public byte Terrain(Cell cell) => Map.TerrainAt(cell.X, cell.Y);
+
+    private Dictionary<Cell,List<Cell>> PathsFor(BattleActor actor, int budget)
+    {
+        bool enemy(BattleActor other) => (actor.Data.Side == 2) != (other.Data.Side == 2);
+        return movement.Find(Map, actor.Position, actor.Data.Family, budget,
+            Actors.Where(a => a.Active && a != actor && !enemy(a)).Select(a => a.Position).ToHashSet(),
+            Actors.Where(a => a.Active && enemy(a)).Select(a => a.Position).ToHashSet(), actor.Data.UniformTerrainCost);
+    }
+
+    public void Select(BattleActor actor)
+    {
+        if (Stopped || Phase != OpeningPhase.Player || Input != PlayerInput.SelectUnit || !actor.Available) return;
+        Selected = actor;
+        origin = actor.Position;
+        startingFacing = actor.Facing;
+        paths = PathsFor(actor, actor.Movement);
+        Input = PlayerInput.Move;
+    }
+
+    public List<Cell>? PickDestination(Cell destination)
+    {
+        if (Input != PlayerInput.Move || Selected == null || !paths.TryGetValue(destination, out var path)) return null;
+        Place(Selected, path);
+        Input = PlayerInput.Command;
+        return path;
+    }
+
+    private static void Place(BattleActor actor, IReadOnlyList<Cell> path)
+    {
+        if (path.Count == 0) return;
+        actor.Face(path.Count > 1 ? path[^2] : actor.Position, path[^1]);
+        actor.Position = path[^1];
+    }
+
+    private bool InRange(BattleActor actor, Cell cell) => (actor.Status & 0x20) == 0
+        && combat.CanReach(actor.Data.PersonId, cell.X - actor.Position.X, cell.Y - actor.Position.Y);
+    public bool CanAttack(BattleActor attacker, BattleActor? target) => target is { Active: true }
+        && (attacker.Data.Side == 2) != (target.Data.Side == 2) && InRange(attacker, target.Position);
+    public void PickAttack()
+    {
+        if (Input == PlayerInput.Command && Selected != null && Actors.Any(a => CanAttack(Selected, a)))
+            Input = PlayerInput.Target;
+    }
+
+    public void Cancel()
+    {
+        if (Input is PlayerInput.Target or PlayerInput.CommandTarget)
+        {
+            pendingCommand = null;
+            Input = PlayerInput.Command;
+            return;
+        }
+        if (Selected == null) return;
+        Selected.Position = origin;
+        Selected.Facing = startingFacing;
+        ClearSelection();
+    }
+
+    public void FinishPlayerAction()
+    {
+        if (Selected == null || Input is not (PlayerInput.Command or PlayerInput.Target)) return;
+        Selected.Acted = true;
+        ClearSelection();
+    }
+
+    private void ClearSelection()
+    {
+        Selected = null;
+        pendingCommand = null;
+        paths.Clear();
+        Input = PlayerInput.SelectUnit;
+    }
+
+    public IReadOnlyList<CombatHit> Strike(BattleActor attacker, BattleActor defender)
+    {
+        if (!CanAttack(attacker, defender) || !attacker.Active) return [];
+        attacker.Face(attacker.Position, defender.Position);
+        int dx = defender.Position.X - attacker.Position.X, dy = defender.Position.Y - attacker.Position.Y;
+        var field = EventUnits();
+        var strikes = combat.Strike(attacker.Data.PersonId, defender.Data.PersonId, Terrain(attacker.Position),
+            Terrain(defender.Position), (defender.Status & 8) != 0, (attacker.Status & 8) != 0,
+            dx, dy, Behind(attacker, defender, dx, dy), Behind(defender, attacker, -dx, -dy),
+            allowCounter: (defender.Status & 0x20) == 0);
+        if (attacker.Data.PlayerControlled && Phase == OpeningPhase.Player) CollectDrops(field);
+        return strikes;
+    }
+
+    public IEnumerable<BattleActor> AutomaticOrder() =>
+        OpeningAi.ActionOrder(Actors.Where(a => a.Active && !a.Acted && a.Data.Side == (Phase == OpeningPhase.Friend ? 1 : 2))
+            .Select(a => a.Ai), pos => Terrain(pos)).Select(a => Actor(a.Id)).ToArray();
+
+    public int? PlannedStrategy { get; private set; }
+
+    public StrategyCast? ExecutePlannedStrategy(BattleActor caster, BattleActor target)
+    {
+        var spell = LearnedStrategies(caster).FirstOrDefault(s => s.Id == PlannedStrategy);
+        PlannedStrategy = null;
+        if (spell == null || !CanCastAt(caster,caster.Position,spell,target)) return null;
+        caster.Face(caster.Position,target.Position);
+        return CastStrategy(caster,spell,target);
+    }
+
+    private AiCast? ChooseSpell(BattleActor caster, Cell from, IReadOnlyList<BattleStrategy> spells)
+    {
+        AiCast? best = null;
+        foreach (var spell in spells)
+        foreach (var target in Actors)
+        {
+            if (!target.Active || !CanCastAt(caster,from,spell,target)) continue;
+            int score;
+            if (spell.Id is 39 or 40 or 41 or 42 or 43)
+            {
+                score = target.HP*5 <= target.MaxHP*2 ? spell.Id switch { 40 => 55, 43 => 60, _ => 50 } : 0;
+            }
+            else if (spell.Id is >= 0 and <= 8 or >= 10 and <= 13 or >= 15 and <= 20 or >= 33 and <= 36)
+            {
+                int damage = PreviewStrategyAmount(caster,spell,target);
+                score = damage >= target.HP ? 76 : damage*10 >= target.MaxHP*3 ? 30 : damage*10 >= target.MaxHP ? 10 : 1;
+                if (damage < target.HP && spell.Id is 33 or 34 && target.HP*100/target.MaxHP >= 40) score += 8;
+                if (spell.Area == 1)
+                {
+                    int extra = 0;
+                    foreach (var unit in Actors)
+                        if (unit.Active && unit != target &&
+                            Math.Abs(unit.Position.X-target.Position.X) + Math.Abs(unit.Position.Y-target.Position.Y) == 1 &&
+                            (unit.Data.Side == 2) == (target.Data.Side == 2))
+                            extra += unit.Data.PersonId == caster.Data.TargetPerson ? 6 : 3;
+                    score = extra == 0 ? Math.Max(0,score-4) : score+extra;
+                }
+            }
+            else continue; // 说词 and 聚气 are outside the native AI's scored strategy set.
+            if (score <= 0) continue;
+            if (caster.Data.TargetPerson == target.Data.PersonId) score += 10;
+            if (!best.HasValue || score > best.Value.Score) best = new(target.Data.PersonId,spell.Id,score);
+        }
+        return best;
+    }
+
+    public (List<Cell> Path, BattleActor? Target) PlanAndMove(BattleActor actor)
+    {
+        if (actor.AiMode == 0 && actor.Destination == null && AtPerson(actor.Data.TargetPerson) == null)
+            actor.AiMode = 1;
+        var reachable = PathsFor(actor, actor.Movement);
+        var longRange = actor.AiMode is 0 or 1 or 4 ? PathsFor(actor, 255) : null;
+        var active = Actors.Where(a => a.Active).Select(a => a.Ai).ToArray();
+        var spells = LearnedStrategies(actor);
+        AiCast? SpellsAt(Cell pos) => (actor.Status & (4|8|0x40)) != 0 ? null : ChooseSpell(actor,pos,spells);
+        var choice = OpeningAi.Choose(actor.Ai, active, reachable,
+            (a,pos,d) => combat.CanReach(a.Id, d.Position.X-pos.X, d.Position.Y-pos.Y),
+            (a,d) => combat.PreviewDamage(a.Id,d.Id,Terrain(a.Position),Terrain(d.Position)), pos => Terrain(pos),
+            longRange, pos => movement.TerrainCost(Map,pos,actor.Data.Family,actor.Data.UniformTerrainCost), SpellsAt);
+        if (actor.AiMode is 0 or 4 && longRange != null && (actor.Status & (2|8|0x40)) == 0)
+        {
+            var target = actor.Data.TargetPerson >= 0 ? AtPerson(actor.Data.TargetPerson) : null;
+            var goal = actor.Destination ?? target?.Position;
+            if (goal is Cell g)
+            {
+                int Cost(List<Cell> p) => p.Sum(c => movement.TerrainCost(Map,c,actor.Data.Family,actor.Data.UniformTerrainCost));
+                // A blocked goal may be a live target. Approach the nearest accessible square from the cost field.
+                var route = longRange.OrderBy(p => Math.Abs(p.Key.X-g.X) + Math.Abs(p.Key.Y-g.Y))
+                    .ThenBy(p => Cost(p.Value)).First().Value;
+                var stop = actor.Position;
+                foreach (var step in route)
+                    if (reachable.ContainsKey(step)) stop = step;
+                choice = new OpeningAiChoice(stop,null);
+                if (actor.AiMode == 0 && (actor.Status & 0x20) == 0)
+                {
+                    var victim = Actors.Where(a => a.Active && (a.Data.Side == 2) != (actor.Data.Side == 2)
+                        && combat.CanReach(actor.Data.PersonId,a.Position.X-stop.X,a.Position.Y-stop.Y))
+                        .OrderByDescending(a => a == target).ThenBy(a => a.HP).FirstOrDefault();
+                    choice = choice with { TargetId = victim?.Data.PersonId };
+                }
+                if (actor.AiMode == 0 && SpellsAt(stop) is { } cast)
+                {
+                    int physical = choice.TargetId is int id
+                        ? OpeningAi.PhysicalScore(actor.Ai,Actor(id).Ai,(a,d) =>
+                            combat.PreviewDamage(a.Id,d.Id,Terrain(actor.Position),Terrain(d.Position))) : 0;
+                    if (cast.Score > physical) choice = new(stop,cast.Target,cast.Strategy);
+                }
+            }
+        }
+        var path = reachable[choice.Destination];
+        PlannedStrategy = choice.StrategyId;
+        Place(actor,path);
+        actor.Acted = true;
+        return (path, choice.TargetId.HasValue ? Actor(choice.TargetId.Value) : null);
+    }
+
+    public void AdvancePhase()
+    {
+        if (Stopped || Selected != null) return;
+        Phase = Phase switch { OpeningPhase.Player => OpeningPhase.Friend, OpeningPhase.Friend => OpeningPhase.Enemy, _ => OpeningPhase.Player };
+        if (Phase == OpeningPhase.Player)
+        {
+            Turn++;
+            if (Turn <= TurnLimit) AdvanceWeather();
+        }
+    }
+
+    public void ApplyPhaseStart()
+    {
+        if (Stopped || Phase == OpeningPhase.Friend) return;
+        foreach (var actor in Actors.Where(a => a.Active && ((a.Data.Side == 2) == (Phase == OpeningPhase.Enemy))))
+        {
+            actor.Acted = false;
+            // 0x401118 runs per deployment slot, before that slot's own recovery and buff decay.
+            if (actor.Data.PersonId == 42 || actor.Data.Family == 16)
+                foreach (var adjacent in Actors.Where(a => a.Active && a != actor &&
+                    (a.Data.Side == 2) == (actor.Data.Side == 2) &&
+                    Math.Abs(a.Position.X-actor.Position.X) <= 1 && Math.Abs(a.Position.Y-actor.Position.Y) <= 1))
+                    combat.SetBuff(adjacent.Data.PersonId, actor.Data.PersonId == 42 ? 0 : 4, 6);
+            var recovered = OpeningAi.StartPhase(actor.Ai, combat.RawMorale(actor.Data.PersonId), combat.RollPercent,
+                combat.EquipmentEffect(actor.Data.PersonId,20).HasValue);
+            combat.ChangeHealth(actor.Data.PersonId, recovered.Hp - actor.HP);
+            combat.RecoverOnTerrain(actor.Data.PersonId,Terrain(actor.Position));
+            actor.Status = recovered.Status;
+        }
+    }
+
+    public OpeningEventUnit[] EventUnits() => Actors.Select(a => new OpeningEventUnit(a.Data.PersonId,
+        a.Position.X,a.Position.Y,a.Data.Side,a.HP,a.Active)).ToArray();
+    private BattleActor? AtPerson(int id) => byId.TryGetValue(id,out var actor) && actor.Active ? actor : null;
+    public OpeningEvent? PendingEvent() => Events.Check(Turn,TurnLimit,Phase,EventUnits(),Flags);
+
+    public IEnumerable<SceneStep> Scene(OpeningEvent e, int choice = 0) => e.Effect switch
+    {
+        OpeningEffect.Ambush => AmbushScene.Ambush(originalDirectory, Flags, EventUnits()),
+        OpeningEffect.EscapeOrder => AmbushScene.EscapeOrder(originalDirectory, Flags, EventUnits()),
+        OpeningEffect.Reinforcements when choice == 0 => ReinforcementScene.Read(originalDirectory, Flags, EventUnits()),
+        OpeningEffect.Reinforcements => ReinforcementScene.AfterChoice(originalDirectory, choice),
+        OpeningEffect.Breakthrough => OpeningEnding.Breakthrough(originalDirectory, choice),
+        OpeningEffect.CommanderDown or OpeningEffect.HeroEscaped => OpeningEnding.Victory(originalDirectory,
+            e.Effect == OpeningEffect.HeroEscaped, Turn, Flags),
+        _ => throw new InvalidOperationException(e.Title)
+    };
+
+    public void ApplyStep(SceneStep step)
+    {
+        switch (step.Kind)
+        {
+            case SceneOp.Reveal:
+            case SceneOp.Revive:
+                var entry = Actor(step.Person);
+                var cell = step.X < 0 ? (entry.Data.X,entry.Data.Y) : (step.X,step.Y);
+                entry.Position = FreeEntryCell(entry,cell);
+                entry.Retired = false;
+                if (step.Kind == SceneOp.Revive)
+                {
+                    combat.RestoreHealth(step.Person);
+                    combat.ResetMagicAndBuffs(step.Person);
+                    entry.Status = 0;
+                    entry.Facing = step.Value;
+                }
+                break;
+            case SceneOp.Retire:
+                if (step.Person >= 0) Actor(step.Person).Retired = true;
+                else foreach (var enemy in Actors.Where(a => a.Data.Side == 2)) enemy.Retired = true;
+                break;
+            case SceneOp.SetAi:
+                var ordered = Actor(step.Person);
+                ordered.AiMode = step.Value;
+                ordered.Destination = step.X < 0 ? null : (step.X,step.Y);
+                break;
+            case SceneOp.Face:
+                var source = Actor(step.Person);
+                if (step.Value < 0) source.Facing = step.X;
+                else if (AtPerson(step.Value) is { } target)
+                {
+                    int x = target.Position.X-source.Position.X, y = target.Position.Y-source.Position.Y;
+                    if (x != 0 || y != 0) source.Facing = Math.Abs(x)>=Math.Abs(y) ? (x<0?3:1) : (y<0?0:2);
+                }
+                break;
+            case SceneOp.SetFlag: Flags.Add(step.Value); break;
+            case SceneOp.ClearFlag: Flags.Remove(step.Value); break;
+            case SceneOp.TurnLimit: TurnLimit = step.Value; break;
+            case SceneOp.Conditions: Conditions = step.Text; break;
+            case SceneOp.Goal: Goal = step.Text; break;
+            case SceneOp.Mark: ExitCells.Add((step.X,step.Y)); break;
+            case SceneOp.FlashArea: RepeatGoalFlash = step.Value is 0 or 0xffff; break;
+            case SceneOp.AddVariable: variables[step.X] = variables.GetValueOrDefault(step.X) + step.Value; break;
+            case SceneOp.Chronicle: Chronicle.Add(step.Text); break;
+            case SceneOp.Reward: rewards[step.Value] = rewards.GetValueOrDefault(step.Value) + 1; break;
+            case SceneOp.RestoreParty:
+                foreach (var a in Actors.Where(a=>a.Active))
+                {
+                    combat.RestoreHealth(a.Data.PersonId);
+                    a.Status &= ~0x7e;
+                    a.Acted = false;
+                }
+                break;
+            case SceneOp.Victory: Stopped = true; break;
+        }
+    }
+
+    public string? ResultBonus()
+    {
+        var hero = Actor(Opening.LeaderId);
+        var bonus = OpeningResultBonus.Roll(hero.Data.ClassId,combat.Roll,hero.HP > 0);
+        if (bonus.Stat < 0) return null;
+        combat.AddStat(hero.Data.PersonId,bonus.Stat,bonus.Amount);
+        string[] names = ["攻击","防御","精神","反应","士气"];
+        return $"{hero.Data.Name}　{names[bonus.Stat]}提升 {bonus.Amount}";
+    }
+
+    public void AwardSpoils(int offset)
+    {
+        using var script = new SceneReader(originalDirectory);
+        var values = script.Words(offset,0x59,4,0x17,0x49,0x17,0x49,0x17,0x49,0x26);
+        int money = values[0] + 700 + 100 * Actor(Opening.LeaderId).Level;
+        Gold += money;
+        var lines = new List<string>{ $"金钱　{money}" };
+        for (int i = 1; i <= 5; i += 2)
+        {
+            int id = values[i];
+            if (id == 0xffff) continue;
+            rewards[id] = rewards.GetValueOrDefault(id) + 1;
+            var name = itemRecords.AsSpan(id*25,17);
+            int end = name.IndexOf((byte)0);
+            lines.Add(System.Text.Encoding.GetEncoding(936).GetString(end < 0 ? name : name[..end]) + "　×1");
+        }
+        VictoryText = string.Join("\n",lines);
+    }
+
+    private Cell FreeEntryCell(BattleActor actor, Cell dest)
+    {
+        bool Available(Cell c) => (At(c) is not { } occupied || occupied == actor)
+            && movement.TerrainCost(Map,c,actor.Data.Family) != 255;
+        if (Available(dest)) return dest;
+        return (from y in Enumerable.Range(0,Map.Rows) from x in Enumerable.Range(0,Map.Columns)
+                where Available((x,y)) orderby Math.Abs(x-dest.X)+Math.Abs(y-dest.Y) select (x,y)).First();
+    }
+
+    public List<Cell> MoveForScene(BattleActor actor, Cell target)
+    {
+        var free = FreeEntryCell(actor,target);
+        return Discover(actor,new TreasureCell(free.X,free.Y,0));
+    }
+    public List<Cell> Discover(BattleActor hero, TreasureCell goal)
+    {
+        var destination = (goal.X,goal.Y);
+        if (!PathsFor(hero,255).TryGetValue(destination, out var path))
+        {
+            // This is a forced scene relocation, independent of tactical movement and zones of control.
+            hero.Position = destination;
+            return [];
+        }
+        Place(hero,path);
+        return path;
+    }
+
+    public void FinishLesson(TreasureLessonPlan plan)
+    {
+        Receive(plan.Reward);
+        Flags.Add(plan.Flag);
+        Actor(0).Facing = plan.HeroFacing;
+        if (plan.AllyFacing is int facing) Actor(35).Facing = facing;
+        foreach (var marker in plan.Revealed) TreasureMarkers.Add((marker.X, marker.Y));
+    }
+
+    private void Receive(TreasureReward reward)
+    {
+        if (reward.Variable >= 0) variables[reward.Variable] = variables.GetValueOrDefault(reward.Variable) + reward.Amount;
+        if (reward.ItemId >= 0) rewards[reward.ItemId] = rewards.GetValueOrDefault(reward.ItemId) + reward.Amount;
+    }
+
+    public void ApplyEvent(OpeningEvent e)
+    {
+        if (e.Flag >= 0) Flags.Add(e.Flag);
+        if (e.Effect == OpeningEffect.TreasurePickup && Lesson.FindTreasure(e.Flag) is { } pickup)
+        {
+            TreasureMarkers.Remove((pickup.Cell.X, pickup.Cell.Y));
+            Receive(pickup.Reward);
+        }
+        else if (e.ItemId >= 0) rewards[e.ItemId] = rewards.GetValueOrDefault(e.ItemId) + 1;
+        if (e.Effect == OpeningEffect.Retreat)
+        {
+            Actor(e.PersonId).Retired = true;
+            using var script = new SceneReader(originalDirectory);
+            if (e.PersonId == 35) ApplyStep(ReinforcementScene.ChangeVariable(script,0x92ed));
+            if (e.ItemId >= 0 && e.PersonId is 59 or 116)
+            {
+                Flags.Add(e.PersonId == 59 ? 56 : 57);
+                Chronicle.Add(script.Text(e.PersonId == 59 ? 0x9282 : 0xa131,0x16));
+            }
+        }
+        if (e.Effect is OpeningEffect.Defeat or OpeningEffect.TimeOver) Stopped = true;
+    }
+}

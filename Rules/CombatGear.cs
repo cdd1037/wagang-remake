@@ -1,0 +1,94 @@
+using System;
+using Wagang.Original;
+
+namespace Wagang.Rules;
+
+// data.wa e1, 0x407FE7 (default issue), 0x407DEC (specified issue), 0x407C0E (bonuses).
+internal sealed class CombatGear
+{
+    private readonly int[] ids = [-1,-1,-1];
+    private readonly int[] levels = new int[3];
+    private readonly int[] experience = new int[2];
+    private readonly byte[] items;
+
+    public CombatGear(OpeningUnit unit, ReadOnlySpan<byte> cls, byte[] records)
+    {
+        items = records;
+        for (int slot = 0; slot < 2; slot++)
+        {
+            int first = slot == 0 ? 0 : 14, last = slot == 0 ? 14 : 18;
+            int id = slot == 0 ? unit.Weapon : unit.Armor;
+            if (id < 0)
+            {
+                for (int kind = first; kind < last; kind++)
+                {
+                    if (cls[9 + kind] == 0) continue;
+                    id = (slot == 0 ? 0 : 38) + (kind-first)/2*3 + Math.Min(unit.Level/18,2);
+                    break;
+                }
+            }
+            if (id < 0 || id >= 104) continue;
+            ids[slot] = id;
+            levels[slot] = IsTreasure(slot) ? Math.Min(unit.Level/7 + 1,10)
+                : unit.Level >= 48 ? 3 : unit.Level%18/6 + 1;
+        }
+        if (unit.Accessory is >= 0 and < 104) ids[2] = unit.Accessory;
+    }
+
+    public int Id(int slot) => ids[slot];
+    public int Level(int slot) => levels[slot];
+    public int Experience(int slot) => experience[slot];
+    public int NextLevel(int slot) => IsTreasure(slot) ? (levels[slot] == 9 ? 250 : 150) : 100;
+    private int Field(int slot, int offset) => items[ids[slot]*25 + offset];
+    private bool IsTreasure(int slot) => (Field(slot,17) & 1) != 0;
+
+    private int SpecialValue(int slot)
+    {
+        int scale = Field(slot,18) switch { 24 or 25 or 26 => levels[slot]+1, 85 => levels[slot]+4, _ => 1 };
+        return Field(slot,22)*scale;
+    }
+
+    public int? Effect(int effect)
+    {
+        int? value = null;
+        for (int slot = 0; slot < 2; slot++)
+            if (ids[slot] >= 0 && IsTreasure(slot) && Field(slot,18) == effect)
+                value = SpecialValue(slot) & 255;
+        return ids[2] >= 0 && Field(2,17) == effect ? Field(2,21) : value;
+    }
+
+    private static int BonusStat(int type) => type switch
+    {
+        <= 9 or 24 => 0, <= 13 or 25 => 2, <= 17 or 26 => 1, 27 => 3,
+        28 => 4, 20 or 29 => 5, 30 => 6, 32 => 7, 31 => 8, _ => -1
+    };
+
+    public int Bonus(int stat)
+    {
+        int result = 0;
+        for (int slot = 0; slot < 2; slot++)
+        {
+            if (ids[slot] < 0) continue;
+            if (BonusStat(Field(slot,17)) == stat)
+                result += Math.Min(255, Field(slot,21) + (levels[slot]-1)*Field(slot,23));
+            if (IsTreasure(slot) && Field(slot,18) >= 18 && BonusStat(Field(slot,18)) == stat)
+                result += SpecialValue(slot);
+        }
+        if (ids[2] >= 0 && BonusStat(Field(2,17)) == stat) result += Field(2,21);
+        return result;
+    }
+
+    public void Gain(int slot, int points)
+    {
+        if (ids[slot] < 0 || points <= 0) return;
+        bool treasure = IsTreasure(slot);
+        int maximum = treasure ? 10 : 3;
+        experience[slot] += levels[slot] >= 9 ? 1 : points;
+        while (levels[slot] < maximum && experience[slot] >= NextLevel(slot))
+        {
+            experience[slot] -= NextLevel(slot);
+            levels[slot]++;
+        }
+        if (levels[slot] == maximum) experience[slot] = 255;
+    }
+}

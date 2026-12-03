@@ -1,0 +1,355 @@
+using System;
+using System.Buffers.Binary;
+using System.Collections.Generic;
+using System.IO;
+using Wagang.Original;
+
+namespace Wagang.Rules;
+
+internal readonly record struct CombatHit(int Attacker, int Defender, int Damage, bool Critical, bool Secondary = false);
+
+internal readonly record struct CombatTarget(int PersonId, byte Terrain, bool Confused);
+
+internal sealed partial class OpeningCombat
+{
+    private const int PersonRecordSize = 32;
+    private const int ItemRecordSize = 25;
+    private const int ClassRecordSize = 27;
+    private const int FamilyRecordSize = 60;
+    private const int TerrainCount = 30;
+    private const int Attack = 0;
+    private const int Defense = 1;
+    private const int Agility = 3;
+    private const int MoraleStat = 4;
+
+    private readonly byte[] families;
+    private readonly Dictionary<int, Combatant> units = new();
+    private uint randomState;
+
+    private OpeningCombat(byte[] families, uint seed)
+    {
+        this.families = families;
+        randomState = seed;
+    }
+
+    public static OpeningCombat Load(string directory, OpeningBattle opening, uint? seed = null)
+    {
+        string data = Path.Combine(directory, "data.wa");
+        byte[] people = ReadTable(data, 0, 1024 * PersonRecordSize);
+        byte[] items = ReadTable(data, 1, 104 * ItemRecordSize);
+        byte[] classes = ReadTable(data, 3, 53 * ClassRecordSize);
+        byte[] families = ReadTable(data, 4, 27 * FamilyRecordSize);
+        var combat = new OpeningCombat(families, seed ?? (uint)Environment.TickCount);
+
+        foreach (OpeningUnit unit in opening.Units)
+        {
+            ReadOnlySpan<byte> dataPerson = people.AsSpan(unit.PersonId * PersonRecordSize, PersonRecordSize);
+            ReadOnlySpan<byte> dataClass = classes.AsSpan(unit.ClassId * ClassRecordSize, ClassRecordSize);
+            combat.units.Add(unit.PersonId, combat.InitializeUnit(unit, dataPerson, dataClass, items));
+        }
+        return combat;
+    }
+
+    public int Health(int pid) => units[pid].Health;
+
+    public int MaxHealth(int pid) => units[pid].MaxHealth;
+
+    public int Morale(int pid) => units[pid].Morale;
+
+    public int RawMorale(int pid) => RawStat(pid, MoraleStat);
+
+    public int Stat(int pid, int stat) => units[pid].Stat(stat);
+
+    public int RollPercent() => Roll(100);
+
+    public void RestoreHealth(int pid) => units[pid].Health = units[pid].MaxHealth;
+
+    public void AddStat(int pid, int stat, int amount)
+    {
+        Combatant unit = units[pid];
+        unit.Stats[stat] = Math.Clamp(unit.Stats[stat] + amount, 0, 9999);
+    }
+
+    public void LoseHealth(int pid, int amount)
+    {
+        Combatant unit = units[pid];
+        unit.Health -= Math.Clamp(amount, 0, unit.Health);
+    }
+
+    public bool CanReach(int pid, int dx, int dy)
+    {
+        return InRange(units[pid].Range, dx, dy);
+    }
+
+    // Native range switch at 0x436586. Allied targeting can additionally include the origin.
+    public static bool InRange(int code, int dx, int dy, bool includeOrigin = false)
+    {
+        long x = Math.Abs((long)dx), y = Math.Abs((long)dy);
+        long d = x + y;
+        if (d == 0) return includeOrigin;
+        return code switch
+        {
+            0 => d == 1,
+            1 => x <= 1 && y <= 1,
+            2 => d == 2,
+            3 => d is >= 2 and <= 3,
+            4 => d is >= 2 and <= 4,
+            5 => (x == 0 || y == 0) && d <= 2,
+            6 => d <= 2,
+            7 => d is 3 or 4,
+            8 => d is >= 3 and <= 5,
+            9 => d == 3,
+            10 => true,
+            12 => d <= 3,
+            13 => d <= 4,
+            14 => (x == 3 && y <= 1) || (y == 3 && x <= 1),
+            15 => Math.Max(x,y) == 3 && x != y,
+            _ => false
+        };
+    }
+
+    public (int X, int Y)? PiercingOffset(int pid, int dx, int dy)
+    {
+        // Class 6 uses area code 4 and continues one cell past the primary target (0x43615D).
+        if (units[pid].Deployment.ClassId != 6 || !CanReach(pid, dx, dy))
+            return null;
+        return (Math.Sign(dx), Math.Sign(dy));
+    }
+
+    public int PreviewDamage(int attacker, int defender, byte terrainA, byte terrainD)
+    {
+        Combatant source = units[attacker];
+        Combatant target = units[defender];
+        return source.Health == 0 ? 0 : Math.Min(target.Health, BaseDamage(source, target, terrainA, terrainD, false));
+    }
+
+    public IReadOnlyList<CombatHit> Strike(int attacker, int defender, byte terrainA, byte terrainD,
+        bool defenderConfused, bool attackerConfused)
+    {
+        OpeningUnit source = units[attacker].Deployment;
+        OpeningUnit target = units[defender].Deployment;
+        return Strike(attacker, defender, terrainA, terrainD, defenderConfused, attackerConfused,
+            target.X - source.X, target.Y - source.Y);
+    }
+
+    public IReadOnlyList<CombatHit> Strike(int attacker, int defender, byte terrainA, byte terrainD,
+        bool defenderConfused, bool attackerConfused, int dx, int dy,
+        CombatTarget? piercingTarget = null, CombatTarget? piercingCounterTarget = null, bool allowCounter = true)
+    {
+        Combatant source = units[attacker];
+        Combatant target = units[defender];
+        if (source.Health == 0 || target.Health == 0 || attackerConfused || !CanReach(attacker, dx, dy))
+            return [];
+
+        CombatTarget? secondary = PiercingOffset(attacker, dx, dy).HasValue ? piercingTarget : null;
+        var hits = new List<CombatHit>(3);
+        AddVolley(source, target, terrainA, terrainD, defenderConfused, false, secondary, hits);
+        if (target.Health > 0 && RollPercent() < FollowupChance(source.Agility, target.Agility))
+            AddVolley(source, target, terrainA, terrainD, defenderConfused, false, secondary, hits);
+        AwardHits(source,hits,0);
+        if (allowCounter && !defenderConfused && !source.Gear.Effect(44).HasValue)
+            hits.AddRange(CounterOnly(defender,attacker,terrainD,terrainA,-dx,-dy,piercingCounterTarget));
+        return hits;
+    }
+
+    public IReadOnlyList<CombatHit> CounterOnly(int defender, int attacker, byte terrainD, byte terrainA,
+        int dx, int dy, CombatTarget? extra)
+    {
+        var counter = units[defender];
+        if (counter.Health == 0 || units[attacker].Health == 0 || !CanReach(defender,dx,dy)) return [];
+        var hits = new List<CombatHit>();
+        AddVolley(counter,units[attacker],terrainD,terrainA,false,true,
+            PiercingOffset(defender,dx,dy).HasValue ? extra : null,hits);
+        AwardHits(counter,hits,0);
+        return hits;
+    }
+
+    public CombatHit CanglongStrike(int attacker, int target, byte terrainA, byte terrainD)
+    {
+        var source = units[attacker];
+        var defender = units[target];
+        // 0x4D3AD3 sets the attack stages after the technique has dealt its forced critical.
+        var hit = ApplyHit(source,defender,terrainA,terrainD,false,false,true,out _,true);
+        AwardHits(source,[hit],0);
+        source.Buffs[Attack] = 6;
+        defender.Buffs[Attack] = 0;
+        return hit;
+    }
+
+    private Combatant InitializeUnit(OpeningUnit unit, ReadOnlySpan<byte> person, ReadOnlySpan<byte> dataClass,
+        byte[] items)
+    {
+        var gear = new CombatGear(unit, dataClass, items);
+        int[] raw = [person[18], person[19], person[20], person[21], person[22]];
+        int baseHP = BinaryPrimitives.ReadUInt16LittleEndian(person[23..]);
+        var result = new Combatant(unit, raw, dataClass.Slice(2,7).ToArray(), gear, baseHP, person[25],
+            gear.Effect(42) ?? dataClass[1]);
+        if (unit.PlayerControlled)
+        {
+            Grow(result, unit.Level);
+        }
+        else
+        {
+            int n = unit.Level - 1;
+            for (int i = 0; i < 5; i++)
+                result.Stats[i] += n * ((result.Growth[i] + Math.Max(2, AttributeGrade(raw[i]))) / 2);
+            result.BaseHealth += n * result.Growth[5];
+            if (result.BaseMagic != 1) result.BaseMagic = Math.Min(255, result.BaseMagic + n * result.Growth[6]);
+        }
+        result.Level = unit.Level;
+        result.Experience = unit.PlayerControlled ? person[28] : 0;
+        result.Health = Math.Max(0, result.MaxHealth - unit.InitialDamage);
+        result.Magic = result.MaxMagic;
+        return result;
+    }
+
+    private int JitterGrowth(int growth)
+    {
+        // 0x448B09 samples the independent +1 and -2 branches in that order.
+        if (RollPercent() < 50)
+            growth++;
+        if (RollPercent() < 50)
+            growth -= 2;
+        return growth;
+    }
+
+    private static int AttributeGrade(int stat) => Math.Clamp(stat / 10 - 5, 0, 5);
+
+    private void AddVolley(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
+        bool defenderConfused, bool counter, CombatTarget? secondary, List<CombatHit> hits)
+    {
+        hits.Add(ApplyHit(attacker, defender, terrainA, terrainD, defenderConfused, counter, null, out bool critical));
+        if (secondary is not { } candidate || candidate.PersonId == defender.Deployment.PersonId ||
+            !units.TryGetValue(candidate.PersonId, out Combatant? other) || other.Health == 0 ||
+            (other.Deployment.Side == 2) == (attacker.Deployment.Side == 2))
+            return;
+
+        // Piercing rolls a separate hit for the second target and uses the primary critical flag.
+        hits.Add(ApplyHit(attacker, other, terrainA, candidate.Terrain, candidate.Confused, counter, critical, out _) with { Secondary = true });
+    }
+
+    private CombatHit ApplyHit(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
+        bool defenderConfused, bool counter, bool? sharedCritical, out bool critical, bool forced = false)
+    {
+        int hitChance = PhysicalHitChance(attacker.Deployment.PersonId, defender.Deployment.PersonId, defenderConfused);
+        bool landed = forced || RollPercent() < hitChance;
+        int damage = 0;
+        if (landed)
+        {
+            int baseDamage = BaseDamage(attacker, defender, terrainA, terrainD, counter);
+            int roll = Roll(7);
+            damage = Math.Min(defender.Health, Math.Max(1, baseDamage + (roll > 2 ? roll - 2 : -roll)));
+        }
+
+        critical = sharedCritical ?? RollPercent() < (attacker.Gear.Effect(41).HasValue ? 100 : FollowupChance(attacker.Morale, defender.Morale));
+        if (critical)
+            damage = Math.Min(defender.Health, damage * 3 / 2);
+        defender.Health -= damage;
+        return new CombatHit(attacker.Deployment.PersonId, defender.Deployment.PersonId, damage, critical);
+    }
+
+    public int PhysicalHitChance(int attacker, int defender, bool confused)
+    {
+        var source = units[attacker];
+        var target = units[defender];
+        if (IsRanged(source) && target.Gear.Effect(56).HasValue) return 0;
+        if (confused) return 100;
+        int chance = Math.Min(100,HitChance(source.Agility,target.Agility) + (source.Gear.Effect(39) ?? 0));
+        return Math.Max(0,chance - (target.Gear.Effect(53) ?? 0) - (target.Gear.Effect(55) ?? 0));
+    }
+
+    private static bool IsRanged(Combatant unit) => unit.Deployment.Family is 4 or 5 or 15 or 23;
+
+    private int BaseDamage(Combatant attacker, Combatant defender, byte terrainA, byte terrainD, bool counter)
+    {
+        int offense = attacker.Attack * TerrainModifier(attacker, terrainA) / 10;
+        int defense = defender.Defense * TerrainModifier(defender, terrainD) / 10;
+        int damage = Math.Max(1, attacker.Level + 35 + (offense - defense) / 2);
+        // The current matchup jump table starts at 0x4D2140.
+        damage = (attacker.Deployment.Family, defender.Deployment.Family) switch
+        {
+            (1, 3) or (21, 6) => damage * 3 / 4,
+            (1, 4) or (4, 3 or 7 or 13 or 20 or 24) or (7, 2) or (8, 6 or 19)
+                or (15, 3 or 7 or 13 or 16 or 17 or 20 or 24) or (20, 1 or 2) => damage * 3 / 2,
+            (2, 4) or (5, 9 or 10 or 18) or (6, 5 or 21) => damage * 5 / 4,
+            (0, 16 or 17) => damage * 5 / 4,
+            (3, 1) => damage * 2,
+            _ => damage
+        };
+        if (IsRanged(attacker)) damage -= damage * (defender.Gear.Effect(61) ?? 0) / 100;
+        int family = defender.Deployment.Family;
+        if (family is 0 or 3 or 7 or 11 or 12 or 13 or 15 or 16 or 17 or 20 or 24)
+            damage += damage * (attacker.Gear.Effect(45) ?? 0)/100;
+        else if (family is not (21 or 22 or 23))
+            damage += damage * (attacker.Gear.Effect(88) ?? 0)/100;
+        return counter ? Math.Max(1, damage * 3 / 4) : damage;
+    }
+
+    private int TerrainModifier(Combatant unit, byte terrain)
+    {
+        if (terrain >= TerrainCount)
+            return 0;
+        int value = families[unit.Deployment.Family * FamilyRecordSize + terrain];
+        return value == 0xff ? 0 : value;
+    }
+
+    private static int HitChance(int agility, int target)
+    {
+        if (agility >= target * 2)
+            return 100;
+        if (agility >= target)
+            return 90 + (agility - target) * 10 / target;
+        int half = target / 2;
+        if (agility >= half)
+            return 60 + (agility - half) * 30 / half;
+        int third = target / 3;
+        return 30 + Math.Max(0, agility - third) * 30 / Math.Max(1, third);
+    }
+
+    private static int FollowupChance(int stat, int target) =>
+        stat >= target * 3 ? 100 :
+        stat >= target * 2 ? 20 + (stat - target * 2) * 80 / target :
+        stat >= target ? 2 + (stat - target) * 18 / target : 1;
+
+    public int Roll(int count)
+    {
+        // The original executable's 0x47FAE7 generator and 0x47FB13 modulus.
+        if (count < 2) return 0;
+        randomState = unchecked(randomState * 0x41c64e6d + 0x3039);
+        return (int)((randomState >> 16) & 0x7fff) % count;
+    }
+
+    private static byte[] ReadTable(string path, int entry, int size)
+    {
+        byte[] table = StoredArchive.ReadEntry(path, entry, size);
+        if (table.Length != size)
+            throw new InvalidDataException($"data.wa 的属性表 {entry} 长度无效。");
+        return table;
+    }
+
+    private sealed class Combatant(OpeningUnit unit, int[] raw, byte[] growth, CombatGear gear,
+        int baseHealth, int baseMagic, int range)
+    {
+        public OpeningUnit Deployment { get; } = unit;
+        public int[] Raw { get; } = raw;
+        public byte[] Growth { get; } = growth;
+        public int[] Stats { get; } = (int[])raw.Clone();
+        public int[] Buffs { get; } = [3,3,3,3,3,3];
+        public CombatGear Gear { get; } = gear;
+        public int Level { get; set; }
+        public int Experience { get; set; }
+        public int Stat(int stat) => Math.Min(9999, (Stats[stat] + Gear.Bonus(stat))
+            * (Buffs[stat] > 3 ? 120 : Buffs[stat] < 3 ? 80 : 100) / 100);
+        public int Attack => Stat(OpeningCombat.Attack);
+        public int Defense => Stat(OpeningCombat.Defense);
+        public int Agility => Stat(OpeningCombat.Agility);
+        public int Morale => Stat(MoraleStat);
+        public int BaseHealth { get; set; } = baseHealth;
+        public int BaseMagic { get; set; } = baseMagic;
+        public int MaxHealth => Math.Clamp(BaseHealth + Gear.Bonus(5), 1, 9999);
+        public int MaxMagic => Math.Clamp(BaseMagic + Gear.Bonus(6), 1, 255);
+        public int Range { get; } = range;
+        public int Health { get; set; }
+        public int Magic { get; set; }
+    }
+}

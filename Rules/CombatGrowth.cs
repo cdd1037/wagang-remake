@@ -1,0 +1,157 @@
+using System;
+using System.Collections.Generic;
+
+namespace Wagang.Rules;
+
+internal sealed partial class OpeningCombat
+{
+    public int Level(int pid) => units[pid].Level;
+    public int Experience(int pid) => units[pid].Experience;
+    public int Magic(int pid) => units[pid].Magic;
+    public int MaxMagic(int pid) => units[pid].MaxMagic;
+    public int Equipment(int pid, int slot) => units[pid].Gear.Id(slot);
+    public int EquipmentLevel(int pid, int slot) => units[pid].Gear.Level(slot);
+    public int EquipmentExperience(int pid,int slot) => units[pid].Gear.Experience(slot);
+    public int EquipmentNextLevel(int pid,int slot) => units[pid].Gear.NextLevel(slot);
+    public int BaseStat(int pid,int stat) => units[pid].Stats[stat] + units[pid].Gear.Bonus(stat);
+    public int RangeCode(int pid) => units[pid].Range;
+    public int RawStat(int pid, int stat) => units[pid].Raw[stat];
+    public int Buff(int pid, int stat) => units[pid].Buffs[stat];
+    public void SetBuff(int pid, int stat, int stage) => units[pid].Buffs[stat] = stage;
+    public int? EquipmentEffect(int pid, int effect) => units[pid].Gear.Effect(effect);
+
+    public void ResetMagicAndBuffs(int pid)
+    {
+        var u = units[pid];
+        u.Magic = u.MaxMagic;
+        Array.Fill(u.Buffs,3);
+    }
+
+    public int ChangeMagic(int pid, int delta)
+    {
+        var u = units[pid];
+        int previous = u.Magic;
+        u.Magic = Math.Clamp(previous + delta, 0, u.MaxMagic);
+        return u.Magic - previous;
+    }
+
+    public int ChangeHealth(int pid, int delta)
+    {
+        var u = units[pid];
+        int previous = u.Health;
+        u.Health = Math.Clamp(previous + delta, 0, u.MaxHealth);
+        return u.Health - previous;
+    }
+
+    public void ChangeBuff(int pid, int stat, bool up)
+    {
+        var b = units[pid].Buffs;
+        b[stat] = up ? (b[stat] < 3 ? 3 : 6) : (b[stat] > 3 ? 3 : 0);
+    }
+
+    public bool TryUseFruit(int pid, int stat, int value)
+    {
+        var u = units[pid];
+        if (u.Raw[stat] >= 100) return false;
+        u.Raw[stat] = Math.Min(100, u.Raw[stat] + value);
+        AddStat(pid,stat,value);
+        ChangeBuff(pid,stat,true);
+        return true;
+    }
+
+    private void Grow(Combatant u, int levels)
+    {
+        // 0x4073B8 jitters each growth once per call, including HP/MP (whose rolls are discarded).
+        // S_00 has one player, so a deployed member never exceeds the party mean for catch-up.
+        Roll(5);
+        for (int i = 0; i < u.Growth.Length; i++)
+        {
+            int jitter = JitterGrowth(u.Growth[i]);
+            if (i < 5)
+                u.Stats[i] = Math.Min(9999,u.Stats[i] + levels*Math.Max(1,(jitter + AttributeGrade(u.Raw[i])) / 2));
+            else if (i == 5)
+                u.BaseHealth = Math.Min(9999,u.BaseHealth + levels*u.Growth[i]);
+            else if (u.BaseMagic != 1)
+                u.BaseMagic = Math.Min(255,u.BaseMagic + levels*u.Growth[i]);
+        }
+        u.Level += levels;
+        u.Health = Math.Min(u.MaxHealth,u.Health + u.Growth[5]);
+        u.Magic = Math.Min(u.MaxMagic,u.Magic + u.Growth[6]);
+    }
+
+    private void AddExperience(Combatant u, int points)
+    {
+        if (u.Level >= 70) return;
+        int total = u.Experience + points * (100 + u.Gear.Bonus(8)) / 100;
+        while (total >= 100)
+        {
+            Grow(u,1);
+            total -= 100;
+        }
+        u.Experience = u.Level >= 70 ? 255 : total;
+    }
+
+    private static int KillExperience(int difference) => difference > 0
+        ? Math.Min(200, 32 + difference*8) : Math.Max(10, 32 + difference*4);
+
+    // S_00 has no scripted enemy commander in its battle settings. Award the maximum once per sequence.
+    private void AwardHits(Combatant attacker, IReadOnlyList<CombatHit> hits, int start)
+    {
+        int exp = 0, weapon = 0;
+        for (int i = start; i < hits.Count; i++)
+        {
+            var hit = hits[i];
+            var target = units[hit.Defender];
+            int difference = target.Level - attacker.Level;
+            int points = hit.Damage > 0 && target.Health == 0 ? KillExperience(difference)
+                : difference > 0 ? Math.Min(100,8+difference*2) : Math.Max(1,8+difference);
+            exp = Math.Max(exp,points);
+            weapon = Math.Max(weapon, hit.Damage == 0 ? 1 : difference < 0 ? 2 : 3);
+            if (target.Deployment.Side == 0)
+                target.Gear.Gain(1,(hit.Damage == 0 ? 1 : difference > 0 ? 3 : 4) * (100+target.Gear.Bonus(8))/100);
+        }
+        if (!attacker.Deployment.PlayerControlled) return;
+        AddExperience(attacker,exp);
+        attacker.Gear.Gain(0,weapon * (100+attacker.Gear.Bonus(8))/100);
+    }
+
+    public void AwardStrategyExperience(int caster, int side, IReadOnlyList<(int Person,bool Killed,bool Hurt)> results)
+    {
+        var u = units[caster];
+        int exp = side == 2 ? 20 : 0, weapon = side == 2 ? 3 : 0;
+        foreach (var result in results)
+        {
+            var target = units[result.Person];
+            int difference = target.Level - u.Level;
+            int points = side == 2 ? 20 : result.Killed ? KillExperience(difference) : difference > 0
+                ? Math.Min(100,10 + difference*4) : Math.Max(5,10 + difference/2);
+            exp = Math.Max(exp,points);
+            weapon = Math.Max(weapon,difference < 0 ? 2 : 3);
+            if (side == 0 && result.Hurt && target.Deployment.Side == 0)
+                target.Gear.Gain(1,(difference > 0 ? 3 : 4) * (100+target.Gear.Bonus(8))/100);
+        }
+        if (!u.Deployment.PlayerControlled && u.Deployment.Side != 0) return;
+        AddExperience(u,exp);
+        u.Gear.Gain(0,weapon);
+    }
+
+    public void RecoverOnTerrain(int pid, int terrain)
+    {
+        var u = units[pid];
+        int percent = terrain switch { 18 => 25, 19 or 20 or 22 => 20, 21 => 15, _ => 0 };
+        ChangeHealth(pid,u.MaxHealth * percent / 100);
+        int halfMorale = u.Raw[MoraleStat]/2; // 0x43C798 and 0x43C77C both pass zero to GetAbility.
+        int recovery = u.Gear.Effect(20).HasValue ? 100 : halfMorale;
+        for (int i = 0; i < u.Buffs.Length; i++)
+        {
+            int stage = u.Buffs[i];
+            u.Buffs[i] = stage switch
+            {
+                >= 5 => stage-1, <= 1 => stage+1,
+                4 when RollPercent() < (halfMorale > 50 ? 10 : 60-halfMorale) => 3,
+                2 when RollPercent() < recovery => 3,
+                _ => stage
+            };
+        }
+    }
+}

@@ -1,0 +1,481 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Wagang.Original;
+using Wagang.Rules;
+using Cell = (int X, int Y);
+
+namespace Wagang.Desktop;
+
+public partial class Battlefield : VBoxContainer
+{
+    private const string Settings = "user://original.cfg";
+    private static readonly string[] TerrainNames = "平原 草原 树林 荒地 山地 岩山 山崖 雪原 桥梁 浅滩 沼泽 池塘 小河 大河 栅栏 城墙 城内 城门 城池 关隘 鹿砦 村庄 兵营 民居 宝物库 云梯 火 船 祭坛 地下".Split(' ');
+    private BattleSession? game;
+    private BattleBoard board = null!;
+    private ScrollContainer scroll = null!;
+    private Button end = null!;
+    private bool busy;
+    private bool pickingSiege;
+    private OfficerWindow? officerWindow;
+    private OfficerRecords? officerRecords;
+    private int displayedHeroLevel;
+    private string directory = "";
+
+    public override void _Ready()
+    {
+        board = GetNode<BattleBoard>("%Board");
+        scroll = GetNode<ScrollContainer>("%Viewport");
+        InitWindowSizing();
+        end = GetNode<Button>("%End");
+        InitChrome();
+        InitForecast();
+        InitCommandButtons();
+        var folder = GetNode<FileDialog>("%Folder");
+        GetNode<Button>("%ChooseDirectory").Pressed += () => folder.PopupCenteredRatio(0.7f);
+        folder.DirSelected += selected => Run(async () =>
+        {
+            if (game == null || game.Stopped || await Dialog("重新开始", "载入目录并重新开始首战？", true))
+                Load(selected, true);
+        });
+        GetNode<Button>("%Goal").Pressed += () => Run(ShowConditions);
+        end.Pressed += () => Run(EndOrRestart);
+        GetNode<Button>("%Undo").Pressed += () => Run(Cancel);
+        GetNode<Button>("%Wait").Pressed += () => Run(CompleteAction);
+        GetNode<Button>("%Attack").Pressed += () => Run(() =>
+        {
+            game!.PickAttack();
+            return Task.CompletedTask;
+        });
+        board.CellPressed += (x,y,right) => Run(() => OnCell((x,y), right));
+        board.CellHovered += (x,y) =>
+        {
+            var cell = GetNode<Label>("%Cell");
+            forecastCell = (x,y);
+            UpdateForecast();
+            cell.Text = x < 0 || game == null ? "" : $"({x},{y}) {TerrainName((x,y))}";
+            if (!busy && game?.Input == PlayerInput.SelectUnit && x >= 0)
+                officerWindow?.Follow(game.At((x,y)));
+        };
+        var config = new ConfigFile();
+        string project = OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("res://") : Path.GetDirectoryName(OS.GetExecutablePath())!;
+        string path = config.Load(Settings) == Error.Ok && config.HasSectionKey("original","directory")
+            ? config.GetValue("original","directory").AsString()
+            : Path.GetFullPath(Path.Combine(project, "..", "game"));
+        if (Directory.Exists(path)) Load(path, false);
+        else Callable.From(() => folder.PopupCenteredRatio(0.7f)).CallDeferred();
+        Refresh();
+    }
+
+    private void Load(string path, bool save)
+    {
+        try
+        {
+            var next = new BattleSession(path);
+            var map = next.Map;
+            using var image = Image.CreateFromData(map.Columns * 48,map.Rows * 48,false,Image.Format.Rgb8,map.RenderRgb());
+            var texture = ImageTexture.CreateFromImage(image);
+            string optionsPath = Path.Combine(path,"savedata","Niuniu.wa");
+            byte[] options = File.Exists(optionsPath) ? File.ReadAllBytes(optionsPath) : [];
+            int moveSpeed = options.Length > 3 && options[3] <= 2 ? options[3] : 1;
+            board.Bind(next, MovementSprites.Open(path), path, moveSpeed);
+            GetNode<TextureRect>("%MapImage").Texture = texture;
+            game = next;
+            SetBattleExtent(new Vector2I(image.GetWidth(),image.GetHeight()));
+            displayedHeroLevel = next.Actor(next.Opening.LeaderId).Level;
+            directory = path;
+            pickingSiege = false;
+            officerWindow?.Hide();
+            officerWindow?.QueueFree();
+            officerWindow = null;
+            officerRecords = null;
+            BindCommandArt(path);
+            BindChrome(path,next,options.Length > 2 && (options[2] & 0x80) != 0);
+            if (save)
+            {
+                var config = new ConfigFile();
+                config.SetValue("original","directory",path);
+                if (config.Save(Settings) != Error.Ok) GD.PushWarning("无法保存原版目录设置。");
+            }
+            Callable.From(() => FocusCell(next.Actor(next.Opening.LeaderId).Position)).CallDeferred();
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+        {
+            _ = Dialog("读取原版战场失败",e.Message);
+        }
+        Refresh();
+    }
+
+    private async void Run(Func<Task> action)
+    {
+        if (busy) return;
+        busy = true;
+        Refresh();
+        try { await action(); }
+        finally { busy = false; Refresh(); }
+    }
+
+    public override void _UnhandledInput(InputEvent input)
+    {
+        if (!busy && game != null && !game.Stopped && game.Selected != null && input.IsActionPressed("ui_cancel"))
+        {
+            GetViewport().SetInputAsHandled();
+            Run(Cancel);
+        }
+    }
+
+    private async Task Cancel()
+    {
+        if (await CancelCommandTarget()) return;
+        pickingSiege = false;
+        game!.Cancel();
+    }
+
+    private Task StartSiege()
+    {
+        if (game!.CanSelectSiege())
+        {
+            game.PickAttack();
+            pickingSiege = true;
+        }
+        return Task.CompletedTask;
+    }
+
+    private async Task OnCell(Cell pos, bool right)
+    {
+        if (game == null || game.Stopped || game.Phase != OpeningPhase.Player) return;
+        var actor = game.At(pos);
+        if (right)
+        {
+            if (game.Selected != null) await Cancel();
+            else if (actor != null) await Inspect(actor);
+            else await EndOrRestart();
+            return;
+        }
+        if (await ResolveCommandTarget(pos)) return;
+        switch (game.Input)
+        {
+            case PlayerInput.SelectUnit:
+                if (actor?.Available == true) game.Select(actor);
+                else if (actor != null) await Inspect(actor);
+                else await ShowTerrain(pos);
+                break;
+            case PlayerInput.Move:
+                var mover = game.Selected!;
+                var origin = mover.Position;
+                var path = game.PickDestination(pos);
+                if (path == null) break;
+                await board.Walk(mover,path,origin);
+                break;
+            case PlayerInput.Target:
+                if (!game.CanAttack(game.Selected!, actor)) break;
+                if (pickingSiege && !game.CanSiege(game.Selected!, actor)) break;
+                await Fight(game.Selected!, actor!,pickingSiege);
+                pickingSiege = false;
+                await CompleteAction();
+                break;
+        }
+    }
+
+    private async Task CompleteAction()
+    {
+        game!.FinishPlayerAction();
+        await ShowLevelGain();
+        await ResolveEvents();
+        if (game.Stopped) return;
+        if (!game.Actors.Any(a => a.Available) && await Dialog("结束回合", "结束所有部队的命令吗？", true))
+            await PlayPhases();
+    }
+
+    private async Task EndOrRestart()
+    {
+        if (game == null) return;
+        if (game.Stopped) { Load(directory,false); return; }
+        if (game.Input != PlayerInput.SelectUnit) return;
+        if (await Dialog("结束回合", "结束所有部队的命令吗？", true)) await PlayPhases();
+    }
+
+    private async Task PlayPhases()
+    {
+        officerWindow?.Hide();
+        do
+        {
+            game!.AdvancePhase();
+            Refresh();
+            await ResolveEvents();
+            game.ApplyPhaseStart();
+            if (game.Stopped || game.Phase == OpeningPhase.Player) break;
+            while (game.AutomaticOrder().FirstOrDefault() is { } actor)
+            {
+                var origin = actor.Position;
+                var (path,target) = game.PlanAndMove(actor);
+                if (path.Count > 0 || target != null)
+                {
+                    FocusCell(actor.Position);
+                    await board.Walk(actor,path,origin);
+                    if (target != null && game.PlannedStrategy != null)
+                    {
+                        if (game.ExecutePlannedStrategy(actor,target) is { } cast)
+                            await PresentCast(actor,target,cast);
+                    }
+                    else if (target != null)
+                        await Fight(actor,target,game.CanAiSiege(actor,target));
+                }
+                await ShowLevelGain();
+                await ResolveEvents();
+                if (game.Stopped) return;
+            }
+        } while (!game!.Stopped);
+        if (!game!.Stopped) FocusCell(game.Actor(game.Opening.LeaderId).Position);
+    }
+
+    private async Task Fight(BattleActor source, BattleActor target, bool siege = false)
+    {
+        var hits = siege ? game!.Siege(source,target) : game!.Strike(source,target);
+        await PresentStrikes(hits);
+    }
+
+    private Task PresentCast(BattleActor caster, BattleActor target, StrategyCast cast)
+    {
+        FocusCell(caster.Position);
+        return board.ShowCast(caster,cast,() => FocusCell(target.Position));
+    }
+
+    private Task PresentStrikes(IReadOnlyList<CombatHit> hits, string technique = "")
+    {
+        return board.ShowStrikes(hits,hit =>
+        {
+            var defender = game!.Actor(hit.Defender);
+            FocusCell(defender.Position);
+        },technique,async hit =>
+        {
+            if (!hit.Critical) return;
+            bool speaks = Random.Shared.Next(100) < 25;
+            if (technique.Length > 0) speaks = hit.Attacker != 1;
+            if (!speaks) return;
+            officerRecords ??= new OfficerRecords(directory,chromeArt!.Engine);
+            await Dialog(game!.Actor(hit.Attacker).Data.Name,officerRecords.CriticalLine(hit.Attacker));
+        });
+    }
+
+    private async Task ShowLevelGain()
+    {
+        var hero = game!.Actor(game.Opening.LeaderId);
+        if (hero.Level <= displayedHeroLevel) return;
+        int oldLevel = displayedHeroLevel;
+        displayedHeroLevel = hero.Level;
+        await Dialog("等级上升", $"{hero.Data.Name}　Lv {oldLevel} → {hero.Level}");
+    }
+
+    private async Task ResolveEvents()
+    {
+        while (!game!.Stopped && game.PendingEvent() is { } e)
+        {
+            if (e.Effect == OpeningEffect.TreasureLesson)
+            {
+                var plan = game.Lesson.Plan(game.EventUnits(),game.Flags);
+                if (plan.Discovery is { } goal)
+                {
+                    var hero = game.Actor(game.Opening.LeaderId);
+                    var origin = hero.Position;
+                    var steps = game.Discover(hero,goal);
+                    FocusCell(hero.Position);
+                    await board.Walk(hero, steps, origin);
+                }
+                foreach (string page in plan.Pages) await ShowScript(e.Title,page);
+                game.FinishLesson(plan);
+            }
+            else if (e.Effect is OpeningEffect.Ambush or OpeningEffect.EscapeOrder or OpeningEffect.Reinforcements
+                or OpeningEffect.Breakthrough or OpeningEffect.CommanderDown or OpeningEffect.HeroEscaped)
+            {
+                await PlayScene(e, game.Scene(e));
+            }
+            else
+            {
+                string text = e.Effect == OpeningEffect.TreasurePickup && game.Lesson.FindTreasure(e.Flag) is { } pickup
+                    ? pickup.Reward.Text : e.Text;
+                game.ApplyEvent(e);
+                if (!string.IsNullOrWhiteSpace(text)) await ShowScript(e.Title,text);
+            }
+            board.QueueRedraw();
+        }
+    }
+
+    private async Task PlayScene(OpeningEvent e, IEnumerable<SceneStep> steps)
+    {
+        foreach (var step in steps)
+        {
+            switch (step.Kind)
+            {
+                case SceneOp.Say:
+                    await ShowScript(e.Title,step.Text);
+                    break;
+                case SceneOp.Focus:
+                    FocusCell(step.Person >= 0 ? game!.Actor(step.Person).Position : (step.X,step.Y));
+                    break;
+                case SceneOp.Reveal:
+                case SceneOp.Revive:
+                    game!.ApplyStep(step);
+                    FocusCell(game.Actor(step.Person).Position);
+                    await board.ShowEntry(step.Kind == SceneOp.Reveal);
+                    break;
+                case SceneOp.Move:
+                    var actor = game!.Actor(step.Person);
+                    var origin = actor.Position;
+                    FocusCell((step.X,step.Y));
+                    var path = game.MoveForScene(actor,(step.X,step.Y));
+                    await board.Walk(actor,path,origin);
+                    if (step.Value is >= 0 and < 4) actor.Facing = step.Value;
+                    break;
+                case SceneOp.Choice:
+                    int choice = await ScriptChoice(e.Title,step.Text);
+                    await PlayScene(e,game!.Scene(e,choice));
+                    break;
+                case SceneOp.ResultBonus:
+                    if (game!.ResultBonus() is string bonus) await Dialog("能力提升",bonus);
+                    break;
+                case SceneOp.Spoils:
+                    game!.AwardSpoils(step.Value);
+                    break;
+                case SceneOp.FlashArea:
+                    game!.ApplyStep(step);
+                    await ShowGoalArea();
+                    break;
+                case SceneOp.Victory:
+                    game!.ApplyStep(step);
+                    await Dialog("落风麓之战 · 战果",game.VictoryText ?? "战斗胜利");
+                    return;
+                default:
+                    game!.ApplyStep(step);
+                    if (step.Kind == SceneOp.Goal) await ShowScript("作战目标",step.Text);
+                    break;
+            }
+            board.QueueRedraw();
+            Refresh();
+        }
+    }
+
+    private async Task<int> ScriptChoice(string title,string text)
+    {
+        bool mapWasVisible = ShowChoiceMinimap();
+        var window = new Window { Title = title, Transient = true, Exclusive = true,
+            Unresizable = true, Size = new Vector2I(288,112) };
+        var choices = new VBoxContainer();
+        window.AddChild(choices);
+        choices.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var result = new TaskCompletionSource<int>();
+        string[] options = text.Replace("\r","").Split('\n',StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < options.Length; i++)
+        {
+            int number = i + 1;
+            var button = new Button { Text = options[i], SizeFlagsVertical = SizeFlags.ExpandFill };
+            button.Pressed += () => result.TrySetResult(number);
+            choices.AddChild(button);
+        }
+        AddChild(window);
+        window.PopupCentered();
+        choices.GetChild<Button>(0).GrabFocus();
+        int choice = await result.Task;
+        window.Hide();
+        window.QueueFree();
+        RestoreChoiceMinimap(mapWasVisible);
+        return choice;
+    }
+
+    private async Task ShowConditions()
+    {
+        await Dialog(game!.VictoryText == null ? "胜利条件" : "战果", game.VictoryText ?? game.Conditions);
+        if (!game.Stopped && game.RepeatGoalFlash) await ShowGoalArea();
+    }
+
+    private async Task ShowGoalArea()
+    {
+        var cells = game!.ExitCells;
+        if (cells.Count == 0) return;
+        static int FocusAxis(int min, int max) => max - min < 3 ? min : (min + max + 1) / 2;
+        FocusCell((FocusAxis(cells.Min(c => c.X), cells.Max(c => c.X)),
+                   FocusAxis(cells.Min(c => c.Y), cells.Max(c => c.Y))));
+        await board.FlashGoal();
+    }
+
+    private async Task ShowScript(string title, string text)
+    {
+        if (!text.StartsWith('&')) { await Dialog(title,text); return; }
+        foreach (var speech in text.Split('&',StringSplitOptions.RemoveEmptyEntries))
+        {
+            int line = speech.IndexOf('\n');
+            if (line >= 0) await Dialog(speech[..line],speech[(line + 1)..]);
+            else await Dialog(title,speech);
+        }
+    }
+
+    private string TerrainName(Cell pos)
+    {
+        int id = game!.Terrain(pos);
+        return id < TerrainNames.Length ? TerrainNames[id] : $"地形 {id}";
+    }
+
+    private Task Inspect(BattleActor actor)
+    {
+        if (officerWindow == null)
+        {
+            officerRecords ??= new OfficerRecords(directory, chromeArt!.Engine);
+            officerWindow = new OfficerWindow { Visible = false, ForceNative = true };
+            AddChild(officerWindow);
+            officerWindow.Setup(game!,officerRecords,board);
+        }
+        if (!officerWindow.Visible) ScaleNativeWindow(officerWindow,desktopScale);
+        officerWindow.Display(actor);
+        return Task.CompletedTask;
+    }
+
+    private string PhaseName() => game?.Phase switch { OpeningPhase.Friend => "友军", OpeningPhase.Enemy => "敌军", _ => "我军" };
+
+    private void Refresh()
+    {
+        if (board == null) return;
+        board.QueueRedraw();
+        GetNode<Button>("%ChooseDirectory").Disabled = busy;
+        GetNode<Button>("%Goal").Disabled = busy || game == null;
+        end.Disabled = busy || game == null || game.Input != PlayerInput.SelectUnit;
+        end.Text = game?.Stopped == true ? "重新开始" : "结束回合";
+        var commands = GetNode<Control>("%Commands");
+        commands.Visible = !busy && game?.Input == PlayerInput.Command;
+        if (commands.Visible) GetNode<Button>("%Attack").Disabled = !game!.Actors.Any(a => game.CanAttack(game.Selected!,a));
+        GetNode<Label>("%Round").Text = game == null ? "" : $"{PhaseName()}　{game.Turn}/{game.TurnLimit}";
+        RefreshCommandButtons();
+        RefreshChrome();
+        UpdateForecast();
+        if (!busy) officerWindow?.RefreshOfficer();
+    }
+
+    private void FocusCell(Cell cell)
+    {
+        scroll.ScrollHorizontal = (cell.X * 48 + 24) - (int)scroll.Size.X / 2;
+        scroll.ScrollVertical = (cell.Y * 48 + 24) - (int)scroll.Size.Y / 2;
+    }
+
+    private async Task<bool> Dialog(string title,string message,bool confirm = false)
+    {
+        AcceptDialog dialog = confirm ? new ConfirmationDialog() : new AcceptDialog();
+        dialog.Title = title.Trim();
+        dialog.DialogText = message.Trim().Replace("\r","");
+        dialog.DialogAutowrap = true;
+        dialog.Transient = true;
+        dialog.Exclusive = true;
+        dialog.OkButtonText = "确定";
+        if (dialog is ConfirmationDialog confirmation) confirmation.CancelButtonText = "取消";
+        var answer = new TaskCompletionSource<bool>();
+        dialog.Confirmed += () => answer.TrySetResult(true);
+        dialog.Canceled += () => answer.TrySetResult(false);
+        AddChild(dialog);
+        dialog.PopupCentered(new Vector2I(Math.Min(480,(int)GetViewportRect().Size.X), 230));
+        bool accepted = await answer.Task;
+        dialog.Hide();
+        dialog.QueueFree();
+        return accepted;
+    }
+}

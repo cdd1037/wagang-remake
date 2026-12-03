@@ -1,0 +1,465 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Wagang.Original;
+using Wagang.Rules;
+
+namespace Wagang.Desktop;
+
+public partial class BattleBoard : Control
+{
+    private const int Tile = BattleMap.TileSize;
+    private static readonly Vector2 TileSize = new(Tile, Tile);
+    private readonly record struct SheetKey(int Sprite, UnitSheet Kind = UnitSheet.Move,
+        bool Acted = false, bool Poison = false, int Tone = 0, int MaskOffset = 0, bool MirrorMask = false);
+    private readonly Dictionary<SheetKey, Texture2D> sheets = [];
+    private byte[] battleAtlas = [];
+    // Unit status bits, in the native emblem selection order at 0x43ECCD.
+    private static readonly (int Bit, int Offset)[] StatusMarks =
+        [(2,0x1a4c0), (4,0x1a3c0), (8,0x1a2c0), (0x20,0x197c0), (0x40,0x196c0)];
+    private readonly Texture2D[] statusIcons = new Texture2D[StatusMarks.Length];
+    private readonly Dictionary<int,(long Beat,int Status,int Icon)> visibleMarks = [];
+    private double idleElapsed;
+    private long idleBeat;
+    private readonly Dictionary<int, (int X, int Y)> drawnPositions = [];
+    private readonly Dictionary<int, AudioStreamWav> footsteps = [];
+    private BattleSession? session;
+    private MovementSprites? movementSprites;
+    private ScrollContainer? scroll;
+    private AudioStreamPlayer? footstepPlayer;
+    private AudioStreamWav? entrySound;
+    private int moveSpeed;
+    private Texture2D cursor = null!;
+    private Texture2D areaCursor = null!;
+    private Texture2D attackBorder = null!;
+    private Texture2D attackDots = null!;
+    private Texture2D moveDots = null!;
+    private (int X, int Y) hovered = (-1, -1);
+    private ActorPose? animated;
+    private bool goalVisible;
+
+    public event Action<int, int, bool>? CellPressed;
+    public event Action<int, int>? CellHovered;
+
+    public override void _Ready()
+    {
+        MouseFilter = MouseFilterEnum.Pass;
+        MouseForcePassScrollEvents = true;
+        TextureFilter = TextureFilterEnum.Nearest;
+        for (Node? parent = GetParent(); parent != null; parent = parent.GetParent())
+        {
+            if (parent is ScrollContainer container)
+            {
+                scroll = container;
+                break;
+            }
+        }
+        footstepPlayer = new AudioStreamPlayer { MaxPolyphony = 1 };
+        AddChild(footstepPlayer);
+    }
+
+    internal void Bind(BattleSession session, MovementSprites sprites, string directory, int moveSpeed)
+    {
+        byte[] palette = StoredArchive.ReadEntry(
+            Path.Combine(directory, "Fei.WA"), 0, 256 * 3);
+        byte[] atlas = File.ReadAllBytes(Path.Combine(directory, "Kao.wa"));
+        if (palette.Length != 256 * 3 || atlas.Length < 0x1a4c0 + 16 * 16)
+            throw new InvalidDataException("首战光标图块或色表不完整。");
+
+        var loadedSheets = new Dictionary<int, Texture2D>();
+        foreach (int sprite in session.Actors.Where(actor => actor.Active).Select(actor => actor.Data.Sprite).Distinct())
+        {
+            loadedSheets.Add(sprite, MakeTexture(
+                MovementSprites.FrameSize, MovementSprites.SheetHeight, sprites.ReadRgba(sprite)));
+        }
+
+        cursor = AtlasTile(atlas, palette, 0x1ec0);
+        areaCursor = AtlasTile(atlas, palette, 0x15c0);
+        attackBorder = AtlasTile(atlas, palette, 0x0cc0);
+        attackDots = Dots(palette, 0x28);
+        moveDots = Dots(palette, 0x3c);
+        for (int i = 0; i < StatusMarks.Length; i++)
+            statusIcons[i] = AtlasTile(atlas, palette, StatusMarks[i].Offset, 16);
+        visibleMarks.Clear();
+        idleElapsed = 0;
+        idleBeat = 0;
+        sheets.Clear();
+        battleAtlas = atlas;
+        foreach (var pair in loadedSheets)
+            sheets.Add(new SheetKey(pair.Key), pair.Value);
+
+        footsteps.Clear();
+        footstepPlayer?.Stop();
+        string entryPath = Path.Combine(directory, "Se15.wav");
+        entrySound = File.Exists(entryPath) ? AudioStreamWav.LoadFromFile(entryPath) : null;
+        for (int number = 23; number <= 29; number++)
+        {
+            string soundPath = Path.Combine(directory, $"Se{number:D2}.wav");
+            if (File.Exists(soundPath) && AudioStreamWav.LoadFromFile(soundPath) is { } sound)
+                footsteps.Add(number, sound);
+        }
+
+        drawnPositions.Clear();
+        foreach (var actor in session.Actors)
+            drawnPositions[actor.Data.PersonId] = actor.Position;
+
+        this.session = session;
+        this.moveSpeed = moveSpeed;
+        movementSprites = sprites;
+        hovered = (-1, -1);
+        animated = null;
+        BindPresentation(directory, palette);
+        goalVisible = false;
+        Size = new Vector2(session.Map.Columns * Tile, session.Map.Rows * Tile);
+        QueueRedraw();
+    }
+
+    public override bool _HasPoint(Vector2 position) =>
+        TryCell(position, out _) && InVisibleMap(GetGlobalTransform() * position);
+
+    public override void _Process(double delta)
+    {
+        // 0x44E230 arms four tenths, then advances the shared eight-phase counter.
+        if (session != null && !session.Stopped && !presenting && animated == null)
+        {
+            const double beatSeconds = 0.4;
+            idleElapsed += delta;
+            long beats = (long)(idleElapsed / beatSeconds);
+            if (beats > 0)
+            {
+                idleElapsed -= beats * beatSeconds;
+                idleBeat += beats;
+                QueueRedraw();
+            }
+        }
+        var cell = TryCell(GetLocalMousePosition(), out var position) && InVisibleMap(GetGlobalMousePosition())
+            ? position
+            : (-1, -1);
+        if (cell == hovered)
+            return;
+
+        hovered = cell;
+        QueueRedraw();
+        CellHovered?.Invoke(cell.Item1, cell.Item2);
+    }
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton { Pressed: true } button
+            && button.ButtonIndex is MouseButton.Left or MouseButton.Right
+            && TryCell(button.Position, out var cell)
+            && InVisibleMap(GetGlobalTransform() * button.Position))
+        {
+            AcceptEvent();
+            CellPressed?.Invoke(cell.X, cell.Y, button.ButtonIndex == MouseButton.Right);
+        }
+    }
+
+    public override void _Draw()
+    {
+        if (session == null)
+            return;
+
+        var movement = presenting ? [] : session.MovementCells.ToArray();
+        foreach (var cell in movement)
+            DrawTexture(moveDots, Pixel(cell));
+        if (!presenting) foreach (var cell in session.AttackCells)
+            DrawTexture(movement.Length > 0 ? attackBorder : attackDots, Pixel(cell));
+
+        if (goalVisible)
+            foreach (var exit in session.ExitCells)
+                DrawTexture(attackDots, Pixel(exit));
+        foreach (var marker in session.TreasureMarkers)
+        {
+            Vector2 center = Pixel(marker) + Vector2.One * (Tile / 2);
+            DrawColoredPolygon([center + new Vector2(0,-7), center + new Vector2(5,0),
+                center + new Vector2(0,7), center + new Vector2(-5,0)], new Color(0.93f,0.81f,0.44f));
+        }
+        if (dimField) DrawRect(new Rect2(Vector2.Zero,Size), new Color(0,0,0,0.55f));
+        if (!presenting && animated == null && hovered.X >= 0)
+            DrawMapCursor(session.StrategyCursorArea);
+        foreach (var actor in session.Actors)
+        {
+            if (!actor.Active && !staged.ContainsKey(actor) && !awaitingStrike.Contains(actor) && animated?.PersonId != actor.Data.PersonId)
+                continue;
+
+            drawnPositions[actor.Data.PersonId] = actor.Position;
+            DrawActor(actor);
+        }
+
+        DrawPresentation();
+    }
+
+    private void DrawMapCursor(int area)
+    {
+        // 0x451ECD: shapes 1..3 add neighbours to the cursor. All other codes mark only its centre.
+        if (area is >= 1 and <= 3)
+        {
+            int radius = area == 3 ? 2 : 1;
+            for (int y=-radius; y<=radius; y++)
+            for (int x=-radius; x<=radius; x++)
+            {
+                int distance = Math.Abs(x) + Math.Abs(y);
+                if (distance == 0 || (area != 2 && distance > radius)) continue;
+                var cell = (X: hovered.X+x,Y: hovered.Y+y);
+                if ((uint)cell.X < session!.Map.Columns && (uint)cell.Y < session.Map.Rows)
+                    DrawTexture(areaCursor,Pixel(cell));
+            }
+        }
+        DrawTexture(cursor,Pixel(hovered));
+    }
+
+    internal Task Walk(BattleActor actor, IReadOnlyList<(int X, int Y)> path)
+    {
+        var origin = drawnPositions.GetValueOrDefault(actor.Data.PersonId, actor.Position);
+        return Walk(actor, path, origin);
+    }
+
+    internal async Task Walk(BattleActor actor, IReadOnlyList<(int X, int Y)> path, (int X, int Y) origin)
+    {
+        if (session is not {} bound || path.Count == 0) return;
+        // 0x44239C uses the mounted-family table (distinct from the footstep sound table).
+        bool mounted = effects.Engine.ByteAt(0x43ffc4 + actor.Data.Family) == 0;
+        int stride = moveSpeed switch { 0 => Tile, 1 => mounted ? 24 : 12, _ => mounted ? 12 : 6 };
+        const ulong tickUsec = 50_000;
+        ulong deadline = Time.GetTicksUsec();
+        var from = origin;
+        foreach (var next in path)
+        {
+            if (bound != session)
+                return;
+
+            int facing = Direction(from, next, actor.Facing);
+            Vector2 start = Pixel(from);
+            Vector2 direction = (Pixel(next) - start) / Tile;
+            // The native walk commits the next logical cell after drawing this entire step.
+            byte terrain = bound.Map.TerrainAt(from.X,from.Y);
+            for (int pixels = stride; pixels <= Tile; pixels += stride)
+            {
+                int frame = (pixels - 1) / (Tile / 2);
+                animated = new ActorPose(actor.Data.PersonId, start + direction * pixels, facing, frame, terrain);
+                QueueRedraw();
+                // Keep one clock across cells so display-frame rounding cannot accumulate in the audio cadence.
+                ulong now = Time.GetTicksUsec();
+                if (now > deadline + tickUsec) deadline = now;
+                deadline += tickUsec;
+                while (Time.GetTicksUsec() < deadline)
+                {
+                    await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+                    if (bound != session) return;
+                }
+            }
+
+            PlayFootstep(actor.Data.Family, bound.Map.TerrainAt(next.X, next.Y));
+            from = next;
+        }
+
+        animated = null;
+        QueueRedraw();
+    }
+
+    private Texture2D? ActorSheet(BattleActor actor, UnitSheet kind = UnitSheet.Move, byte terrain = 0,
+        bool mirror = false, bool acted = false, bool poison = false, int tone = 0)
+    {
+        int width = MovementSprites.Width(kind);
+        int offset = MovementSprites.MaskOffset(terrain,width);
+        var key = new SheetKey(actor.Data.Sprite,kind,acted,poison,tone,offset,offset != 0 && mirror);
+        if (!sheets.TryGetValue(key, out var sheet))
+        {
+            if (movementSprites == null)
+                return null;
+            var mask = offset == 0 ? ReadOnlySpan<byte>.Empty : battleAtlas.AsSpan(offset,width*width);
+            var pixels = movementSprites.ReadRgba(actor.Data.Sprite,kind,mask,key.MirrorMask);
+            if (acted) effects.ShiftSpritePalette(pixels,-4,-4,-4);
+            if (poison) effects.ShiftSpritePalette(pixels,-6,2,-6);
+            if (tone != 0) effects.TintSprite(pixels,tone);
+            sheet = MakeTexture(width,MovementSprites.Height(kind),pixels);
+            sheets.Add(key, sheet);
+        }
+        return sheet;
+    }
+
+    internal AtlasTexture? OfficerSprite(BattleActor actor)
+    {
+        var sheet = ActorSheet(actor);
+        int frame = actor.Facing switch { 0 => 7, 1 or 3 => 8, _ => 6 };
+        return sheet == null ? null : new AtlasTexture { Atlas = sheet, Region = new Rect2(0,frame*Tile,Tile,Tile) };
+    }
+
+    private void DrawActor(BattleActor actor)
+    {
+        if (staged.TryGetValue(actor, out var action))
+        {
+            DrawStagePose(actor, action);
+            return;
+        }
+        var pose = animated is { } walking && walking.PersonId == actor.Data.PersonId
+            ? walking
+            : new ActorPose(actor.Data.PersonId, Pixel(actor.Position), actor.Facing, -1,
+                session!.Map.TerrainAt(actor.Position.X,actor.Position.Y));
+        int phase = (int)(idleBeat & 7);
+        bool idle = pose.Step < 0;
+        bool poison = idle && (actor.Status & 0x10) != 0 && (phase & 2) != 0;
+        int direction = pose.Facing switch { 0 => 1, 1 or 3 => 2, _ => 0 };
+        bool weak = idle && actor.HP < actor.MaxHP / 5;
+        bool mirror = pose.Facing == 1 && !weak;
+        var sheet = ActorSheet(actor,terrain:pose.Terrain,mirror:mirror,acted:idle && actor.Acted,poison:poison);
+        if (sheet == null) return;
+        bool still = idle && (actor.Acted || session!.HasPendingMove(actor));
+        // 0x43E572 selects the weak pair before the still/directional rows.
+        int frame = weak ? 9 : still ? 6 + direction : 2 * direction;
+        if (!idle) frame += pose.Step;
+        else if (!still) frame += (actor.Status & 2) != 0 ? phase / 4 : phase & 1;
+        var source = new Rect2(0, frame * Tile, Tile, Tile);
+        if (mirror)
+        {
+            DrawSetTransform(pose.Pixel + new Vector2(Tile, 0), 0, new Vector2(-1, 1));
+            DrawTextureRectRegion(sheet, new Rect2(Vector2.Zero, TileSize), source);
+            DrawSetTransform(Vector2.Zero);
+        }
+        else
+        {
+            DrawTextureRectRegion(sheet, new Rect2(pose.Pixel, TileSize), source);
+        }
+        if (idle) DrawStatusMark(actor,pose.Pixel,phase);
+    }
+
+    private void DrawStatusMark(BattleActor actor, Vector2 origin, int phase)
+    {
+        int id = actor.Data.PersonId;
+        if (!visibleMarks.TryGetValue(id,out var mark) || mark.Beat != idleBeat || mark.Status != actor.Status)
+        {
+            Span<int> choices = stackalloc int[StatusMarks.Length];
+            int count = 0;
+            for (int i = 0; i < StatusMarks.Length; i++)
+                if ((actor.Status & StatusMarks[i].Bit) != 0) choices[count++] = i;
+            int icon = count switch { 0 => -1, 1 => choices[0], _ => choices[Random.Shared.Next(count)] };
+            visibleMarks[id] = mark = (idleBeat,actor.Status,icon);
+        }
+        if (mark.Icon >= 0)
+            DrawTexture(statusIcons[mark.Icon],origin + new Vector2(4 + 24 * (phase & 1),0));
+    }
+
+    private bool TryCell(Vector2 pixel, out (int X, int Y) cell)
+    {
+        cell = (Mathf.FloorToInt(pixel.X / Tile), Mathf.FloorToInt(pixel.Y / Tile));
+        return session != null && (uint)cell.X < (uint)session.Map.Columns && (uint)cell.Y < (uint)session.Map.Rows;
+    }
+
+    private bool InVisibleMap(Vector2 point)
+    {
+        if (!IsVisibleInTree())
+            return false;
+        if (scroll == null)
+            return true;
+
+        var horizontal = scroll.GetHScrollBar();
+        var vertical = scroll.GetVScrollBar();
+        return scroll.GetGlobalRect().HasPoint(point)
+            && !(horizontal.Visible && horizontal.GetGlobalRect().HasPoint(point))
+            && !(vertical.Visible && vertical.GetGlobalRect().HasPoint(point));
+    }
+
+    private void PlayFootstep(int family, byte terrain)
+    {
+        if (footstepPlayer == null)
+            return;
+
+        // wagan.wa 0x43F38B uses terrain sounds first, then the movement-family table.
+        int number = terrain switch
+        {
+            2 => 27,
+            7 => 26,
+            9 or 13 => 29,
+            10 => 28,
+            _ => family switch
+            {
+                0 or 3 or 7 or 11 or 12 or 13 or 15 or 16 or 17 or 20 or 24 => 24,
+                21 or 22 or 23 => 25,
+                _ => 23
+            }
+        };
+        if (!footsteps.TryGetValue(number, out var sound)
+            || (footstepPlayer.Playing && footstepPlayer.Stream == sound))
+            return;
+
+        footstepPlayer.Stop();
+        footstepPlayer.Stream = sound;
+        footstepPlayer.Play();
+    }
+
+    private static int Direction((int X, int Y) from, (int X, int Y) to, int fallback)
+    {
+        int x = to.X - from.X;
+        int y = to.Y - from.Y;
+        if (x == 0 && y == 0)
+            return fallback;
+        if (Math.Abs(x) >= Math.Abs(y))
+            return x > 0 ? 1 : 3;
+        return y > 0 ? 2 : 0;
+    }
+
+    internal async Task FlashGoal()
+    {
+        // wagan.wa 0x45A0CE alternates ten ticks on and ten ticks off, three times.
+        for (int i = 0; i < 6; i++)
+        {
+            goalVisible = (i & 1) == 0;
+            QueueRedraw();
+            await ToSignal(GetTree().CreateTimer(0.5), SceneTreeTimer.SignalName.Timeout);
+        }
+    }
+
+    internal async Task ShowEntry(bool wait)
+    {
+        QueueRedraw();
+        if (entrySound != null && footstepPlayer != null)
+        {
+            footstepPlayer.Stream = entrySound;
+            footstepPlayer.Play();
+        }
+        if (wait) await ToSignal(GetTree().CreateTimer(0.2), SceneTreeTimer.SignalName.Timeout);
+    }
+
+    private static Vector2 Pixel((int X, int Y) cell) => new(cell.X * Tile, cell.Y * Tile);
+
+    private static Texture2D AtlasTile(byte[] atlas, byte[] palette, int offset, int size = Tile)
+    {
+        byte[] rgba = new byte[size * size * 4];
+        for (int i = 0; i < size * size; i++)
+            WriteColor(rgba, i, palette, atlas[offset + i]);
+        return MakeTexture(size, size, rgba);
+    }
+
+    private static Texture2D Dots(byte[] palette, byte index)
+    {
+        byte[] rgba = new byte[Tile * Tile * 4];
+        for (int y = 0; y < Tile; y++)
+        for (int x = y & 1; x < Tile; x += 2)
+            WriteColor(rgba, y * Tile + x, palette, index);
+        return MakeTexture(Tile, Tile, rgba);
+    }
+
+    private static void WriteColor(byte[] rgba, int pixel, byte[] palette, byte index)
+    {
+        if (index == 0)
+            return;
+        int color = index * 3;
+        int dest = pixel * 4;
+        rgba[dest] = palette[color + 1];
+        rgba[dest + 1] = palette[color + 2];
+        rgba[dest + 2] = palette[color];
+        rgba[dest + 3] = 255;
+    }
+
+    private static Texture2D MakeTexture(int width, int height, byte[] rgba)
+    {
+        using var image = Image.CreateFromData(width, height, false, Image.Format.Rgba8, rgba);
+        return ImageTexture.CreateFromImage(image);
+    }
+
+    private readonly record struct ActorPose(int PersonId, Vector2 Pixel, int Facing, int Step, byte Terrain);
+}
