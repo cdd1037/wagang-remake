@@ -20,7 +20,6 @@ config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 
 window/size/viewport_width=768
 window/size/viewport_height=632
-window/dpi/allow_hidpi=true
 
 [dotnet]
 

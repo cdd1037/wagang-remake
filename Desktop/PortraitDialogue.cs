@@ -23,13 +23,14 @@ internal partial class ScriptMessageView
     private SpeakerOrder battleSpeakers = new(), storySpeakers = new();
     private Texture2D? leftMark, rightMark, unitMark;
     private BattleChromeArt portraitArt = null!;
-    private readonly SystemFont dialogueFont = new()
+    private readonly FontVariation dialogueFont = new()
     {
-        FontNames = ["SimSun","宋体","Noto Serif CJK SC"],
-        Antialiasing = TextServer.FontAntialiasing.None,
-        DisableEmbeddedBitmaps = false,
-        Oversampling = 1,
-        SubpixelPositioning = TextServer.SubpixelPositioning.Disabled
+        BaseFont = new SystemFont
+        {
+            FontNames = ["SimSun","宋体","Noto Serif CJK SC"],
+            DisableEmbeddedBitmaps = true
+        },
+        VariationEmbolden = 0.8f
     };
     internal Func<int,(Vector2 Position,int? Facing)?> SpeakerPosition { get; set; } = null!;
 
@@ -80,11 +81,7 @@ internal partial class ScriptMessageView
                 DrawTextureRectRegion(portraitArt.DialogueDigits,new Rect2(position,new(8,16)),
                     new Rect2((ch-'0')*8,0,8,16),color);
             else
-            {
-                // 40F941 widens double-byte glyphs one pixel to the left.
-                if (CellWidth(ch) == 16) DrawChar(dialogueFont,position+baseline+Vector2.Left,ch.ToString(),FontSize,color);
                 DrawChar(dialogueFont,position+baseline,ch.ToString(),FontSize,color);
-            }
             position.X += CellWidth(ch);
         }
     }
