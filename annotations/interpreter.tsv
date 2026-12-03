@@ -1,14 +1,68 @@
 program	va	kind	name	comment	source
-wagan.wa	0x4100a1	function	SelectScenarioSection	评估当前场景各节的条件，记录最后一个满足条件的节，再从所选正文执行。已有挂起指令时，先处理恢复。	wagang-godot/docs/eex.md
+wagan.wa	0x403340	function	ArmEngineTickTimer	将调用方的计时器指针和拍数传给 0x42C45F。战场攻击和单挑直接传拍数，剧本延时经 0x42C4CB 先翻倍。	wagang-godot/docs/duel.md
+wagan.wa	0x40fba9	function	SeekScenarioSectionHeader	从当前场景头开始，读取节数，对之前每节取长度并跳过，兼容 +0x34 非零时的附加字。传入第 0 节时停在节数之后。	wagang-godot/docs/eex.md
+wagan.wa	0x40fc1a	function	RestoreScenarioReaderPosition	将传入位置记录的五个 dword 复制到读取器 +4 至 +0x17。0x4100A1 扫完所有条件后恢复最后一次满足条件的位置。	wagang-godot/docs/eex.md
+wagan.wa	0x40fc3b	function	AdvanceScenarioReadCursor	将相同的字节增量加到 +8 的偏移和 +0x0C 的指针。子块跳过路径以其 u16 长度作增量。	wagang-godot/docs/eex.md
+wagan.wa	0x40fc66	function	CaptureScenarioReaderPosition	将读取器 +4 至 +0x17 的五个 dword 原样复制到目标位置记录，包含场景号、偏移、指针、挂起号所在字段及深度。	wagang-godot/docs/eex.md
+wagan.wa	0x40fe1f	function	AllocateScenarioScratchBlocks	释放既有各块及旧表，按传入块数建立指针数组（+0x18 为数量，+0x1C 为指针），再按给定长度逐项分配。长度本身没有编码块的用途。	wagang-godot/docs/eex.md
+wagan.wa	0x40ff90	function	FillScenarioScratchBlocksWithFF	检查现有表及项数与参数相符，再按每项长度把缓冲区逐字节置为 0xFF。八块标准配置由 0x417980 传入。	wagang-godot/docs/eex.md
+wagan.wa	0x4100a1	function	SelectScenarioSection	有挂起号时调用虚表 +0x0C，固定返回 0 后清挂起号并准许继续，不重新选节。普通选节逐节执行条件至 END，即使已遇假仍执行余下条件；只保留最后一个合格节的位置。重制遇假条件便返回。	wagang-godot/docs/eex.md
+wagan.wa	0x41023c	function	ResetScenarioReaderPosition	虚表槽 0。清零场景号 +4 和偏移 +8，将 +0x10 的字和 +0x14 的双字置为全 1，返回 1。0x418104 开始的换文件路径在装入新文件后调用。	wagang-godot/docs/eex.md
 wagan.wa	0x410273	function	LoadEexReaderBuffer	装入 EEX 文件缓冲区，处理头部版本和附加字段，再初始化场景读取状态。	wagang-godot/docs/eex.md
-wagan.wa	0x4105a8	function	RunScenarioBlock	执行当前块，按指令返回值处理条件、挂起、跳出节或结束场景。	wagang-godot/docs/eex.md
-wagan.wa	0x41084e	function	RunOrSkipScenarioChild	处理带长度的子块。按执行条件进入下一层或越过对应字节。	wagang-godot/docs/eex.md
+wagan.wa	0x4102dc	comment		主版本 >1 已先退出。此处只在主版本等于 1 时检查次版本 ≤2。通过版本检查后，次版本为 0 选固定 0x10 字节头，其余进入 TLV 处理。	wagang-godot/docs/eex.md
+wagan.wa	0x4103d6	comment		类型 1 的值在已有 DDE 会话时传给 DdeClientTransaction（0x47C74E 跳入导入表），长度包含结尾 NUL。无论是否存在会话，均置读取器 +0x34 为 1。全部 117 份本地文件均未含该类型。	wagang-godot/docs/eex.md
+wagan.wa	0x4105a8	function	RunScenarioBlock	执行剧本块。处理函数返回 2 时将先前预读的指令号和当前深度写入 +0x10、+0x14，读指针已越过指令。重入时逐层重建至保存深度，局部 IF 结果重置为真，延后切场、结束文件标志重置为零。	wagang-godot/docs/eex.md
+wagan.wa	0x410746	comment		状态 8（剧本中止）立即返回块结果 5；嵌套 IF 子块的结果 5 经 0x4106DB→0x4106EC 分派至 0x41071D，继续向外返回 5。未经过 0x41076D 的 END 切场分支。R_17.wagan 0x1ECB 位于多层 IF，继承已设置的旗标 180 并留在同一场景，下一次由选节器重选。	wagang-godot/docs/eex.md
+wagan.wa	0x41076d	comment		块遇 END 时先处理本层的切场请求（顶层单节也会切场），仍有下一场景则返回 3。只有没有切场时才检查 0x11 的结束文件标志。重制优先结束文件；S_09@0x12B7D 起的 0x11、0x0D 会因此跳过场景 2。	wagang-godot/docs/eex.md
+wagan.wa	0x41084e	function	RunOrSkipScenarioChild	新块读取 u16 长度，在假条件时跳过。恢复已有深度时不读长度，直接进入块执行器。顶层在首次进入时置 +0x2C，仅在块返回值不为 2 时清零。读取器不活动时直接返回 4。	wagang-godot/docs/eex.md
+wagan.wa	0x4108d6	comment		顶层块在任一非挂起结果后清读取器 +0x2C 运行标志。在 R_17.wagan 的 0x1EAF 等待中，结果 2 越过清位并原地恢复；之后完成 0x1ECB 中止时结果 5 到此清位。两次均未推进场景，但 0x4100A1 下次轮询对前者继续原位置、对后者重新选节。	wagang-godot/docs/eex.md
+wagan.wa	0x410910	function	InitScenarioReaderPosition	初始化位置记录：场景、偏移、深度置 -1，指针置零，低 16 位挂起号置 0xFFFF。选节过程以此判断是否有合格候选。	wagang-godot/docs/eex.md
+wagan.wa	0x410950	function	GetScenarioFileActiveFlag	返回读取器 +0x28 的 dword。为零时子块入口直接返回 4；管理器据此走文件结束路径。	wagang-godot/docs/eex.md
+wagan.wa	0x410970	function	GetScenarioBodyRunningFlag	返回读取器 +0x2C 的 dword。未挂起且该标志非零时，0x4100A1 跳过重新选节。	wagang-godot/docs/eex.md
+wagan.wa	0x410990	function	GetScenarioSectionCount	返回读取器 +0x24，即选节时从当前场景头读取的节数。0x41076D 的块结束分支用它识别顶层单节场景。	wagang-godot/docs/eex.md
 wagan.wa	0x4109ef	function	DispatchScenarioOpcode	读取 16 位指令号。0 和 1 直接返回 END、IF 状态 3 和 4。0x02 至 0x79 按编号分派，越界返回错误状态 5。	wagang-godot/docs/eex.md
 wagan.wa	0x410a3e	label	ScenarioOpcodeHandlers	按剧本编号排列的 32 位处理函数地址表。前两个槽为零，由分派器内联处理；0x23 对应 WAV 音效，0x24 对应背景音乐。	wagang-godot/docs/eex.md
+wagan.wa	0x417966	function	AllocateStandardScenarioScratchBlocks	在 0x418111、0x41815E 的换文件路径把 8 和表 0x4865F0 交给 0x40FE1F，重建读取器 +0x1C 的缓冲指针表。八项字节数依次为 4、4、8、12、4、4、4、0。	wagang-godot/docs/eex.md
+wagan.wa	0x417980	function	ResetStandardScenarioScratchBlocks	0x418119、0x418166 以此入口重置八块缓冲。传同一长度表 0x4865F0 给 0x40FF90，后者在指针表和项数匹配时逐块写入 0xFF。	wagang-godot/docs/eex.md
+wagan.wa	0x4179a5	function	CopyScenarioTextSegment	复制一个文本片段并补 NUL，返回目标缓冲区首址。每轮先查 NUL；小于 0x20 的字节单独处理，此时遇 LF 后紧跟 & 即停止，其余复制一字节；从 0x20 起一律成对原样复制。此函数不查姓名或变量。	wagang-godot/docs/eex.md
 wagan.wa	0x417ed2	function	LoadNumberedScenarioFile	用 GS+7 生成剧本文件名。2k 取 R_k，2k+1 取 S_k。上游文档定位在函数体内 0x417EDA，本机入口为 0x417ED2。	wagang-godot/docs/eex.md
 wagan.wa	0x4183f7	function	ReadScenarioParameter	读取指令参数。类型 1 读不带标签的 16 位值；一般参数先读取类型标签，再按类型读取值。	wagang-godot/docs/eex.md
+wagan.wa	0x418c20	function	ScenarioResumeHookReturnsReady	游戏读取器虚表 0x486610 的 +0x0C 指向此函数，函数固定返回 0。正常剧情人物忙碌判定另在 0x4182A4 中执行。	wagang-godot/docs/eex.md
 wagan.wa	0x418d60	function	SetScenarioCounter	将参数低字节写入 this+7。0x415CB1 的剧本跳转和 0x42C0E3 的结束流程均传入 GS（0x4B0770）。	wagang-godot/docs/eex.md
 wagan.wa	0x418e10	function	GetScenarioCounter	取 GS+7 的一个字节，供剧本加载路径等调用。	wagang-godot/docs/eex.md
 wagan.wa	0x418e30	function	AdvanceScenarioCounter	将 this+7 的字节加一。剧本恢复和切换流程以 GS 为 this，计数递增后装入下一份剧本。	wagang-godot/docs/eex.md
+wagan.wa	0x418f5c	function	OpenOriginalGameFile	使用给定名称和模式选择访问标志，打开文件并记录句柄。剧情加载在 0x417FBA 以模式 0 调用，当前槽已有非零句柄时直接返回 1。	wagang-godot/docs/eex.md
+wagan.wa	0x419102	function	ReadOriginalGameFileBytes	调用 ReadFile，成功即返回本次实际读取量。普通顺序读取与指定偏移读取共用此函数。	wagang-godot/docs/eex.md
+wagan.wa	0x419167	function	ReadOriginalGameFileSequentially	将目标缓冲和请求字节数直接传入 0x419102；读版本头和读主存档主体均使用此入口。	wagang-godot/docs/eex.md
+wagan.wa	0x419184	function	ReadOriginalGameFileAtOffset	先以文件起点为基准调用 0x4191AF 定位，再把缓冲和长度传给 0x419102；调用方 0x418032 比较实际读取量与完整剧本长度。	wagang-godot/docs/eex.md
+wagan.wa	0x4191af	function	SeekOriginalGameFile	将定位基准转换为起点 0、当前位置 1 或末尾 2；其他值归到起点。对已打开的句柄，经 0x419211 跳入容器偏移补丁。	wagang-godot/docs/eex.md
+wagan.wa	0x4192c5	function	CloseOriginalGameFile	非零句柄经 CloseHandle 成功后置零并返回 1；句柄本就为零也返回 1。	wagang-godot/docs/eex.md
+wagan.wa	0x4193a5	function	GetOriginalGameFileSize	读取已打开句柄的 GetFileSize 低 32 位。句柄为空或结果为 0xFFFFFFFF 时返回零，编号剧本加载器据此申请缓冲并安排读取。	wagang-godot/docs/eex.md
+wagan.wa	0x42c45f	function	SetEngineTickDeadline	读取 0x47EB97 的当前拍号，加传入拍数，结果存入计时器首个 dword。拍号按系统毫秒数除以 50 取整，等待对齐到拍边界。	wagang-godot/docs/duel.md
+wagan.wa	0x42c479	function	GetEngineTimerTicksRemaining	比较当前拍号与所存截止拍，已到期则返回 0，尚未到期时再读一次拍号并作差。0x42F7F0 以结果是否为零判断到期。	wagang-godot/docs/duel.md
+wagan.wa	0x42c4cb	function	ArmSharedTimerInTenths	将参数左移一位，把结果作为拍数传给共享计时器 0x4B1B18。用于剧本延时及可跳过的等待，每参数单位对应两个 50 毫秒拍。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x42c4e0	function	WaitForSharedTickDeadline	循环读共享计时器直到到期。等待中调用 0x47EAC4 取出至多一条 Windows 消息并分派，此循环不因点击提前退出。	wagang-godot/docs/duel.md
+wagan.wa	0x42c522	function	WaitScenarioTenths	延时参数为零直接返回，其余走 0x42C4CB 设定 2n 拍截止点，再走 0x42C4E0 等待。剧本 0x09 采用此路径。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x42c56b	function	PollPresentationClick	处理消息后读取鼠标事件。0x42C5AE 六项跳表将输入码 1、5 映射为 1，2、6 映射为 2，3、4 及其他返回 0。单挑的可跳过等待只检查结果是否非零。	wagang-godot/docs/duel.md
+wagan.wa	0x42c646	function	WaitSkippablePresentationTenths	按参数循环；每轮先设 2 拍截止点再检查一次 0x42C56B，非零则立即结束，否则更新指针并等待到期。内层等待处理消息，但本轮不会再次检查跳过。	wagang-godot/docs/duel.md
+wagan.wa	0x42f7f0	function	HasEngineTimerExpired	以 0x42C479 的剩余拍数是否为零生成 1 或 0；0x42C4E0 重复调用直至返回 1。	wagang-godot/docs/duel.md
+wagan.wa	0x4363fd	function	MaskFirstScenarioPointerToByte	特殊功能 2 执行 dword [0x563000] &= 0xFF，清除第一个剧本指针槽的高 24 位。发行 117 份剧本共 103 次 0x71 调用，35 次选功能 0、68 次选 5，没有选择 2。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x436490	function	SendSpecialFunctionWindowMessage	特殊功能编号保留在 ECX。此入口加 0x464，用 SendMessageA 向 [0x4CE000] 中的窗口发送消息，两个参数均 0。编号 1 对应消息 0x465。子函数返回 5，外层 0x436462 另置返回值 1。发行剧本没有使用编号 1。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x436502	function	WriteScriptSystemRecordByte	特殊函数分派 0x43645B 调用的选择号 5 目标，表首为 0x43646B，槽地址为 0x43647F。读取 EV[2699] 双字并将偏移 0 和数值传给 0x41A1B0，后者只写其低字节到 SAVEDATA/Niuniu.wa 的第 0 字节。0x43650F 清理实参，0x436512 RET。	wagang-godot/game/src/core/special_funcs.gd
+wagan.wa	0x47eac4	function	PumpOneEngineWindowMessage	PeekMessageA 以 PM_REMOVE 取出一条消息，取到时调用 TranslateMessage、DispatchMessageA。剧本和动画等待都通过此函数保持窗口可响应。	wagang-godot/docs/eex.md
+wagan.wa	0x47eb97	function	ReadEngineTick50ms	调用导入表 0x4860E0 的 GetTickCount，取无符号商毫秒数 / 50，余数舍弃。	wagang-godot/docs/duel.md
+wagan.wa	0x486610	label	GameScenarioReaderVtable	0x418A75 将此地址装入游戏读取器。+8 为 0x4109EF 分派器，+0x0C 为固定返回零的 0x418C20，+0x10 为 0x418C00 不推进指针的指令预读。	wagang-godot/docs/eex.md
+wagan.wa	0x48bb60	label	PrimaryDataArchiveFileName	NUL 结尾的 Data.wa。0x41B675 一带用于逐表开档。发行档共 10 项，首项 32768 字节人物、次项 2600 字节物品，编号 5 的条目为 5110 字节策略。	wagang-godot/docs/rules.md
 wagan.wa	0x492f90	label	ScenarioReader	全局 EEX 读取器。+0x0C 是当前读取位置，+0x10 是挂起指令号，+0x20 是文件缓冲区。	wagang-godot/docs/eex.md
+wagan.wa	0x4b1b18	label	SharedPresentationTickDeadline	共享演出计时器的绝对截止拍。动画直接按拍设置，剧本 0x09 按两拍一单位设置。	wagang-godot/docs/eex.md
+wagan.wa	0x4d004c	label	LegacyPersonTableHeapOffset	CRT 0x483BDC 将堆指针写入 0x4D0048；邻接双字原值为 0x921DC090，随后累加堆指针与 0x12000。未证实被游戏逻辑读作结束指针，见 bb4237d mod_patches.md:2026。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d0683	label	ScriptDataTransferBaseCases	0x4D06ED 依据字段解码所得 EAX 分派，三个指针分别去人物、剧本字节变量、人物对应战场单位。S/R 剧本指令 0x78 共用同一数据传输逻辑。	wagang-godot/game/src/core/data_transfer.gd
+wagan.wa	0x4d0692	label	ScriptDataTransferReadWidthCases	0x4D076D 按宽度 0/1/2 取字节、字、双字，窄值清除高位后写入四字节 EV。	wagang-godot/game/src/core/data_transfer.gd
+wagan.wa	0x4d06aa	label	ScriptDataTransferWriteWidthCases	0x4D077B 按宽度 0/1/2 将 EV 的低字节、低字或双字写回目标，窄写保留邻接字段。	wagang-godot/game/src/core/data_transfer.gd
+wagan.wa	0x4d06c7	function	TransferScriptVariableAndGameField	0x4D05F9 的指令包装经 0x4D064B 调用本函数。方向 0 读至 EV，非零方向走回写。战场人物未找到时直接返回。R_17.wagan 0x057315 与 0x057343 分别读取及回写人物 0 的字段 1。	wagang-godot/game/src/core/data_transfer.gd
+wagan.wa	0x4d0a97	label	ScriptDataTransferFieldDecoderCases	0x4D07D9 直接将字段号作为索引跳到解码代码。每项是代码指针，目标在寄存器中生成种类 EAX、偏移 ECX 与宽度 EDX。bb4237d eex.md:207 的三元组是语义表示，文件中的表由指针构成。	wagang-godot/docs/eex.md
 wagan.wa	0x4d0b87	comment		扩展参数处理。标签 2、0x38、0x39 的 16 位值在 0xEFFF 至 0xFFFE 时，读取 EV[0xFFFE−值]；0xFFFF 保留为字面量。	wagang-godot/docs/eex.md
+wagan.wa	0x4d0f9b	function	CountNullTerminatedAnsiBytes	独立字节计数函数，空指针返回 0，其他从第一个字节数到 NUL，不含终止符。0x413ADC 用展开后文本的字节长度更新史录，0x4D1524 用它给文本绘制 API 传长度。例 R_17.wagan:0x04AE80 设置类别 4 后史录记录 198，数字占 3 字节，每个 GBK 汉字占 2 字节；Godot 使用字符串条目并无原生缓冲字节计数。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d6768	function	SubtractScriptDwordSaturatingInPlace	剧本 op 0x77 的减法子程序，从目标指针读取无符号双字并调用 0x47FA9E，结果写回原地址，低于零饱和为零。S_17.wagan:0x00AFD8 的 [2,7,1,0,6] 从 EV[7] 减 6。Godot op_int_var_op 的 op 1 先读后比较减、随后写双字，逻辑一致。	wagang-godot/docs/eex.md
+wagan.wa	0x55b000	label	ExtendedScenarioIntegerVariables	4096 项双字 EV 数组。0x4D04CF 计算目的槽，0x4D0560 取源槽和值；R_00 文件 0x68 的 op 0x77 取 EV[3970] 地址时乘 4。op 0x79 另经 0x4D51EB 对种类 5 只加字节下标；发行剧本无这种比较，Godot 两种指令均乘 4。	wagang-godot/docs/eex.md
+wagan.wa	0x563000	label	ExtendedScenarioPointerVariables	2048 项双字 PT 数组。0x4D0497 解引用目的指针，0x4D04B4 写指针槽，0x4D51A6 读指针值。R_11 文件 0x39C90 先把 0x55AC04 写入 PT[0]，下一条经该指针写 1。Godot Mem.pt 与 set_pt 对应。	wagang-godot/docs/eex.md

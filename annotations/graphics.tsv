@@ -1,16 +1,56 @@
 program	va	kind	name	comment	source
+wagan.wa	0x401000	function	BindMemoryAnimationData	将内存中的动画 20 字节头复制到对象，并依序为记录、像素图、透明度图和调色板建立指针表。+0x294 是已绑定的字节数，非零时拒绝再次绑定。头第 3 字节是调色板块数，每块 0x300 字节。本地 58 个 Xben 条目该字节均为零。	wagang-godot/docs/gfx.md#71-koeianim-animation-format-mcall00-08wa-raw-files-xbenwa-ls12-entries
+wagan.wa	0x401386	function	AllocateXbenTrackedBuffer	最多跟踪 0x75 个堆缓冲。调用 0x480FF0 暂时清除分配失败处理器，分配后恢复。仅分配成功才在 +0x319 增加计数并返回指针，指针数组位于 +0xDFC。	wagang-godot/docs/mod_patches.md#b1--attack-sequence-and-damage-0x4010000x406fff
+wagan.wa	0x401425	function	FreeXbenTrackedBuffer	只释放跟踪表中匹配的非空指针。计数减一，并将原末项移入移除位置，清零原末项。成功返回 1。	wagang-godot/docs/mod_patches.md#b1--attack-sequence-and-damage-0x4010000x406fff
+wagan.wa	0x4014f8	function	LoadXbenArchiveAnimation	先重置播放器，再以条目号低八位将 Ls12 条目解入调用方缓冲，绑定内存动画记录。除以 50 得每帧的引擎计时单位，在解压数据末尾预留一帧的宽×高工作区并返回占用总量。开档失败返回零。	wagang-godot/docs/gfx.md#71-koeianim-animation-format-mcall00-08wa-raw-files-xbenwa-ls12-entries
+wagan.wa	0x4015d7	comment		帧间隔毫秒值以无符号整除 50 转为计时单位，0x40200A 将单位数送入计时器。本地 Xben 有 46 项用 50 毫秒、12 项用 100 毫秒。Godot 直接用毫秒值除以 1000 并设 20 毫秒下限，本地两种间隔均不受下限影响。	wagang-godot/game/src/battle/effect_player.gd
+wagan.wa	0x4016ab	function	ResetXbenEffectPlayer	先清除绑定的图像、透明度图及调色板指针，再清零加载缓冲引用、占用量、目标数、目标表及工作区引用。随后遍历分配跟踪表并最终把计数置零。天气演出 0x44A189 和策略演出 0x4216F2 都调用该入口。	wagang-godot/docs/mod_patches.md#b1--attack-sequence-and-damage-0x4010000x406fff
+wagan.wa	0x40179a	comment		重置循环按正向索引释放跟踪缓冲。0x401425 将末项移到当前槽并缩短计数，循环却继续递增索引。若进入循环时有多项，原末项被移到已遍历的位置，随后计数无条件归零。	wagang-godot/docs/mod_patches.md#b1--attack-sequence-and-damage-0x4010000x406fff
+wagan.wa	0x401e5c	function	PlayXbenAnimationRecords	工作缓冲存在时逐条播放记录，先更新背景并依次绘制全部目标，随后在 0x401FE8 为这一条记录判定一次音效，再按头部延时等待。	wagang-godot/docs/gfx.md#71-koeianim-animation-format-mcall00-08wa-raw-files-xbenwa-ls12-entries
+wagan.wa	0x401f61	comment		有策略上下文且记录第 16 字节非零时，在绘制该帧前传入此字节、工作区和余量。0x421F04 只处理值 1，逐目标装入 48×48 单位图像，依据结果码和朝向选帧并绘制数值。本地 Xben 0 的第 4 帧（从零计）为值 1。音效判定在绘制后由 0x4031E8 单独进行。	wagang-godot/docs/gfx.md#71-koeianim-animation-format-mcall00-08wa-raw-files-xbenwa-ls12-entries
+wagan.wa	0x40205e	function	PlayXbenAnimationSound	先调用 0x474652 停止当前 WAV 并清除循环锁，再以强制重播参数 1 请求 SE(100 + 头部 ID 的最低字节)。	wagang-godot/docs/gfx.md#71-koeianim-animation-format-mcall00-08wa-raw-files-xbenwa-ls12-entries
+wagan.wa	0x40227f	function	DrawXbenAnimationFrame	以记录号和目标序号选帧及背景。记录第 1 字节小于 40 时取动画调色板；模式非零调用 0x430369，模式为零且 p2 非零或有动画调色板时调用 0x43030E，其余走直接贴图分支。	wagang-godot/docs/gfx.md#71-koeianim-animation-format-mcall00-08wa-raw-files-xbenwa-ls12-entries
+wagan.wa	0x402574	function	RunMcallArchiveReaderThread	以线程参数为播放器对象调 0x4026BA。成功经 0x4036A0 原子置状态 2，失败经 0x4025AE 重置，再以对象状态为退出码调 ExitThread。全局 0x492788 的 MCALL 播放器使用此读线程。	wagang-godot/docs/gfx.md
 wagan.wa	0x4028a6	function	ReadStreamAnimationPixels	依据记录数跳过 20 字节头及每项 20 字节的动画记录，逐幅分配并读取图像数据。	wagang-godot/docs/gfx.md
-wagan.wa	0x402cb5	function	DrawStreamAnimationFrame	按当前记录选取帧图，在目标坐标周围居中绘制，并按混合模式选择合成路径。	wagang-godot/docs/gfx.md
+wagan.wa	0x402cb5	function	DrawStreamAnimationFrame	按宽高的一半将帧居中，0x402D93 保存背景。模式非零走逐像素透明度合成；模式为零时，仅 p2 为零且无动画调色板走直接贴图，其余走带权合成。	wagang-godot/docs/gfx.md
 wagan.wa	0x402f7f	function	OpenStreamAnimationFile	打开外部动画文件并准备后台读取。MCALL 策略动画从 0x42186E 进入。	wagang-godot/docs/gfx.md
 wagan.wa	0x403014	function	PlayStreamAnimationRecords	按动画记录和帧延时驱动 MCALL 播放。	wagang-godot/docs/gfx.md
+wagan.wa	0x403147	function	PlayStreamAnimationSound	从头部 ID 取最低字节，加 100 得到音效号，以参数 1 调用 0x47467A 请求从头播放。	wagang-godot/docs/gfx.md#71-koeianim-animation-format-mcall00-08wa-raw-files-xbenwa-ls12-entries
+wagan.wa	0x403179	function	ConstructGlobalXbenPlayer	静态初始化函数以全局 Xben 播放器 0x4917B0 为 ECX，调用补丁构造函数 0x4D3ED4。与 MCALL 读线程使用的对象 0x492788 分开。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4031e8	function	ShouldPlayXbenRecordSound	记录序号按低八位比较，越界返回 0。有效记录第 16 字节为 3 时请求播放；首项第 16 字节不为 2 时也请求播放。	wagang-godot/docs/gfx.md#71-koeianim-animation-format-mcall00-08wa-raw-files-xbenwa-ls12-entries
+wagan.wa	0x403262	function	ShouldPlayStreamRecordSound	读播放器 +0x58 的记录序号和 +0x40 的音效标志。任意一项的标志 3 触发音效；首项标志 2 抑制默认音效。	wagang-godot/docs/gfx.md#71-koeianim-animation-format-mcall00-08wa-raw-files-xbenwa-ls12-entries
+wagan.wa	0x4033b0	function	InitializeMemoryAnimationPlayerBase	先调用 0x403420 初始化基类，再清空 +0xB4、+0x154、+0x1F4 三个各 0xA0 字节的缓冲，以及 +0x294 双字。给 0x4D3ED4 的 Xben 初始化提供基础状态。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4036a0	function	ExchangeAnimationStreamState	把传入的双字作为新状态，用 InterlockedExchange 更新 ECX 所指对象的首双字，返回此前的值；MCALL 读线程在装入成功后传 2。	wagang-godot/docs/gfx.md
 wagan.wa	0x403b8f	function	LoadDirectionalAttackFrames	取得单位图集号和朝向，从攻击档读取一组四张 64×64 帧。向右的动作由向左素材镜像得到。	wagang-godot/docs/gfx.md
 wagan.wa	0x403ce1	comment		向右攻击时，将向左动作的四帧作为 64×256 图像逐行镜像。	wagang-godot/docs/gfx.md
+wagan.wa	0x403d75	label	AttackSpriteFrameJumpTable	0x403B8F 攻击图像载入器的四项 DWORD 跳表，分派指令 0x403C73 以前已将朝向限制在 0–3。表项依次指向 0x403C7A、0x403CB3、0x403D21、0x403CEB，分别从缓冲区 0xA900、0xE900（镜像）、0x6900、0xE900（原向）装入攻击帧。该地址在 0x403D74 的 RET 后，是指针表首项而不是函数头；Godot gfx_units.py 提取时镜像左向帧产生右向帧。	wagang-godot/docs/gfx.md
 wagan.wa	0x403f56	comment		为向右的防御姿势镜像 48×48 的向左帧。	wagang-godot/docs/gfx.md
-wagan.wa	0x4044e9	function	AnimateBattleMapStrike	战场普通攻击的演出循环。以步号选择蓄力、挥击、目标反应和回到站姿等画面。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x404186	function	AnimateSecondaryStrikeTargets	从目标编号表第 1 项开始遍历，遇 0xFF 结束，再把 ctx+1 恢复为首目标。由动作 7、8 传入当前步号。仅步号 16、21 分别执行追加受击和收尾绘制，每个追加目标有独立等待；尽命三锤表的动作 7 在步号 17，不会进入步号 16 分支。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x4044e9	function	AnimateBattleMapStrike	战场普通攻击共 23 步。步号 0～21 查步表，22 只等待。攻击者的格子左上角按每格 48 像素、战场顶部 +56 计算；0x4054A8 绘制 64×64 攻击帧时 X、Y 各减 8，使其与格子中心对齐。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x404620	comment		0x4044E9 的攻击演出步循环回边。递增 [EBP−0x1010] 后分派步骤 0–21；步骤 22 只推进一帧，0x4056FD 用原栈帧退栈。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x40465d	comment		按补丁的步序选择动作分支，再跳至对应绘制代码。这使演出可以切换攻击帧、音效和受击反应。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x4048df	comment		动作 10 请求 SE(37−兵种值)，播放参数为 1。0x4400A2 返回原表字节或越界默认值 0。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x4054c8	comment		动作 7 在主目标格显示一个数值。ctx+0x84 非零优先显示 HP 量并按致命标志选色；否则仅当 +0x254 非零时显示 MP 量。两次调用 0x44FAF1 的分支互斥，随后仍处理追加目标。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x4056e7	comment		每一步的公共收尾：以 1 个 50 毫秒计时单位设共享截止点再等待。步号 22 及动作号 9 都直接到这里；各绘制分支内部可另行等待。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x405702	label	BattleStrikeAnimationCases	战场普通攻击动画各动作分支的地址表，用与步序关联的动作号索引。	wagang-godot/docs/engine_notes.md
-wagan.wa	0x4075a7	function	ResolvePersonPortraitIndex	人物 0 直接读记录 +4 处的 16 位头像号。常规分支取 +4 处的 32 位值加 7；人物 1、35、8、4 另按状态位选择固定头像。	wagang-godot/docs/gfx.md
+wagan.wa	0x40572e	label	StandardMapStrikeSteps	普通攻击 22 字节步表，字节是动作分派号。动作 4 在步号 12，动作 7 在 16，动作 8 在 21；步号 22 仅等待。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4065a0	function	CopyBattleCellCoordinates	复制输入坐标的 X、Y 两字节到 this 并返回 this。0x45621B 用它写入所选地形变更槽的前两字节。	wagang-godot/docs/rules.md
+wagan.wa	0x406b16	comment		0x47EF5F 窗口过程分流续段，沿用 ESI 中的消息号和原栈帧。先检查自定义消息 0x464，再按消息号回到原分派。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x406b2c	comment		窗口过程的自定义消息 0x464 分支。弹出文件损坏提示，调用 0x42B5F0 进入关闭流程，并跳回窗口过程尾部。	game/wagan.wa
+wagan.wa	0x406b65	comment		初始化续段，创建公用兼容 DC，加载 Mark.wa 到 0x4CF2F4，经 0x4D4144 尝试将位图 1 写入 0x4CF2D8。本地 Mark.wa 的位图目录仅有 2、3、5。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x406c11	comment		退出清理续段，由 0x4752C8 跳入。前段已释放 sge.wa 模块和兼容 DC；这里对八个全局图形槽调用 DeleteObject，释放 Mark.wa 模块，再跳回 0x42B5FF。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x406c82	comment		0x448B03 跳入的单挑开场续段。沿用原栈，执行调用者准备的 20 刻等待，再从 EBP−0x118 恢复对象并转到单挑标题绘制。	wagang-godot/docs/duel.md
+wagan.wa	0x406c97	comment		单挑标题登记重绘之后等待 20 刻，进入批量绘制，绘制第 1 侧头像和姓名，再跳往 0x406D3B 提交并登记重绘。	wagang-godot/docs/duel.md
+wagan.wa	0x406cdb	comment		由 0x449089 跳入，调用 0x443653 绘制「胜 负」，登记第一个绘图窗口的重绘后回到原等待段 0x44908E。	wagang-godot/docs/duel.md
+wagan.wa	0x406cf5	comment		由 0x41767C 跳入并复用原本已压栈的文字参数，调用 0x4179A5 处理文字，登记第一个绘图窗口重绘后回 0x417681。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x406d0c	comment		由 0x448AF7 跳入，结束一次批量绘制，向首个绘图窗口登记重绘，然后回原单挑开场段。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x406d24	comment		沿用开场对象调用 0x443534 绘制「单挑」，请求首个绘图窗口重绘，再跳入 0x406C97。	wagang-godot/docs/duel.md
+wagan.wa	0x406d3b	comment		由 0x406CCB 跳入，结束批量绘制后登记首个绘图窗口重绘，再经 0x406CD0 恢复原单挑流程。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4075a7	function	ResolvePersonPortraitIndex	人物 0 直接读记录 +4 的 16 位头像号。常规分支取 +4 的双字加 7；人物 1、35、8、4 有状态位覆盖。发行 data.wa 的王君珂、伍云召、鲁明星分别存 2、3、4，对应 sge.wa 的大头像 310、311、312。连续资源号可对应不同人物。	wagang-godot/docs/gfx.md
+wagan.wa	0x4092a4	function	LoadPortraitBitmapForDialog	以 EAX 头像号加 301，经模块 0x4CF100 加载位图到第一个栈参数指定的位置。第二参数低字节写绘制模式 0x4CF2BA。商人对话 0x46D7CB 调用。本地 sge.wa 的 301–800 均为 120×120，其中 780、781 的 DIB 头为 32 位，其余 498 项为 24 位。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x409d6e	function	CreateBitmapPresentationPalette	获取 DIB 调色板项数，为有色表的资源分配并写入 LOGPALETTE，版本 0x0300，逐项将 BGR 转成 RGB，标志为零，再调用 CreatePalette。没有色表且传入设备上下文时调用 CreateHalftonePalette。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x40a58a	function	BuildIndexedBitmapMask	根据输入的 8 位像素索引生成掩码。道具和带掩码的策略图标以索引 0 为透明键。	wagang-godot/docs/gfx.md
+wagan.wa	0x40b000	comment		此处把 Kao 图集偏移 0x1ABC0 作为目标地址，0x40B022 解入 GHAI[8+花色]。本地 Kao.wa 原有这 2304 个字节，与 GHAI[8] 逐字节相同。Godot 花色按屏幕图 08–11 直接选择。	analysis/review/round2/title/findings.md
 wagan.wa	0x40b19e	function	BuildResourceIconImageList	从资源 DLL 构建图标列表，大小参数参与计算位图编号，可按索引生成遮罩。	wagang-godot/docs/gfx.md
 wagan.wa	0x40b5d1	function	BuildSmallStrategyIconList	从 MgcIcon.dll 建立 16×16 的策略图标列表。	wagang-godot/docs/gfx.md
 wagan.wa	0x40b61d	function	BuildLargeStrategyIconList	建立带掩码的 32×32 策略图标列表。	wagang-godot/docs/gfx.md
@@ -18,38 +58,165 @@ wagan.wa	0x40b669	function	BuildSmallItemIconList	建立带掩码的 16×16 物�
 wagan.wa	0x40b6b5	function	BuildLargeItemIconList	建立带掩码的 32×32 物品图标列表。	wagang-godot/docs/gfx.md
 wagan.wa	0x40b701	function	BuildCommandIconList	从 CmdIcon.dll 装入 5 个 16×16 的带掩码图标。显式尺寸 16 走连续资源号路径；0x40B19E 在掩码模式用像素索引 0 建遮罩。	wagang-godot/docs/gfx.md
 wagan.wa	0x40bc37	function	PaintStorySceneBackground	根据场景类别选择 Giji 图号，类别 0、2、1 的索引偏移分别为 0、40、114，调色板取同号 Niuqun 项。	wagang-godot/docs/gfx.md
+wagan.wa	0x40ecf4	function	SetTextSecondaryColour	将传入双字写至文字对象 +0x20。0x4403AA 绘制部队名称前按军色传 0x2A/0xAD/0xAC，打印后传零。	wagang-godot/docs/duel.md
+wagan.wa	0x40ed0a	function	SetTextSecondaryDrawMode	将传入双字写入文字对象 +0x34。0x4403AA 在部队名称绘制前后分别传 1、0，与辅助色设置配合。	wagang-godot/docs/duel.md
+wagan.wa	0x418cd0	function	SetBattleCellCoordinates	将两个参数的低字节依次写入 this+0、+1，返回 this；施加、撤销、重绘地形路径均用它组合坐标。	wagang-godot/docs/rules.md
+wagan.wa	0x418e90	function	JoinOriginalFilePathInSharedBuffer	目录参数非空时将其复制到 0x496E28 并附加路径分隔符，再追加文件名，返回该共享缓冲地址。原版临时兵模和工作目录下的资源均用此拼接。	wagang-godot/docs/gfx.md
+wagan.wa	0x418ed4	function	BuildCurrentDirectoryAssetPath	调用 GetCurrentDirectoryA 获取目录，以 0x418E90 拼入资源文件名。非临时兵模的普通打开路径 0x4D2514 会调用此处。	wagang-godot/docs/gfx.md
 wagan.wa	0x41e050	function	LoadIndexedScenePalette	按种类从 Niuqun、Fei 或 DeDe 读取调色板。颜色分量右移 4 位后重建 RGB444 查找表。	wagang-godot/docs/gfx.md
 wagan.wa	0x41e1f3	function	ApplyScenePaletteEntries	把调色板的第 10 至 245 项交给 0x47E867 更新，共 236 项。	wagang-godot/docs/gfx.md
+wagan.wa	0x41e5db	function	BeginDeferredDrawing	递增本层绘制嵌套计数 0x497A70，并以参数 0 调用 0x47EBA5 增加底层延迟绘制深度。	game/wagan.wa
+wagan.wa	0x41e5f6	function	EndDeferredDrawing	本层绘制嵌套计数非零时，以参数 1 结束一级底层延迟绘制并递减本层计数。底层深度降到零时提交已累计的绘制区域。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x41e6e2	function	ReadClassicPortraitArchiveEntry	从 0x42BC47 打开的 Nao 档对象 0x4AC538 读指定条目到调用方缓冲。0x41E79A 经此入口读档；0x432ED9 的剧情旧式头像经 0x432F43 直接读同一档对象。本地 Nao.wa 共 228 项，索引图头像为 64×80。	wagang-godot/docs/gfx.md
 wagan.wa	0x41edf7	function	MirrorIndexedRow	从右向左取源像素，按相反的横向顺序复制一行索引图。	wagang-godot/docs/gfx.md
 wagan.wa	0x41ee53	function	MirrorIndexedImageRows	逐行调用 0x41EDF7 实现水平镜像，供战场单位及城镇人物共用。	wagang-godot/docs/gfx.md
+wagan.wa	0x41efbe	function	HandleMovieWindowMouseHook	影片线程的消息钩子检查 WM_LBUTTONDOWN。允许跳过且目标是影片窗口时置 0x497A90；禁止跳过时向设备请求 MCI_PLAY。末尾转交下一钩子。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x41f0cb	function	CloseMovieDevice	播放器 +0x10 非零才解除消息钩子并向设备发送 MCI_CLOSE，随后清除已打开和播放中两项状态，通知宿主窗口重绘。	wagang-godot/docs/gfx.md
+wagan.wa	0x41f13b	function	OpenMovieDevice	先关闭旧影片。MCI_OPEN 最多尝试五次；成功时登记设备号、置 +0x10、取得影片窗口、定位并安装消息钩子。失败时弹出“开启动画文件失败。”并清除 +0x10。	wagang-godot/docs/gfx.md
+wagan.wa	0x41f2da	function	PositionMovieWindow	从 MCI_WHERE 取源矩形，按宿主客户区与影片各自的半宽、半高算居中坐标。把左上角转成屏幕坐标后，向下加 16 像素，用返回的宽高设置影片窗口。	wagang-godot/docs/gfx.md
+wagan.wa	0x41f3e4	function	StartMovieWithCompletionNotification	将播放器 +0x14 置 1，向当前 MCI 设备依次发送 SEEK 到开头（0x100）与带通知的 PLAY。播放循环等待相同设备的成功通知。	wagang-godot/docs/gfx.md
+wagan.wa	0x41f480	function	HandleMovieCompletionNotification	设备号须匹配 0x497AE0，通知值须为 1；此时清除播放器 +0x14 并返回 1。其他通知返回 0。	wagang-godot/docs/gfx.md
+wagan.wa	0x41f4bd	function	RunMoviePlaybackLoop	底层入口接受 0～127 号影片，先请求写文件首字节再打开 MCI 设备。循环抽取窗口消息。提前退出需调用方允许跳过，且本轮请求值非零；正常播放到结束由 +0x14 清零退出，另有重复播放参数。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x41f862	function	PlayMovieOnMainWindow	传主窗口 0x4B6A68 与影片编号给 0x41F4BD，共用播放器对象 0x497A78。剧本入口将是否允许跳过作为第三个参数传给本函数。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x41fb35	function	OpenLs12Archive	以模式 4 打开 Ls12 档，成功后从文件偏移 0x10 读 0x100 字节到对象 +4。具体条目描述符在 0x41FC89 按索引读取。	wagang-godot/docs/gfx.md
 wagan.wa	0x41fc89	function	ReadLs12ArchiveEntry	在文件偏移 0x110 + 索引×12 读取条目描述符。两个长度相等时直接读入目标缓冲，否则调用 0x41FBD7 解码。返回描述符中的输出长度。	wagang-godot/docs/gfx.md
+wagan.wa	0x4214bf	function	PlayBattleStrategyEffects	施法动作后以首目标定位，播放已打开的 MCALL 并按策略号选取后续 Xben。Xben 接收从上下文 +0x0D 开始、以 0xFF 终止的目标槽列表。青龙的施法动作由专用处理器播放。	wagang-godot/docs/gfx.md
+wagan.wa	0x4216e8	comment		普通策略演出将策略上下文和恢复背景标志 1 传给 Xben，播放器逐帧绘制已登记的目标，并在每条记录完成全部目标绘制后只判定一次音效。Godot 的 _xben_on 为每格创建各自请求音效的 EffectPlayer。本地「炎雷」为策略 2，范围码 1、演出号 0。对两个可见目标播放时，首帧原版请求一次 Se_m_00.wav，Godot 发出两次同名请求。	wagang-godot/game/src/battle/battle_actions.gd
+wagan.wa	0x4217be	label	StrategyHandlerCaseIndices	0x421622 所读的 65 字节策略分派索引，按策略号减 3（0–0x40）选择 0x421796 的 DWORD 跳表。0x4217FE 是最后一项 08（策略 67 白虎的分派），真正的 MCALL 载入器 0x4217FF 紧随其后。调用点 0x4141ED／0x4218B7／0x4256BB 也落在该处。	wagang-godot/docs/gfx.md
 wagan.wa	0x4217ff	function	OpenMcallStrategyAnimation	取传入编号低八位，再对 100 取余，格式化 MCALL%02u.WA；用缓冲上限 0x44C00 调用全局播放器的 0x402F7F。	wagang-godot/docs/gfx.md
+wagan.wa	0x421879	function	PlayOpenedMcallAtScreenPoint	将调用者提供的屏幕像素坐标交给全局 MCALL 播放器 0x492788，播放返回后再等待 4 个计时单位。	wagang-godot/docs/gfx.md
+wagan.wa	0x4218d6	function	PresentBattleStrategyCast	显示施法者动作和策略名。通常按首目标移动视点并使施法者转向首目标；玄武、白虎固定向下，结果码高两位均置位时跳过首目标滚屏。	wagang-godot/docs/gfx.md
+wagan.wa	0x421ce5	function	PlayEightFormationsResultEffects	八阵按表 0x486708 的顺序分八批绘制。每批扫描至目标列表遇到 0xFF，只把本次结果码相符且屏幕坐标通过校验的目标加入播放。	wagang-godot/docs/gfx.md
+wagan.wa	0x4251e1	function	InitBattleStrategyPresentationContext	保存策略号与施法者槽位，装入经补丁修正的射程与影响范围，目标槽列表初始化为 0xFF，伤害、结果与经验字段清零。	wagang-godot/docs/gfx.md
+wagan.wa	0x425af0	function	HasAllBattleActionFlags	仅当单位 +0x0D 字节包含参数低字节全部置位时返回 1。策略特效绘制在 0x4221BD、0x4221E9 分别测试掩码 2、4。	wagang-godot/docs/gfx.md
+wagan.wa	0x4261dd	function	RefreshMouseClientPosition	当前活动窗口等于参数时用 GetCursorPos 取得屏幕坐标，再用 ScreenToClient 写入对象 +0x18 的客户区坐标并返回其地址。其他窗口返回 +0x20 的备用坐标地址。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4263c5	function	PollActiveWindowMouseAction	处理窗口消息，要求实参 HWND 与输入对象 +4 都匹配 GetActiveWindow。更新鼠标客户区坐标，屏蔽矩形外位置，再按优先顺序从两组按键状态取 1、2、5、6、3、4，无事件返回 0。影片循环 0x41F5EB 将任一非零结果当作输入请求。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x426c6a	function	LoadStoryActorSpriteCache	从 Yueyue 取人物条目 2c 和 2c+1，填充四个方向的连续帧，另两个方向由镜像生成。	wagang-godot/docs/gfx.md
 wagan.wa	0x426db2	function	CreateStoryActorRecord	从城镇人物表的 128 个槽位中创建人物，记录含人物图形编号。	wagang-godot/docs/gfx.md
 wagan.wa	0x4270d3	function	ReadStoryMapCellWord	按 X、Y、Z 与 Buha 头中的宽高深读取 16 位格值，越界返回 0xF000。	wagang-godot/docs/gfx.md
-wagan.wa	0x4272c5	function	ProjectStoryActorToScreen	将城镇人物的等距格坐标和高度投影到屏幕，并扣除以 8 像素为单位的镜头位移。	wagang-godot/docs/gfx.md
-wagan.wa	0x427a94	function	DrawStoryActors	遍历可绘制人物，用 0x4272C5 计算位置，再按剧情区上边距绘制人物帧。	wagang-godot/docs/gfx.md
+wagan.wa	0x4272c5	function	ProjectStoryActorToScreen	以 16 位坐标换算相对剧情区的左下锚点：sx=8(X−Y)+4W−8−8camX，sy=4(X+Y)−8Z−8camY+8，W 来自 Buha 头 +8。窗口绘制调用方另外加 40 到 sy。	wagang-godot/docs/gfx.md
+wagan.wa	0x427a94	function	DrawStoryActors	顺序遍历 0x49EFC0 中 0x498074 项，读记录 +4、+6、+8 的 X、Y、Z，投影后 Y 加 40，交 0x42A2C4 绘制。排序已由 0x427C37 完成，表末项最后画。	wagang-godot/docs/gfx.md
+wagan.wa	0x427b5c	function	BuildStoryCellDrawOrderTable	填充 100×100 个 u16，运行时表址 0x498080。行 Y 列 X 的序号等于 (X+Y)(X+Y+1)/2+Y；同一对角线上 Y 大者序号更大。	wagang-godot/docs/gfx.md
+wagan.wa	0x427c37	function	SortStoryActorsForPainting	先把每人的 u16(Z+16) 存到记录 +0x26，再对 0x49EFC0 指针对作交换。按 0x498080[Y*100+X] 升序；同一格按 +0x26 升序，比较时零扩展。原版同一对角线仍会按地图 Y 区分先后；重制只按投影 Y 设显示层。	wagang-godot/docs/gfx.md
+wagan.wa	0x427e77	function	CollectDrawableStoryActors	清零绘制数量，自 0x49CF68 依 0x40 字节步长遍历 128 槽。仅当记录 +0x28 的 0x8000 和 0x0001 两位都置位，才把指针追加到 0x49EFC0 并递增数量。	wagang-godot/docs/gfx.md
+wagan.wa	0x427ff2	function	RenderStoryActorScene	先重建可画人员表并排序，再设置场景绘制范围，遍历 50 行场景图块；0x428141 随后调用 0x427A94 依序绘人物。场景帧循环 0x429982 调用本函数。	wagang-godot/docs/gfx.md
 wagan.wa	0x428857	function	LoadStoryWalkGrid	从 Buha 读取当前剧情场景的行走格数据，并用图号更新头部标识。	wagang-godot/docs/gfx.md
+wagan.wa	0x4297ca	function	InitializeStoryViewport	清理剧情区的重绘与取图状态，0x429828 起将初始镜头 X/Y 设为 60/25（8 像素为一单位），以 Y*200+X 个字偏移初始化场景视图的图块指针。	wagang-godot/docs/gfx.md
+wagan.wa	0x429d71	function	PickStoryActorUnderPointer	逆向遍历上一轮绘制名单，跳过 ID 高四位为 3 的记录及保存左上角为 (0xFFFF,0xFFFF) 的记录。按含端点的 left..left+48、top..top+64 矩形命中，不查像素透明度；命中后解析角色并结束。重制 actor_at 内缩 4 像素，按屏幕 Y 取命中者。	wagang-godot/docs/gfx.md
+wagan.wa	0x42a2c4	function	BlitStoryActorFrame	将窗口左下锚点 Y 减 64，保存前次与当前左上角，取帧后交 0x47E09B 绘 48×64，并调用 0x42789D 登记矩形。X 的 16 位最高位置位时，向绘制函数传入 u16(X)−65535，保存的原坐标不做此调整。	wagang-godot/docs/gfx.md
+wagan.wa	0x42ae60	function	SetStoryActorDrawOrigin	将本次贴图左上角的两个 16 位窗口坐标写到角色 +0x1E/+0x20；0x429D71 的点选矩形读回这组数。	wagang-godot/docs/gfx.md
+wagan.wa	0x42ae90	function	GetStoryActorDrawOrigin	把角色记录 +0x1E/+0x20 的 16 位贴图左上角写入两个输出地址。鼠标遍历用这些坐标进行矩形命中判定。	wagang-godot/docs/gfx.md
 wagan.wa	0x42b010	function	GetStoryActorFramePixels	使用人物方向和帧号计算像素地址，每个方向 20 帧，每帧 48×64 字节。	wagang-godot/docs/gfx.md
+wagan.wa	0x42b040	function	RememberPreviousStoryActorOrigin	把当前贴图左上角从记录 +0x1E/+0x20 复制到 +0x22/+0x24，0x42A2C4 随后写入本次坐标。	wagang-godot/docs/gfx.md
+wagan.wa	0x42b401	function	InitClassicPortraitArchive	构造全局 Nao 档对象 0x4AC538；0x42BC47 负责实际打开 Nao.wa，0x42B422 在程序退出时销毁对象。Godot 工具从同一 Nao 档导出旧式剧情头像。	wagang-godot/docs/gfx.md
+wagan.wa	0x42b6b2	function	ShowExitCreditsLogo	关闭流程的非零选项在 0x42B678 调用。停 CD 音轨，使用 DeDe[1] 装入 GHAI[6]，绘制 640×400 到 (0,40)。结局剧本转而调用 0x431290 展示同一素材。	wagang-godot/docs/gfx.md
+wagan.wa	0x42b6f6	comment		设置 DeDe[1] 调色板，0x42B72B 才解入 GHAI[6]。本地第 6 项有 256000 个索引字节，使用的最大索引为 215；Godot 的 06.png 选择相同调色板。	wagang-godot/docs/gfx.md
+wagan.wa	0x42ba29	function	LoadKaoUiAtlas	以原始文件模式打开 Kao.wa，从文件偏移 0 往图形缓冲 0x4AEB50 读 0x1C8E0 字节并关档。本地文件大小正为 116960 字节，Godot 依字节偏移切出 PNG。	wagang-godot/docs/gfx.md
+wagan.wa	0x42bc2b	function	OpenPersistentSceneArchives	依次打开 Giji.wa 为剧情背景档、Nao.wa 为旧式头像档，再打开原始 Fhua.wa 文件。Giji 与 Nao 使用 Ls12 入口，Fhua 使用普通文件入口。本地 Giji 337 项、Nao 228 项。	wagang-godot/docs/gfx.md
+wagan.wa	0x42bc5f	function	DrawAcademySplashScreen	经 DeDe[3] 装入 GHAI[12]，以 640×480 绘制于客户区 (0,0)，淡入后经 0x42C540 等待最多 3 秒，可点击提前结束。本地第 12 项为 307200 字节。该入口保留于二进制，正常启动路径 0x42B95E 直接装入标题图。	wagang-godot/docs/gfx.md
+wagan.wa	0x42bd60	function	LoadAndDrawTitlePicture	选择 DeDe[0]，用 Niuniu.wa 偏移 0 字节选择 GHAI 条目。零直接取第 0 项，非零加 12 后解入画面缓冲。0x42BE72 将 640×400 图像贴到客户区 (0,40)。Godot 标题复用此位置。	wagang-godot/docs/gfx.md
+wagan.wa	0x42bd90	comment		此处只设置标题调色板 DeDe[0]；0x42BDB8 读取 Niuniu.wa 首字节，0x42BDE4 对非零值加 12，0x42BDEE 才发起图像解码。	wagang-godot/docs/gfx.md
+wagan.wa	0x42bde4	comment		原版非零值直接加 12，此处无 1–3 上界检查。对应正常值的 GHAI[0,13–15] 均为 256002 字节，实际绘制取前 256000 字节。Godot 仅允许 1–3，超出即选 0；本地 Niuniu.wa 首字节为 0。	wagang-godot/docs/gfx.md
+wagan.wa	0x42beae	comment		0x40465D 跳入的内联选表补丁，沿用攻击函数栈帧。先查攻击单位记录开头的 u16 人物号：0 或 204 固定选 0x42BEF2，其余仅在 [0x4D352E]==1 时选 0x42BF08，否则选普通表。读出动作号后跳回 0x404663。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x42bef2	label	PersonalWindupStrikeSteps	人物 0、204 专用的 22 字节步表。与普通表相比，仅步号 4、5、6 从 9、9、9 改为 3、1、3。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x42bf08	label	TripleHammerStrikeSteps	尽命三锤的 22 字节步表。动作 3、4、5、6 分别从步号 5、9、13 开始连续播放三轮。动作 7 位于步号 17，动作 8 位于步号 21。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x42c12f	comment		游戏结束画面设置 DeDe[2]，经 0x42C164 解入 GHAI[7]，在 0x42C1A2 将 640×400 图像贴到 (0,40)，与 Godot 的 07.png 放置一致。本地第 7 项为 256000 个索引字节。	wagang-godot/docs/gfx.md
+wagan.wa	0x42f754	function	PlayScenarioMovieById	剧本 0x22 调用。全局 0x48E7D0 为零则立即返回；否则停止背景音乐和 WAV。仅编号小于 127 进入播放器，1 号 OPE 禁止跳过，其他编号传入允许跳过，再受 0x4E0A00 的编号限制。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x42fcc6	function	BuildRgb444PaletteLookup	遍历 RGB444 颜色，求对应的调色板索引并写入 0x4B1B28，供效果混合后回查。	wagang-godot/docs/gfx.md
-wagan.wa	0x42fd5a	function	BlendIndexedEffectPixels	按权重混合背景和效果图颜色，通过 RGB444 查找表还原为索引像素。	wagang-godot/docs/gfx.md
-wagan.wa	0x4300c8	function	BlendIndexedEffectAlphaPixels	使用逐像素透明度图和亮度系数组合背景与效果，再映射回当前色表。	wagang-godot/docs/gfx.md
+wagan.wa	0x42fd5a	function	BlendIndexedEffectPixels	使用当前调色板解释背景，用指定调色板或当前调色板解释效果图，再查 RGB444 表得到输出索引。p2 为零仍会重映射效果图，(p2,p3) 为 (16,0) 直接复制背景。	wagang-godot/docs/gfx.md
+wagan.wa	0x4300c8	function	BlendIndexedEffectAlphaPixels	效果图索引 0，或透明度字节和 p3 同为零时，复制背景索引。透明度 255 时直接以效果图颜色查 RGB444 表；其他像素用透明度和效果图亮度计算权重。	wagang-godot/docs/gfx.md
+wagan.wa	0x43030e	function	CompositeWeightedIndexedEffect	先调用 0x42FD5A 将效果图与已保存背景合成到工作缓冲，再设 0x47D1F1(0,0,0)，按传入矩形调用 0x47E09B 把工作缓冲贴回。	wagang-godot/docs/gfx.md#71-koeianim-animation-format-mcall00-08wa-raw-files-xbenwa-ls12-entries
+wagan.wa	0x430369	function	CompositeAlphaIndexedEffect	把效果图、透明度图和已保存背景传给 0x4300C8 合成到工作缓冲，再设 0x47D1F1(0,0,0)，按传入矩形贴回工作缓冲。	wagang-godot/docs/gfx.md#71-koeianim-animation-format-mcall00-08wa-raw-files-xbenwa-ls12-entries
+wagan.wa	0x43053e	function	RetintIndexedSpriteRgb444	索引零不改。三项色彩参数分别在当前 4 位通道上做饱和运算，7 为不变，大于 7 加 2×(参数−7) 并封顶 15，1–6 减 2×(7−参数)，0 减 15。结果通过 0x4B1B28 转回调色板索引。暴击帧 0x40519A 传 15、15、4，Godot 用 RGB 混色代替。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x43b420	function	AreBattleCellCoordinatesEqual	两组坐标的首字节和次字节均相同才返回 1。0x4561BD 复用已有变更槽时只比位置，没有比较补丁号。	wagang-godot/docs/rules.md
 wagan.wa	0x43e320	function	GetBattleUnitFacing	读取单位记录的朝向字段，攻击帧加载器用它选择上、右、下、左四条分支。	wagang-godot/docs/gfx.md
+wagan.wa	0x43fd34	function	SetBattleSpriteMirrored	请求值与单位标志 +0x0D 的位 8 相同时直接返回。改变方向时在槽号×0x6300 的图形缓存内，对 +0x2400 的 48×96、+0x4800 的 48×48 两块逐行水平翻转，再更新标志。朝向右时 0x435829 传入 1。	wagang-godot/docs/duel.md
+wagan.wa	0x43fe2c	function	ReloadBattleUnitMovementSprites	以 0x43FC48 求档案项，从 ~zl1g.dat 读到工作缓冲，再将 0x6300 字节复制到单位槽的移动兵模缓存（11 帧，各 48×48）。最后保存、清除并经 0x43FD34 重施原镜像标志。战场转职指令 0x52 使用此路径。	wagang-godot/docs/gfx.md
+wagan.wa	0x4400a2	function	GetUnitSwingSoundOffset	通过 0x43B470 取兵种系列。0～26 返回 0x4400DF 表中的原字节，超界返回 0。战场挥击声用 37 减此值；单挑蓄力按该值是否为零区分动作。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x4400df	label	SwingSoundOffsetsByFamily	27 项字节表。系列 4、15、23 为 0；1、11、20、24 为 3；其余有效系列为 5。对应战场挥击音效 37、34、32。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x4403aa	function	DrawBattleUnitNameWithArmyColours	以 %s 写入 0x4430E0 取得的武将名，常规文字色 0x12，军色 0、1、2/3 对应辅助色 0x2A、0xAD、0xAC。首参非零且我军色单位有行动完成标志 2 时，文字改用 0x18。打印后将文字色恢复 0x12，辅助色和绘制开关清零。	wagang-godot/docs/duel.md
 wagan.wa	0x449ef0	function	LoadWeatherPanelFrames	按天气编号从 Xthree 读取状态栏背景帧到 Kao 图形缓冲偏移 0x1C8E0。	wagang-godot/docs/gfx.md
 wagan.wa	0x44a11c	comment		为天气效果编号加 0x34，随后在 0x44A12A 从 Xben 加载该项。	wagang-godot/docs/gfx.md
 wagan.wa	0x44a2fc	function	DrawWeatherPanelFrame	面板启用时在表面 4 绘制天气背景，源偏移为 0x1C8E0 + 帧号×0x2A30（216×50）。写回 (帧号+1)&3，四帧循环。	wagang-godot/docs/gfx.md
 wagan.wa	0x44c1cb	function	LoadBattleTerrainGrid	取战场对象首字节为 Yun.wa 条目号，头两字节分别除以 3 得到宽高。参数为 0 才写入 0x4B422C 并从头后两字节复制宽×高个地形编号；非零也返回宽高，供预览使用。	wagang-godot/docs/gfx.md
 wagan.wa	0x44c262	comment		仅参数为 0 时在这里按 16 位一次写入宽、高，低字节位于 0x4B422C，高字节位于 0x4B422D。	wagang-godot/docs/gfx.md
+wagan.wa	0x44c2cd	comment		从 0x4561DE 跳入，共享调用者栈帧。保存补丁号低字节，再从剧本可写字段 0x44C2DE 取地形字节入 BL，跳回 0x4561E3。	wagang-godot/docs/rules.md
+wagan.wa	0x44c2de	label	ScriptTerrainForOverlayPatch	脚本通过 PT 写入，0x44C2D3 取低字节；补丁 1、2 用它替换第三个地形参数。首战 S_00@0x3C25 写 EV[8]，紧接着在 (6,16) 施加补丁 2。	wagang-godot/docs/rules.md
 wagan.wa	0x44c2e3	function	RequestBattleMapImage	取对象首字节作为地图号，以十位、个位替换 HM00.WA 的两个数字，取得底图缓冲并向后台读取器提交文件名及目的地。	wagang-godot/docs/gfx.md
 wagan.wa	0x44d13c	comment		开战时取战场对象首字节作为地图号，以种类 1 请求对应的 Fei 调色板。	wagang-godot/docs/gfx.md
-wagan.wa	0x456140	function	ApplyBattleTerrainPatch	在战场修改地形并更新地图画面。Nima 中的补丁按 48×48 格连续存储。	wagang-godot/docs/gfx.md
+wagan.wa	0x44faf1	function	DrawBattleUnitAmount	按单位所在地图格减相机偏移定位数值。数量为零或格子起点在视区外即返回；否则加战场顶部 56 像素偏移，用两项传入颜色和 %u 绘制数量。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x451cea	function	BuildBattleMapDitherMask	保存传入色号到地图对象 +0x6D，以 48×48 像素生成棋盘格遮罩，一半索引为零，另一半使用传入色号（传零时改用 0x1F）。招式提示经 0x4D652C 请求色号 0x2D；Godot 在相应提示中使用半透明黑色层。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x456140	function	ApplyBattleTerrainPatch	按顺序查找原地形为 0xFF 的空槽或坐标已匹配的槽，以先遇到者为准。250 项都不匹配即退出。记录并修改逻辑地形与地图画面，具体地形按补丁编号选择。	wagang-godot/docs/gfx.md
+wagan.wa	0x45618e	comment		至多扫描 250 项。先遇到旧地形为 0xFF 即选该项，否则检查 X、Y 是否匹配；满表又无同坐标时，在写地形或发出演出前返回。重制追加到动态数组。	wagang-godot/docs/rules.md
+wagan.wa	0x4561e3	comment		从 0x44C2CD 回到 0x456140 的原栈帧。补丁 0 强制地形 0x1A（火），1、2 使用 BL，其余保留传入地形。重制 _change_terrain 对所有补丁都使用传入值。	wagang-godot/docs/rules.md
+wagan.wa	0x456270	comment		末参数低字节为 1 就跳过补丁编号写入，保留槽内先前值。地形与新旧地形记录仍更新；补丁小于 4 仍绘制标记，较大补丁在 0x45666B 跳过格图复制。	wagang-godot/docs/rules.md
+wagan.wa	0x4567c1	function	RevertFirstMatchingTerrainPatch	按槽号扫描 250 项，匹配 X、Y 和补丁号；从首个匹配槽恢复记录的旧地形，清除相应标记或刷新局部地图，然后将五个字段全部填回 0xFF。	wagang-godot/docs/rules.md
+wagan.wa	0x456de6	function	ReplayRecordedBattleTerrainPatches	顺序遍历 250 个记录槽，对参与重绘的槽以记录的补丁号画标记或 Nima 格图；补丁号 0xFF 跳过画图。0x4570D7 从记录 +2 恢复逻辑地形。	wagang-godot/docs/rules.md
+wagan.wa	0x4752d1	comment		原生主窗口初始化共享栈帧从 0x475296 跳到此处。0x486124 是 LoadLibraryA，文件名为 sge.wa，返回模块句柄写入 0x4CF100。后续大头像资源按 301+索引从此模块加载。Godot 使用同一资源档导出的 PNG。	wagang-godot/docs/gfx.md
+wagan.wa	0x47b410	function	InitializeMapViewportGeometry	主窗创建前调用。用带符号向零整除将宽取 48 的倍数，高先减 40、取 48 的倍数再加回 40；把结果写入地图显示对象并清零起点。显示宽仍取配置 640，高按 min(传入高,480)−40 写入。	wagang-godot/docs/gfx.md
 wagan.wa	0x47c66b	function	ReadBattleMapImageWorker	打开请求的 HM 战场底图，读取上限为 0x39A800 字节。	wagang-godot/docs/gfx.md
+wagan.wa	0x47c883	function	QueueOrPresentSurfaceDamage	零宽或零高直接返回。按全局标志在当前表面积累脏矩形外包框，或立即提交 (表面,x,y,w,h)。立即路径经 0x4D418E 先请求重画，再到 0x47C966 喂给底层提交。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x47c966	function	PresentDirtyDrawingSurfaceRegion	底层表面提交函数。检查当前表面可用与矩形非零，按标志重建 RGB 调色板四字节项，约束宽高，取得窗口 DC 后调用 0x47F41B，并进入 MOD 的覆绘续段。Godot 的重画由 CanvasItem 调度。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x47d239	function	SetSurfaceTextDrawingState	按当前表面记录模式和两项颜色参数；表面模式值不大于 3 时，两色只取低四位再加 0x10。文字专用状态表与 0x47D1F1 的图形状态表各自独立。0x443627 用参数 (4,0x12,0) 设定「单挑」标题主层状态。	wagang-godot/docs/duel.md
+wagan.wa	0x47dbc3	function	DrawRectangleByEndpoints	四个位置参数是两角端点，分别加上绘图区原点，反向轴交换端点。第五参数 0、1、2 分派给不同画法。缩小图视野框使用模式 1，战场坐标文字背景使用模式 2。	wagang-godot/docs/rules.md
+wagan.wa	0x47e09b	function	BlitPixelBufferToDrawingSurface	按当前绘图区原点换算和裁剪目标矩形，把来源像素缓冲贴到绘图面上。缩小图以模式 4 用它还原原先保存的四条边。	wagang-godot/docs/rules.md
+wagan.wa	0x47e251	function	CaptureDrawingSurfacePixels	按当前绘图区原点换算并裁剪源矩形，将绘图面像素读到调用方缓冲。缩小图在覆盖视野框前分别保存上下左右各一像素的边缘。	wagang-godot/docs/rules.md
 wagan.wa	0x47e867	function	WriteDisplayPaletteRange	按起始索引及项数将 B、R、G 三分量转换为显示用 DIB 和逻辑调色板。	wagang-godot/docs/gfx.md
+wagan.wa	0x47ef5f	function	DrawingWindowProc	建立绘图窗口过程的栈帧，将 Windows 消息号放入 ESI，再经 0x406B16 分流；WM_PAINT 由原分派进入 0x47F029。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x47f029	comment		WM_PAINT 原分支执行 BeginPaint，按窗口表找到绘图区并准备索引、原点和尺寸，随后抵达 0x47F081。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x47f081	comment		窗口过程的绘制补丁跳点。跳往 0x4D4074 时保留原栈帧上的 PAINTSTRUCT、EBX 中的窗口和 ESI 中的绘制 DC，以及已压栈的五个参数。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x47f086	comment		从自定义绘制分支跳回。先清除五个绘制参数，再取原栈上的 PAINTSTRUCT 调 EndPaint。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4866c0	label	StrategyEffectIds	策略编号到动画编号的查找表，含 Xben 小效果、MCALL 策略演出及无动画值 255。	wagang-godot/docs/gfx.md
+wagan.wa	0x48b204	label	StoryChapterPartNameStrings	五个八字节起点分别为「隐龙篇」「游龙篇」「升龙篇」「荡龙篇」「惊龙篇」。0x40B940 为章号 0–4 设置相应字符串指针。R_00.wagan 0x6E2 以 0 号播放「云起牧龙谷」，先显示「隐龙篇」。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x48b8b0	label	StoryWalkDeltaYByDirection	四个 16 位有符号步进值 −1、0、1、0。0x4281F5 根据方向字索引，将其加至剧情走格的 Y 轴；Godot rpg_actor.gd 对应 DY。	wagang-godot/docs/gfx.md
+wagan.wa	0x48b8c0	label	StoryWalkDeltaXByDirection	四个 16 位有符号步进值 0、1、0、−1。0x42821D 按同一方向字索引并累计到 X 轴；方向 1 在剧情地图沿 +X 走。	wagang-godot/docs/gfx.md
+wagan.wa	0x48bae0	label	StoryBackgroundArchiveEntryCache	三个 DWORD 初值均为 0xFFFF，顺次记录场景种类 2、0、1 的 Giji 解档条目。0x40BCF6 和 0x40BCA1 比较前两项，相同则跳过解码；0x40BD5C 更新种类 1 的记录但仍装图。R_00.wagan 的 0x761 给出种类 2、图片号 69，映射到本地 Giji[109]。	wagang-godot/docs/gfx.md
+wagan.wa	0x48baf0	label	GhaiArchiveFileName	以 NUL 结束的 Ghai.wa 文件名。0x42BDA6 打开后按存档结局标志解标题图，0x42B702 打开同一档读退出 Logo。本地有 22 个条目。	wagang-godot/docs/gfx.md
+wagan.wa	0x48bb88	label	QusiInterfaceArchiveFileName	Qusi.wa 的文件名。0x4DB3EF 打开并取 12–14 项作为布阵地图相关画面数据。发行档共 15 项，后三项长度为 2306、2306、4322。Godot 提取器亦从此档导出。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x48c81c	label	PortraitDialogueSideState	剧情和战场头像窗口读取的左右侧状态 DWORD，初值 1。0x4D42AE 读零时将头像 X 写为 505，非零时写 16。0x42D995 等还用它改变对白正文起点。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4917b0	label	XbenEffectPlayer	Xben 动画播放器，天气效果按天气编号加 0x34 选择其中的条目。	wagang-godot/docs/gfx.md
 wagan.wa	0x492788	label	McallEffectPlayer	MCALL 策略动画播放器，由格式化文件名的路径调用 0x402F7F 打开。	wagang-godot/docs/gfx.md
+wagan.wa	0x492f38	label	IndexedSurfaceTextRenderer	全局索引画面文字对象。0x432994 一带将旁白的字号、绘图表面和位置送入此对象，原版旁白从 8 像素网格第 8 列开始；单挑人物名也通过此对象绘制。	wagang-godot/docs/duel.md
 wagan.wa	0x497770	label	ScenePaletteTriplets	当前场景的 256 项三分量调色板缓冲，源顺序为蓝、红、绿。	wagang-godot/docs/gfx.md
+wagan.wa	0x497a90	label	MovieWindowClickPending	影片成功进入播放准备后清零；鼠标钩子在允许跳过且点击影片窗口时置 1，播放循环与窗口输入结果一起检查。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x498074	label	StoryDrawableActorCount	当前可绘制角色指针数量，u16；重建名单时从零开始。绘制按该数量正向遍历，鼠标命中按同一数量逆向遍历。	wagang-godot/docs/gfx.md
+wagan.wa	0x498080	label	StoryCellDrawOrderTable	100×100 个 u16 地图格的绘制先后序号。0x427B5C 按对角线生成，0x427C37 按 Y*100+X 取值作第一排序键。	wagang-godot/docs/gfx.md
+wagan.wa	0x49ceb4	label	StoryProjectionCameraCoordinates	相邻两个 16 位相机坐标，0x42985E 和 0x429853 分别写入初始 X=60、Y=25。0x427353 一带以 8 像素单位从演员的投影坐标扣除相机偏移。	wagang-godot/docs/gfx.md
+wagan.wa	0x49cee4	label	ActiveTownPlayerActorSlot	剧情中的可交互玩家演员槽号。0x428C89 从 ID 0x1000 的激活路径写入，0x426C5F 的全体演员重置置 0xFFFF。0x426AC1 读到 0xFFFF 时转取额外的 0x80 号槽。R_00.wagan 的 0x33 先执行重置。	wagang-godot/docs/eex.md
+wagan.wa	0x49efc0	label	StoryActorPaintOrder	最多 128 个角色指针，0x427E77 从角色槽收集，0x427C37 就地交换成绘制次序。0x429E13 从末端往前读，优先选中上层角色。	wagang-godot/docs/gfx.md
+wagan.wa	0x4aab68	label	SceneCompositeBufferObject	软件画布的缓冲管理对象。0x448F8D 保存 624×384 单挑底图和姓名，后画入窗口 DC 的大头像不在备份内；其他场景也复用此对象。	wagang-godot/docs/duel.md
+wagan.wa	0x4ac538	label	ClassicPortraitArchiveObject	0x42B401 构造，0x42BC47 打开 Nao.wa，0x432F43 为剧情旧式头像按编号解档。发行档有 228 项，零号头像是 5120 字节的 64×80 索引图；Godot 从同一档导出 classic 头像。	wagang-godot/docs/gfx.md
+wagan.wa	0x4ae4c8	label	SharedGraphicsWorkBufferObject	0x448F9E 把对象传给图形访问器以定位单挑工作像素；对象还供其他绘制路径复用。图块偏移相对对象管理的像素内存。	wagang-godot/docs/duel.md
+wagan.wa	0x4aeb38	label	SceneAndBattleMapBufferObject	0x4288F8 由访问器取写入指针并将 Buha.wa 的当场背景条目解包至缓冲；战场复用对象，地形从缓冲 +0x640 起。0x4AEB44 是其 +0xC 数据指针。	wagang-godot/docs/gfx.md
+wagan.wa	0x4aeb50	label	KaoUiAtlasBuffer	0x42BA29 将本地 116960 字节 Kao.wa 读到此图形缓冲对象。0x473202 从 +0x1ABC0 取 48×48 对话底纹，运行中 0x40B022 将 GHAI 花色图写入同一位置。文件原图与 GHAI[8] 的 2304 字节完全相同。	wagang-godot/docs/gfx.md
 wagan.wa	0x4b1b28	label	Rgb444ToPaletteIndex	16×16×16 个调色板索引，颜色合成时用量化后的 RGB 寻址。	wagang-godot/docs/gfx.md
+wagan.wa	0x4b3d21	label	BattleTerrainChangeRecords	250 条五字节记录依次存 X、Y、新地形、旧地形和补丁号。施加时用旧地形 0xFF 判断空槽，撤销匹配坐标及补丁号。	wagang-godot/docs/rules.md
 wagan.wa	0x4b422c	label	BattleMapGridDimensions	相邻两个字节依次存放当前地图宽、高，单位为 48 像素的战场格。	wagang-godot/docs/gfx.md
+wagan.wa	0x4b9548	label	DibRgbQuadPalette	0x47E8E8 按四字节步长写 DIB 调色板的蓝分量，红和绿分别写每项 +2 和 +1；供索引图 DIB 使用。	wagang-godot/docs/gfx.md
+wagan.wa	0x4b9e10	label	LogicalPaletteEntries	0x47E904 按四字节步长写逻辑调色板每项 +0 的红分量，同时另写 RGBQUAD 的 BGR 排列；两个数组保留 Win32 所需各自顺序。	wagang-godot/docs/gfx.md
+wagan.wa	0x4ba228	label	PaletteComponentShiftCounts	0x47CFDE 指向三个 DWORD 的通道移位表，初始化为 4。0x47E8D9 等在把 B/R/G 写入两种 Win32 调色板数组前经该表依次取移位量。	wagang-godot/docs/gfx.md
+wagan.wa	0x4bbec0	label	DrawingClientHwnd	Mod 0x4D418E 从这里取窗口句柄，0x4D41A6 获取客户区并使其失效，以便 WM_PAINT 重绘单挑覆盖层。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4bc018	label	DrawingDeferredBlitFlag	0x47C89F 比较该 DWORD；非零进入脏矩形累计，零直接提交局部画面，Mod 在立即提交前额外触发客户区重绘。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cd07d	label	TransparentBltImportSlot	PE 中 msimg32.dll!TransparentBlt 的 IAT 槽。0x4D4280 间接调用，用于以黑色为透明键绘制头像和标记位图。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cf100	label	PortraitResourceModule	sge.wa 模块句柄。0x4752DC 存入加载结果，0x4092A4 经该模块读取 301+头像号，0x4752B0 在退出时释放模块。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cf2ba	label	PortraitOverlayMode	头像覆盖层绘制模式字节。0x4D40CA 遇到非零模式时进入覆盖层；商人装载设为 3，0x4E2220 在其等于 3 时取得 0x4B601C 窗口的 DC，再绘制共享头像及装饰。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d03ae	comment		标题循环 0x41C01F 的共栈分派。0x4CF304 为非零则直接调 0x479BBD，否则先调 0x4D00F8 读取 person.wa 的 0x400 字节至 0x55A000；读取成功的正常路径随后继续 0x479BBD。0x4CF304 的唯一直接写入在读档钩子 0x41ADC1→0x4D0C29，而 person.wa 读取例程不置位。本地 person.wa 实为 1024 字节，Godot Mem 初始化导入对应数据。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d249d	function	CheckArchivePrefixIntoEcx	以 EDX 中的系统句柄定位到文件开头，经 ECX 文件对象读取四字节，比较 0x555460 的 Ls12；相同令 ECX=0，不同令其为 1。恢复 EAX、EDX，供父调用继续定位。	wagang-godot/docs/gfx.md
+wagan.wa	0x4d251e	comment		沿用 0x418F5C 的栈帧。EDX 与八个固定文件名的指针逐个比较；命中时保存文件对象地址（尚未调用 CreateFileA）。其中三个带 ~ 名称转 0x4D25C1 拼临时目录，其余走普通路径。	wagang-godot/docs/gfx.md
+wagan.wa	0x4d25c1	function	BuildExtractedSpriteArchivePath	调用 GetTempPathA 取得目录，将目录和栈上文件名转交 0x418E90，返回共享路径缓冲地址。~zl1g.dat、~kvr.db 和 ~gtl.dll 从此处取路径。	wagang-godot/docs/gfx.md
+wagan.wa	0x4d2600	comment		按 ECX 文件对象地址与八个登记槽比较；关联的系统句柄在 EDX。命中后从文件头判定是否有 Ls12 前缀，必要时在最终定位量上加对应偏移。实读本地八档：仅 Yueyue.wa 的 Ls12 位于 +0x500，另外七档均位于 0。	wagang-godot/docs/gfx.md
+wagan.wa	0x4d3e6c	function	ClearMemoryAnimationAssetPointers	清零 +0xB4 的图像指针表、+0x154 的透明度图指针表、+0x1F4 的调色板指针表，每表 0xA0 字节。清除 +0x294 并返回其原值。0x4016B7 的调用者丢弃返回值。	wagang-godot/docs/mod_patches.md#b1--attack-sequence-and-damage-0x4010000x406fff
+wagan.wa	0x4d3ed4	function	InitXbenEffectPlayer	0x403179 以全局播放器 0x4917B0 调用。先经 0x4033B0 初始化内存动画基类，再清零 Xben 缓冲引用、目标表和分配跟踪表。+0x319 最终为零，+0xFD0 的帧工作区为空。	wagang-godot/docs/mod_patches.md#b1--attack-sequence-and-damage-0x4010000x406fff
+wagan.wa	0x4d401a	function	BlitBitmapFromSharedMemoryDc	把传入位图选入公用兼容 DC，以 SRCCOPY 从源 (0,0) 复制到目标 DC 的指定矩形，随后恢复公用 DC 中原位图。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4074	comment		窗口过程补丁续段。两个指定头像子窗口走 120×120 位图复制，按父容器选来源；首个绘图窗口处于特殊覆盖层或单挑模式时走 0x4D4422，其余走普通绘制。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d40f8	comment		从 0x4788C0 借用武将情报绘制栈帧，取头像索引并把 sge.wa 第 301＋索引号的位图载入 0x4D40F4，再回 0x4788C5。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d4144	function	LoadDialogBitmapResource	有旧位图时先 DeleteObject，再调用 LoadImageA(模块,资源号,IMAGE_BITMAP,0,0,LR_CREATEDIBSECTION)，将返回句柄写回传入的槽。头像和边饰均有调用。	wagang-godot/docs/gfx.md
+wagan.wa	0x4d418e	comment		立即提交分支在调用 0x47C966 前先用 0x4D41A6 使窗口 [0x4BBEC0] 的完整客户区失效。沿用已压好的表面提交参数，并跳回 0x47C8BB 由原函数清栈，供原版 WM_PAINT 绘制单挑肖像覆盖层。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d41a6	function	InvalidateWindowClientWithoutErase	取传入 HWND 的完整客户区，再以 bErase=FALSE 调用 InvalidateRect。不同调用点传入各自的绘图窗口。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4422	function	DrawSurfaceWithModPortraitOverlay	复制底层绘图面后按 0x4CF608 选择单挑头像或普通模式覆盖层；独立建立栈帧，并可接受 WM_PAINT 已准备的绘图区参数。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d7d7c	function	WriteBattleTerrainCellByte	对地图缓冲 +0x640 加 Y×宽度加 X 写一个地形字节，X、Y 取参数低字节。0x58 的撤销包装在 scroll 非零时先调用。	wagang-godot/docs/rules.md
+wagan.wa	0x4d7dc5	function	SetTerrainThenRevertMatchingPatch	scroll 非零时先将给定地形写入格子，随后总是调用 0x4567C1 查找并撤销首个匹配记录。未找到时前置写入仍保留。	wagang-godot/docs/rules.md
+wagan.wa	0x4d9d80	comment		头像绘制续段，从已选句柄地址取位图，向 BeginPaint 返回的 DC 在 (0,0) 绘制 120×120，然后回 0x47F086 完成绘制消息。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dd000	function	PrepareMovieFilename	按 0x555060 + 8×编号取文件名，用 CreateFileA 以写权限打开已有文件，然后请求写入一个字节 0x30 并关闭句柄。没有检查原字节或写入结果；始终返回名称指针。	wagang-godot/docs/gfx.md
+wagan.wa	0x4e0a00	comment		仅由 0x41F60C 的输入分支跳入。编号小于 4 时将调用方局部请求值置 1，较大编号直接跳回，不写该值。0x41F603 在无输入时将其清零；首次轮询即有输入时，此栈槽此前没有显式初始化。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x555060	label	MovieFilenameSlots	128 个文件名，每项 8 字节。编号 0～3 为 LOG.avi、OPE.avi、END.wmv、PRE.wmv，4～43 为 001～040.wmv，44～127 为 041～124.avi。文件名表与本地实际提供的影片数量不同。	wagang-godot/docs/gfx.md

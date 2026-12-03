@@ -1,14 +1,46 @@
 program	va	kind	name	comment	source
+wagan.wa	0x4011cd	comment		0x4D4E1C 将左上起点压到非负后回到 NOP，再设定行起点及原坐标加一的右下界。读取 0x4CFBEC 决定是否排除施放者；当前发行 PE 只找到对此地址的读取，Godot 固定排除施放者。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4121b0	function	FlagAndRetreatBattleUnit	致命 HP 写入路径先置 EV[10]=1，再同步调用 0x441744 处理撤退。后续剧本指令在该流程返回后才执行。	analysis/review/round3/vm/findings.md
+wagan.wa	0x4121ca	function	SetScriptUnitHpAndResolveDeath	经 0x43F6CD 写战场单位当前 HP，再检查写回值，HP 不大于零便转 0x4121B0 走击退处理。0x45ACC2 的剧本单位变更扣血路径调用。S_00 文件 0x2754 给人物 234 扣 50 HP。	wagang-godot/docs/rules.md
 wagan.wa	0x4143b1	comment		剧本 0x0D 在返回场景推进状态 7 之前以参数 0 清除 GS+2 的 16 位城镇交互字段。	analysis/review/round4/scenario/findings.md
+wagan.wa	0x418c90	function	ReadObjectByteAtOffset0C	将对象 +0x0C 的字节零扩展返回。0x43FCC9 以单位指针读取出场状态；0x441611 和 0x441636 传策略记录，读取施法射程码。	wagang-godot/docs/rules.md
+wagan.wa	0x418c99	function	PreparePhaseStrategyContext	从单位 +4 取槽号，以策略编号 0x43 初始化全局上下文 0x497AF8。0x4251E1 还同步当前行动者人物号。阶段技能分派 0x40112C 每个处理单位都会调用，Godot 直接传入单位对象。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x418da0	function	ClearBattleUnitStatusBits	从单位 +0x1E 清除参数低字节指定的状态位，其他位保留。战后恢复 op 0x51 由 0x4162D4 走此入口清 0x7E；S_00 文件 0x6D99 即有该指令。	wagang-godot/docs/eex.md
+wagan.wa	0x41c310	function	ReadByteAtOffsetEight	返回传入对象 +8 的无符号字节。0x438E60 在单位记录读取目标槽；0x4423C5 和 0x4423DD 在 0x4B0770 的全局记录读取同偏移作表索引。	wagang-godot/docs/rules.md
+wagan.wa	0x41df90	function	ReadBattleUnitAttackBuff	读战场单位 +0x18 的攻击增减益档至 AL，调用方按低字节取值。用于能力刷新与策略范围评分辅助；S_02 文件 0x4A7C 的 op 0x4D 将人物 77 的攻击档设为 0。	wagang-godot/docs/rules.md
+wagan.wa	0x41dfb0	function	ReadBattleUnitDefenseBuff	读战场单位 +0x19 的防御档至 AL。与 Godot BUnit.buff(1) 同偏移。S_02 文件 0x4A38 的 op 0x4D 将人物 77 的防御档设为 0。	wagang-godot/docs/rules.md
+wagan.wa	0x422cfe	comment		策略伤害的我军颜色分支已通过笼屉与损失至少 100 HP 的判定。此处查馒头 0x57 库存，非零才对目标执行用药；其他颜色走 0x422D27 免费分支。S_02 文件 0xD3D1 的奖励可取得笼屉。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x422f7c	comment		房谋减费后回到这里。0x472840 读取施术单位当前 MP 的低字节，0x47FA9E 饱和减去已算费用并暂存。吸取 MP 的回加在后续流程完成。Godot cast() 同样在施术效果结束后结算费用。	wagang-godot/docs/rules.md
 wagan.wa	0x42363d	comment		毒烟、瘴雾、陷阱、濠壑对当前目标判定中毒或麻痹，状态结果保存到 ctx+0x255+i。	analysis/review/round4/skills/findings.md
 wagan.wa	0x4236b6	comment		无论该目标的异常状态是否命中，接着计算伤害。伤害函数独立判定命中，结果记录在 ctx+0x84+4*i。	analysis/review/round4/skills/findings.md
+wagan.wa	0x427025	comment		阶段入口在兵种系为 16 时跳入，先重新初始化策略上下文，再经 0x4D3F88 将周围同组单位的士气档设为 6。发行只有兵种 42 雄师属该系，S_05 文件 0x49B 的敌方设定含原始兵种为雄师的左天成。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x435884	function	FindBattleUnitAtCell	按地图格查单位。玩家回合点击与剧本区域逐格处理均使用这个入口。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43b470	function	GetBattleClassFamilyByUnitPersonId	由单位头部四字节人物号定位人物记录，再经 0x4077D0 取兵种族。战场步骑和施法兵种的判定均调用此入口。	wagang-godot/docs/rules.md
+wagan.wa	0x43bae9	comment		杜如晦邻接加成处理后检查目标装备效果 54。命中效果时取低字节数值，以 0x47FA9E 饱和相减，随后检查金刚和效果 55。发行道具 55 阵谱的效果 54 数值为 20，S_10 文件 0x5AD6 可取得。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x43d662	comment		选择移动落点时，按单位当前位置与武器射程生成攻击提示；可以覆盖同一格上的移动点阵。	analysis/original-ui/battle-commands.md
-wagan.wa	0x43e1c3	comment		移动后命令窗返回 0xFF 时，撤回单位位置、朝向和移动标志，清理路径后返回自由选人。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43dc00	comment		玩家连续攻击第二轮入口。0x406B60 在事件轮询与退场处理后跳入，递增本次行动重复计数并回选目标。发行 R_27 文件 0x258C 可取得效果 90 的六军镜·形势。Godot 用 again 标志限制下一轮。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43e1c3	comment		终止共同入口，仅命令窗结果 FF 才调用 0x406690 清位 4、0x4350C0 恢复保存坐标及占格、直接恢复单位 +0x0F。保存朝向为 1 或 3 时分别请求镜像 1 或 0。随后清路径长度并重绘，返回 0。普通已行动分支跳过回退。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43e4d6	function	FindFirstBattleSlotByPersonId	从槽 0 到 114 比较四字节人物号，取首次匹配，不过滤状态。成功时 EAX 为槽号、ECX 指向其记录；失败仅将 AL 置 FF，ECX 留在槽 114。升级钩子直接使用 ECX，故查无此人时仍可能写末槽。	wagang-godot/docs/rules.md
+wagan.wa	0x43f8f5	comment		0x43F8BE 的兵种射程回退段，0x42D330 跳回并沿用原栈帧。按人物兵种索引 0x4ABFA0 的 27 字节记录，再由 0x44F9A0 读 +1。	wagang-godot/docs/rules.md
+wagan.wa	0x43f917	function	GetBattleUnitAttackAreaCode	读取单位人物号并用 0x4D0048 定位人物记录，再调用 0x407818 求攻击波及区域码。玩家攻击与选点预测均引用。Godot 对应 area_code；发行凤翅镏金镗的效果 43 数值为 1。	wagang-godot/docs/rules.md
+wagan.wa	0x43ff54	function	IsBattleUnitPlayerColour	读取单位 +5 的颜色字节，仅颜色 0 返回 1。护具经验和阶段经验路径用它筛选角色；敌我阵营另按槽位分组。	wagang-godot/docs/rules.md
+wagan.wa	0x441814	comment		0x441744 的普通撤退分支请求 SE 16，随后以模式 0 调用 0x4419B6 做两轮闪烁。此处沿用撤退函数的栈帧。	wagang-godot/docs/eex.md
 wagan.wa	0x441874	comment		撤退流程把原已在场的单位状态设为 3。S_11「宝马撞人」后续动作及对白将重新检查在场状态。	analysis/review/round3/vm/findings.md
+wagan.wa	0x4419b6	function	AnimateBattleUnitRemoval	按模式执行退场画面：0 为两轮闪烁，1 为原地图立姿停留后逐行缩短退场画面，2 为倒地闪烁后变白消退。状态 3 的写入由调用者处理。	wagang-godot/docs/eex.md
+wagan.wa	0x441be8	comment		0x4419B6 模式 1 的内部调用请求 SE 17，随后沿用当前栈帧进入 12 步的逐行缩短循环。	wagang-godot/docs/eex.md
+wagan.wa	0x442ae4	function	ClearBattleUnitOccupancy	从单位 +6 取格坐标，调用 0x435900 在该格的占用网格写 0xFF。此包装只清占用；退场调用者另外处理状态。发行 S_00 文件 0x2B6D 在单挑后对人物 133 调用 op 0x53 退场。	wagang-godot/docs/rules.md
+wagan.wa	0x443120	function	WriteBattleUnitPresenceState	将参数低字节写入单位 +0x0C。在场单位撤退时 0x441874 压入 3 后调用，战场清退和击破奖励均只筛选状态 2，因此退场后不会再被这两处扫描选中。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x44c8e6	function	CountBattleUnitsByColour	矩形模式逐格读取占用槽，其余遍历 0–114 槽。只计状态 2，未查 HP。颜色筛选 0–3 为单色，4 为 0/1，5 为 2/3，6 为全部。S_00 文件 0x3945 使用模式 1 统计格 (6,16) 的任意颜色单位。	wagang-godot/docs/eex.md
 wagan.wa	0x44d2cd	comment		此调用点传入 (0,56,624,384)，对应 13 列、8 行初始视野；0x44D427 的另一条战场初始化路径也使用这组尺寸。随后窗口调整可改变可见格数。	analysis/original-ui/battle-window.md
+wagan.wa	0x44dff6	comment		0x44DF61 的毒伤除法续接点，沿用原栈帧及最大 HP，ECX 由 0x4E0077 设置。商最低取 1，若达到当前 HP 则改为当前 HP 减 1，再显示变化框。	wagang-godot/docs/rules.md
 wagan.wa	0x44e555	comment		自由选人的右键空地分支设置战场命令 6，随后显示结束所有部队命令的确认框。	analysis/original-ui/battle-commands.md
+wagan.wa	0x44ed5b	function	PromptToSaveAfterBattle	切换场景模式字节到 4，再显示“保存进度吗？”的是非框；肯定答复才直接调用 0x41A466 打开存档列表。调用者接着单次轮询剧本。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x44eec5	function	RunBattleRoundLoop	以 ctx+2 的零基回合号与 ctx+3 比较，超时时在槽 0–34 搜索并尝试撤退所有人物号 0 的单位；无匹配才考虑在场的槽 0，最终置结果 3。未到上限则运行回合，续战入参只保留给第一轮；结果 5 走独立清屏返回。	wagang-godot/docs/rules.md
+wagan.wa	0x44f053	function	EnterBattleSceneAndRunRounds	依据并清空 0x497738 区分恢复与新战场。仅新战且结果为零时在读偏移非零期间轮询开场剧本；刷新战场栏，设置字 0x8000 打开缩小图，再把保存的恢复标志传给回合循环。	wagang-godot/docs/eex.md
+wagan.wa	0x44f8f0	function	GetBattleTitleBuffer	返回固定地址 0x4B0758。战场载入画面和战名栏共用此标题字符串。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x44f9a0	function	GetClassAttackRangeShape	读取 27 字节兵种记录的 +1 范围码。单位普攻范围读取和武将情报的范围图均使用此字段。	wagang-godot/docs/rules.md
+wagan.wa	0x44fc4b	function	FindBattleChangePanelCell	把锚点换成视口格坐标，按横纵半区决定框的初始位置；可按另一单位所在格尝试横向移框，再沿纵向避开。返回左上格坐标。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x44ff82	comment		变化框向下避让的边界判断使用视口宽度除以 48，比较候选框底端；此处位于 0x44FC4B 的栈帧内。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x451ab5	function	InitBattleMapViewport	设置地图起点和视区像素宽高，清零镜头偏移，按每格 48 像素计算整图尺寸。	analysis/original-ui/battle-window.md
 wagan.wa	0x451dbd	function	DrawBattleCellStipple	按行列奇偶生成或复用 48×48 点阵，并绘制格子；1152 个像素着色。	analysis/original-ui/battle-commands.md
 wagan.wa	0x45248d	comment		正式选攻击目标时，符合显示条件的格子用色表索引 40 绘整格点阵。可见范围与是否有合法目标分别判断。	analysis/original-ui/battle-commands.md
@@ -16,9 +48,19 @@ wagan.wa	0x45254a	comment		绘制光标时判断当前格；中心格使用 Kao.
 wagan.wa	0x454003	function	UpdateHoveredBattleCell	从客户区鼠标像素计算地图格；检查视区、客户区和激活窗口，左上包含、右下排除，无效结果为 (255,255)。	analysis/original-ui/battle-window.md
 wagan.wa	0x454709	function	UpdateBattleHoverAndScroll	玩家回合更新悬停格与卷图。靠近地图边界 48 像素可滚动；角落可同时沿两轴移动。	analysis/original-ui/battle-window.md
 wagan.wa	0x454b7e	function	SetBattleCameraCell	按格坐标更新地图镜头。窗口尺寸调整与边缘滚动使用模式 0，偏移按每格 48 像素换算。	analysis/original-ui/battle-window.md
-wagan.wa	0x45533d	function	SelectBattleAttackTarget	普通攻击从移动后的落点计算、显示目标范围并处理选择。取消时清除目标提示，返回命令选择。	analysis/original-ui/battle-commands.md
+wagan.wa	0x45533d	function	SelectBattleAttackTarget	从移动后的落点分别生成显示范围和合法单位，普通攻击使用模式 1。0x455527 等输入，坐标低字节 FF 时保存目标 FF 并跳到 0x4556A7 清范围、预览和模式，取消播放 SE1。合法敌人返回槽号，误点提示后从 0x4556A2 回选敌。调用方用返回值决定重开命令窗还是进入攻击。	analysis/original-ui/battle-commands.md
+wagan.wa	0x4570ee	function	RevealHiddenBattleUnitByPerson	只将状态 1 且存在对应部署记录的部队放回地图。按部署坐标搜索可落位格，镜头移动到实际落点，播放入场并保留当前 HP。	wagang-godot/docs/eex.md
+wagan.wa	0x4573c1	function	CheckBattleUnitWipeIn	当前可执行文件中条件恒假：人物号需同时不小于 0x400 且不大于 0xA9，另一支把零扩展的方向字节与 -1 比较。隐藏登场与撤退重返的擦入分支都不触发。	wagang-godot/docs/eex.md
+wagan.wa	0x457428	function	TurnBattleUnitForPresentation	按指定方向或朝另一在场部队转身。方向不变时返回，变化时按参数滚屏、等待，并保留已行动单位的灰显。指定另一部队且第四参数置位时，转向后取反方向。	wagang-godot/docs/eex.md
+wagan.wa	0x45778f	function	PlayBattleUnitPresentationAction	按人物号找到首个对应单位，要求状态 2，居中显示并分派动作 0–12。动作 0、11 跳过可选的前后等待。	wagang-godot/docs/eex.md
+wagan.wa	0x459417	comment		0x4591A1 的实际重返分支刚完成 0x44274C 单位初始化，此处为跳过增加出阵数的返回地址，随后请求 SE 15 并将镜头移到指令坐标。	wagang-godot/docs/eex.md
+wagan.wa	0x45a46e	function	MigrateBattleUnitSideAndSlot	对比人物旧阵营，按旧槽分类和新阵营搜索空位。换槽时复用 0x45B700 拷贝，再清理旧槽；我军上图槽设置 AI 7。正常版二进制未找到直接相对调用或绝对地址引用，未确认此方法在发行剧本中的可达性。	wagang-godot/docs/rules.md
+wagan.wa	0x45a7b7	function	RemoveBattleUnitByPerson	按人物号查找战场单位，临时置行动位 0x80，把静默和动画参数转交 0x441744，返回后清位。	wagang-godot/docs/eex.md
+wagan.wa	0x45a80f	function	RemoveBattleUnitsInRect	裁剪右下端点后按 y、x 顺序逐格查找状态 2 部队，按阵营过滤后逐一调用 0x45A7B7。保留原端点顺序。	wagang-godot/docs/eex.md
 wagan.wa	0x45ade5	function	ApplyBattleUnitOpInRect	战场 0x4D 区域模式按给定端点逐格遍历。S_44 的倒序减益区域跳过状态写入。	analysis/review/round3/battle/findings.md
 wagan.wa	0x45ae1a	comment		当前 y 超过结束 y 时直接跳出。S_44「血手飞钹」的 70 条区域指令传入 y1=16、y2=14，本地剧本和上游输入一致。	analysis/review/round3/battle/findings.md
+wagan.wa	0x45b700	function	CopyBattleUnitToAllegianceSlot	由 0x45A5F3 换阵营路径调用，复制人物号、坐标、状态、HP/MP、颜色等字段，保留目标槽号并重算 AI 码。目标槽小于 35 且人物 +0x2A 成员字节为 0 时用 7，否则用 3。尚未确认发行剧本能触发该换槽入口。	wagang-godot/docs/rules.md
+wagan.wa	0x45b910	function	WriteBattleEventActorRegister	把三个栈上双字参数共 12 字节经 0x410077 写至剧本寄存器 3。调用者 0x45B5FE 在战斗未结束且行动单位状态为 2 时传入人物号、X、Y，再轮询事件；未检查 HP。Godot 用 current_unit 传递行动者。	wagang-godot/docs/rules.md
 wagan.wa	0x45b930	function	SetBattleDialogCellAnchor	将选中格转换为命令窗定位的客户区像素锚点。有效格坐标乘 48，加地图起点，再减镜头偏移。	analysis/review/README.md
 wagan.wa	0x45b9bb	function	PositionBattleCommandDialog	取实际外框宽高，按选中格位于视区左、右半部选择弹出方向，与格相隔 16 像素。垂直居中后限制在视区高度内。	analysis/review/README.md
 wagan.wa	0x45bc05	function	OpenBattleCommandDialog	打开对话框资源 279。七项可见命令依次为攻击、绝招、围攻、策略、交给、道具、待命。	analysis/original-ui/battle-commands.md
@@ -30,5 +72,10 @@ wagan.wa	0x47611d	comment		创建战名、格坐标和地形栏，左上 (0,34)�
 wagan.wa	0x476165	comment		创建回合栏，左上 (264,34)，内容 122×17。	analysis/original-ui/battle-window.md
 wagan.wa	0x47645e	function	SwitchToBattleToolbar	进入战场时建立、显示战场工具栏，并设置初始禁用状态。	analysis/review/toolbar/findings.md
 wagan.wa	0x47bf83	function	HandleMainWindowResize	主窗口 WM_SIZE。先通知工具栏；战场激活时按实际客户区宽与高减地图起点 Y 更新视野，并限制镜头边界。	analysis/original-ui/battle-window.md
+wagan.wa	0x48baec	label	CurrentBattleMapNumber	独立 DWORD，发行初值 0xFFFF，0x44C35F 写入当前战场图号。0x4D569A 比较它的低字节与 34，限制张善相攻击中毒；城镇低字节为 0xFF。	wagang-godot/docs/ARCHITECTURE.md
 wagan.wa	0x48ea78	label	BattleToolbarButtons	战场工具栏 TBBUTTON 表，含分隔项；建栏处 0x4760AC 搭配位图资源 302、24×24 图块。	analysis/review/toolbar/findings.md
+wagan.wa	0x4b2c50	label	BattleUnitRecordArray	战场单位记录表，每项 0x24 字节。0x4D3197 按无符号槽号乘 0x24 取地址；槽 15 和 35 分别是友军和敌军分界，容量共 115 项。Godot 保留原布局。	wagang-godot/docs/ARCHITECTURE.md
+wagan.wa	0x4b3d08	label	BattleRuntimeContext	战场运行状态块，首字节是剧本 0x27 写入的 Yun.wa 地图号；其后含离场状态、回合及脚本设定的天气等级。Mod 也将整个对象交给战场目标栏。	wagang-godot/docs/eex.md
 wagan.wa	0x4b4250	label	BattleMapView	地图对象。+0x04/+0x08 镜头像素偏移，+0x14/+0x18 视区宽高，+0x34/+0x38 整图像素宽高，+0x3C/+0x40 客户区起点。	analysis/original-ui/battle-window.md
+wagan.wa	0x4cf307	label	LegacyUnitIdCopySuppressFlag	旧续段 0x4D540A 检查此字节，为零时将 [EBP−0x28] 指向的单位首个双字复制到 0x4CF310，非零时跳回 0x44097E。发行 PE 初值为零，未见现行路径进入该续段。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d7ffa	function	GetPersonRecordForBattleUnit	把单位记录首双字人物号传给 0x407BB3，结果人物指针留在 ECX。策略命中率的施术者和目标读取都复用此入口，阶段光环的 HP 上限计算也调用。	wagang-godot/docs/mod_patches.md

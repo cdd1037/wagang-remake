@@ -5,6 +5,7 @@ wagan.wa	0x411207	ScriptOp73
 wagan.wa	0x414b62	ScriptOp39
 wagan.wa	0x414f03	ScriptOp56
 wagan.wa	0x4182a4	PollStoryActorActivity
+wagan.wa	0x418c90	GetBattleUnitStateByte
 wagan.wa	0x418d20	SetSavedBgmTrack
 wagan.wa	0x41b606	ReloadDeploymentPersonRecord
 wagan.wa	0x41c2b0	GetSavedBgmTrack

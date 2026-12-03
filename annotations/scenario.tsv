@@ -2,20 +2,44 @@ program	va	kind	name	comment	source
 wagan.wa	0x406947	function	GetPersonBattleGraphicId	根据人物记录取得战斗图形编号。人物编号取低 12 位，再查询外观覆盖；返回值交给 0x43FC48 选择图集。	analysis/review/round4/first-battle/hero.md
 wagan.wa	0x406a75	function	ResolvePersonGraphicOverride	按人物编号读取外观覆盖表及兵种。首战管毅的覆盖值为 1，进入 0x406ABE。	analysis/review/round4/first-battle/hero.md
 wagan.wa	0x406abe	comment		覆盖值 1 返回 0x35 + 兵种编号 % 3。管毅以初始游侠兵种 0 得到 0x35。	analysis/review/round4/first-battle/hero.md
-wagan.wa	0x40d277	function	SetTownInteractionWord	将参数的低 16 位写入 GS+2。切场指令通过 0x42C858 传入零。	analysis/review/round4/scenario/findings.md
+wagan.wa	0x40d261	function	ReadTownInteractionWord	从对象 +2 零扩展读取一个 16 位值。0x42C88D 对全局 GS 调用它，剧情帧以零值关闭人物点击处理。	wagang-godot/docs/eex.md
+wagan.wa	0x40d277	function	SetTownInteractionWord	将参数的低 16 位写入 GS+2。结束场景的 0x0D 及紧跟另一条剧情移动的 0x32 均通过 0x42C858 传入零。	analysis/review/round4/scenario/findings.md
 wagan.wa	0x40d28f	function	GetScenarioNumberFromState	读取 GS+7 的无符号字节后除以 2。0x37 的资源类型 1 以此值比较。	analysis/review/round3/vm/findings.md
+wagan.wa	0x40d2a9	function	AnimateStoryResourceMeterIncrease	取增量低八位，限制至不超过 100。五轮先绘旧值加 k×floor(有效增量/5)，每轮三刻度并闪烁上箭头。最后写回精确结果、隐藏箭头并等待一刻度。R_00.wagan 0x496A 的资源 2 增量为 5。	wagang-godot/docs/eex.md
+wagan.wa	0x40d3ae	function	AnimateStoryResourceMeterDecrease	取减量低八位，限制至不超过现值。五轮按整数分步显示减量，每轮三刻度并闪烁下箭头，然后写回最终值并等一刻度。即使有效减量为零，原版仍用下箭头，Godot ResourceMeter.animate 会因新旧相等选择上箭头。	wagang-godot/docs/eex.md
 wagan.wa	0x4113e6	comment		0x36 属性测试接受属性 0–7，或属性 15 且物品 ID 为 0x57–0x67，其他输入在比较前返回假。本地 117 个剧本解码所得 1,945 次调用均使用属性 7。	analysis/review/round2/events/findings.md
 wagan.wa	0x411985	comment		0x37 比较资源类型 1 时调用 0x40D28F。本地 117 个剧本中类型 0 用 246 次、类型 2 用 6 次，未使用类型 1。	analysis/review/round3/vm/findings.md
 wagan.wa	0x41215c	comment		0x38 写属性 7 后查找单位。HP 小于等于零时即进入 0x4121B0，隐藏单位也会触发 EV[10]。	analysis/review/round2/events/findings.md
+wagan.wa	0x413aa8	comment		史录追加分支：EV[4095] 非零且其低字节不为 FF 时才写 &、类别字节与展开后的文字；随后 0x4D0F9B 的字节数加 2 写累计长度，0x413B01 清 EV[4095]。地址上界 0x56B800 在写头之前只检查本条起点；Godot 无此原生缓冲上界。R_06.wagan:0x0D8507 先设 FF 接记录 10 的 op 0x16，走 0x4D1679 编辑而非追加。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4143ae	function	ScriptOp0DNextScene	清除 GS+2，再返回状态码 7 要求推进场景。S_44 战前过渡在这条指令前刚执行 0x08 [1]。	analysis/review/round4/scenario/findings.md
 wagan.wa	0x414af1	comment		0x3A 设置资源类型 1 时写 GS+6；0x37 对同一类型比较时取 GS+7 除以 2。	analysis/review/round3/vm/findings.md
+wagan.wa	0x4180c1	function	PollScenarioManager	先调用 0x4100A1，有返回值时以执行模式和深度 0 进入 0x41084E。再查读取器 +0x28，为零时还有单独的执行分支；两处得到文件结束结果 4 都调用换档和重置。剧情点击从 0x4181DD 调用此入口。	wagang-godot/docs/eex.md
+wagan.wa	0x4181dd	function	PollScenarioForClickedPerson	保存 GS 首字的原值，临时置 0x20，将人物号复制四字节到事件槽 1，并调用一次 0x4180C1。返回时写回原来的整个 16 位字，包括剧本挂起后返回的情形；此处没有对事件槽 1 做对应清零。	wagang-godot/docs/eex.md
+wagan.wa	0x418c70	function	WriteObjectByteAtOffset06	以传入参数低字节写对象 +6。剧本资源指令 0x3A 的类型 1 在 0x414AF1 对游戏状态调用，因此写 GS+6。Godot 对应 change_resource；本地发行剧本未见类型 1 的直接写指令。	wagang-godot/docs/eex.md
 wagan.wa	0x422870	comment		非致死结算的中毒分支设置状态位 0x10，即使本次兵力伤害为零也能中毒。	analysis/review/round4/skills/findings.md
 wagan.wa	0x4228d0	comment		非致死结算的麻痹分支设置状态位 0x02，伤害落空仍可麻痹。	analysis/review/round4/skills/findings.md
 wagan.wa	0x422add	comment		独立读取已经保存的伤害结果，非零时进入扣兵流程。状态落空并不会阻止扣兵。	analysis/review/round4/skills/findings.md
 wagan.wa	0x4257a7	comment		策略 33、34（毒烟、瘴雾）将状态结果码设为 0x70，再调用 0x423549 逐目标结算。	analysis/review/round4/skills/findings.md
 wagan.wa	0x4257d9	comment		策略 35、36（陷阱、濠壑）将状态结果码设为 0x72，再调用 0x423549 逐目标结算。	analysis/review/round4/skills/findings.md
+wagan.wa	0x426aa8	function	GetStoryActorSlotAddress	按 0x49CF68 + u16(槽号) × 0x40 计算记录地址。创建函数以参数 0x80 得到表后地址作为失败哨兵。	wagang-godot/docs/eex.md
+wagan.wa	0x426fd0	function	ReadPersonStorySpriteIndex	ECX 指向人物记录。0x40BE7D 用 (记录地址−[0x4D0048])/0x48 还原人物序号，再读 0x565000+2×序号 处的 u16 剧情形象号；由 0x428F24 传给缓存分配。	wagang-godot/docs/gfx.md
+wagan.wa	0x42896a	function	FindActiveStoryActorSlot	按槽号从 0 到 127 查找 +0x28 含 0x8000 且 +0x3A 的 u16 完全等于传入标识的记录。有匹配返回首个槽号，无匹配返回 0xFFFF。	wagang-godot/docs/eex.md
+wagan.wa	0x428c1e	function	InitializePlacedStoryActor	对新分配槽写 X、Y、Z、尺寸、朝向及动作。剧情人物 0 的槽号另存至 0x49CEE4；其他剧情人物的 +0x28 还置 0x4000。返回该槽的索引。	wagang-godot/docs/eex.md
+wagan.wa	0x428dab	function	ChooseRandomStorySpawnCell	用 0x47FB13(100) 分别重抽 X、Y，直至 3×3 站位校验通过；第三参为 1 时，还排除与任一活动演员 X、Y 两个坐标均相等的位置。0x428EB0 的随机回退传 1。	wagang-godot/docs/eex.md
+wagan.wa	0x428eb0	function	TryPlaceStoryPersonActor	若已有同标识活动演员，立即返回 128。否则从人物记录查图号，申请首个空槽。站位检查失败时，人物 0 先查备用坐标；其他人物或备用坐标缺失时重抽位置。无空槽同样返回 128，成功则返回新槽号。	wagang-godot/docs/eex.md
+wagan.wa	0x429017	function	FindStoryHeroSpawnMarker	主角初始站位无效时调用。扫描 0x49CF30 起四条 14 字节记录，取首条带 0x8000 标志记录的字坐标 +2/+4 写入两个输出参数并返回 1；均未启用则返回 0。	wagang-godot/docs/eex.md
+wagan.wa	0x42909d	function	SpawnScriptedStoryPerson	将人物号按位或 0x1000；朝向 &3，按 u16 比较动作号，大于 18 时归零（包括 0xFFFF）。以 3×3×1、剧本坐标调用 0x428EB0，忽略其结果并固定返回 0xFFFF；上层 0x30 返回 1。	wagang-godot/docs/eex.md
+wagan.wa	0x429733	function	DispatchStoryScenarioPoll	[0x49EFA8] 非零或 [0x4ABF9C] 恰等于 2 时跳过。模式 0 经 0x4182A4 做全体活动演员门控；模式 1 经 0x4181DD 派发人物点击事件。其他模式不执行，包装函数均返回 0。	wagang-godot/docs/eex.md
+wagan.wa	0x4297a8	function	ResetStoryFrameInputAndDrawCount	清零上一输入码 0x4ABF98、本帧输入码 0x4AF4BC 及绘制名单长度 0x498074。剧情模式初始化路径 0x429FF6 在读取地图后调用。	wagang-godot/docs/eex.md
+wagan.wa	0x4299bd	function	DispatchStoryFramePointerEvent	GS+2 非零才处理输入码的变化。左键对非主角槽设置待处理状态后，取目标的低 12 位人物号，经模式 1 同帧派发；回到本函数时恢复该演员槽的旧朝向、重绘并清除待处理状态。重制的 _pending_click 会在剧本仍运行时缓存人物编号。	wagang-godot/docs/eex.md
+wagan.wa	0x429af7	function	ComputeStoryActorFacingTowardActor	比较两个演员的网格坐标，同格返回第一人的现有朝向，否则用 0x42855F 求主要轴方向。0x429A7B 调用本函数，结果写入局部变量，0x429A93..0x429A9F 为 NOP，当前引擎在此处没有应用求得的方向。	wagang-godot/docs/eex.md
+wagan.wa	0x42aaf0	function	InitStoryActorSlot	0x426824 把此入口当构造回调传给 0x481440，为 0x49CF68 起 129 项、每项 0x40 字节的数组逐项调用。坐标和活动标志清零，+0x30 默认 4，+0x34 取 0x426871(0)。正常剧情存档只序列化其中 128 项，两种计数来自不同路径。	wagang-godot/docs/gfx.md
 wagan.wa	0x42b9f7	comment		启动时向常规随机数生成器写入种子 0。	analysis/review/round3/random/findings.md
 wagan.wa	0x42c301	comment		场景模式 3 进入战斗前读取 GetTickCount，取除以 0x7FFFFFFF 的余数作为种子。	analysis/review/round3/random/findings.md
+wagan.wa	0x42c88d	function	GetTownInteractionForInput	以全局游戏状态为 this 调 0x40D261，返回 GS+2 的无符号 16 位值。0x4299BD 和 0x429B81 在人物鼠标事件入口均检查此值。	wagang-godot/docs/eex.md
+wagan.wa	0x431e13	function	PresentLegacyStoryOfficerCard	索引小于 26 才从 0x4B2B30 的名单取人物，读取 Nao 头像并在左侧 208×440 区域制作滑入的武将图文卡片，随后还原背景。静态核查未找到直接相对调用或绝对地址引用，无法将它等同于现行剧情右键情报窗。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x4335d0	function	ShowScriptNoticeOrTechniqueBanner	普通正文转给 0x42F699，传入原样式。首字节为 0x7C 时先压暗战场，去掉前缀后用战场对象绘制招式标题，再恢复。正常版 34 条竖线提示均在 S 剧本，例如 S_41.wagan 0x10B9B「玄女神刀」。Godot 同样按前缀分流。	wagang-godot/docs/eex.md
+wagan.wa	0x434f84	function	PrepareUnusedSpecialBattlePositions	尝试查找人物 0、32、157 的战场单位并写入三个全局。0x434FCE 将 EAX 写为第二个全局，但 0x4D3197 把换算所得指针留在 ECX。静态核查未见直接相对调用或绝对地址引用，该分支未计入现行战斗功能。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x43640e	function	RollScriptVariable4088	特殊功能 0 以 EV[4088] 为上限取数并写回该变量。R_34「摇骰子（闲）」先把它设为 6，再将结果 0–5 映射为点数 1–6。	analysis/review/round3/random/findings.md
 wagan.wa	0x43646b	label	ScriptSpecialFunctionTable	特殊功能分派表的第 0 项指向 0x43640E。	analysis/review/round3/random/findings.md
 wagan.wa	0x43b4b0	function	CheckStrategyHit	策略命中判定。毒烟等策略先调用它决定异常状态，伤害计算可再次调用它独立判定。	analysis/review/round4/skills/findings.md
@@ -33,6 +57,9 @@ wagan.wa	0x442b14	comment		隐藏分支保留重置后的坐标。S_00 的苏烈
 wagan.wa	0x44d822	comment		创建战场时调用 0x442613 重置每个单位槽，之后才根据部署数据创建单位。	analysis/review/round4/deployment/findings.md
 wagan.wa	0x45787c	comment		武将状态动作要求目标单位 state=2；S_11「宝马撞人」的致命 HP 写入完成后，后续动作跳过已撤退单位。	analysis/review/round3/vm/findings.md
 wagan.wa	0x4596d5	comment		战场对白要求说话单位 state=2；已撤退单位跳过对白。	analysis/review/round3/vm/findings.md
+wagan.wa	0x459777	function	ShowBattleDialogueForEitherPerson	按槽序分别查主、备人物，首个匹配槽须处于状态 2 才用其位置居中。若两个候选都不上图，仍用备用人物作对白头像。对已移动且已行动的单位，发言时暂清标志 6，结束再置回，使对白期间正常着色。本地 657 条 op 0x15 两个人物参数逐条相同。	wagang-godot/docs/eex.md
+wagan.wa	0x4598d1	comment		对白收尾经 0x442718 恢复标志 6，同时走该入口的 MOD 路径技能钩子 0x4D90BF。钩子另要求人物号 15 或 16 并匹配当前命令人物及移动路径。发行脚本没有把字面量 15 或 16 传给 op 0x15，动态人物参数仍须按具体场景判断。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x476029	function	SetStoryResourceMeterArrowVisibility	方向参数零选状态窗 +0xB4 的箭头对象，非零选 +0xE0，再调用 0x463183 变更显示状态。资源增减路径分别传 0、1，闪烁期间交替请求显示和隐藏。	wagang-godot/docs/eex.md
 wagan.wa	0x477adc	function	FindNonemptyBattleSlotForPerson	由人物查战斗槽，遍历时跳过 state=0，隐藏单位 state=1 可被找到；未找到时返回 0xFF。	analysis/review/round2/events/findings.md
 wagan.wa	0x47ca71	comment		以同一组宽高调用 0x47F41B，后者执行 BitBlt/SRCCOPY。首战原版截图的像素独立比对符合 1.5 倍双线性放大；从这条引擎指令无法定位最终放大由哪一层完成。	analysis/review/round4/first-battle/colour.md
 wagan.wa	0x47f41b	function	CopySurfaceToWindowDc	向窗口 DC 调用 BitBlt，光栅操作为 SRCCOPY，原、目标区域共用一组宽高。	analysis/review/round4/first-battle/colour.md
@@ -41,9 +68,18 @@ wagan.wa	0x47fb05	function	SetRegularRandomSeed	将输入的 32 位种子写入 
 wagan.wa	0x47fb13	function	RandomBelowBound	常规路径对无符号 n 小于 2 返回 0 且不推进状态；其余返回 NextRandom15() % n。入口跳往补丁以选择随机数模式。	analysis/review/round3/random/findings.md
 wagan.wa	0x47fb32	function	RollPercentChance	常规路径取 RandomBelowBound(100)，抽样值小于传入概率时判定成功。	analysis/review/round3/random/findings.md
 wagan.wa	0x48ecd4	label	RegularRandomState	常规随机数的 32 位状态，由设置种子与取数函数共同使用。	analysis/review/round3/random/findings.md
+wagan.wa	0x49cee0	label	StoryActorClickPendingState	剧情模式入口写入 0x00FF；合法的左键人物选择在 0x429BF9 写 0。0x429A14 要求该字为零且命中槽位小于 128 才派发点击，返回后写 0xFFFF。	wagang-godot/docs/eex.md
+wagan.wa	0x49cf68	label	StoryActorSlotTable	128 个剧情演员槽，每个 64 字节。+0x28 位 0x8000 表示活动；+0x3A 为区分演员种类的带标识编号。0x42896A 用两字段查重。	wagang-godot/docs/eex.md
+wagan.wa	0x4abf98	label	PreviousStoryPointerInputCode	交互处理在 0x4299E7 比较前次码与本帧码；有变化才更新此值并调 0x429B81。交互关闭时跳过此段。	wagang-godot/docs/eex.md
+wagan.wa	0x4af4bc	label	CurrentStoryPointerInputCode	0x429950 记录 0x42C56B 的本轮输出（0、1 或 2），供剧情点击分派判定新输入及区分左、右键。	wagang-godot/docs/eex.md
 wagan.wa	0x4b0772	label	TownInteractionWord	GS+2 的 16 位城镇交互字段。0x08 设置，0x0D 切场归零；R_04 离开牛头沟的下一段会再次清零。	analysis/review/round4/scenario/findings.md
 wagan.wa	0x4d00f8	function	LoadPersonGraphicOverrides	新游戏加载路径用 person.wa 文件名打开资源，成功时将 0x400 字节读到 0x55A000。	analysis/review/round4/first-battle/hero.md
 wagan.wa	0x4d05f9	function	ScriptOp78TransferData	剧本 0x78 读取参数并传输数据。写入人物字段 33 后同步检查战场 HP，检查返回后才推进下一条指令。	analysis/review/round3/vm/findings.md
+wagan.wa	0x4d6290	function	CloseVideoAndReleaseGameOverWindows	独立入口，只有剧本 op 0x6A 经 0x42C0A2 返回非零才由 0x416E08 调用。先关闭视频相关窗口，再用导入 PostMessageA 向 0x4CE000 缓存的 HWND 发送 0x564，尾跳 0x4752B0 释放动态库、GDI DC 和位图。R_00.wagan:0x0329D9 是实际游戏结束分支的 op 0x6A；Godot op_op_6a 停音并回标题，由引擎管理原平台句柄的生命周期。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d678c	function	CheckUnitAfterScriptHpWrite	找到目标后对单位 +0x10 的 HP 作有符号比较，小于等于零时调用 0x4121B0 设置撤退信号并处理撤退。	analysis/review/round3/vm/findings.md
 wagan.wa	0x4d9676	comment		读取 0x55AD00 选择随机数路径。开关为零时回到 0x47FB1B，另一分支使用独立状态。	analysis/review/round3/random/findings.md
 wagan.wa	0x55a000	label	PersonGraphicOverrides	人物外观覆盖表，以人物编号作字节索引。新游戏依据 person.wa 初始化；管毅的初值为 1。	analysis/review/round4/first-battle/hero.md
+wagan.wa	0x55ad00	label	AlternateRngEnabled	0x4DBE82 保存环境设定控件 1007 的状态，0x4D9676 和 0x4D96BD 据此切换备用 RNG。发行模板缺此控件，本地 PE 与伴随存档该双字都是零；发行剧本也未见直接取该地址作赋值。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x55ad04	label	AlternateRngState	只有备用 RNG 启用时，设置回调 0x4DBE8B 才写初始种子 50。0x4D9684 读状态，0x4D96A3 写回更新值。发行设置无法启用此路径，本地伴随存档该双字为零。	wagang-godot/docs/rules.md
+wagan.wa	0x565000	label	StorySpriteIndexByPerson	按人物表记录序号索引的 u16 剧情形象号。创建剧情演员时 0x426FD0 读取；0x78 的字段 0 也映射到此表。更换人物形象后，重复 0x30 会因同标识演员仍活动而在查图之前返回。	wagang-godot/docs/gfx.md
+wagan.wa	0x565800	label	BattleChronicleTextBuffer	0x4D1050 描述符的 +0xC 指向史录字符缓冲。0x413A8C 取缓冲指针，以 0x55EFF8 为追加长度，0x56B800 为尾界；0x4D185B 读首双字判断有无记录。R_00 文件 0x7F2 有首批史录文字，Godot 存为条目数组。	wagang-godot/docs/mod_patches.md

@@ -1,37 +1,104 @@
 program	va	kind	name	comment	source
+wagan.wa	0x405a71	comment		0x405889 的目标变化框参数续段。0x4D5681 已压入一项并把目标下标置于 EAX；此处取上下文 +0x430、+0x254、+0x84 的对应项，最后 0x405AB8 调 0x450984。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4404bd	function	BuildBattleActionForecast	按攻击、敌方策略、友方策略或物品计算预测；攻击预览使用纸面伤害，实际出手时才进行命中判定。	wagang-godot/docs/rules.md
 wagan.wa	0x440e89	function	DrawBattleForecastText	按指令类型绘制损伤、命中率、效果或物品说明，替换预测栏的常规文字。	wagang-godot/docs/rules.md
+wagan.wa	0x441488	function	ShowAiBattleActionPreview	镜头移至行动单位。普通物攻和施术均先画射程，再高亮所选目标并调用 0x4404BD 显示预测。每段重绘后检查输入，可提前结束，否则等待 4 个刻度。真正执行物攻和施术在返回之后，分别在 0x43AC3F 和 0x43B3C3。Godot 的 AI 直接执行动作。	wagang-godot/docs/rules.md
 wagan.wa	0x449bac	function	IsForecastHpDamageStrategy	判断指定策略是否在敌方目标预览中显示兵力损伤。	wagang-godot/docs/rules.md
 wagan.wa	0x449c36	function	IsForecastMpDrainStrategy	判断是否为在敌方预测中处理策略值变化的暗鬼。	wagang-godot/docs/rules.md
 wagan.wa	0x449c55	function	IsForecastHpHealingStrategy	检查是否属于在友方预测中恢复兵力的策略 39 至 43。	wagang-godot/docs/rules.md
 wagan.wa	0x449c7a	function	IsForecastMpRecoveryStrategy	检查是否为友方预测中恢复策略值的策略 44、45。	wagang-godot/docs/rules.md
+wagan.wa	0x449c9f	function	TickBattleWeatherPanel	天气面板的定时刷新入口，使用全局战场对象调用 0x44A2FC 绘制并推进一帧。	wagang-godot/docs/rules.md
 wagan.wa	0x449cae	function	RequestPlayerPhaseEnd	战场菜单入口：战场模式下以参数 6 调用 0x40BE20 记录请求，再调用 0x453E32 清理地图显示。本入口不直接打开结束回合询问框。	wagang-godot/docs/rules.md
 wagan.wa	0x449cec	function	ShowVictoryConditionsFromMenu	战场模式且战斗编号小于 58 时取胜利条件。空串或长度超过 249 时改用「现在无法显示」，显示后再调用 0x45A0CE，由目标区域状态决定是否闪烁。	wagang-godot/docs/rules.md
+wagan.wa	0x449d96	function	OpenOrRaiseBattleMinimap	战场菜单命令 108。已显示则 BringWindowToTop；否则先合成地图，ShowWindow(SW_SHOW) 后再合成。	wagang-godot/docs/rules.md
+wagan.wa	0x449eca	function	RefreshBattleTurnCounter	玩家阶段开始前读取上限 +3 和零基回合 +2，以回合加一和上限作为参数更新原版回合栏。	wagang-godot/docs/rules.md
+wagan.wa	0x449f91	function	UpdateBattleWeatherLevel	先取 rand(8)。参数低字节小于 6 时直接设等级，否则将等级加一并向随机值走一步，再在六档间循环。仅显示天气改变时停计时器 999，运行 Xben[52+天气]，读 Xthree[天气]，重新设置 500 ms 计时器。	wagang-godot/docs/rules.md
+wagan.wa	0x44a1d4	function	GetDisplayedBattleWeather	用战场对象 +0x11 的气候行和 +4 的天气等级查 0x48E100，每行六档，返回显示天气编号。	wagang-godot/docs/rules.md
+wagan.wa	0x44a1f9	function	FindLevelForWeatherStrategy	晴、阴从等级 0 起找第一个匹配项，无匹配返回 6；雨类从 5 向 0 找第一个雨、暴雨或雪，无匹配返回 0。本地五行天气表均含晴、阴和至少一种降水。	wagang-godot/docs/rules.md
+wagan.wa	0x44a3f6	function	EnableBattleWeatherFrames	置战场对象 +0x14 为 1、帧索引 +0x18 为 0，并隐藏句柄 0x4B5FDC 指向的窗口。	wagang-godot/docs/rules.md
+wagan.wa	0x44a421	function	DisableBattleWeatherFrames	清零战场对象 +0x14；绘制入口 0x44A2FC 在此标志为 0 时跳过画帧与帧号递增。	wagang-godot/docs/rules.md
 wagan.wa	0x44a436	function	DrawMinimapUnitMarkers	遍历 115 槽，只绘制状态 2。阵营 0/1/其余的色号为 0x2A/0xAD/0xAC。仅阵营 0 且单位 +0x0D 同时含 0x02 和 0x04 两个标志时，再用 0x2E 绘制中心。	wagang-godot/game/src/battle/minimap.gd
 wagan.wa	0x44a6db	function	DrawMinimapViewportFrame	将战场当前可见范围换算为缩小图上的视野框，每格 6 像素。	wagang-godot/game/src/battle/minimap.gd
+wagan.wa	0x44a842	function	SetBattleMinimapFrameRect	把四个端点复制到战场对象 +0x50C..+0x518，左上、右下均按缩小图像素计。拖动成功释放时采用预览框。	wagang-godot/docs/rules.md
 wagan.wa	0x44a88a	function	ComposeBattleMinimap	将战场像素尺寸按 48 像素一格换算为缩小图尺寸，绘制地图底图并调用单位标记和视野框绘制。	wagang-godot/game/src/battle/minimap.gd
+wagan.wa	0x44b046	function	DrawBattleLootSummary	从奖励的三个物品槽数出非 0xFF 的有效项目。没有物品时跳过战利品画面；否则绘制标题和图文条，按原槽序跳过空位。这是报酬画面后的显示流程，发放本身由剧本指令另行处理。	wagang-godot/docs/rules.md
+wagan.wa	0x44b22a	comment		有效战利品少于三件时，原版给首条图文条起始纵坐标加 96 像素。Godot reward_screen 检查传入数组长度，而 op 0x59 始终传三个槽，因而不会应用该偏移。S_00 文件 0xBBE8 仅奖一件活血解毒膏。	wagang-godot/docs/rules.md
+wagan.wa	0x44b5a8	function	ShowBattleRewardSequence	由 op 0x59 调用，遮暗战场、选择 BGM 9，并按终局标志选结束标题。普通分支显示酬金后调用 0x44B046。发行剧本有 137 个奖励指令，未见终局标志置为非零有效值的调用。	wagang-godot/docs/rules.md
+wagan.wa	0x44bac2	function	ShowBattleStartBanner	由 op 0x5A 调用，两侧逐列遮暗战场，显示开始作战并等待 20 tick 后恢复画面。S_00 文件 0x34CA 即为此指令，发行 58 个 S 剧本各有一处。	wagang-godot/docs/eex.md
+wagan.wa	0x44bd27	function	ShowBattleVictoryConditions	由 op 0x1A 调用，遮暗战场后显示胜利条件标题、逐行正文、限制回合数。S_00 文件 0x2C89 正文为击退麻叔谋。每段按字节取正文，显示后回到处理循环。	wagang-godot/docs/eex.md
+wagan.wa	0x44bef5	comment		每次最多取 28 个正文 GBK 字节，另加两个前导空格。未到字符串末尾时 0x44C039 回跳继续取字节。Godot 对同一换行段只保留前 28 字节。S_08 文件 0xA327 的最后一个全角感叹号在原版进入续行，Godot 省略。	wagang-godot/docs/eex.md
 wagan.wa	0x44e706	function	CycleToReadyPlayerUnit	按槽号检查 0～34 槽，将通过状态、行动及异常筛选者收集为临时列表。轮换索引先加一、达到列表长度时归零，再定位该项。无候选时显示「没有可以行动的部队。」	wagang-godot/docs/rules.md
+wagan.wa	0x44efd9	comment		有效回合且非续战首轮、零基回合号非零时才以参数 0xFF 更新天气。回合超时判定在 0x44EEFF 先行。重制普通循环结束一轮先调用 set_weather(6)，下轮才判超时；最后一轮未提前结束时会多抽一次天气随机数。	wagang-godot/docs/rules.md
+wagan.wa	0x450036	function	ShowPlayerUnitChangeGauge	为我军单位在 0x44FC4B 选出的邻近区域绘制 4×3 格变化框，显示兵力、策略值、人物经验和装备经验。只改显示用增量；后续调用方另写人物及装备数值。Godot BattleHUD.gauge 复现分段提示。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x45019f	comment		武器续段：判断是否宝物，显示上限普通 100、宝物 250，宝物上限不查等级。只在原经验加显示增量超上限时改写显示参数。SV05D.WAS 中管毅一级轩辕神枪是宝物，提示上限 250；真正升级在九级前用 150。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4507ea	comment		只在两种装备显示增量都为零时跳过四刻度动画。上方武器缺失或经验为 0xFF 时将武器显示标志清零但保留其增量参数，护具同类路径会把增量清零。若调用者传入非零武器增量，原版仍可停留四刻度，Godot 将该增量置零。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x450984	function	ShowBattleUnitChangeGauge	兵力、策略值、人物经验和两种装备经验共五项皆零才直接退出。阵营字节为零经 0x450036 绘三行与装备，其他阵营走两行。单挑关闭 0x44996C 用此入口显示奖给我军第 1 方的经验，再于 0x449996 另行结算。	wagang-godot/docs/duel.md
 wagan.wa	0x450ed5	function	DrawForecastResourceBars	在 HP、MP 条上用不同颜色标出预测的变化量。数字继续显示单位当前值。	wagang-godot/docs/rules.md
+wagan.wa	0x45111c	function	ComputeBattleGaugeFill128	种类 0 或 1 取人物最大兵力或最大策略值，种类 2 的经验上限固定 100，经验低字节为 0xFF 时作满值。先截断百分比再换算成 128 像素宽。Godot 对正常范围沿用同一公式，并额外限制百分比。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x451a93	function	GetBattleViewScrollX	返回战场视图 +4 的水平卷动量，以地图逻辑像素为单位。	wagang-godot/docs/rules.md
+wagan.wa	0x451aa4	function	GetBattleViewScrollY	返回战场视图 +8 的垂直卷动量，以地图逻辑像素为单位。	wagang-godot/docs/rules.md
+wagan.wa	0x451c2a	function	BuildBattleHighlightStipple	将颜色索引写入视图 +0x6C，在 +0x6F 生成 48×48 遮罩。横纵像素坐标和为偶数写入指定色，奇数写零。目标区闪烁传入调色板索引 0x28。	wagang-godot/docs/rules.md
+wagan.wa	0x451cd8	function	DisableBattleHighlightStipple	将视图 +0x6C 设为 0xFF，后续重绘跳过交错点阵图层。	wagang-godot/docs/rules.md
+wagan.wa	0x45218f	function	RedrawBattleCellRectangle	按视区格坐标及宽高重绘矩形。在 +0x6C 非 0xFF 时叠绘 +0x6F 的 48×48 交错点阵。目标区域的亮、灭都通过本函数局部重绘。	wagang-godot/docs/rules.md
+wagan.wa	0x453b13	function	RedrawVisibleBattleMap	将地图对象 +0x14 和 +0x18 的像素尺寸各除以 48，调用 0x45218F 从可视区局部原点重绘网格。S_00.wagan 0x2B69 的单挑关闭经 0x449923 触发这条路径，MOD 提交时清单挑头像的覆绘标志。	wagang-godot/docs/duel.md
 wagan.wa	0x4541a9	function	RefreshHoveredTargetForecast	选择目标时，光标移到新格便检查单位及阵营；符合当前指令的候选显示行动预测。	wagang-godot/docs/rules.md
+wagan.wa	0x454cef	function	ScrollBattleViewInTileSteps	将视图左上角移到传入的地图格。两轴独立向目标推进，每次步长为剩余格距整除 4 加 1、上限 4 格，调用 0x454B7E（模式 0）更新视图，直到两轴抵达。	wagang-godot/docs/rules.md
+wagan.wa	0x45503f	function	CenterBattleViewOnCell	视区宽高各整除 48 得可见格数；每轴从目标格减去可见格数的一半（向下取整，负差置零），再按地图远边界修正视区起点，交给 0x454CEF 整格滚动。	wagang-godot/docs/rules.md
 wagan.wa	0x45576d	function	ShowBattleTerrainPopup	自由选人时点击无可见单位的格子，显示地形小窗。位置由选中格与视区决定，与全图地形一览分开。	wagang-godot/docs/rules.md
-wagan.wa	0x45a0ce	function	FlashBattleGoalArea	镜头移到指定目标区域附近，按十拍亮、十拍灭循环三次。	wagang-godot/docs/rules.md
+wagan.wa	0x455db9	function	SetBattleViewHorizontalPixelOffset	将参数原值写入战场视图 +4。缩小图拖动释放时传入由预览框左端换算出的地图像素。	wagang-godot/docs/rules.md
+wagan.wa	0x455de0	function	SetBattleViewVerticalPixelOffset	将参数原值写入战场视图 +8。缩小图拖动释放时传入由预览框上端换算出的地图像素。	wagang-godot/docs/rules.md
+wagan.wa	0x455ffd	function	SetBattleSceneExitState	仅战斗模式将传入状态低字节写入 0x4B3D08+1 并返回 1，非战斗返回 -1。S_00.wagan 0xC812 的指令 0x49 置 2，紧邻 0xC814 的指令 0x0E 置 3，后者走失败/Game Over 路径。Godot 各用独立脚本处理器。	wagang-godot/docs/eex.md
+wagan.wa	0x45a0ce	function	FlashBattleGoalArea	四个坐标分别限在地图内，反向矩形直接返回。每轴含 1～3 格取起点，含 4 格以上取向上取整的中点。镜头定位后按视区坐标重绘，0x28 整格交错点阵亮十拍、清除十拍，共三次。	wagang-godot/docs/rules.md
 wagan.wa	0x4603c1	function	BattleMinimapWindowProc	SmallMap 窗口过程，分派窗口关闭、绘制及鼠标等消息。	wagang-godot/game/src/battle/minimap.gd
+wagan.wa	0x460cb1	function	BeginMinimapFrameDrag	按下左键先重建矩形并存下客户区坐标，仅在原视野框闭区间内才 SetCapture、记下抓取点并置拖动标志。	wagang-godot/docs/rules.md
+wagan.wa	0x460d59	function	ResetMinimapFrameDrag	将指针位置和抓取点归零，由战场视野框重建原始矩形与预览矩形，计算缩小图边界和视野框跨距，并清除拖动标志。	wagang-godot/docs/rules.md
+wagan.wa	0x460ec2	function	PreviewMinimapFrameDrag	从按下位置计算两轴有符号位移，各自以 IDIV 6 向零截断并乘回 6，将预览框限在缩小图内。指针越出图片则恢复原框、取消捕获和拖动。	wagang-godot/docs/rules.md
+wagan.wa	0x461157	function	FinishMinimapFrameDrag	仅在拖动有效时采纳预览框，将其左上角相对图片原点的像素差乘 48 除 6，分别写入战场相机横纵偏移，再复位拖动并释放捕获。	wagang-godot/docs/rules.md
+wagan.wa	0x4611fa	function	PaintOrRestoreMinimapFrameEdges	仅在缩小图窗口可见时处理闭区间的四边。参数为零用 0x47E251 保存边缘图像并画框；非零用 0x47E09B 将保存的边缘图像贴回。	wagang-godot/docs/rules.md
+wagan.wa	0x461c70	function	GetMinimapImageOrigin	返回战场对象 +0x508，前两字节为缩小图图片左上角在客户区的横纵偏移。	wagang-godot/docs/rules.md
+wagan.wa	0x461c90	function	GetMinimapFrameRect	返回战场对象 +0x50C 的四个 32 位视野框端点，用于抓取前复位。	wagang-godot/docs/rules.md
 wagan.wa	0x46c53b	function	InitTerrainOverview	地形效果和消耗机动力两个列表共用的填表例程。建立 28 列、准备 MapAtr.dll 图标，并按 0x4D5FBC 的地形显示标志插入行。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x46c64f	comment		共享句柄为空时创建 48×48 图像列表，随后从 Mapatr.dll 加载位图 100–123，按资源号顺序追加。本地 DLL 还有 124–127，地形一览初始化的 24 次循环不会装入它们。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x46c7a0	function	DrawTerrainOverviewRow	两个地形列表共用的逐行绘制函数。从列表行取地形号，遍历 28 列；首列绘制地形图、地形名和允许的策略图标，其余 27 列按兵种族调用各页的数值格式化虚函数。	wagang-godot/game/src/ui/terrain_window.gd
+wagan.wa	0x46c8b5	comment		地形首列先绘制共享列表中以地形号索引的 48×48 图，再按火、水、地、风顺序逐项检查施法地形。四个代表策略为编号 0、5、15、10；本地 data.wa e5 的图标字段分别为 0、1、3、2。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x46ca6a	comment		兵种族列将列映射中的家族号与地形号传给虚函数 +0x58。地形效果页用 0x46CC75，消耗机动力页用 0x46CD90。data.wa e4 的山贼山地效果为 12、消耗为 1，与重制数据一致。	wagang-godot/docs/rules.md
 wagan.wa	0x46cb68	function	CompareTerrainOverviewRows	地形列（列类 -1）直接比较两个地形号。其余列经虚函数 +0x54 取对应兵种与地形的单元格数值，再以其差值排序。	wagang-godot/game/src/ui/terrain_window.gd
+wagan.wa	0x46cbc9	function	ReleaseTerrainOverviewImageList	有正引用计数才减 1；减到 0 后调用 ImageList_Destroy 并清空 0x4B68D0，随后继续通用列表清理。地形效果和消耗机动力的虚表都使用此入口。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x46cc12	function	GetTerrainOverviewEffect	先查兵种与地形的移动消耗。消耗为 0xFF 时返回零，否则返回相应地形效果。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x46cc75	function	DrawTerrainOverviewEffect	绘制地形效果单元格。不可进入或数值为零显示双横线；其余按值着色，显示范围为 8 至 12。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x46cd5e	function	GetTerrainOverviewMoveCost	按每个兵种系列 0x3C 字节定位地形记录，读取指定地形的移动消耗。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x46cd90	function	DrawTerrainOverviewMoveCost	绘制消耗机动力单元格。0xFF 显示双横线，其他数值以数字和对应颜色显示。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x46ec96	function	InitializeTerrainOverviewDialog	初始化模板 335 中两个独立的 SysListView32，控件 1026 为地形效果、1027 为消耗机动力。再向控件 1029 插入两页标签，初始选第 0 页。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x46edba	function	SwitchTerrainOverviewTab	按索引在两个原生列表间调用 ShowWindow，隐藏旧页并显示新页，不重建列表或重置滚动位置。重制每次切页将纵向位置设为首行，横向偏移在两页间共用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x46ee76	function	OpenTerrainOverviewDialog	菜单处理 0x474D9E 调用此入口，以资源号 335 经 0x46D098 进入原生模态对话。城镇和战斗的重制系统菜单均可打开地形情报一览。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x479d12	function	BuildArmyRosterRows	按当前场景与阵营填充列表。战场我军页包含 0–34 槽在场单位（含友军），敌军页取 35–114 槽。	wagang-godot/game/src/ui/unit_list_window.gd
 wagan.wa	0x479f91	function	CompareArmyRosterRows	按所选列比较部队。姓名按人物编号，部队属性另查兵种系列次序；等级、经验等数值可按高低排列。	wagang-godot/game/src/ui/unit_list_window.gd
 wagan.wa	0x47a64f	function	DrawArmyRosterCell	绘制部队一览的列表单元格，可显示人物、部队属性、等级和当前能力。	wagang-godot/game/src/ui/unit_list_window.gd
 wagan.wa	0x47ade4	function	OpenOfficerFromArmyRoster	先取列表行的人物号并调用 0x479795 打开情报，战场模式随后定位到单位，再激活武将情报窗。此入口没有关闭部队一览。	wagang-godot/game/src/ui/unit_list_window.gd
 wagan.wa	0x47ae51	function	SwitchArmyRosterSide	切换一览的我军或敌军页，重新填入数据并沿用选定的排序列。	wagang-godot/game/src/ui/unit_list_window.gd
 wagan.wa	0x47af8a	function	OpenArmyRoster	菜单命令 105 打开资源 186 部队情报一览。战场可切换我军与敌军，城镇列出队伍成员。	wagang-godot/game/src/ui/unit_list_window.gd
+wagan.wa	0x47fad0	function	SubtractUnsignedBytesToZero	取两个参数的低字节作无符号比较，在 AL 中返回 max(第一项－第二项, 0)。战场镜头和闪烁区域换算格坐标时调用。	wagang-godot/docs/rules.md
 wagan.wa	0x486408	label	ArmyRosterClassSortOrder	部队属性列排序用的兵种系列次序。	wagang-godot/game/src/ui/unit_list_window.gd
+wagan.wa	0x486cc8	label	TerrainReportTabLabelPointers	两项字符串指针，依次指向「地形效果」「消耗机动力」。0x46ED66 按 0、1 读取并插入模板 335 的页签；Godot terrain_window.gd 显示同名标签。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x48bdb0	label	BattleTerrainNamePointers	从平原起的 30 项地形名称指针组。0x4D1CBE 为战场坐标栏按地形号查名。第 13 项指向 0x48C44C「大河」，第 9 项为「浅滩」。Godot Game.terrain_name 同样从本表读。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x48c44c	label	BattleLargeRiverTerrainName	GBK 初值「大河」，由 0x48BDB0 的零基第 13 项指针使用。原版战场初始化 0x44D1ED 可写「海洋」，0x44D1F9 可恢复「大河」。S_12.wagan 0x44 将本地址送入 EV[9]，随后用 0xA3BA、0xF3D1 两字组成「海洋」。	wagang-godot/docs/eex.md
+wagan.wa	0x48c9e6	label	AssassinationNoticeFormat	GBK「%s被暗杀了！！」。0x4093D3 的显示分支取人物名作为格式参数，经样式 2 消息框显示；标注限定为被暗杀提示而不是战场短浮字。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x48e100	label	BattleClimateWeatherRows	五种气候各六个等级的显示天气号，0 晴、1 阴、2 雨、3 暴雨、4 雪。首战 S_00 的 0x45（偏移 0x5D）选气候 2、等级 1，显示阴。	wagang-godot/docs/rules.md
+wagan.wa	0x4b0758	label	BattleTitleTextBuffer	0x40BB7F 复制传入的 ANSI 字符串到此处，再进入 0x476612 刷新标题栏；Godot 保留 Addr 中独立的战场栏字符串。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4b3d10	label	BattleGoalRepeatFlag	剧本 0x5B 将此字段设为参数 flag 是否为零。查看胜利条件后据此再次闪烁区域；强制显示参数可绕过此判定。	wagang-godot/docs/rules.md
+wagan.wa	0x4b3d14	label	BattleGoalBounds	四个连续字节按 x1、y1、x2、y2 保存剧本 0x5B 设置的闭区间目标矩形。	wagang-godot/docs/rules.md
 wagan.wa	0x4b4238	label	ReadyUnitCycleIndex	检索未执行部队使用的当前序号，每次玩家回合开始时归零。	wagang-godot/docs/rules.md
+wagan.wa	0x4b68d0	label	TerrainOverviewImageListHandle	两页共享的 Win32 小图像列表句柄。初始化时首次创建，以 LVM_SETIMAGELIST 绑定到各控件；末次释放清回零。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d1385	function	PaintChronicleText	在历史情报正文区按类别着色，按写入顺序或分组结果绘制可见行。	wagang-godot/game/src/ui/history_window.gd
 wagan.wa	0x4d15bf	function	SplitChronicleEntryIntoLines	拆分历史情报条目生成行，在编号显示开关关闭时处理行首编号。	wagang-godot/game/src/ui/history_window.gd
+wagan.wa	0x4d1679	function	EditNumberedChronicleEntry	0x16 的类别低字节为 0xFF 且史录非空时调用。从第一个文本（缓冲起点 +2）起按编号找首个匹配项。新文本仅含编号则连同两字节前缀删除，否则替换正文并调整长度、搬移后续条目。无匹配直接返回。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d174b	function	ParseChronicleNumberPrefix	史录匹配按前缀字节减 0x30 并按十进制位权求和，同时返回吃掉的字节数。上界比较为 ja 0x3A，故 ASCII 冒号也在可接受范围，单个冒号贡献值 10；无前缀时数值与长度为零。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d18e1	function	HandleChronicleOrderCommand	处理控件 1031 按顺序显示，更新顺序标志并将滚动位置移回顶部。	wagang-godot/game/src/ui/history_window.gd
+wagan.wa	0x4d3d89	comment		沿用 0x450036 的栈帧，读取人物装备槽 0 的经验存入 [EBP−0x4C]、装备号送 ECX，跳回 0x45019F。补丁只准备显示数据。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3da7	comment		沿用 0x450036 的栈帧，读取人物装备槽 1 的经验存入 [EBP−0x4C]、装备号送 ECX，跳回 0x4501F2。护具的显示上限与武器一样是普通 100、宝物 250。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d5fa1	function	RetainTerrainOverviewImageList	把 0x4B68D4 的共享引用计数加 1，并返回 0x4B68D0 的图像列表句柄。0x46C726 只在句柄非零时调用此函数。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d5fbc	label	TerrainOverviewRowEnabled	地形一览的逐地形显示标志。24 字节中值为 1 的编号为 0、1、2、3、4、7、8、9、10、13、16、23。0x46C75B 以 EAX 查表，0x46C76A 插入循环序号。首轮仅将内存中的序号清零，实际查表下标取决于前序 EAX；递增后的各轮两者相同。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4e0000	comment		空格地形情报弹框的名字索引保护。0x4559BA 传入已零扩展的地形号，大于 29 时改取 0 号平原名。这个入口只修改查名字的寄存器，Godot 在弹框模型中归一化整个地形号。本地 Yun.wa 的 59 张初始地图没有大于 29 的地形。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x558100	label	TerrainOverviewClassHeadings	地形一览的 28 个列名，每项占 5 字节。第 0 项为「地形」，随后 27 项是兵种系列。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x55eff8	label	ChronicleBufferUsedBytes	EV[4094]。0x16 普通类别追加一条后增加复制后的字节数加 2；类别低字节 0xFF 更新原条目时由 0x4D1679 按长度差修正。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x55effc	label	ChronicleMessageCategory	EV[4095]。0x413A7E 先按 dword 判零（显示消息框），非零再按低字节 0xFF 区分编辑与追加。处理后清零。	wagang-godot/docs/mod_patches.md
