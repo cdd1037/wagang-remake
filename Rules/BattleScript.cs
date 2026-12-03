@@ -84,6 +84,14 @@ internal static class BattleScript
                     foreach (var target in battle.ScriptTargets(a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7]))
                         yield return new(SceneOp.StageDamage,target.Data.PersonId,X:a[10],Value:a[11],Items:a);
                     break;
+                case 0x21:
+                    if ((uint)a[0] < battle.Map.Columns && (uint)a[1] < battle.Map.Rows && a[2] is 0 or 1)
+                    {
+                        if (a[3] is not (0 or 65535) && a[4] != 1) yield return new(SceneOp.Focus,X:a[0],Y:a[1]);
+                        yield return new(SceneOp.FireTerrain,X:a[0],Y:a[1],Value:a[2]);
+                        if (a[2] == 0 && a[4] != 1) yield return new(SceneOp.Sound,Person:19,Value:1);
+                    }
+                    break;
                 case 0x6b when a[2] == 65535: break;
                 case 0x6b when a[2] < 100:
                     if (a[3] != 0) yield return new(SceneOp.Focus,X:a[0],Y:a[1]);
@@ -100,7 +108,12 @@ internal static class BattleScript
                     break;
                 case 0x61: yield return new(SceneOp.DuelStart); break;
                 case 0x64: yield return new(SceneOp.DuelAction,X:a[0],Value:a[1]); break;
-                case 0x66 when a[1] == 1: yield return new(SceneOp.DuelDash,X:a[0],Value:a[2]); break;
+                case 0x65 when a[1] <= 4:
+                    yield return new(SceneOp.DuelBlow,X:a[0],Y:a[2],Value:a[1]);
+                    break;
+                case 0x66 when a[1] <= 2:
+                    yield return new(SceneOp.DuelSpecial,X:a[0],Y:a[1],Value:a[2]);
+                    break;
                 case 0x62:
                     winner = a[0];
                     yield return new(SceneOp.DuelWin,Person:duelists[winner],X:winner);

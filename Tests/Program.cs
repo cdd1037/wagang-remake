@@ -462,6 +462,45 @@ try
             Check(Enumerable.Range(0,5).Select(i => secondBattle.World.Memory.Read(0x48b350+4*i))
                 .SequenceEqual(new uint[] {0,24,21,11,65535}),"R_02 forced sortie order");
             Check(secondBattle.Aftermath.NextFile == 5 && secondBattle.Aftermath.Recruits.Contains(13),"R_02 sortie");
+            var third = secondBattle.EnterBattle(directory);
+            Play(third,third.Events.Introduction,1);
+            Check(third.BattleNumber == 5 && third.Goal.Contains("歼灭") && third.Actor(24).Active &&
+                third.Actors.Where(u => u.Data.PlayerControlled).Select(u => u.Data.PersonId)
+                    .SequenceEqual(new[] {0,24,21,11,13}),"S_02 sortie includes the late recruit");
+            third.Save(copyPath);
+            var defend = BattleSession.FromSave(directory,copyPath);
+            foreach (var ev in defend.CheckEvents()) Play(defend,ev,2);
+            Check(defend.Flags.Contains(10) && !defend.Flags.Contains(11),"defend the pass route");
+            var invader = defend.Actors.First(a => a.Active && a.Data.Side >= 2);
+            invader.Position = (9,2);
+            foreach (var ev in defend.CheckEvents()) Play(defend,ev,1);
+            Check(defend.Outcome == BattleOutcome.Defeat && defend.VictoryText!.Contains("山寨"),"fort occupied");
+            foreach (var ev in third.CheckEvents()) Play(third,ev,1);
+            Check(third.Flags.Contains(11) && third.FireCells.Count == 6 && third.Terrain((5,12)) == 26,
+                "eastern breakout and terrain fire");
+            third.Save(copyPath);
+            third = BattleSession.FromSave(directory,copyPath);
+            Check(third.BattleNumber == 5 && third.Aftermath.ScriptNumber == 6 && third.FireCells.Count == 6 &&
+                third.Terrain((5,12)) == 26,"third battle checkpoint");
+            var thirdFile = EexScenario.Load(directory,5);
+            foreach (string title in new[] {"谢映登VS殷岳","管毅VS石子海","王伯当VS石子天"})
+            {
+                var duel = Play(third,thirdFile.Scenes[1].Single(e => e.Title == title),1);
+                Check(duel.Any(s => s.Kind == SceneOp.DuelBlow) && duel.Any(s => s.Kind == SceneOp.DuelSpecial) &&
+                    duel.Count(s => s.Kind == SceneOp.DuelClose) == 1,title);
+            }
+            foreach (string title in new[] {"石子天阵亡确认","李密撤退确认"})
+            {
+                var section = thirdFile.Scenes[1].Single(e => e.Title == title);
+                int person = section.Conditions.First(i => i.Code == 0x36).Args[0];
+                third.DefeatForCheck(person);
+                Play(third,section,1);
+            }
+            foreach (var enemy in third.Actors.Where(a => a.Data.Side >= 2)) enemy.Presence = UnitPresence.Retired;
+            foreach (var ev in third.CheckEvents()) Play(third,ev,1);
+            Check(third.Outcome == BattleOutcome.Victory && third.BeginStory(directory).Progress.ScriptNumber == 6,
+                "S_02 commander events and victory handoff");
+            Console.WriteLine("Passed S_02 deployment, both opening routes, fire persistence, fort loss, three duels and victory.");
             Console.WriteLine("Passed R_02 guest room, offerings, prison, room checkpoint and sortie.");
             Console.WriteLine("Passed S_01 deployment, save, ambush, reinforcements, victory and R_02 entry.");
         }

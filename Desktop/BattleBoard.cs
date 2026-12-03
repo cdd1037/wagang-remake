@@ -186,6 +186,8 @@ public partial class BattleBoard : Control
         if (goalVisible)
             foreach (var exit in session.ExitCells)
                 DrawTexture(attackDots, Pixel(exit));
+        foreach (var cell in session.FireCells.Keys)
+            DrawCaption("火",Pixel(cell)+TileSize/2,20,Colors.OrangeRed);
         foreach (var marker in session.TreasureMarkers)
         {
             Vector2 center = Pixel(marker) + Vector2.One * (Tile / 2);

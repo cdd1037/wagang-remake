@@ -63,6 +63,7 @@ internal sealed partial class BattleSession
     public BattleMap Map { get; }
     public IReadOnlyList<BattleActor> Actors { get; }
     public OpeningEvents Events { get; }
+    internal Dictionary<Cell,byte> FireCells { get; } = [];
     public HashSet<Cell> TreasureMarkers { get; } = new();
     public HashSet<Cell> ExitCells { get; } = new();
     public int TurnLimit { get; private set; }
@@ -393,6 +394,15 @@ internal sealed partial class BattleSession
     {
         switch (step.Kind)
         {
+            case SceneOp.FireTerrain:
+                var burning = (step.X,step.Y);
+                if (step.Value == 0)
+                {
+                    FireCells.TryAdd(burning,Terrain(burning));
+                    World.SetTerrain(step.X,step.Y,26);
+                }
+                else if (FireCells.Remove(burning,out byte oldTerrain)) World.SetTerrain(step.X,step.Y,oldTerrain);
+                break;
             case SceneOp.TreasureMark:
                 if (step.Value == 0) TreasureMarkers.Add((step.X,step.Y));
                 else TreasureMarkers.Remove((step.X,step.Y));

@@ -112,7 +112,11 @@ public partial class Battlefield : VBoxContainer
                 FocusCell(next.Actor(next.Opening.FocusId).Position);
                 playingOpening = true;
                 skipOpening = OS.GetCmdlineUserArgs().Contains("--skip-opening");
-                try { await PlayScene(next.Events.Introduction); }
+                try
+                {
+                    await PlayScene(next.Events.Introduction);
+                    await ResolveEvents();
+                }
                 finally
                 {
                     playingOpening = skipOpening = false;
@@ -335,7 +339,9 @@ public partial class Battlefield : VBoxContainer
         {
             if (skipOpening && step.Kind is not (SceneOp.Move or SceneOp.Music or SceneOp.DuelClose or SceneOp.Choice))
             {
-                game.ApplyStep(step);
+                if (step.Kind == SceneOp.Spoils) game.AwardSpoils(game.PrepareSpoils(step.Value,step.Items!));
+                else if (step.Kind == SceneOp.ResultBonus) game.ResultBonus();
+                else game.ApplyStep(step);
                 continue;
             }
             switch (step.Kind)
@@ -358,7 +364,7 @@ public partial class Battlefield : VBoxContainer
                     await board.OpenDuel(left,right,SmallPortrait(left),SmallPortrait(right),step.Value);
                     break;
                 case SceneOp.DuelEnter: case SceneOp.DuelStart: case SceneOp.DuelSpeech:
-                case SceneOp.DuelAction: case SceneOp.DuelDash: case SceneOp.DuelWin:
+                case SceneOp.DuelAction: case SceneOp.DuelBlow: case SceneOp.DuelSpecial: case SceneOp.DuelWin:
                     await board.PlayDuel(step,() => skipOpening);
                     break;
                 case SceneOp.DuelClose:

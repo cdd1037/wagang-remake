@@ -10,7 +10,7 @@ namespace Wagang.Rules;
 
 internal sealed partial class BattleSession
 {
-    private const int SaveVersion = 6;
+    private const int SaveVersion = 7;
     private readonly byte[] originalDigest;
     public int Music { get; private set; } = 255;
     public bool CanSave => variables.GetValueOrDefault(0x4ce004,1) != 0 && (Outcome == BattleOutcome.Victory || (!Stopped && Phase == OpeningPhase.Player)) && Input == PlayerInput.SelectUnit
@@ -58,6 +58,11 @@ internal sealed partial class BattleSession
             }
             Cells(ExitCells);
             Cells(TreasureMarkers);
+            w.Write(FireCells.Count);
+            foreach (var (cell,terrain) in FireCells.OrderBy(p => p.Key))
+            {
+                w.Write(cell.X); w.Write(cell.Y); w.Write(terrain);
+            }
             w.Write(Chronicle.Count);
             foreach (var entry in Chronicle) { w.Write(entry.Id); w.Write(entry.Category); w.Write(entry.Text); }
             w.Write(Actors.Count);
@@ -114,7 +119,7 @@ internal sealed partial class BattleSession
         using var stream = new MemoryStream(payload,false);
         using var r = new BinaryReader(stream);
         int number = r.ReadInt32(), count = r.ReadInt32();
-        if (number is not (1 or 3) || count < 0 || count > 15 || (count == 0) != (number == 1))
+        if (number is not (1 or 3 or 5) || count < 0 || count > 15 || (count == 0) != (number == 1))
             throw new InvalidDataException("存档出战队列无效。");
         var party = new Wagang.Original.SortieMember[count];
         var ids = new HashSet<int>();
@@ -171,6 +176,8 @@ internal sealed partial class BattleSession
         }
         ReadCells(ExitCells);
         ReadCells(TreasureMarkers);
+        int fires = Number(0,Map.Columns*Map.Rows);
+        for (int i = 0; i < fires; i++) FireCells.Add(ReadCell(),r.ReadByte());
         int lines = Number(0,65536);
         for (int i = 0; i < lines; i++) Chronicle.Add(new(r.ReadInt32(),r.ReadByte(),r.ReadString()));
         Number(Actors.Count,Actors.Count);

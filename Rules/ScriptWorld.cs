@@ -273,6 +273,7 @@ internal sealed partial class ScriptWorld
         foreach (var ((person,field),v) in fields) SetField(person,field,v);
     }
 
+    internal void SetTerrain(int x,int y,byte value) => Write(MapBuffer+1600+y*battle.Map.Columns+x,1,value);
     internal byte Terrain(int x,int y) => ReadByte(MapBuffer+1600+y*battle.Map.Columns+x);
 
     private void Write(int at,int width,int value)
