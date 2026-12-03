@@ -8,8 +8,9 @@ using Cell = (int X, int Y);
 
 namespace Wagang.Rules;
 
-internal sealed record StrategyImpact(BattleActor Unit, int HealthChange, string Description);
-internal sealed record StrategyCast(BattleStrategy Spell, IReadOnlyList<StrategyImpact> Impacts);
+internal sealed record StrategyImpact(BattleActor Unit, int HealthChange, string Description,
+    bool Poison = false, int RaisedStats = 0, int LoweredStats = 0);
+internal sealed record StrategyCast(BattleActor Caster, BattleStrategy Spell, IReadOnlyList<StrategyImpact> Impacts);
 
 internal sealed record BattleStrategy(int Id, string Name, int Effect, int Side, int Range, int Area, int Mp,int Icon,
     byte[] LearningLevels)
@@ -38,6 +39,7 @@ internal sealed partial class BattleSession
 {
     private readonly BattleStrategy[] strategies;
     private int currentWeatherLevel;
+    private StrategyCast? pendingCast;
     private static readonly byte[,] WeatherTable =
     {
         {0,0,0,1,2,3}, {0,0,0,0,1,2}, {0,1,2,2,3,3}, {0,0,1,1,4,4}, {0,1,4,4,4,4}
@@ -148,27 +150,50 @@ internal sealed partial class BattleSession
 
     private StrategyCast CastStrategy(BattleActor caster,BattleStrategy spell,BattleActor target)
     {
-        var targets = Actors.Where(a => a.Active && (a.Data.Side == 2) == (target.Data.Side == 2)
-            && (a == target || (spell.Area == 1 &&
-                Math.Abs(a.Position.X-target.Position.X)+Math.Abs(a.Position.Y-target.Position.Y)==1))).ToArray();
-        caster.Face(caster.Position,target.Position);
-        var impacts = new List<StrategyImpact>();
-        var results = new List<(int Person,bool Killed,bool Hurt)>();
-        var before = EventUnits();
-        foreach (var unit in targets)
+        // The native area table lists the centre first, then north, west, east and south.
+        var targets = new List<BattleActor> { target };
+        if (spell.Area == 1)
         {
-            int hp = unit.HP, mp = unit.MP;
-            string effect = ResolveStrategyEffect(caster,spell,unit);
-            impacts.Add(new(unit,unit.HP - hp,effect));
-            results.Add((unit.Data.PersonId,unit.HP == 0,unit.HP < hp || unit.MP < mp));
+            var (x,y) = target.Position;
+            foreach (Cell cell in new Cell[] { (x,y-1),(x-1,y),(x+1,y),(x,y+1) })
+                if (At(cell) is {} unit && (unit.Data.Side == 2) == (target.Data.Side == 2)
+                    && (FitsTerrain(spell,Terrain(cell)) || combat.EquipmentEffect(caster.Data.PersonId,50) != null))
+                    targets.Add(unit);
         }
-        combat.ChangeMagic(caster.Data.PersonId,-spell.Mp);
-        combat.AwardStrategyExperience(caster.Data.PersonId,spell.Side,results);
-        if (caster.Data.PlayerControlled) CollectDrops(before);
-        return new(spell,impacts);
+        caster.Face(caster.Position,target.Position);
+        if (pendingCast != null) throw new InvalidOperationException("上一次策略尚未结算。");
+        var impacts = targets.Select(unit => RollImpact(caster,spell,unit)).ToArray();
+        return pendingCast = new(caster,spell,impacts);
     }
 
-    private string ResolveStrategyEffect(BattleActor caster,BattleStrategy spell,BattleActor target)
+    public void FinishCast(StrategyCast cast)
+    {
+        if (!ReferenceEquals(cast,pendingCast)) return;
+        var before = EventUnits();
+        var caster = cast.Caster;
+        var results = new List<(int Person,bool Killed,bool Hurt)>();
+        var ordered = cast.Impacts.OrderBy(hit => hit.Unit.Position.Y).ThenBy(hit => hit.Unit.Position.X).ToArray();
+        foreach (var hit in ordered)
+        {
+            var unit = hit.Unit;
+            int pid = unit.Data.PersonId;
+            combat.ChangeHealth(pid,hit.HealthChange);
+            if (hit.Poison) unit.Status |= 16;
+            for (int stat = 0; stat < 5; stat++)
+            {
+                if ((hit.RaisedStats & (1 << stat)) != 0) combat.ChangeBuff(pid,stat,true);
+                if ((hit.LoweredStats & (1 << stat)) != 0) combat.ChangeBuff(pid,stat,false);
+            }
+            results.Add((pid,unit.HP == 0,hit.HealthChange < 0));
+        }
+        combat.ChangeMagic(caster.Data.PersonId,-cast.Spell.Mp);
+        if (cast.Spell.Id == 20) combat.ChangeHealth(caster.Data.PersonId,-ordered[0].HealthChange);
+        combat.AwardStrategyExperience(caster.Data.PersonId,cast.Spell.Side,results);
+        if (caster.Data.PlayerControlled) CollectDrops(before);
+        pendingCast = null;
+    }
+
+    private StrategyImpact RollImpact(BattleActor caster,BattleStrategy spell,BattleActor target)
     {
         int pid = target.Data.PersonId;
         switch (spell.Id)
@@ -176,31 +201,28 @@ internal sealed partial class BattleSession
             case 39:
                 int heal = 60 + combat.Stat(caster.Data.PersonId,2)/8;
                 if (combat.Stat(pid,4) > combat.Roll(200)) heal += combat.Roll(6)+5;
-                return $"兵力 +{combat.ChangeHealth(pid,heal)}";
+                heal = Math.Min(heal,target.MaxHP-target.HP);
+                return new(target,heal,$"兵力 +{heal}");
             case 25 or 27:
-                if (!SpellHits(caster,spell,target)) return "未命中";
-                combat.ChangeBuff(pid,spell.Id == 25 ? 4 : 0,false);
-                return spell.Id == 25 ? "士气下降" : "攻击下降";
+                if (!SpellHits(caster,spell,target)) return new(target,0,"未命中");
+                return new(target,0,spell.Id == 25 ? "士气下降" : "攻击下降",LoweredStats:1 << (spell.Id == 25 ? 4 : 0));
             case 49 or 55 or 61:
-                combat.ChangeBuff(pid,spell.Id switch { 49 => 3,55 => 1,_ => 0 },true);
-                return spell.Id switch { 49 => "反应上升",55 => "防御上升",_ => "攻击上升" };
+                int stat = spell.Id switch { 49 => 3,55 => 1,_ => 0 };
+                return new(target,0,spell.Id switch { 49 => "反应上升",55 => "防御上升",_ => "攻击上升" },RaisedStats:1 << stat);
             case 63:
-                foreach (int stat in new[]{3,4,0,1}) combat.ChangeBuff(pid,stat,true);
-                return "反应、士气、攻击、防御上升";
+                return new(target,0,"反应、士气、攻击、防御上升",RaisedStats:0b11011);
             default:
-                if (!FitsTerrain(spell,Terrain(target.Position)) && combat.EquipmentEffect(caster.Data.PersonId,50) == null)
-                    return "地形无效";
                 bool poisoned = spell.Id == 33 && SpellHits(caster,spell,target);
                 int loss = 0;
                 if (SpellHits(caster,spell,target))
                 {
                     int r = combat.Roll(7);
                     int damage = Math.Max(1, StrategyDamage(caster,spell,target) + (r>2 ? r-2 : -r));
-                    loss = -combat.ChangeHealth(pid,-damage);
-                    if (spell.Id == 20) combat.ChangeHealth(caster.Data.PersonId,loss);
+                    loss = Math.Min(target.HP,damage);
                 }
-                if (poisoned && target.HP > 0) target.Status |= 16;
-                return (loss == 0 ? "未命中" : $"兵力 −{loss}") + (poisoned && target.HP > 0 ? "　中毒" : "");
+                poisoned &= loss < target.HP;
+                string description = (loss == 0 ? "未命中" : $"兵力 −{loss}") + (poisoned ? "　中毒" : "");
+                return new(target,-loss,description,Poison:poisoned);
         }
     }
 }

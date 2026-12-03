@@ -22,6 +22,9 @@ public partial class BattleBoard : Control
         [(2,0x1a4c0), (4,0x1a3c0), (8,0x1a2c0), (0x20,0x197c0), (0x40,0x196c0)];
     private readonly Texture2D[] statusIcons = new Texture2D[StatusMarks.Length];
     private readonly Dictionary<int,(long Beat,int Status,int Icon)> visibleMarks = [];
+    internal bool AllowEdgeScroll { get; set; }
+    private Vector2I scrollDirection;
+    private double edgeElapsed;
     private double idleElapsed;
     private long idleBeat;
     private readonly Dictionary<int, (int X, int Y)> drawnPositions = [];
@@ -135,7 +138,8 @@ public partial class BattleBoard : Control
                 QueueRedraw();
             }
         }
-        var cell = TryCell(GetLocalMousePosition(), out var position) && InVisibleMap(GetGlobalMousePosition())
+        UpdateEdgeScroll(delta);
+        var cell = GetWindow().HasFocus() && TryCell(GetLocalMousePosition(), out var position) && InVisibleMap(GetGlobalMousePosition())
             ? position
             : (-1, -1);
         if (cell == hovered)
@@ -361,6 +365,32 @@ public partial class BattleBoard : Control
         return scroll.GetGlobalRect().HasPoint(point)
             && !(horizontal.Visible && horizontal.GetGlobalRect().HasPoint(point))
             && !(vertical.Visible && vertical.GetGlobalRect().HasPoint(point));
+    }
+
+    private void UpdateEdgeScroll(double delta)
+    {
+        Vector2I direction = default;
+        var mouse = GetGlobalMousePosition();
+        if (AllowEdgeScroll && scroll != null && GetWindow().HasFocus()
+            && GetViewport().GuiGetHoveredControl() == this && InVisibleMap(mouse))
+        {
+            var local = scroll.GetLocalMousePosition();
+            static int Axis(float point, Godot.Range bar)
+            {
+                if (point < Tile && bar.Value > bar.MinValue) return -1;
+                if (point >= bar.Page-Tile && bar.Value < bar.MaxValue-bar.Page) return 1;
+                return 0;
+            }
+            direction = new(Axis(local.X,scroll.GetHScrollBar()),Axis(local.Y,scroll.GetVScrollBar()));
+        }
+        if (direction != scrollDirection || direction == Vector2I.Zero) edgeElapsed = 0;
+        scrollDirection = direction;
+        if (direction == Vector2I.Zero || scroll == null) return;
+        edgeElapsed += delta;
+        if (edgeElapsed < 0.18) return;
+        edgeElapsed = 0;
+        scroll.ScrollHorizontal += direction.X*Tile;
+        scroll.ScrollVertical += direction.Y*Tile;
     }
 
     private void PlayFootstep(int family, byte terrain)

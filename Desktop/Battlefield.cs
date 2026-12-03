@@ -92,6 +92,8 @@ public partial class Battlefield : VBoxContainer
             officerWindow?.QueueFree();
             officerWindow = null;
             officerRecords = null;
+            dialogueFaces.Clear();
+            board.BindMusic(path,options.Length <= 2 || (options[2] & 0x20) != 0,next.Opening.Music);
             BindCommandArt(path);
             BindChrome(path,next,options.Length > 2 && (options[2] & 0x80) != 0);
             if (save)
@@ -238,10 +240,11 @@ public partial class Battlefield : VBoxContainer
         await PresentStrikes(hits);
     }
 
-    private Task PresentCast(BattleActor caster, BattleActor target, StrategyCast cast)
+    private async Task PresentCast(BattleActor caster, BattleActor target, StrategyCast cast)
     {
         FocusCell(caster.Position);
-        return board.ShowCast(caster,cast,() => FocusCell(target.Position));
+        try { await board.ShowCast(caster,cast,() => FocusCell(target.Position)); }
+        finally { game!.FinishCast(cast); }
     }
 
     private Task PresentStrikes(IReadOnlyList<CombatHit> hits, string technique = "")
@@ -288,10 +291,9 @@ public partial class Battlefield : VBoxContainer
                 foreach (string page in plan.Pages) await ShowScript(e.Title,page);
                 game.FinishLesson(plan);
             }
-            else if (e.Effect is OpeningEffect.Ambush or OpeningEffect.EscapeOrder or OpeningEffect.Reinforcements
-                or OpeningEffect.Breakthrough or OpeningEffect.CommanderDown or OpeningEffect.HeroEscaped)
+            else if (e.Effect == OpeningEffect.Script)
             {
-                await PlayScene(e, game.Scene(e));
+                await PlayScene(e);
             }
             else
             {
@@ -304,14 +306,35 @@ public partial class Battlefield : VBoxContainer
         }
     }
 
-    private async Task PlayScene(OpeningEvent e, IEnumerable<SceneStep> steps)
+    private async Task PlayScene(OpeningEvent e)
     {
-        foreach (var step in steps)
+        int choice = 0;
+        foreach (var step in game!.Scene(e,() => choice))
         {
             switch (step.Kind)
             {
                 case SceneOp.Say:
                     await ShowScript(e.Title,step.Text);
+                    break;
+                case SceneOp.Delay:
+                    if (step.Value > 0) await ToSignal(GetTree().CreateTimer(step.Value/10.0),SceneTreeTimer.SignalName.Timeout);
+                    break;
+                case SceneOp.Music:
+                    board.PlayMusic(step.Value);
+                    break;
+                case SceneOp.Action:
+                    var performer = game.Actor(step.Person);
+                    if (performer.Active)
+                    {
+                        FocusCell(performer.Position);
+                        await board.ScriptAction(performer,step.Value,step.X != 0,step.Y != 0);
+                    }
+                    break;
+                case SceneOp.Retire:
+                    var departing = game.Actor(step.Person);
+                    if (!board.CellVisible(departing.Position)) FocusCell(departing.Position);
+                    await board.Withdraw(departing,step.Value != 0);
+                    game.ApplyStep(step);
                     break;
                 case SceneOp.Focus:
                     FocusCell(step.Person >= 0 ? game!.Actor(step.Person).Position : (step.X,step.Y));
@@ -331,14 +354,13 @@ public partial class Battlefield : VBoxContainer
                     if (step.Value is >= 0 and < 4) actor.Facing = step.Value;
                     break;
                 case SceneOp.Choice:
-                    int choice = await ScriptChoice(e.Title,step.Text);
-                    await PlayScene(e,game!.Scene(e,choice));
+                    choice = await ScriptChoice(e.Title,step.Text);
                     break;
                 case SceneOp.ResultBonus:
                     if (game!.ResultBonus() is string bonus) await Dialog("能力提升",bonus);
                     break;
                 case SceneOp.Spoils:
-                    game!.AwardSpoils(step.Value);
+                    game!.AwardSpoils(step.Value,step.Items!);
                     break;
                 case SceneOp.FlashArea:
                     game!.ApplyStep(step);
@@ -346,6 +368,7 @@ public partial class Battlefield : VBoxContainer
                     break;
                 case SceneOp.Victory:
                     game!.ApplyStep(step);
+                    board.PlayMusic(255);
                     await Dialog("落风麓之战 · 战果",game.VictoryText ?? "战斗胜利");
                     return;
                 default:
@@ -401,13 +424,32 @@ public partial class Battlefield : VBoxContainer
         await board.FlashGoal();
     }
 
+    private readonly Dictionary<int,Texture2D> dialogueFaces = new();
+    private Texture2D? SpeakerPortrait(string speaker)
+    {
+        var actor = game!.Actors.FirstOrDefault(u => u.Data.Name == speaker);
+        if (actor == null) return null;
+        int face = OfficerRecords.Portrait(actor.Data.PersonId,actor.Portrait);
+        if (!dialogueFaces.TryGetValue(face,out var image))
+        {
+            officerRecords ??= new OfficerRecords(directory,chromeArt!.Engine);
+            image = OriginalArt.Bitmap(officerRecords.Faces.Read(2,301+face));
+            if (image != null) dialogueFaces.Add(face,image);
+        }
+        return image;
+    }
+
     private async Task ShowScript(string title, string text)
     {
         if (!text.StartsWith('&')) { await Dialog(title,text); return; }
         foreach (var speech in text.Split('&',StringSplitOptions.RemoveEmptyEntries))
         {
             int line = speech.IndexOf('\n');
-            if (line >= 0) await Dialog(speech[..line],speech[(line + 1)..]);
+            if (line >= 0)
+            {
+                string speaker = speech[..line].Trim();
+                await Dialog(speaker,speech[(line + 1)..],portrait:SpeakerPortrait(speaker));
+            }
             else await Dialog(title,speech);
         }
     }
@@ -437,6 +479,7 @@ public partial class Battlefield : VBoxContainer
     private void Refresh()
     {
         if (board == null) return;
+        board.AllowEdgeScroll = !busy && game is { Stopped:false, Phase:OpeningPhase.Player } && game.Input != PlayerInput.Command;
         board.QueueRedraw();
         GetNode<Button>("%ChooseDirectory").Disabled = busy;
         GetNode<Button>("%Goal").Disabled = busy || game == null;
@@ -458,12 +501,25 @@ public partial class Battlefield : VBoxContainer
         scroll.ScrollVertical = (cell.Y * 48 + 24) - (int)scroll.Size.Y / 2;
     }
 
-    private async Task<bool> Dialog(string title,string message,bool confirm = false)
+    private async Task<bool> Dialog(string title,string message,bool confirm = false, Texture2D? portrait = null)
     {
         AcceptDialog dialog = confirm ? new ConfirmationDialog() : new AcceptDialog();
         dialog.Title = title.Trim();
-        dialog.DialogText = message.Trim().Replace("\r","");
-        dialog.DialogAutowrap = true;
+        string body = message.Trim().Replace("\r","");
+        if (portrait == null)
+        {
+            dialog.DialogText = body;
+            dialog.DialogAutowrap = true;
+        }
+        else
+        {
+            var row = new HBoxContainer();
+            dialog.AddChild(row);
+            row.AddChild(new TextureRect { Texture = portrait, CustomMinimumSize = new Vector2(120,120),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered });
+            row.AddChild(new Label { Text = body, AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        }
         dialog.Transient = true;
         dialog.Exclusive = true;
         dialog.OkButtonText = "确定";

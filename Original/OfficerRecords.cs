@@ -1,5 +1,4 @@
 using System;
-using System.Buffers.Binary;
 using System.IO;
 using System.Text;
 
@@ -37,9 +36,8 @@ internal sealed class OfficerRecords
     public string Text(int id) => Decode(descriptions.AsSpan(id * 200, 200));
     // 0x4075A7 resolves the runtime face before 0x4092A4 adds the large-bitmap base.
     // R_00 / S_00 start with the story portrait flags clear.
-    public int Portrait(int person, byte storyFlags = 0)
+    public static int Portrait(int person, int stored, byte storyFlags = 0)
     {
-        int stored = BinaryPrimitives.ReadUInt16LittleEndian(people.AsSpan(person * 32 + 13));
         return person switch
         {
             0 => stored,

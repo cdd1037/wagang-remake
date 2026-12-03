@@ -1,0 +1,196 @@
+using Wagang.Rules;
+
+string directory = Path.GetFullPath(args.Length == 0 ? "../game" : args[0]);
+
+static void Check(bool ok, string message)
+{
+    if (!ok) throw new InvalidOperationException(message);
+}
+
+static List<SceneStep> Play(BattleSession game, OpeningEvent e, int answer)
+{
+    int choice = 0;
+    var steps = new List<SceneStep>();
+    foreach (var step in game.Scene(e,() => choice))
+    {
+        steps.Add(step);
+        switch (step.Kind)
+        {
+            case SceneOp.Move:
+                var actor = game.Actor(step.Person);
+                game.MoveForScene(actor,(step.X,step.Y));
+                actor.Facing = step.Value;
+                break;
+            case SceneOp.Choice:
+                Check(choice == 0 && answer > 0,"unexpected or repeated choice");
+                choice = answer;
+                break;
+            case SceneOp.ResultBonus: game.ResultBonus(); break;
+            case SceneOp.Spoils: game.AwardSpoils(step.Value,step.Items!); break;
+            default: game.ApplyStep(step); break;
+        }
+    }
+    return steps;
+}
+
+foreach (bool escape in new[] {false,true})
+foreach (bool lostAlly in new[] {false,true})
+foreach (int choice in new[] {1,2})
+{
+    var game = new BattleSession(directory);
+    if (lostAlly)
+    {
+        game.DefeatForCheck(35);
+        var retreat = game.PendingEvent()!;
+        Check(retreat.Title == "苏烈撤退确认","Su Lie retreat");
+        Play(game,retreat,0);
+    }
+    if (escape)
+    {
+        game.Flags.Add(6);
+        game.Actor(59).Position = (19,0);
+        var leaving = game.PendingEvent()!;
+        Check(leaving.Title == "麻叔谋逃离战场","Ma Shumou escape trigger");
+        Play(game,leaving,0);
+    }
+    else
+    {
+        game.DefeatForCheck(59);
+        var defeat = game.PendingEvent()!;
+        Check(defeat.Title == "麻叔谋撤退确认","Ma Shumou defeat trigger");
+        Play(game,defeat,0);
+    }
+    var e = game.PendingEvent()!;
+    Check(e.Title == "尚师徒援军出现","reinforcement trigger");
+    var enemies = game.Actors.Where(u => u.Active && u.Data.Side == 2)
+        .OrderBy(u => u.Position.Y).ThenBy(u => u.Position.X).Select(u => u.Data.PersonId).ToArray();
+    var steps = Play(game,e,choice);
+    Check(steps.Take(enemies.Length).Select(s => (s.Kind,s.Person))
+        .SequenceEqual(enemies.Select(pid => (SceneOp.Retire,pid))),"withdrawal order");
+    Check(steps.Where(s => s.Kind == SceneOp.Reveal).Select(s => s.Person)
+        .SequenceEqual(new[] {167,42,359,360,240,241,212,213}),"reinforcement roster");
+    Check(steps.Count(s => s.Kind == SceneOp.Revive) == (lostAlly ? 1 : 0),"revival");
+    Check(steps.First(s => s.Kind == SceneOp.Say).Text.Contains("定方，你没事吧") == lostAlly,"dialogue branch");
+    Check(steps.Single(s => s.Kind == SceneOp.Choice).Text == "先行撤退\n自己断后","choice prompt");
+    Check(game.Stopped == (choice == 1),"victory branch");
+    if (choice == 1)
+    {
+        Check(game.Gold > 0 && game.Flags.IsSupersetOf([0,100,600]) && !game.Flags.Contains(53),"retreat spoils and exit");
+        Check(!game.Actor(0).Active && game.Actor(35).Active,"retreat roster");
+    }
+    else
+    {
+        Check(game.TurnLimit == 25 && game.Rewards.GetValueOrDefault(88) == 1,"rearguard reward");
+        Check(game.Flags.Contains(53) && game.Actor(0).Active && !game.Actor(35).Active,"rearguard roster");
+        Check(game.ExitCells.SetEquals(Enumerable.Range(6,5).Select(y => (19,y))),"escape area");
+        Check(game.PendingEvent()?.Title != e.Title,"repeated reinforcements");
+        foreach (var enemy in game.Actors.Where(u => u.Active && u.Data.Side == 2 && u.Data.PersonId != 42).Take(3))
+            enemy.Retired = true;
+        var breakthrough = game.PendingEvent()!;
+        Check(breakthrough.Title == "杀掉三个尚兵之后","breakthrough trigger");
+        Play(game,breakthrough,escape ? 2 : 1);
+        Check(game.TurnLimit == (escape ? 30 : 25) && game.Flags.Contains(58),"second choice");
+        if (lostAlly)
+        {
+            if (escape)
+                while (game.Turn < 21) game.AdvancePhase();
+            game.Actor(0).Position = (19,8);
+            var exit = game.PendingEvent()!;
+            Check(exit.Title == "管毅逃离战场","hero escape trigger");
+            Play(game,exit,0);
+            Check(game.Rewards.GetValueOrDefault(escape ? 92 : 101) == 1,"early/late escape spoils");
+            Check(game.Chronicle.Any(line => line.Contains("快速逃离")) == !escape,"escape chronicle");
+        }
+        else
+        {
+            game.DefeatForCheck(42);
+            var commander = game.PendingEvent()!;
+            Check(commander.Title == "尚师徒撤退确认","commander defeat trigger");
+            Play(game,commander,0);
+            var victory = game.PendingEvent()!;
+            Check(victory.Title == "战斗胜利","victory after commander withdrew");
+            Play(game,victory,0);
+            Check(game.Gold >= 1700 && game.Rewards.ContainsKey(103) && game.Rewards.ContainsKey(101)
+                && game.Rewards.ContainsKey(92),"commander victory spoils");
+        }
+        Check(game.Stopped && game.Flags.IsSupersetOf([0,600,702]),"final victory state");
+    }
+}
+Console.WriteLine("Passed 8 reinforcement routes including both breakthrough choices, commander victory, early and late escape.");
+
+var field = new BattleSession(directory);
+field.Actor(0).Position = (7,11);
+var ambush = field.PendingEvent()!;
+Check(ambush.Title == "高谈圣伏兵出现","ambush trigger");
+Play(field,ambush,0);
+Check(field.Flags.Contains(30) && field.Actor(238).Active && field.Actor(239).Active,"ambush deployment");
+field.Actor(0).Position = (0,19);
+foreach (var enemy in field.Actors.Where(u => u.Data.Side == 2 && u.Data.PersonId != 59)) enemy.Retired = true;
+field.AdvancePhase();
+field.AdvancePhase();
+var order = field.PendingEvent()!;
+Check(order.Title == "麻叔谋计划逃亡","enemy phase escape order");
+Play(field,order,0);
+Check(field.Actor(59).AiMode == 4 && field.Actor(59).Destination == (19,0) && field.Flags.Contains(6),"escape AI");
+Console.WriteLine("Passed ambush deployment and escape orders.");
+
+var magic = new BattleSession(directory);
+magic.CheckStrategies(Check);
+Console.WriteLine("Passed terrain rejection and deferred strategy settlement.");
+
+namespace Wagang.Rules
+{
+    // These setups are compiled only by the standalone rules checks.
+    internal sealed partial class BattleSession
+    {
+        internal void DefeatForCheck(int person) => combat.LoseHealth(person,Actor(person).HP);
+
+        internal void CheckStrategies(Action<bool,string> check)
+        {
+            var hero = Actor(0);
+            var enemy = Actor(59);
+            var extra = Actors.First(u => u.Active && u.Data.Side == 2 && u != enemy);
+            // Give the starting player access to a fire spell for the command-layer fixture.
+            var fire = strategies[0];
+            fire.LearningLevels[hero.Data.ClassId] = 1;
+            var cells = from y in Enumerable.Range(0,Map.Rows) from x in Enumerable.Range(1,Map.Columns-1)
+                        where !FitsTerrain(fire,Terrain((x,y))) && At((x,y)) == null && At((x-1,y)) == null
+                        select (x,y);
+            var invalid = cells.First();
+            hero.Position = (invalid.x-1,invalid.y);
+            enemy.Position = invalid;
+            Select(hero);
+            PickDestination(hero.Position);
+            check(SelectCommand(new(BattleCommandKind.Strategy,fire.Id)) == null,"select fire");
+            int mp = hero.MP;
+            var rejected = UseCommand(invalid);
+            check(!rejected.Completed && rejected.ReopenStrategies && Input == PlayerInput.Command
+                && Selected == hero && hero.MP == mp && !hero.Acted,"terrain rejection consumed action");
+
+            var spell = strategies[2];
+            spell.LearningLevels[hero.Data.ClassId] = 1;
+            var targets = from y in Enumerable.Range(1,Map.Rows-1) from x in Enumerable.Range(1,Map.Columns-1)
+                          where FitsTerrain(spell,Terrain((x,y))) && FitsTerrain(spell,Terrain((x,y-1)))
+                          && At((x,y)) == null && At((x,y-1)) == null && At((x-1,y)) == null
+                          select (x,y);
+            var centre = targets.First();
+            hero.Position = (centre.x-1,centre.y);
+            enemy.Position = centre;
+            extra.Position = (centre.x,centre.y-1);
+            enemy.Status |= 8;
+            extra.Status |= 8;
+            // Exercise the normal targeted command at the starting unit's MP budget.
+            strategies[spell.Id] = spell with { Mp = fire.Mp };
+            check(SelectCommand(new(BattleCommandKind.Strategy,spell.Id)) == null,"select area spell");
+            int hp = enemy.HP, secondHp = extra.HP;
+            var cast = UseCommand(centre).Cast!;
+            check(cast != null && cast.Impacts[0].Unit == enemy && cast.Impacts.Any(i => i.Unit == extra)
+                && hero.MP == mp && enemy.HP == hp && extra.HP == secondHp,"pre-animation state");
+            FinishCast(cast!);
+            check(hero.MP == mp-fire.Mp && enemy.HP < hp && extra.HP < secondHp,"post-animation state");
+            int remaining = enemy.HP;
+            FinishCast(cast!);
+            check(hero.MP == mp-fire.Mp && enemy.HP == remaining,"duplicate settlement");
+        }
+    }
+}

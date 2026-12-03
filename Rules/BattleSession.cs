@@ -12,6 +12,7 @@ internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
 {
     public OpeningUnit Data { get; } = data;
     public Cell Position { get; internal set; } = (data.X, data.Y);
+    public int Portrait { get; internal set; } = data.Portrait;
     public int Facing { get; internal set; } = data.Facing;
     public int Status { get; internal set; } = data.Status;
     public bool Acted { get; internal set; }
@@ -62,7 +63,6 @@ internal sealed partial class BattleSession
     public int Gold { get; private set; }
     public List<string> Chronicle { get; } = new();
     public bool RepeatGoalFlash { get; private set; }
-    private readonly string originalDirectory;
     private readonly byte[] itemRecords;
     private readonly Dictionary<int,int> variables = new();
     public int Turn { get; private set; } = 1;
@@ -99,7 +99,6 @@ internal sealed partial class BattleSession
 
     public BattleSession(string directory)
     {
-        originalDirectory = directory;
         itemRecords = StoredArchive.ReadEntry(System.IO.Path.Combine(directory,"data.wa"),1,104*25);
         Opening = OpeningBattle.Load(directory);
         strategies = BattleStrategy.Load(directory);
@@ -117,6 +116,7 @@ internal sealed partial class BattleSession
     }
 
     public BattleActor Actor(int id) => byId[id];
+    internal BattleActor? AtPerson(int id) => byId.TryGetValue(id,out var actor) && actor.Active ? actor : null;
     public BattleActor? At(Cell cell) => Actors.FirstOrDefault(a => a.Active && a.Position == cell);
     public byte Terrain(Cell cell) => Map.TerrainAt(cell.X, cell.Y);
 
@@ -340,20 +340,11 @@ internal sealed partial class BattleSession
 
     public OpeningEventUnit[] EventUnits() => Actors.Select(a => new OpeningEventUnit(a.Data.PersonId,
         a.Position.X,a.Position.Y,a.Data.Side,a.HP,a.Active)).ToArray();
-    private BattleActor? AtPerson(int id) => byId.TryGetValue(id,out var actor) && actor.Active ? actor : null;
+    public ScriptCheckpoint Checkpoint() => new(Turn,Phase,EventUnits(),Flags);
     public OpeningEvent? PendingEvent() => Events.Check(Turn,TurnLimit,Phase,EventUnits(),Flags);
 
-    public IEnumerable<SceneStep> Scene(OpeningEvent e, int choice = 0) => e.Effect switch
-    {
-        OpeningEffect.Ambush => AmbushScene.Ambush(originalDirectory, Flags, EventUnits()),
-        OpeningEffect.EscapeOrder => AmbushScene.EscapeOrder(originalDirectory, Flags, EventUnits()),
-        OpeningEffect.Reinforcements when choice == 0 => ReinforcementScene.Read(originalDirectory, Flags, EventUnits()),
-        OpeningEffect.Reinforcements => ReinforcementScene.AfterChoice(originalDirectory, choice),
-        OpeningEffect.Breakthrough => OpeningEnding.Breakthrough(originalDirectory, choice),
-        OpeningEffect.CommanderDown or OpeningEffect.HeroEscaped => OpeningEnding.Victory(originalDirectory,
-            e.Effect == OpeningEffect.HeroEscaped, Turn, Flags),
-        _ => throw new InvalidOperationException(e.Title)
-    };
+    public IEnumerable<SceneStep> Scene(OpeningEvent e, Func<int> choice) =>
+        BattleScript.Run(e.Script ?? throw new InvalidOperationException(e.Title),this,choice);
 
     public void ApplyStep(SceneStep step)
     {
@@ -374,8 +365,9 @@ internal sealed partial class BattleSession
                 }
                 break;
             case SceneOp.Retire:
-                if (step.Person >= 0) Actor(step.Person).Retired = true;
-                else foreach (var enemy in Actors.Where(a => a.Data.Side == 2)) enemy.Retired = true;
+                var departing = Actor(step.Person);
+                departing.Retired = true;
+                departing.Status = 0;
                 break;
             case SceneOp.SetAi:
                 var ordered = Actor(step.Person);
@@ -383,13 +375,7 @@ internal sealed partial class BattleSession
                 ordered.Destination = step.X < 0 ? null : (step.X,step.Y);
                 break;
             case SceneOp.Face:
-                var source = Actor(step.Person);
-                if (step.Value < 0) source.Facing = step.X;
-                else if (AtPerson(step.Value) is { } target)
-                {
-                    int x = target.Position.X-source.Position.X, y = target.Position.Y-source.Position.Y;
-                    if (x != 0 || y != 0) source.Facing = Math.Abs(x)>=Math.Abs(y) ? (x<0?3:1) : (y<0?0:2);
-                }
+                Actor(step.Person).Facing = step.X;
                 break;
             case SceneOp.SetFlag: Flags.Add(step.Value); break;
             case SceneOp.ClearFlag: Flags.Remove(step.Value); break;
@@ -399,6 +385,9 @@ internal sealed partial class BattleSession
             case SceneOp.Mark: ExitCells.Add((step.X,step.Y)); break;
             case SceneOp.FlashArea: RepeatGoalFlash = step.Value is 0 or 0xffff; break;
             case SceneOp.AddVariable: variables[step.X] = variables.GetValueOrDefault(step.X) + step.Value; break;
+            case SceneOp.SetVariable: variables[step.X] = step.Value; break;
+            case SceneOp.ReadPortrait: variables[step.X] = Actor(step.Person).Portrait; break;
+            case SceneOp.WritePortrait: Actor(step.Person).Portrait = variables.GetValueOrDefault(step.X); break;
             case SceneOp.Chronicle: Chronicle.Add(step.Text); break;
             case SceneOp.Reward: rewards[step.Value] = rewards.GetValueOrDefault(step.Value) + 1; break;
             case SceneOp.RestoreParty:
@@ -423,16 +412,13 @@ internal sealed partial class BattleSession
         return $"{hero.Data.Name}　{names[bonus.Stat]}提升 {bonus.Amount}";
     }
 
-    public void AwardSpoils(int offset)
+    public void AwardSpoils(int baseGold, int[] items)
     {
-        using var script = new SceneReader(originalDirectory);
-        var values = script.Words(offset,0x59,4,0x17,0x49,0x17,0x49,0x17,0x49,0x26);
-        int money = values[0] + 700 + 100 * Actor(Opening.LeaderId).Level;
+        int money = baseGold + 700 + 100 * Actor(Opening.LeaderId).Level;
         Gold += money;
         var lines = new List<string>{ $"金钱　{money}" };
-        for (int i = 1; i <= 5; i += 2)
+        foreach (int id in items)
         {
-            int id = values[i];
             if (id == 0xffff) continue;
             rewards[id] = rewards.GetValueOrDefault(id) + 1;
             var name = itemRecords.AsSpan(id*25,17);
@@ -493,17 +479,6 @@ internal sealed partial class BattleSession
             Receive(pickup.Reward);
         }
         else if (e.ItemId >= 0) rewards[e.ItemId] = rewards.GetValueOrDefault(e.ItemId) + 1;
-        if (e.Effect == OpeningEffect.Retreat)
-        {
-            Actor(e.PersonId).Retired = true;
-            using var script = new SceneReader(originalDirectory);
-            if (e.PersonId == 35) ApplyStep(ReinforcementScene.ChangeVariable(script,0x92ed));
-            if (e.ItemId >= 0 && e.PersonId is 59 or 116)
-            {
-                Flags.Add(e.PersonId == 59 ? 56 : 57);
-                Chronicle.Add(script.Text(e.PersonId == 59 ? 0x9282 : 0xa131,0x16));
-            }
-        }
         if (e.Effect is OpeningEffect.Defeat or OpeningEffect.TimeOver) Stopped = true;
     }
 }

@@ -235,6 +235,7 @@ public partial class Battlefield
         if (!result.Completed)
         {
             await Dialog("命令",result.Text);
+            if (result.ReopenStrategies) await PickCommand(BattleCommandKind.Strategy);
             return true;
         }
         if (result.Hit is {} hit)

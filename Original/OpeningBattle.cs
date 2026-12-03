@@ -9,13 +9,13 @@ internal sealed record OpeningUnit(
     int PersonId, string Name, int Sprite, int X, int Y, int Facing, int Side,
     int Movement, int Family, int ClassId, int AiMode, int Status,
     int Level, int InitialDamage, int Weapon, int Armor, bool Hidden = false,
-    int TargetPerson = -1, int Accessory = -1, bool UniformTerrainCost = false)
+    int TargetPerson = -1, int Accessory = -1, bool UniformTerrainCost = false, int Portrait = 0)
 {
     public bool PlayerControlled => AiMode == 7;
 }
 
 // Snapshot at the first player phase of the shipped S_00, after the opening duel.
-internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnLimit, int MapId,
+internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnLimit, int MapId, int Music,
     int LeaderId, int FocusId, int Climate, int WeatherLevel, int EnemyLevelOffset)
 {
     // wagan.wa 0x406950, then the side-dependent entry mapping at 0x43fc48.
@@ -27,7 +27,7 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
     ];
 
     // Deployment modes to runtime action modes, wagan.wa 0x48e380.
-    private static readonly byte[] AiModes = [3, 1, 2, 0, 0, 4, 4];
+    internal static readonly byte[] AiModes = [3, 1, 2, 0, 0, 4, 4];
 
     public static OpeningBattle Load(string directory)
     {
@@ -110,9 +110,9 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
             result.Add(new OpeningUnit(pid, names.GetString(terminator < 0 ? name : name[..terminator]),
                 sprite, unit.X, unit.Y, unit.Facing, unit.Side, movement, family, cls, unit.AiMode, unit.Status,
                 unit.Level, unit.InitialDamage, unit.Weapon, unit.Armor, unit.Hidden,
-                unit.TargetPerson, accessory, uniformTerrainCost));
+                unit.TargetPerson, accessory, uniformTerrainCost, System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(person[13..])));
         }
-        return new OpeningBattle(result.AsReadOnly(), settings[2], mapId, settings[7], focus, settings[8], settings[9], levelOffset);
+        return new OpeningBattle(result.AsReadOnly(), settings[2], mapId, ReadAt(script,0x2c3f,0x24,[9])[0], settings[7], focus, settings[8], settings[9], levelOffset);
     }
 
     private static void ReadDeployments(BinaryReader script, Dictionary<int, Deployment> units, bool enemy, int battleLevel)

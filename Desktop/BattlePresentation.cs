@@ -11,7 +11,7 @@ namespace Wagang.Desktop;
 
 public partial class BattleBoard
 {
-    private readonly record struct StagePose(UnitSheet Sheet, int Frame, bool Mirror, int Tone = 0);
+    private readonly record struct StagePose(UnitSheet Sheet, int Frame, bool Mirror, int Tone = 0, int ClipHeight = int.MaxValue);
     private readonly Dictionary<BattleActor, StagePose> staged = [];
     private readonly HashSet<BattleActor> awaitingStrike = [];
     private readonly Dictionary<BattleActor, (string Text, Color Color)> captions = [];
@@ -22,6 +22,119 @@ public partial class BattleBoard
     private Texture2D? itemPicture;
     private Vector2 itemOrigin;
     private float itemAlpha;
+
+    private readonly AudioStreamPlayer musicPlayer = new();
+    private string[] tracks = [];
+
+    public override void _ExitTree() => PlayMusic(255);
+
+    internal void BindMusic(string directory, bool enabled, int openingTrack)
+    {
+        if (musicPlayer.GetParent() == null) AddChild(musicPlayer);
+        string list = Path.Combine(directory,"mp3list.txt");
+        tracks = enabled && AudioServer.GetDriverName() != "Dummy" && File.Exists(list) ? File.ReadAllLines(list,System.Text.Encoding.GetEncoding(936))
+            .Select(line => line.Trim()).Where(line => line.Length > 0).ToArray() : [];
+        PlayMusic(openingTrack);
+    }
+
+    internal void PlayMusic(int id)
+    {
+        musicPlayer.Stop();
+        musicPlayer.Stream = null;
+        if (id is 255 or 0xffff || (uint)id >= tracks.Length) return;
+        string path = Path.Combine(soundDirectory,tracks[id].Replace('\\',Path.DirectorySeparatorChar));
+        if (!File.Exists(path) || AudioStreamMP3.LoadFromFile(path) is not {} song) return;
+        song.Loop = true;
+        musicPlayer.Stream = song;
+        musicPlayer.Play();
+    }
+
+    private void EndPose(BattleActor unit) => staged.Remove(unit);
+
+    internal bool CellVisible((int X,int Y) cell) => InVisibleMap(GetGlobalTransform()*(Pixel(cell)+TileSize/2));
+
+    internal async Task Withdraw(BattleActor unit, bool silent)
+    {
+        try
+        {
+            if (silent)
+            {
+                PlaySound(6);
+                staged[unit] = new(UnitSheet.Move,6,false);
+                await Hold(0.2);
+                PlaySound(17);
+                for (int height = Tile; height > 0; height -= 4)
+                {
+                    staged[unit] = new(UnitSheet.Special,0,false,ClipHeight:height);
+                    await Hold(0.05);
+                }
+            }
+            else
+            {
+                Stand(unit,unit.Facing);
+                var pose = staged[unit];
+                PlaySound(16);
+                for (int i = 0; i < 2; i++)
+                {
+                    staged[unit] = pose with { ClipHeight = 0 };
+                    await Hold(0.15);
+                    staged[unit] = pose;
+                    await Hold(0.15);
+                }
+            }
+        }
+        finally { EndPose(unit); }
+    }
+
+    internal async Task ScriptAction(BattleActor unit, int kind, bool pre, bool post)
+    {
+        if (pre && kind != 0) await Hold(0.4);
+        switch (kind)
+        {
+            case 0:
+                EndPose(unit);
+                break;
+            case 3:
+                React(unit,unit.Facing,true);
+                PlaySound(8);
+                break;
+            case 6: case 7:
+                for (int swing = 0; swing < (kind == 6 ? 1 : 2); swing++)
+                {
+                    PlaySound(7);
+                    for (int frame = 0; frame < 4; frame++)
+                    {
+                        AttackPose(unit,unit.Facing,frame);
+                        await Hold(kind == 6 ? 0.05 : 0.1);
+                    }
+                }
+                EndPose(unit);
+                break;
+            case 8:
+                foreach (int facing in new[] {1,3,0,2})
+                {
+                    if (facing is 1 or 0) PlaySound(6);
+                    for (int beat = 0; beat < 4; beat++)
+                    {
+                        staged[unit] = new(UnitSheet.Move,(facing switch { 0 => 2, 2 => 0, _ => 4 }) + beat%2,facing == 1);
+                        await Hold(0.1);
+                    }
+                }
+                EndPose(unit);
+                break;
+            case 9:
+                PlaySound(8);
+                for (int beat = 0; beat < 6; beat++)
+                {
+                    staged[unit] = new(UnitSheet.Move,9+beat%2,false);
+                    await Hold(0.4);
+                }
+                break;
+            default: throw new InvalidDataException($"未支持的战场动作 {kind}。");
+        }
+        QueueRedraw();
+        if (post && kind != 0) await Hold(0.4);
+    }
 
     private void BindPresentation(string directory, byte[] palette)
     {
@@ -67,13 +180,15 @@ public partial class BattleBoard
     private void DrawStagePose(BattleActor actor, StagePose pose)
     {
         int width = MovementSprites.Width(pose.Sheet);
+        int height = Math.Min(width,pose.ClipHeight);
+        if (height <= 0) return;
         byte terrain = session!.Map.TerrainAt(actor.Position.X,actor.Position.Y);
         var sheet = ActorSheet(actor,pose.Sheet,terrain,pose.Mirror,tone:pose.Tone);
         if (sheet == null) return;
         var origin = Pixel(actor.Position) + Vector2.One * ((Tile-width)/2);
         if (pose.Mirror) origin.X += width;
         DrawSetTransform(origin,0,new Vector2(pose.Mirror ? -1 : 1,1));
-        DrawTextureRectRegion(sheet,new Rect2(0,0,width,width),new Rect2(0,pose.Frame*width,width,width));
+        DrawTextureRectRegion(sheet,new Rect2(0,0,width,height),new Rect2(0,pose.Frame*width,width,height));
         DrawSetTransform(Vector2.Zero);
     }
 

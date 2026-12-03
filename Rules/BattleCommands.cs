@@ -10,7 +10,7 @@ internal enum BattleCommandKind { Item, Strategy, Special }
 internal sealed record BattleCommand(BattleCommandKind Kind, int Id = -1);
 internal sealed record CommandResult(bool Completed, string Text, CombatHit? Hit = null,
     StrategyCast? Cast = null, int? ItemId = null, string ItemOutcome = "",
-    bool RaiseAttack = false, bool LowerAttack = false);
+    bool RaiseAttack = false, bool LowerAttack = false, bool ReopenStrategies = false);
 
 internal sealed partial class BattleSession
 {
@@ -116,6 +116,11 @@ internal sealed partial class BattleSession
             case BattleCommandKind.Strategy:
                 var spell = strategies[action.Id];
                 if (friendly != (spell.Side == 1)) return new(false,"不能对这支部队使用。");
+                if (spell.Effect == 0 && !FitsTerrain(spell,Terrain(dest)) && combat.EquipmentEffect(actor.Data.PersonId,50) == null)
+                {
+                    Cancel();
+                    return new(false,"不能在这里使用。",ReopenStrategies:true);
+                }
                 if (!CanCastAt(actor,actor.Position,spell,target)) return new(false,"不能在这里使用。");
                 cast = CastStrategy(actor,spell,target);
                 result = $"{actor.Data.Name}施展{spell.Name}";
