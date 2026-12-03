@@ -23,6 +23,23 @@ public partial class BattleBoard
     private Vector2 itemOrigin;
     private float itemAlpha;
 
+    private AudioStreamPlayer? scriptLoop;
+    internal void ScriptSound(int number,int mode)
+    {
+        scriptLoop?.Stop();
+        if (mode == 255) return;
+        if (mode != 0) { PlaySound(number); return; }
+        string name = number >= 200 ? $"Se_e_{number-200:D2}.wav" :
+            number >= 100 ? $"Se_m_{number-100:D2}.wav" : $"Se{number:D2}.wav";
+        string path = Path.Combine(soundDirectory,name);
+        if (!File.Exists(path) || AudioStreamWav.LoadFromFile(path) is not {} wave) return;
+        if (scriptLoop == null) { scriptLoop = new AudioStreamPlayer(); AddChild(scriptLoop); }
+        wave.LoopEnd = Math.Max(0,(int)Math.Round(wave.GetLength()*wave.MixRate)-1);
+        wave.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
+        scriptLoop.Stream = wave;
+        scriptLoop.Play();
+    }
+
     private readonly AudioStreamPlayer musicPlayer = new();
     private int currentTrack = 255;
     private string[] tracks = [];
@@ -171,6 +188,7 @@ public partial class BattleBoard
     private void BindPresentation(string directory, byte[] palette)
     {
         effects = new BattleEffects(directory,palette);
+        scriptLoop?.Stop();
         soundDirectory = directory;
         ClearPresentation();
     }

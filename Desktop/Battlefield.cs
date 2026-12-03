@@ -303,36 +303,12 @@ public partial class Battlefield : VBoxContainer
     {
         while (!game!.Stopped && game.PendingEvent() is { } e)
         {
-            if (e.Effect == OpeningEffect.TreasureLesson)
-            {
-                var plan = game.Lesson.Plan(game.EventUnits(),game.Flags);
-                if (plan.Discovery is { } goal)
-                {
-                    var hero = game.Actor(game.Opening.LeaderId);
-                    var origin = hero.Position;
-                    var steps = game.Discover(hero,goal);
-                    FocusCell(hero.Position);
-                    await board.Walk(hero, steps, origin);
-                }
-                foreach (string page in plan.Pages) await ShowScript(e.Title,page);
-                game.FinishLesson(plan);
-            }
-            else if (e.Effect == OpeningEffect.Script)
-            {
-                await PlayScene(e);
-            }
-            else
-            {
-                string text = e.Effect == OpeningEffect.TreasurePickup && game.Lesson.FindTreasure(e.Flag) is { } pickup
-                    ? pickup.Reward.Text : e.Text;
-                game.ApplyEvent(e);
-                if (!string.IsNullOrWhiteSpace(text)) await ShowScript(e.Title,text);
-            }
+            await PlayScene(e);
             board.QueueRedraw();
         }
     }
 
-    private async Task PlayScene(OpeningEvent e)
+    private async Task PlayScene(EexSection e)
     {
         int choice = 0;
         foreach (var step in game!.Scene(e,() => choice))
@@ -344,6 +320,18 @@ public partial class Battlefield : VBoxContainer
             }
             switch (step.Kind)
             {
+                case SceneOp.Sound:
+                    board.ScriptSound(step.Person,step.Value);
+                    break;
+                case SceneOp.Reward:
+                    game.ApplyStep(step);
+                    await Dialog("获得道具",$"得到了{game.ItemName(step.Value)}！");
+                    break;
+                case SceneOp.Defeat:
+                    game.ApplyStep(step);
+                    board.PlayMusic(255);
+                    await Dialog("战斗失败",game.VictoryText!);
+                    return;
                 case SceneOp.DuelSetup:
                     var left = game.Actor(step.Person);
                     var right = game.Actor(step.X);

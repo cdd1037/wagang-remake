@@ -7,7 +7,7 @@ using Wagang.Original;
 namespace Wagang.Rules;
 
 internal sealed record ScriptCheckpoint(int Turn, OpeningPhase Phase, IReadOnlyList<OpeningEventUnit> Units,
-    IReadOnlySet<int> Flags)
+    IReadOnlySet<int> Flags, int Leader, int TurnLimit)
 {
     private static bool Compare(int value, int threshold, int mode) => mode switch
     {
@@ -38,6 +38,7 @@ internal sealed record ScriptCheckpoint(int Turn, OpeningPhase Phase, IReadOnlyL
             0x2e when a[2] == 1 => Select(a[0]).Any(u => Select(a[1]).Any(v => u.PersonId != v.PersonId
                 && Math.Abs(u.X-v.X) <= 1 && Math.Abs(u.Y-v.Y) <= 1)),
             0x36 when a[1] == 7 => Units.Any(u => u.PersonId == a[0] && Compare(u.HitPoints,a[2],a[3])),
+            0x43 => Turn > TurnLimit || !Units.Any(u => u.PersonId == Leader && u.Active),
             0x42 => !Units.Any(u => u.OnMap && u.Side >= 2),
             0x3f => Compare(Turn,a[0],a[1]),
             0x40 => (int)Phase == a[0],
@@ -65,6 +66,7 @@ internal static class BattleScript
                 if (!battle.Checkpoint().Matches(i,choice())) pc = i.SkipTo;
                 continue;
             }
+            if (i.JumpTo >= 0) { pc = i.JumpTo; continue; }
             var a = i.Args;
             switch (i.Code)
             {
@@ -97,6 +99,10 @@ internal static class BattleScript
                         ? OpeningCombat.DuelExperience(battle.Actor(duelists[0]).Level-battle.Actor(duelists[1]).Level) : 0;
                     yield return new(SceneOp.DuelClose,Person:duelists[1],X:duelists[0],Value:award);
                     break;
+                case 0x0e: yield return new(SceneOp.Defeat); yield break;
+                case 0x23: yield return new(SceneOp.Sound,Person:a[0],Value:a[1]); break;
+                case 0x58 when a[0] == 2:
+                    yield return new(SceneOp.TreasureMark,X:a[3],Y:a[4],Value:a[1]); break;
                 case 0x0c: yield break;
                 // The next scene after the opening battle is the victory screen.
                 case 0x0d: yield return new(SceneOp.Victory); yield break;
@@ -122,7 +128,7 @@ internal static class BattleScript
                 case 0x55 when a[0] == 0:
                     yield return new(i.Code == 0x55 ? SceneOp.Revive : SceneOp.Move,a[1],a[3],a[4],a[5]);
                     break;
-                case 0x3d: yield return new(SceneOp.Reward,Value:a[0]); break;
+                case 0x3d: yield return new(SceneOp.Reward,Person:a[3],Value:a[0]); break;
                 case 0x49: break; // The 0x59 reward screen has already closed.
                 case 0x4c when a[0] == 0: yield return new(SceneOp.Reveal,Person:a[1]); break;
                 case 0x4e when a[0] is 0 or 0xffff && a[7] is 1 or 6:

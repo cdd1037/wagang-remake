@@ -1,3 +1,4 @@
+using Wagang.Original;
 using Wagang.Rules;
 
 string directory = Path.GetFullPath(args.Length == 0 ? "../game" : args[0]);
@@ -7,7 +8,7 @@ static void Check(bool ok, string message)
     if (!ok) throw new InvalidOperationException(message);
 }
 
-static List<SceneStep> Play(BattleSession game, OpeningEvent e, int answer)
+static List<SceneStep> Play(BattleSession game, EexSection e, int answer)
 {
     int choice = 0;
     var steps = new List<SceneStep>();
@@ -150,6 +151,38 @@ Check(order.Title == "麻叔谋计划逃亡","enemy phase escape order");
 Play(field,order,0);
 Check(field.Actor(59).AiMode == 4 && field.Actor(59).Destination == (19,0) && field.Flags.Contains(6),"escape AI");
 Console.WriteLine("Passed ambush deployment and escape orders.");
+
+foreach (bool allOccupied in new[] {false,true})
+{
+    var lesson = StartBattle();
+    lesson.AdvancePhase();
+    lesson.AdvancePhase();
+    lesson.AdvancePhase();
+    (int,int)[] candidates = [(6,16),(7,15),(6,15),(8,15),(6,17),(5,17)];
+    var soldiers = lesson.Actors.Where(a => a.Active && a.Data.Side == 2).Take(6).ToArray();
+    for (int i = 0; i < soldiers.Length; i++)
+        soldiers[i].Position = allOccupied || i == 0 ? candidates[i] : (i,0);
+    var script = lesson.PendingEvent()!;
+    Check(script.Title == "秘藏教学","turn two discovery trigger");
+    var steps = Play(lesson,script,0);
+    var moves = steps.Where(s => s.Kind == SceneOp.Move).ToArray();
+    Check(allOccupied ? moves.Length == 0 : moves.Length == 1 && lesson.Actor(0).Position == candidates[1],
+        "discovery did not select first empty cell");
+    Check(steps.Count(s => s.Kind == SceneOp.AddVariable && s.X == 3009 && s.Value == 1) == 1 &&
+        lesson.TreasureMarkers.SetEquals([(11,13),(16,9),(14,4),(15,4)]) && lesson.Flags.Contains(10),"treasure markers");
+    lesson.Actor(0).Position = (11,13);
+    Check(lesson.PendingEvent()?.Title == "秘宝01","pickup trigger");
+    Play(lesson,lesson.PendingEvent()!,0);
+    Check(!lesson.TreasureMarkers.Contains((11,13)) && lesson.Flags.Contains(21) &&
+        lesson.PendingEvent()?.Title != "秘宝01","repeated pickup");
+}
+var defeatGame = StartBattle();
+defeatGame.DefeatForCheck(0);
+var loss = defeatGame.PendingEvent()!;
+Check(loss.Title == "战斗失败","defeat condition");
+Play(defeatGame,loss,0);
+Check(defeatGame.Stopped && defeatGame.VictoryText == defeatGame.Chronicle.Last(),"defeat chronicle");
+Console.WriteLine("Passed tutorial branches, single-use treasure pickups and defeat.");
 
 var magic = StartBattle();
 magic.CheckStrategies(Check);

@@ -55,7 +55,6 @@ internal sealed partial class BattleSession
     public BattleMap Map { get; }
     public IReadOnlyList<BattleActor> Actors { get; }
     public OpeningEvents Events { get; }
-    public TreasureLesson Lesson { get; }
     public HashSet<Cell> TreasureMarkers { get; } = new();
     public HashSet<Cell> ExitCells { get; } = new();
     public int TurnLimit { get; private set; }
@@ -104,7 +103,7 @@ internal sealed partial class BattleSession
         originalDigest = OriginalDigest(directory);
         itemRecords = StoredArchive.ReadEntry(System.IO.Path.Combine(directory,"data.wa"),1,104*25);
         Events = OpeningEvents.Load(directory);
-        Opening = OpeningBattle.Load(directory,Events.Introduction.Script!);
+        Opening = OpeningBattle.Load(directory,Events.Introduction);
         strategies = BattleStrategy.Load(directory);
         currentWeatherLevel = Opening.WeatherLevel;
         Map = BattleMap.Load(directory, Opening.MapId);
@@ -113,7 +112,6 @@ internal sealed partial class BattleSession
         Conditions = Events.VictoryConditions;
         Goal = Events.Goal;
         TurnLimit = Opening.TurnLimit;
-        Lesson = TreasureLesson.Load(directory);
         Actors = Opening.Units.Select(data => new BattleActor(data, combat)).ToArray();
         byId = Actors.ToDictionary(a => a.Data.PersonId);
     }
@@ -343,16 +341,31 @@ internal sealed partial class BattleSession
 
     public OpeningEventUnit[] EventUnits() => Actors.Select(a => new OpeningEventUnit(a.Data.PersonId,
         a.Position.X,a.Position.Y,a.Data.Side,a.HP,a.Active)).ToArray();
-    public ScriptCheckpoint Checkpoint() => new(Turn,Phase,EventUnits(),Flags);
-    public OpeningEvent? PendingEvent() => Events.Check(Turn,TurnLimit,Phase,EventUnits(),Flags);
+    public ScriptCheckpoint Checkpoint() => new(Turn,Phase,EventUnits(),Flags,Opening.LeaderId,TurnLimit);
+    public EexSection? PendingEvent() => Events.Check(Checkpoint());
 
-    public IEnumerable<SceneStep> Scene(OpeningEvent e, Func<int> choice) =>
-        BattleScript.Run(e.Script ?? throw new InvalidOperationException(e.Title),this,choice);
+    public IEnumerable<SceneStep> Scene(EexSection section, Func<int> choice)
+    {
+        if (Turn > TurnLimit && section.Conditions.Any(i => i.Code == 0x43))
+        {
+            yield return new(SceneOp.Say,Text:"因为战斗时间过长，撤退。");
+            if (Actor(Opening.LeaderId).Active) yield return new(SceneOp.Retire,Opening.LeaderId,Value:2);
+        }
+        foreach (var step in BattleScript.Run(section,this,choice)) yield return step;
+    }
 
     public void ApplyStep(SceneStep step)
     {
         switch (step.Kind)
         {
+            case SceneOp.TreasureMark:
+                if (step.Value == 0) TreasureMarkers.Add((step.X,step.Y));
+                else TreasureMarkers.Remove((step.X,step.Y));
+                break;
+            case SceneOp.Defeat:
+                Stopped = true;
+                VictoryText = Chronicle.LastOrDefault() ?? "战斗失败";
+                break;
             case SceneOp.Music: Music = step.Value; break;
             case SceneOp.StageDamage:
                 Actor(step.Person).Status |= step.X;
@@ -450,46 +463,14 @@ internal sealed partial class BattleSession
 
     public List<Cell> MoveForScene(BattleActor actor, Cell target)
     {
-        var free = FreeEntryCell(actor,target);
-        return Discover(actor,new TreasureCell(free.X,free.Y,0));
-    }
-    public List<Cell> Discover(BattleActor hero, TreasureCell goal)
-    {
-        var destination = (goal.X,goal.Y);
-        if (!PathsFor(hero,255).TryGetValue(destination, out var path))
+        var destination = FreeEntryCell(actor,target);
+        if (!PathsFor(actor,255).TryGetValue(destination, out var path))
         {
             // This is a forced scene relocation, independent of tactical movement and zones of control.
-            hero.Position = destination;
+            actor.Position = destination;
             return [];
         }
-        Place(hero,path);
+        Place(actor,path);
         return path;
-    }
-
-    public void FinishLesson(TreasureLessonPlan plan)
-    {
-        Receive(plan.Reward);
-        Flags.Add(plan.Flag);
-        Actor(0).Facing = plan.HeroFacing;
-        if (plan.AllyFacing is int facing) Actor(35).Facing = facing;
-        foreach (var marker in plan.Revealed) TreasureMarkers.Add((marker.X, marker.Y));
-    }
-
-    private void Receive(TreasureReward reward)
-    {
-        if (reward.Variable >= 0) variables[reward.Variable] = variables.GetValueOrDefault(reward.Variable) + reward.Amount;
-        if (reward.ItemId >= 0) rewards[reward.ItemId] = rewards.GetValueOrDefault(reward.ItemId) + reward.Amount;
-    }
-
-    public void ApplyEvent(OpeningEvent e)
-    {
-        if (e.Flag >= 0) Flags.Add(e.Flag);
-        if (e.Effect == OpeningEffect.TreasurePickup && Lesson.FindTreasure(e.Flag) is { } pickup)
-        {
-            TreasureMarkers.Remove((pickup.Cell.X, pickup.Cell.Y));
-            Receive(pickup.Reward);
-        }
-        else if (e.ItemId >= 0) rewards[e.ItemId] = rewards.GetValueOrDefault(e.ItemId) + 1;
-        if (e.Effect is OpeningEffect.Defeat or OpeningEffect.TimeOver) Stopped = true;
     }
 }

@@ -9,7 +9,7 @@ namespace Wagang.Original;
 // Child blocks are flattened once at load. SkipTo is the instruction after the
 // child's END. Each run owns its cursor, including while a dialog is open.
 internal sealed record EexInstruction(int Offset, int Code, int[] Args, string Text = "",
-    int[]? FlagsOff = null, int SkipTo = -1);
+    int[]? FlagsOff = null, int SkipTo = -1, int JumpTo = -1);
 
 internal sealed record EexSection(string Title, EexInstruction[] Conditions, EexInstruction[] Body)
 {
@@ -50,6 +50,14 @@ internal sealed record EexSection(string Title, EexInstruction[] Conditions, Eex
                     throw new InvalidDataException("EEX 事件长度不符。");
                 var body = new List<EexInstruction>();
                 ReadBlock(file, sectionEnd, body, title => nativeRoutine(index,title));
+                for (int j = 0; j < body.Count; j++)
+                {
+                    var jump = body[j];
+                    if (jump.Code != 0x76) continue;
+                    int target = body.FindIndex(j+1,op => op.Offset == jump.Offset+8L+jump.Args[0]);
+                    if (target < 0) throw new InvalidDataException($"EEX 0x{jump.Offset:X} 跳转目标无效。");
+                    body[j] = jump with { JumpTo = target };
+                }
                 sections.Add(new(conditions.FirstOrDefault(i => i.Code == 2)?.Text ?? "",
                     conditions.ToArray(), body.ToArray()));
             }
@@ -67,7 +75,7 @@ internal sealed record EexSection(string Title, EexInstruction[] Conditions, Eex
     }
 
     // Local routines implemented by battle rules instead of emulating native memory pointers.
-    public const int ResultBonus = 0x100, DropsAtActionEnd = 0x101, OpeningVariables = 0x102;
+    public const int ResultBonus = 0x100, DropsAtActionEnd = 0x101, OpeningVariables = 0x102, TreasureTerrain = 0x103;
     private static void ReadBlock(BinaryReader file, long end, List<EexInstruction> body, Func<string,int?> nativeRoutine)
     {
         while (file.BaseStream.Position < end)
@@ -84,7 +92,15 @@ internal sealed record EexSection(string Title, EexInstruction[] Conditions, Eex
             long childEnd = BlockEnd(file,end);
             if (condition.Code == 2 && nativeRoutine(condition.Text) is int routine)
             {
-                body.Add(new(condition.Offset,routine,[]));
+                if (routine == TreasureTerrain)
+                {
+                    // The coordinate routine reads the existing tile via native pointers and keeps its terrain.
+                    // Keep the actual patch instruction and its coordinates for the map overlay.
+                    var terrain = new List<EexInstruction>();
+                    ReadBlock(file,childEnd,terrain,_ => null);
+                    body.Add(terrain.Single(i => i.Code == 0x58));
+                }
+                else body.Add(new(condition.Offset,routine,[]));
                 file.BaseStream.Position = childEnd;
                 continue;
             }
@@ -114,9 +130,10 @@ internal sealed record EexSection(string Title, EexInstruction[] Conditions, Eex
         if (op == 5) return new(offset,op,Flags(),FlagsOff:Flags());
         int[] tags = op switch
         {
-            0 or 1 or 0x0c or 0x0d or 0x1c or 0x42 or 0x44 or 0x49 or 0x51 or 0x5a or 0x5f or 0x61 => [],
+            0 or 1 or 0x0c or 0x0d or 0x0e or 0x43 or 0x1c or 0x42 or 0x44 or 0x49 or 0x51 or 0x5a or 0x5f or 0x61 => [],
             2 or 0x14 or 0x16 or 0x19 or 0x1a or 0x69 => [5],
-            0x09 or 0x13 => [4], 0x0b => [4,0x27], 0x12 => [5,2], 0x24 => [9],
+            0x23 => [0x1e,4], 0x58 => [0x42,0x43,0x44,4,4,0x26,0x26],
+            0x09 or 0x13 or 0x76 => [4], 0x0b => [4,0x27], 0x12 => [5,2], 0x24 => [9],
             0x25 => [2,4,4], 0x26 => [2,4,4,4,4], 0x2e => [2,2,0x26],
             0x31 => [0x2c,2,4,4,4,4,3], 0x32 or 0x55 => [0x40,2,4,4,4,0x2b],
             0x36 => [2,0x23,4,0x24], 0x3d => [0x17,0x49,0x26,2], 0x3f => [4,0x24], 0x40 => [0x48],
