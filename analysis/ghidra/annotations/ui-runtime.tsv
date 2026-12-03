@@ -1,4 +1,5 @@
 program	va	kind	name	comment	source
+wagan.wa	0x40f279	function	ExpandSceneGlyphOutlineMask	文字辅助绘制时从字形掩模生成扩张掩模，0x40F548 先按辅助色绘制，再叠前景字模。部队姓名使用军色，HP/MP 数字使用黑色。	analysis/ghidra/UI.md
 wagan.wa	0x40f548	function	DrawSceneTextCell	场景字格绘制。ASCII 数字取 0x48B2A8+(码−0x30)×16 的内置字模，通常的单字节字符走 0x47E79B，双字节走 0x47E698。目标横坐标以 8 像素为一列，字高 16。不同于 Win32 对话框模板指定的界面字体。	game/wagan.wa#0x40f548
 wagan.wa	0x40f941	function	ThickenDoubleByteGlyphMask	宽度参数为 1 时直接返回；双字节字形逐行将 16 位点阵左移一位与原值相或，并跨字节传递最高位。用于 0x40F611 字格绘制。	game/wagan.wa#0x40f941
 wagan.wa	0x419f57	comment		城镇卖、买、装备、出征的可见子窗调用 MoveWindow 设 50×50，返回 X−50 给下一个。隐藏项在 0x419F65 移至 X=640 并返回原 X，无空位留在可见队列。	game/wagan.wa#0x419f57
@@ -26,6 +27,7 @@ wagan.wa	0x45c528	function	EnableSortieConfirmIfReady	资源 236 的决定键 ID
 wagan.wa	0x45c5f4	comment		候选区命中后，再用对象 +0x0A 开始的显示顺序字节表将网格号映射为候选索引。可与排序后第一格的悬停和点击交叉核对。	game/wagan.wa#0x45c5f4
 wagan.wa	0x45c677	comment		已选区命中后读取对象 +0x28 的出阵槽字节。即使候选列表重新排序，已选区仍按这张槽表解释行列。	game/wagan.wa#0x45c677
 wagan.wa	0x45f4ff	comment		已选区左键释放经 0x45C052 排除不可切换项，对有效索引调用 0x45D85D。0x45F506 的右键路径独立转到 0x45D7AF 查看武将情报。	game/wagan.wa#0x45f4ff
+wagan.wa	0x45fc90	function	RegisterSmallMapWindowClass	向 WNDCLASSA.hIcon 写 LoadIconA(hInstance,137)，注册 SmallMap 类。普通 RT_DIALOG 子窗沿用系统对话框类，模板内的 SS_ICON 另属客户区。	analysis/ghidra/UI.md
 wagan.wa	0x4641c4	comment		原生列表从末列向第 0 列按各列测量权重用 MulDiv 分配客户区宽，扣除已分配宽度，第 0 列补齐舍入余数。通过 LVM_SETCOLUMNWIDTH (0x101E) 更新。	game/wagan.wa#0x4641c4
 wagan.wa	0x465225	function	UpdateCapturedNativeListSelection	仅在列表持有鼠标捕获时处理。命中行未选中，发 0x102B 设置选中与焦点状态；行索引无效则释放捕获并调用虚方法 +0x40。	game/wagan.wa#0x465225
 wagan.wa	0x465376	comment		列表顶层祖先不等于 GetActiveWindow，或 0x463ECD 返回零时，将原鼠标消息连同原 wParam/lParam 转发给祖先窗口。当前行的左键执行和右键详情分别在 0x465339、0x46535D。	game/wagan.wa#0x465376

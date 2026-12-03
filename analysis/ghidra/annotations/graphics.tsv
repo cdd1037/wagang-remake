@@ -152,7 +152,7 @@ wagan.wa	0x4561e3	comment		从 0x44C2CD 回到 0x456140 的原栈帧。补丁 0 
 wagan.wa	0x456270	comment		末参数低字节为 1 就跳过补丁编号写入，保留槽内先前值。地形与新旧地形记录仍更新；补丁小于 4 仍绘制标记，较大补丁在 0x45666B 跳过格图复制。	wagang-godot/docs/rules.md
 wagan.wa	0x4567c1	function	RevertFirstMatchingTerrainPatch	按槽号扫描 250 项，匹配 X、Y 和补丁号；从首个匹配槽恢复记录的旧地形，清除相应标记或刷新局部地图，然后将五个字段全部填回 0xFF。	wagang-godot/docs/rules.md
 wagan.wa	0x456de6	function	ReplayRecordedBattleTerrainPatches	顺序遍历 250 个记录槽，对参与重绘的槽以记录的补丁号画标记或 Nima 格图；补丁号 0xFF 跳过画图。0x4570D7 从记录 +2 恢复逻辑地形。	wagang-godot/docs/rules.md
-wagan.wa	0x4752d1	comment		原生主窗口初始化共享栈帧从 0x475296 跳到此处。0x486124 是 LoadLibraryA，文件名为 sge.wa，返回模块句柄写入 0x4CF100。后续大头像资源按 301+索引从此模块加载。Godot 使用同一资源档导出的 PNG。	wagang-godot/docs/gfx.md
+wagan.wa	0x4752d1	comment		原生主窗口初始化共享栈帧从 0x475296 跳到此处。0x486124 是 LoadLibraryA，文件名为 sge.wa，返回模块句柄写入 0x4CF100。后续大头像资源按 301+索引从此模块加载。Godot 使用同一资源档导出的 PNG。 在同一初始化续段，主窗口类的 hIcon 取 LoadIconA(hInstance,137)，随后 RegisterClassA。缩小图另在 0x45FC90 注册。	wagang-godot/docs/gfx.md
 wagan.wa	0x47b410	function	InitializeMapViewportGeometry	主窗创建前调用。用带符号向零整除将宽取 48 的倍数，高先减 40、取 48 的倍数再加回 40；把结果写入地图显示对象并清零起点。显示宽仍取配置 640，高按 min(传入高,480)−40 写入。	wagang-godot/docs/gfx.md
 wagan.wa	0x47c66b	function	ReadBattleMapImageWorker	打开请求的 HM 战场底图，读取上限为 0x39A800 字节。	wagang-godot/docs/gfx.md
 wagan.wa	0x47c883	function	QueueOrPresentSurfaceDamage	零宽或零高直接返回。按全局标志在当前表面积累脏矩形外包框，或立即提交 (表面,x,y,w,h)。立即路径经 0x4D418E 先请求重画，再到 0x47C966 喂给底层提交。	wagang-godot/docs/mod_patches.md

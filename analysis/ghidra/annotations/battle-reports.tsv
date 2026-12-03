@@ -1,7 +1,9 @@
 program	va	kind	name	comment	source
 wagan.wa	0x405a71	comment		0x405889 的目标变化框参数续段。0x4D5681 已压入一项并把目标下标置于 EAX；此处取上下文 +0x430、+0x254、+0x84 的对应项，最后 0x405AB8 调 0x450984。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x4404bd	function	BuildBattleActionForecast	按攻击、敌方策略、友方策略或物品计算预测；攻击预览使用纸面伤害，实际出手时才进行命中判定。	wagang-godot/docs/rules.md
-wagan.wa	0x440e89	function	DrawBattleForecastText	按指令类型绘制损伤、命中率、效果或物品说明，替换预测栏的常规文字。	wagang-godot/docs/rules.md
+wagan.wa	0x44049e	function	ShowHoveredUnitSummary	普通悬停入口。以模式 0、来源槽和动作号均为 0xFF 调 0x4404BD。选人时进入此入口，选目标时越界或阵营不符的在场单位也回到简报。	analysis/ghidra/UI.md
+wagan.wa	0x4404bd	function	BuildBattleActionForecast	按攻击、敌方策略、友方策略或物品计算预测；攻击预览使用纸面伤害，实际出手时才进行命中判定。 模式 0 为普通部队简报，1 为物攻，2/3 为敌方/友方策略，4 为道具。0x44FC4B 定位。顶行姓名 (+8,+4)、兵种与等级 (+80,+4)，HP/MP 图标在 (+16,+24/48)。	wagang-godot/docs/rules.md
+wagan.wa	0x4409cf	comment		0x448B3B 的共享栈帧续段。从单位 +0x14 取 MP，画 Kao+0x3C0 羽毛。正常简报按军色 0 显示 Exp，经验 255 写 MAX；其他按槽号 <35 分友军与敌军。地形名取当前格，百分比取 0x43F84D。	analysis/ghidra/UI.md
+wagan.wa	0x440e89	function	DrawBattleForecastText	按指令类型绘制损伤、命中率、效果或物品说明，替换预测栏的常规文字。 物攻底行 Y+75。损伤标签、数值、命中标签、百分比各从 X+16、56、104、144 起笔。标签色分别 0x24 和 0x43，数字 0x12。	wagang-godot/docs/rules.md
 wagan.wa	0x441488	function	ShowAiBattleActionPreview	镜头移至行动单位。普通物攻和施术均先画射程，再高亮所选目标并调用 0x4404BD 显示预测。每段重绘后检查输入，可提前结束，否则等待 4 个刻度。真正执行物攻和施术在返回之后，分别在 0x43AC3F 和 0x43B3C3。Godot 的 AI 直接执行动作。	wagang-godot/docs/rules.md
 wagan.wa	0x449bac	function	IsForecastHpDamageStrategy	判断指定策略是否在敌方目标预览中显示兵力损伤。	wagang-godot/docs/rules.md
 wagan.wa	0x449c36	function	IsForecastMpDrainStrategy	判断是否为在敌方预测中处理策略值变化的暗鬼。	wagang-godot/docs/rules.md
@@ -35,13 +37,15 @@ wagan.wa	0x4507ea	comment		只在两种装备显示增量都为零时跳过四�
 wagan.wa	0x450984	function	ShowBattleUnitChangeGauge	兵力、策略值、人物经验和两种装备经验共五项皆零才直接退出。阵营字节为零经 0x450036 绘三行与装备，其他阵营走两行。单挑关闭 0x44996C 用此入口显示奖给我军第 1 方的经验，再于 0x449996 另行结算。	wagang-godot/docs/duel.md
 wagan.wa	0x450ed5	function	DrawForecastResourceBars	在 HP、MP 条上用不同颜色标出预测的变化量。数字继续显示单位当前值。	wagang-godot/docs/rules.md
 wagan.wa	0x45111c	function	ComputeBattleGaugeFill128	种类 0 或 1 取人物最大兵力或最大策略值，种类 2 的经验上限固定 100，经验低字节为 0xFF 时作满值。先截断百分比再换算成 128 像素宽。Godot 对正常范围沿用同一公式，并额外限制百分比。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x45119f	function	DrawCurrentBattleResourceGauge	当前值量条。HP/MP 各以本资源 Kao 纹理填 128×8 底条，当前值和上限共用 8 像素字列，辅助色 0x1F 勾边。简报与预测共用心形 Kao+0x180、羽毛 Kao+0x3C0。	analysis/ghidra/UI.md
 wagan.wa	0x451a93	function	GetBattleViewScrollX	返回战场视图 +4 的水平卷动量，以地图逻辑像素为单位。	wagang-godot/docs/rules.md
 wagan.wa	0x451aa4	function	GetBattleViewScrollY	返回战场视图 +8 的垂直卷动量，以地图逻辑像素为单位。	wagang-godot/docs/rules.md
 wagan.wa	0x451c2a	function	BuildBattleHighlightStipple	将颜色索引写入视图 +0x6C，在 +0x6F 生成 48×48 遮罩。横纵像素坐标和为偶数写入指定色，奇数写零。目标区闪烁传入调色板索引 0x28。	wagang-godot/docs/rules.md
 wagan.wa	0x451cd8	function	DisableBattleHighlightStipple	将视图 +0x6C 设为 0xFF，后续重绘跳过交错点阵图层。	wagang-godot/docs/rules.md
 wagan.wa	0x45218f	function	RedrawBattleCellRectangle	按视区格坐标及宽高重绘矩形。在 +0x6C 非 0xFF 时叠绘 +0x6F 的 48×48 交错点阵。目标区域的亮、灭都通过本函数局部重绘。	wagang-godot/docs/rules.md
 wagan.wa	0x453b13	function	RedrawVisibleBattleMap	将地图对象 +0x14 和 +0x18 的像素尺寸各除以 48，调用 0x45218F 从可视区局部原点重绘网格。S_00.wagan 0x2B69 的单挑关闭经 0x449923 触发这条路径，MOD 提交时清单挑头像的覆绘标志。	wagang-godot/docs/duel.md
-wagan.wa	0x4541a9	function	RefreshHoveredTargetForecast	选择目标时，光标移到新格便检查单位及阵营；符合当前指令的候选显示行动预测。	wagang-godot/docs/rules.md
+wagan.wa	0x453c17	function	DrawBattleFieldPanelBackdrop	按 48 像素格换算面板矩形，保存画面到共享缓冲 +0x6900，DarkenIndexedImage 色阶减 4 后回绘并描边。部队简报和行动预测均为 4×2 格。	analysis/ghidra/UI.md
+wagan.wa	0x4541a9	function	RefreshHoveredTargetForecast	选择目标时，光标移到新格便检查单位及阵营；符合当前指令的候选显示行动预测。 射程位图为 FF 或目标槽阵营不符时，对在场单位调 0x44049E；空格撤去上次面板。阵营比较取槽号 <35。	wagang-godot/docs/rules.md
 wagan.wa	0x454cef	function	ScrollBattleViewInTileSteps	将视图左上角移到传入的地图格。两轴独立向目标推进，每次步长为剩余格距整除 4 加 1、上限 4 格，调用 0x454B7E（模式 0）更新视图，直到两轴抵达。	wagang-godot/docs/rules.md
 wagan.wa	0x45503f	function	CenterBattleViewOnCell	视区宽高各整除 48 得可见格数；每轴从目标格减去可见格数的一半（向下取整，负差置零），再按地图远边界修正视区起点，交给 0x454CEF 整格滚动。	wagang-godot/docs/rules.md
 wagan.wa	0x45576d	function	ShowBattleTerrainPopup	自由选人时点击无可见单位的格子，显示地形小窗。位置由选中格与视区决定，与全图地形一览分开。	wagang-godot/docs/rules.md
