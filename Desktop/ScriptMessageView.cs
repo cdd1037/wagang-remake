@@ -21,6 +21,8 @@ internal partial class ScriptMessageView : Control
     private int lineStart, selected, pageChars;
     private double shown, hold, elapsed;
     private bool instant;
+    private Texture2D[] dialogueCursors = [];
+    private int cursorFrame = -1;
     internal Func<Rect2> Field { get; set; } = null!;
     internal Action? Skip { get; set; }
     private int Rows => Named ? 3 : 4;
@@ -32,6 +34,7 @@ internal partial class ScriptMessageView : Control
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         TextureFilter = TextureFilterEnum.Nearest;
+        MouseForcePassScrollEvents = false;
         Hide();
         SetProcess(false);
     }
@@ -81,6 +84,7 @@ internal partial class ScriptMessageView : Control
     {
         pending = new();
         Show();
+        UpdateDialogueCursor();
         SetProcess(true);
         QueueRedraw();
         return pending.Task;
@@ -90,6 +94,7 @@ internal partial class ScriptMessageView : Control
     {
         var answer = pending;
         pending = null;
+        SetDialogueCursor(-1);
         Hide();
         SetProcess(false);
         answer?.TrySetResult(value);
@@ -133,8 +138,32 @@ internal partial class ScriptMessageView : Control
             shown = Math.Min(pageChars,shown+delta*20);
             QueueRedraw();
         }
-        else if (hold >= 0 && (elapsed += delta) >= hold) Advance();
+        else
+        {
+            elapsed += delta;
+            if (hold >= 0 && elapsed >= hold) Advance();
+        }
+        UpdateDialogueCursor();
     }
+
+    private void UpdateDialogueCursor()
+    {
+        if (pending == null || !Named || dialogueCursors.Length == 0) SetDialogueCursor(-1);
+        else if (shown < pageChars || hold >= 0) SetDialogueCursor(0);
+        else SetDialogueCursor(1 + (int)(elapsed / 0.3) % 2);
+    }
+
+    private void SetDialogueCursor(int frame)
+    {
+        if (frame == cursorFrame) return;
+        cursorFrame = frame;
+        Input.SetCustomMouseCursor(frame < 0 ? null : dialogueCursors[frame],Input.CursorShape.Help);
+    }
+
+    public override int _GetCursorShape(Vector2 atPosition) =>
+        (int)(cursorFrame >= 0 && Field().HasPoint(atPosition) ? CursorShape.Help : CursorShape.Arrow);
+
+    public override void _ExitTree() => SetDialogueCursor(-1);
 
     private (Vector2 Origin,float Scale) Layout()
     {

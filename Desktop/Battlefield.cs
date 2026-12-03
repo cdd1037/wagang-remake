@@ -45,6 +45,7 @@ public partial class Battlefield : VBoxContainer
         GetNode<CanvasLayer>("CommandLayer").AddChild(messages);
         messages.VisibilityChanged += () =>
         {
+            board.SetDialogueOpen(messages.Visible);
             // An already focused embedded minimap keeps the keyboard grab until it is hidden.
             bool reopen = messages.Visible && smallWindow.Visible && smallWindow.HasFocus();
             if (reopen) smallWindow.Hide();

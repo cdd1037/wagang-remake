@@ -41,6 +41,7 @@ public partial class BattleBoard : Control
     private Texture2D attackDots = null!;
     private Texture2D moveDots = null!;
     private (int X, int Y) hovered = (-1, -1);
+    private bool dialogueOpen;
     private ActorPose? animated;
     private bool goalVisible;
 
@@ -137,9 +138,20 @@ public partial class BattleBoard : Control
             }
         }
         UpdateEdgeScroll(delta);
-        var cell = GetWindow().HasFocus() && TryCell(GetLocalMousePosition(), out var position) && InVisibleMap(GetGlobalMousePosition())
+        var cell = !dialogueOpen && GetWindow().HasFocus() && TryCell(GetLocalMousePosition(), out var position) && InVisibleMap(GetGlobalMousePosition())
             ? position
             : (-1, -1);
+        SetHoveredCell(cell);
+    }
+
+    internal void SetDialogueOpen(bool open)
+    {
+        dialogueOpen = open;
+        if (open) SetHoveredCell((-1,-1));
+    }
+
+    private void SetHoveredCell((int X,int Y) cell)
+    {
         if (cell == hovered)
             return;
 
@@ -381,7 +393,7 @@ public partial class BattleBoard : Control
     {
         Vector2I direction = default;
         var mouse = GetGlobalMousePosition();
-        if (AllowEdgeScroll && scroll != null && GetWindow().HasFocus()
+        if (!dialogueOpen && AllowEdgeScroll && scroll != null && GetWindow().HasFocus()
             && GetViewport().GuiGetHoveredControl() == this && InVisibleMap(mouse))
         {
             var local = scroll.GetLocalMousePosition();
