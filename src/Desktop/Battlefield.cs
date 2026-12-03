@@ -23,7 +23,6 @@ public partial class Battlefield : VBoxContainer
     private OfficerWindow? officerWindow;
     private OfficerRecords? officerRecords;
     private OfficerRecords OfficerData => officerRecords ??= new(directory, chromeArt!.Engine);
-    private int displayedHeroLevel;
     private string directory = "";
     private ScriptMessageView messages = null!;
     private Texture2D[] cursorFrames = [];
@@ -106,7 +105,7 @@ public partial class Battlefield : VBoxContainer
         var previous = game;
         try
         {
-            var next = entering ? await previous!.EnterBattle(path,plan => ChooseSortie(plan,previous.World.PersonName)) :
+            var next = entering ? await previous!.EnterBattle(path,plan => ChooseSortie(plan,previous.World,previous.Aftermath.NextFile!.Value/2)) :
                 restored ?? new BattleSession(path);
             if (next == null) return;
             var map = next.Map;
@@ -121,7 +120,7 @@ public partial class Battlefield : VBoxContainer
             GetNode<TextureRect>("%MapImage").Texture = texture;
             game = next;
             SetBattleExtent(new Vector2I(image.GetWidth(),image.GetHeight()));
-            displayedHeroLevel = next.Actor(next.Opening.LeaderId).Level;
+            board.LevelReport = ShowLevelGain;
             directory = path;
             pickingSiege = false;
             officerWindow?.Hide();
@@ -131,7 +130,7 @@ public partial class Battlefield : VBoxContainer
             dialogueFaces.Clear();
             board.BindMusic(path,options.Length <= 2 || (options[2] & 0x20) != 0,next.Music);
             BindCommandArt(path);
-            BindChrome(path,next,options.Length > 2 && (options[2] & 0x80) != 0);
+            BindChrome(path,next,options);
             var marks = new NativeResources(Path.Combine(path,"mark.wa"));
             messages.BindPortraitArt(marks,chromeArt!,resetSpeakers:!entering);
             if (save)
@@ -150,6 +149,7 @@ public partial class Battlefield : VBoxContainer
                 {
                     await PlayScene(next.Events.Introduction);
                     await ResolveEvents();
+                    if (!skipOpening && !next.Stopped) await board.ShowPhaseBanner(next.Phase);
                 }
                 finally
                 {
@@ -305,7 +305,6 @@ public partial class Battlefield : VBoxContainer
     private async Task CompleteAction()
     {
         game!.FinishPlayerAction();
-        await ShowLevelGain();
         await ResolveEvents();
         if (game.Stopped) return;
         if (!game.Actors.Any(a => a.Available) && await Dialog("结束回合", "结束所有部队的命令吗？", true))
@@ -329,6 +328,7 @@ public partial class Battlefield : VBoxContainer
         {
             game!.AdvancePhase();
             Refresh();
+            await board.ShowPhaseBanner(game.Phase);
             await ResolveEvents();
             foreach (var change in game.StartPhaseEffects())
             {
@@ -352,7 +352,6 @@ public partial class Battlefield : VBoxContainer
                     else if (target != null)
                         await Fight(actor,target,game.CanAiSiege(actor,target));
                 }
-                await ShowLevelGain();
                 await ResolveEvents();
                 if (game.Stopped) return;
             }
@@ -392,13 +391,21 @@ public partial class Battlefield : VBoxContainer
         });
     }
 
-    private async Task ShowLevelGain()
+    private async Task ShowLevelGain(BattleActor actor,int level)
     {
-        var hero = game!.Actor(game.Opening.LeaderId);
-        if (hero.Level <= displayedHeroLevel) return;
-        int oldLevel = displayedHeroLevel;
-        displayedHeroLevel = hero.Level;
-        await Dialog("等级上升", $"{hero.Data.Name}　Lv {oldLevel} → {hero.Level}");
+        string report = $"{actor.Data.Name}升为{level}级。";
+        if (levelDetail && actor.LevelChanges(level) is {} gains)
+        {
+            string[] names = ["攻击","防御","精神","反应","士气","HP MAX","MP MAX"];
+            report += "\n";
+            for (int i=0;i<names.Length;i++)
+                report += $"\n{names[i]}{(gains[i] < 0 ? "减少" : "增加")}了 {Math.Abs(gains[i])}。";
+            await Dialog("等级上升",report);
+        }
+        else await messages.Talk(report,true,1,SkipCaption,isNotice:true);
+        foreach (var spell in game!.LearnedStrategies(actor.Data.ClassId,level))
+            if (spell.LearningLevels[actor.Data.ClassId] == level)
+                await messages.Talk($"学会了策略「{spell.Name}」！",true,1,SkipCaption,isNotice:true);
     }
 
     private async Task ResolveEvents()
@@ -463,7 +470,7 @@ public partial class Battlefield : VBoxContainer
                     }
                     break;
                 case SceneOp.BattleStart:
-                    await board.ShowOpeningBanner("开始作战");
+                    await board.ShowBattleAnnouncement();
                     break;
                 case SceneOp.StageDamage:
                     var hurt = game.Actor(step.Person);
@@ -562,7 +569,7 @@ public partial class Battlefield : VBoxContainer
                     return;
                 default:
                     game!.ApplyStep(step);
-                    if (step.Kind == SceneOp.Goal) await ShowNotice(step.Text);
+                    if (step.Kind == SceneOp.Goal) await board.ShowBattleAnnouncement(step.Text);
                     break;
             }
             board.QueueRedraw();
@@ -642,8 +649,8 @@ public partial class Battlefield : VBoxContainer
     {
         if (text.StartsWith('|'))
             return storyScene == null ? board.ShowOpeningBanner(text[1..]) :
-                messages.Talk(text[1..],true,1,SkipCaption,isNotice:true);
-        return messages.Talk(text,true,-1,SkipCaption,isNotice:true);
+                messages.Talk(text[1..],true,1,SkipCaption,isNotice:true,story:true);
+        return messages.Talk(text,true,-1,SkipCaption,isNotice:true,story:storyScene != null);
     }
 
     private async Task ShowScript(string text)
@@ -676,9 +683,8 @@ public partial class Battlefield : VBoxContainer
             var records = OfficerData;
             officerWindow = new OfficerWindow { Visible = false, ForceNative = true };
             AddChild(officerWindow);
-            officerWindow.Setup(game!,records,board);
+            officerWindow.Setup(game!,records,board,chromeArt!,Theme);
         }
-        if (!officerWindow.Visible) ScaleNativeWindow(officerWindow,desktopScale);
         officerWindow.Display(actor);
         return Task.CompletedTask;
     }
@@ -723,35 +729,62 @@ public partial class Battlefield : VBoxContainer
 
     private async Task<bool> Dialog(string title,string message,bool confirm = false)
     {
-        AcceptDialog dialog = confirm ? new ConfirmationDialog() : new AcceptDialog();
-        dialog.Title = title.Trim();
-        string body = message.Trim().Replace("\r","");
-        dialog.DialogText = body;
-        dialog.DialogAutowrap = true;
-        dialog.Transient = true;
-        dialog.Exclusive = true;
-        dialog.OkButtonText = "确定";
-        if (dialog is ConfirmationDialog confirmation) confirmation.CancelButtonText = "取消";
+        // Before an original directory is available an error must still be readable.
+        if (chromeArt == null)
+        {
+            var fallback = new AcceptDialog { Title = title,DialogText = message,DialogAutowrap = true,Exclusive = true };
+            var dismissed = new TaskCompletionSource<bool>();
+            fallback.Confirmed += () => dismissed.TrySetResult(true);
+            fallback.Canceled += () => dismissed.TrySetResult(false);
+            AddChild(fallback);
+            fallback.PopupCentered(new(420,160));
+            try { return await dismissed.Task; }
+            finally { fallback.Hide(); fallback.QueueFree(); }
+        }
+        var layout = chromeArt.Layout(confirm ? 340 : 339);
         var answer = new TaskCompletionSource<bool>();
-        if (storyScene != null && !townReport)
-            dialog.AddButton("快进本段",true).Pressed += () =>
+        var buttons = new List<Button> { layout.Button(confirm ? 6 : 1,() => answer.TrySetResult(true)) };
+        if (confirm) buttons.Add(layout.Button(7,() => answer.TrySetResult(false)));
+        if (SkipCaption.Length > 0 && !townReport)
+        {
+            var extra = layout.Place(layout.Bounds(confirm ? 6 : 1),new Button { Text = SkipCaption });
+            extra.Pressed += () =>
             {
-                fastStory = true;
+                if (playingOpening) skipOpening = true;
+                else fastStory = true;
                 answer.TrySetResult(true);
             };
-        if (playingOpening)
-            dialog.AddButton("跳过开场",true).Pressed += () =>
-            {
-                skipOpening = true;
-                answer.TrySetResult(true);
-            };
-        dialog.Confirmed += () => answer.TrySetResult(true);
-        dialog.Canceled += () => answer.TrySetResult(false);
+            buttons.Add(extra);
+        }
+        var body = layout.Text(1332,message.Trim().Replace("\r",""),wrap:true);
+        // 0x46F335 measures the text, grows the client and distributes the buttons in the remaining width.
+        var font = Theme.DefaultFont;
+        int size = Theme.DefaultFontSize;
+        var measured = font.GetMultilineStringSize(body.Text,fontSize:size);
+        float width = Math.Max(body.Size.X,Math.Min(560,Mathf.Ceil(measured.X)+2));
+        float height = font.GetMultilineStringSize(body.Text,width:width,fontSize:size,
+            brkFlags:TextServer.LineBreakFlag.Mandatory|TextServer.LineBreakFlag.Adaptive|TextServer.LineBreakFlag.WordBound).Y;
+        var extraSize = new Vector2(width-body.Size.X,Math.Max(0,Mathf.Ceil(height)-body.Size.Y));
+        body.Size += extraSize;
+        body.VerticalAlignment = VerticalAlignment.Center;
+        layout.Size += extraSize;
+        float buttonWidth = buttons.Sum(button => button.Size.X);
+        layout.Size = layout.Size with { X = Math.Max(layout.Size.X,buttonWidth+8*(buttons.Count+1)) };
+        float space = (layout.Size.X-buttonWidth)/(buttons.Count+1);
+        float x = space;
+        foreach (var button in buttons)
+        {
+            button.Position = new(Mathf.Round(x),button.Position.Y+extraSize.Y);
+            x += button.Size.X+space;
+        }
+        var dialog = new Window { Visible = false,Exclusive = true };
         AddChild(dialog);
-        dialog.PopupCentered(new Vector2I(Math.Min(480,(int)GetViewportRect().Size.X), 230));
-        bool accepted = await answer.Task;
-        dialog.Hide();
-        dialog.QueueFree();
-        return accepted;
+        layout.SetUpWindow(dialog,Theme,title);
+        dialog.CloseRequested += () => answer.TrySetResult(false);
+        dialog.WindowInput += e => { if (e.IsActionPressed("ui_cancel")) { dialog.SetInputAsHandled(); answer.TrySetResult(false); } };
+        dialog.PopupCentered();
+        buttons[0].GrabFocus();
+        try { return await answer.Task; }
+        finally { dialog.Hide(); dialog.QueueFree(); }
     }
 }

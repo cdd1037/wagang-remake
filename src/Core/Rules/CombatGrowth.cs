@@ -86,13 +86,22 @@ internal sealed partial class OpeningCombat
     public void AwardDuel(int person, int points) => GrantExperience(units[person],points);
     internal static int DuelExperience(int difference) => KillExperience(difference);
 
+    // Record the actual rolled gains. Animation can run after several awards have already resolved.
+    private readonly Dictionary<(int Id,int Level),int[]> levelChanges = [];
+    public int[]? LevelChanges(int person,int level) => levelChanges.GetValueOrDefault((person,level));
+
     private void GrantExperience(Combatant u, int points)
     {
         if (u.Level >= 70) return;
         int total = u.Experience + points;
-        while (total >= 100)
+        while (total >= 100 && u.Level < 70)
         {
+            var gains = new int[] { u.Stats[0],u.Stats[1],u.Stats[2],u.Stats[3],u.Stats[4],u.BaseHealth,u.BaseMagic };
             Grow(u,1);
+            for (int i=0;i<5;i++) gains[i] = u.Stats[i]-gains[i];
+            gains[5] = u.BaseHealth-gains[5];
+            gains[6] = u.BaseMagic-gains[6];
+            levelChanges[(u.Deployment.PersonId,u.Level)] = gains;
             total -= 100;
         }
         u.Experience = u.Level >= 70 ? 255 : total;

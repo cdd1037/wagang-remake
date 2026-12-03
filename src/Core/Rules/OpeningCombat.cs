@@ -288,11 +288,15 @@ internal sealed partial class OpeningCombat
         return counter ? Math.Max(1, damage * 3 / 4) : damage;
     }
 
+    internal int TerrainPercent(int person,byte terrain) => TerrainModifier(units[person],terrain)*10;
+
     private int TerrainModifier(Combatant unit, byte terrain)
     {
         if (terrain >= TerrainCount)
             return 0;
         int value = families[unit.Deployment.Family * FamilyRecordSize + terrain];
+        if (unit.Deployment.PersonId == 6 && terrain is 9 or 10 or 13) value = 11;
+        if ((sbyte)value < 10 && EquipmentEffect(unit.Deployment.PersonId,86) != null) value = 10;
         return value == 0xff ? 0 : value;
     }
 

@@ -17,6 +17,14 @@ public partial class BattleBoard
     private string[] tracks = [];
     private AudioStreamPlayer? scriptLoop;
     private bool soundEnabled;
+    internal bool MusicEnabled { get; private set; }
+    internal int MoveSpeed { get => moveSpeed; set => moveSpeed = Math.Clamp(value,0,2); }
+    internal void SetAudioOptions(bool sound,bool music)
+    {
+        soundEnabled = sound;
+        if (!sound) { soundPlayer.Stop(); scriptLoop?.Stop(); }
+        if (music != MusicEnabled) BindMusic(soundDirectory,music,currentTrack);
+    }
     internal bool SoundEffectsEnabled => soundEnabled;
 
     private void BindSound(string directory, bool enabled)
@@ -58,6 +66,7 @@ public partial class BattleBoard
 
     internal void BindMusic(string directory, bool enabled, int openingTrack)
     {
+        MusicEnabled = enabled;
         string list = Path.Combine(directory,"mp3list.txt");
         tracks = enabled && AudioServer.GetDriverName() != "Dummy" && File.Exists(list) ? File.ReadAllLines(list,OriginalText.Gbk)
             .Select(line => line.Trim()).Where(line => line.Length > 0).ToArray() : [];

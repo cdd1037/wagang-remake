@@ -1,0 +1,150 @@
+extends SceneTree
+## Run after building with --path src --script ../tests/presentation.gd -- --skip-opening.
+var scene: Node
+var toolbar := {}
+
+func _initialize() -> void:
+    run.call_deferred()
+
+func frames(count: int) -> void:
+    for i in count:
+        await process_frame
+
+func active_window(parent: Node) -> Window:
+    for child in parent.get_children():
+        if child is Window and child.visible and child.title != "战场缩小图":
+            return child
+    return null
+
+func button(parent: Node, caption: String) -> Button:
+    for child in parent.find_children("*", "Button", true, false):
+        if child.text == caption and child.is_visible_in_tree():
+            return child
+    return null
+
+func fail(reason: String) -> void:
+    push_error(reason)
+    quit(1)
+
+func hover_cell(board: Control, cell: Vector2i) -> void:
+    board.warp_mouse(Vector2(cell*48) + Vector2(24,24))
+    await frames(5)
+
+func click_cell(board: Control, cell: Vector2i) -> void:
+    await hover_cell(board,cell)
+    for down in [true,false]:
+        var event := InputEventMouseButton.new()
+        event.button_index = MOUSE_BUTTON_LEFT
+        event.pressed = down
+        event.position = board.global_position + Vector2(cell*48) + Vector2(24,24)
+        root.push_input(event,true)
+    await frames(3)
+
+# The hit-rate caption has palette index 0x43. Ordinary terrain names use 0x53 (green).
+func has_hit_caption(report: Control) -> bool:
+    await RenderingServer.frame_post_draw
+    var pixels := root.get_texture().get_image()
+    var region := Rect2i(root.get_final_transform() * Rect2(report.position + Vector2(104,75),Vector2(32,16)))
+    for y in range(region.position.y,region.end.y):
+        for x in range(region.position.x,region.end.x):
+            var ink := pixels.get_pixel(x,y)
+            if ink.r > 0.9 and ink.g > 0.9 and ink.b < 0.5:
+                return true
+    return false
+
+func check_unit_report() -> String:
+    var board: Control = scene.get_node("%Board")
+    var view: ScrollContainer = scene.get_node("%Viewport")
+    var report: Control = scene.find_child("UnitReport",true,false)
+    var hero := Vector2i(6,13)
+    var enemy := Vector2i(7,16)
+    var destination := Vector2i(7,15)
+    root.grab_focus()
+    view.scroll_horizontal = int(7*48-view.size.x/2)
+    view.scroll_vertical = int(15*48-view.size.y/2)
+    await frames(5)
+    await hover_cell(board,hero)
+    var hero_tile := Rect2(board.global_position + Vector2(hero*48),Vector2(48,48))
+    if not report.visible or report.size != Vector2(192,96) or report.get_rect().intersects(hero_tile):
+        return "Expected the hero's 4×2 report beside the hovered cell"
+    await hover_cell(board,enemy)
+    if not report.visible or await has_hit_caption(report):
+        return "Expected an ordinary enemy report before selecting an action"
+    await hover_cell(board,Vector2i(6,14))
+    if report.visible:
+        return "Expected empty ground to clear the unit report"
+    await click_cell(board,hero)
+    await click_cell(board,destination)
+    for i in 200:
+        await process_frame
+        if scene.get_node("%Commands").visible: break
+    var attack: Button = scene.get_node("%Attack")
+    if not attack.is_visible_in_tree() or attack.disabled or report.visible:
+        return "Expected the attack command after moving beside the spy"
+    attack.pressed.emit()
+    await hover_cell(board,enemy)
+    var actor_tile := Rect2(board.global_position + Vector2(destination*48),Vector2(48,48))
+    if not report.visible or report.get_rect().intersects(actor_tile) or not await has_hit_caption(report):
+        return "Expected a hit forecast that leaves the attacker visible"
+    await hover_cell(board,destination)
+    if not report.visible or await has_hit_caption(report):
+        return "Expected the ordinary report on an ineligible attack target"
+    return ""
+
+func run() -> void:
+    scene = preload("res://Desktop/Battlefield.tscn").instantiate()
+    root.add_child(scene)
+    for child in scene.get_node("%Tools").get_children():
+        if child is Button:
+            toolbar[child.tooltip_text] = child
+    for i in 500:
+        await process_frame
+        if not toolbar["武将一览"].disabled:
+            break
+    for pair in [["武将一览", "部队情报一览"], ["持有道具一览", "道具一览"], ["地形情报一览", "地形情报一览"],
+            ["环境设定", "环境设定"], ["保存", "保存进度"], ["读取", "读取进度"], ["胜利条件", "胜利条件"]]:
+        toolbar[pair[0]].pressed.emit()
+        await frames(4)
+        var window := active_window(scene)
+        if not window or window.title != pair[1]:
+            fail("Failed to open " + pair[1])
+            return
+        var lists := window.find_children("*", "Tree", true, false)
+        if pair[0] in ["保存", "读取"]:
+            if lists[0].get_root().get_child_count() != 100:
+                fail("Expected 100 save slots")
+                return
+        if pair[0] in ["武将一览", "持有道具一览"]:
+            var list: Tree = lists[0]
+            var first := list.get_root().get_first_child()
+            first.select(0)
+            list.item_activated.emit()
+            await frames(3)
+            var detail := active_window(window)
+            if not detail:
+                fail("Failed to inspect a row in " + pair[1])
+                return
+            if detail.title == "武将情报":
+                for page in ["装备", "策略", "兵种", "能力"]:
+                    button(detail, page).pressed.emit()
+                    await frames(2)
+            detail.close_requested.emit()
+            await frames(2)
+        if pair[0] == "地形情报一览":
+            var list: Tree = lists[0]
+            list.column_title_clicked.emit(1, MOUSE_BUTTON_LEFT)
+            if list.get_root().get_child_count() != 12:
+                fail("Expected the twelve enabled terrain rows")
+                return
+        window.close_requested.emit()
+        await frames(4)
+    var saved_mouse := root.get_mouse_position()
+    var error := await check_unit_report()
+    root.warp_mouse(saved_mouse)
+    if error != "":
+        fail(error)
+        return
+    scene.queue_free()
+    await frames(3)
+    print("Passed hover summaries, attack forecasts, battle reports, four officer pages, display settings, save slots and victory conditions.")
+    quit()

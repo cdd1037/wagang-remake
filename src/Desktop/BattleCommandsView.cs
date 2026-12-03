@@ -28,7 +28,7 @@ public partial class Battlefield
         var bar = commandRows;
         var frame = new StyleBoxFlat { BgColor = new Color("c0c0c0"), BorderColor = new Color("686868") };
         frame.SetBorderWidthAll(1);
-        foreach (var side in new[]{Side.Left,Side.Right,Side.Top,Side.Bottom}) frame.SetContentMargin(side,3);
+        foreach (var side in new[]{Side.Left,Side.Right,Side.Top,Side.Bottom}) frame.SetContentMargin(side,1);
         commandPanel.AddThemeStyleboxOverride("panel",frame);
         Button Insert(string name,string caption,int index,Func<Task>? action)
         {
@@ -46,7 +46,7 @@ public partial class Battlefield
         foreach (var button in bar.GetChildren().OfType<Button>().Where(b => b.Visible))
         {
             button.CustomMinimumSize = new Vector2(96,30);
-            button.AddThemeFontSizeOverride("font_size",14);
+            button.AddThemeFontSizeOverride("font_size",12);
             button.AddThemeConstantOverride("h_separation",6);
             button.AddThemeStyleboxOverride("normal",CommandButtonStyle(false));
             button.AddThemeStyleboxOverride("hover",CommandButtonStyle(false));
@@ -163,23 +163,39 @@ public partial class Battlefield
             foreach (var s in game.LearnedStrategies(actor))
                 rows.Add((s.Id,s.Name,s.EffectName,s.Mp,s.Mp <= actor.MP && BattleSession.SupportsStrategy(s),s.Icon));
         }
-        var picker = new ConfirmationDialog
+        var picker = new Window { Visible = false, Exclusive = true };
+        AddChild(picker);
+        var layout = chromeArt!.Layout(isItem ? 242 : 282);
+        layout.SetUpWindow(picker,Theme,isItem ? "道具" : "策略");
+        var answer = new TaskCompletionSource<int?>();
+        layout.Button(2,() => answer.TrySetResult(null));
+        picker.CloseRequested += () => answer.TrySetResult(null);
+        picker.WindowInput += input =>
         {
-            Title = isItem ? "道具" : $"策略　MP {actor.MP}/{actor.MaxMP}", OkButtonText = "确定", CancelButtonText = "取消",
-            Exclusive = true, Transient = true
+            if (input.IsActionPressed("ui_cancel")) { picker.SetInputAsHandled(); answer.TrySetResult(null); }
         };
-        var list = new Tree
+        if (!isItem)
         {
-            Columns = 3, ColumnTitlesVisible = true, HideRoot = true,
-            SelectMode = Tree.SelectModeEnum.Row, CustomMinimumSize = new Vector2(325,175)
-        };
+            layout.Text(1002,actor.Data.Name);
+            layout.Text(1485,"MP");
+            layout.Text(1380,$"{actor.MP}/{actor.MaxMP}",align:HorizontalAlignment.Right);
+        }
+        var list = layout.Place(layout.Bounds(1313),new Tree {
+            Columns = 3, ColumnTitlesVisible = true, HideRoot = true, SelectMode = Tree.SelectModeEnum.Row });
+        StyleReport(list);
         string[] columns = isItem ? ["名称","功效","库存"] : ["策略名","效果","MP"];
-        for (int i = 0; i < columns.Length; i++) list.SetColumnTitle(i,columns[i]);
-        picker.AddChild(list);
+        for (int i=0;i<3;i++)
+        {
+            list.SetColumnTitle(i,columns[i]);
+            list.SetColumnExpand(i,true);
+            list.SetColumnExpandRatio(i,i == 2 ? 1 : 2);
+        }
         var root = list.CreateItem();
+        int rowIndex = 0;
         foreach (var row in rows)
         {
             var item = list.CreateItem(root);
+            StripeRow(list,item,rowIndex++);
             item.SetText(0,row.Name);
             if ((isItem ? itemIcons : spellIcons) is {} resources)
                 item.SetIcon(0,OriginalArt.Bitmap(resources.Read(2,100+row.Icon*2),keyIndexZero:isItem));
@@ -199,18 +215,15 @@ public partial class Battlefield
             list.AcceptEvent();
             int id = selected.GetMetadata(0).AsInt32();
             var records = OfficerData;
-            if (isItem) BattleDetail.Item(picker,records,id);
-            else BattleDetail.Strategy(picker,records,game.LearnedStrategies(actor).First(s => s.Id == id),game.Opening.MapId);
+            if (isItem) BattleDetail.Item(picker,chromeArt!,records,id);
+            else BattleDetail.Strategy(picker,chromeArt!,records,game.LearnedStrategies(actor).First(s => s.Id == id),game.Opening.MapId);
         };
-        var answer = new TaskCompletionSource<int?>();
-        picker.GetOkButton().Disabled = true;
-        list.ItemSelected += () => picker.GetOkButton().Disabled = !Current().HasValue;
+        list.ItemMouseSelected += (_,button) =>
+        {
+            if (button == (long)MouseButton.Left && Current() is int id) answer.TrySetResult(id);
+        };
         list.ItemActivated += () => { if (Current() is int id) answer.TrySetResult(id); };
-        picker.Confirmed += () => { if (Current() is int id) answer.TrySetResult(id); };
-        picker.Canceled += () => answer.TrySetResult(null);
-        AddChild(picker);
         picker.PopupCentered();
-        root.GetFirstChild()?.Select(0);
         list.GrabFocus();
         int? picked = await answer.Task;
         picker.Hide();

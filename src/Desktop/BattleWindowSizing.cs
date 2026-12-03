@@ -71,7 +71,7 @@ public partial class Battlefield
         if (smallWindow.Visible)
             ScaleNativeWindow(smallWindow,MonitorScale(smallWindow.CurrentScreen),miniature.CustomMinimumSize);
         if (officerWindow is { Visible: true } officer)
-            ScaleNativeWindow(officer,MonitorScale(officer.CurrentScreen));
+            DialogLayout.FitWindow(officer,MonitorScale(officer.CurrentScreen));
     }
 
     private static void ScaleNativeWindow(Window window, float scale, Vector2? logicalSize = null)

@@ -2,7 +2,8 @@ using System;
 
 namespace Wagang.Rules;
 
-internal sealed record BattleForecast(BattleActor Target, int HealthChange, int MagicChange, string Effect);
+internal sealed record BattleForecast(int HealthChange, int MagicChange, string Effect,
+    int? Amount = null, int? HitChance = null, bool Support = false);
 
 internal sealed partial class BattleSession
 {
@@ -19,7 +20,7 @@ internal sealed partial class BattleSession
             if (!CanAttack(source,target)) return null;
             int hp = combat.PreviewDamage(source.Data.PersonId,target.Data.PersonId,Terrain(source.Position),Terrain(cell));
             int chance = combat.PhysicalHitChance(source.Data.PersonId,target.Data.PersonId,(target.Status & 8) != 0);
-            return new(target,-hp,0,$"损伤 {hp}　命中 {chance}%");
+            return new(-hp,0,"损伤",hp,chance);
         }
         if (Input != PlayerInput.CommandTarget || pendingCommand == null || !InCommandRange(source,pendingCommand,cell))
             return null;
@@ -29,14 +30,18 @@ internal sealed partial class BattleSession
             int id = pendingCommand.Id, value = ItemValue(id), type = ItemType(id);
             int hp = type == 63 ? Math.Min(target.MaxHP-target.HP,value == 255 ? target.MaxHP : value) : 0;
             int mp = type == 64 ? Math.Min(target.MaxMP-target.MP,value == 255 ? target.MaxMP : value) : 0;
-            return new(target,hp,mp,ItemEffect(id));
+            return new(hp,mp,ItemEffect(id),Support:true);
         }
         var spell = strategies[pendingCommand.Id];
         if (!CanCastAt(source,source.Position,spell,target)) return null;
         int amount = PreviewStrategyAmount(source,spell,target);
-        if (spell.Side == 1)
-            return new(target,spell.Effect == 19 ? amount : 0,0,spell.EffectName + (amount > 0 ? $" {amount}" : ""));
         int hit = SpellHitChance(source,spell,target);
-        return new(target,-amount,0,(amount > 0 ? $"损伤 {amount}" : spell.EffectName) + $"　命中 {hit}%");
+        if (spell.Side == 1)
+            return new(spell.Effect == 19 ? amount : 0,spell.Effect == 20 ? amount : 0,spell.EffectName,
+                spell.Effect is 19 or 20 ? amount : null,hit,true);
+        return amount > 0 ? new(-amount,0,"损伤",amount,hit) : new(0,0,spell.EffectName,HitChance:hit);
     }
+
+    public int TerrainPercent(BattleActor unit) =>
+        combat.TerrainPercent(unit.Data.PersonId,Terrain(unit.Position));
 }

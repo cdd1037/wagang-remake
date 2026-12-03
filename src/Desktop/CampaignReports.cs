@@ -33,12 +33,12 @@ public partial class Battlefield
             list.ItemMouseSelected += (_,button) =>
             {
                 if (button is (long)MouseButton.Left or (long)MouseButton.Right && list.GetSelected() is {} item)
-                    BattleDetail.Item(list.GetWindow(),records,item.GetMetadata(0).AsInt32());
+                    BattleDetail.Item(list.GetWindow(),chromeArt!,records,item.GetMetadata(0).AsInt32());
             };
             list.ItemActivated += () =>
             {
                 if (list.GetSelected() is {} item && !Input.IsMouseButtonPressed(MouseButton.Left))
-                    BattleDetail.Item(list.GetWindow(),records,item.GetMetadata(0).AsInt32());
+                    BattleDetail.Item(list.GetWindow(),chromeArt!,records,item.GetMetadata(0).AsInt32());
             };
             return list;
         }
@@ -49,6 +49,7 @@ public partial class Battlefield
         void Row(Tree list,int id,params ReadOnlySpan<string> values)
         {
             var item = list.CreateItem(list.GetRoot());
+            StripeRow(list,item,item.GetIndex());
             item.SetMetadata(0,id);
             item.SetText(0,records.ItemName(id));
             int icon = records.ItemIcon(id);
@@ -72,7 +73,7 @@ public partial class Battlefield
             else if ((uint)id < 104)
                 Gear(id,count > 1 ? $"仓库 ×{count}" : "仓库",null,null);
         }
-        var party = Enumerable.Range(0,1024).Where(id => world.Field(id,16) == 0 && world.PersonName(id).Length != 0).ToArray();
+        var party = world.PartyMembers().ToArray();
         for (int slot=0;slot<3;slot++)
         foreach (int person in party)
         {
@@ -81,7 +82,11 @@ public partial class Battlefield
             Gear(id,world.PersonName(person),slot < 2 ? world.Field(person,field+1) : null,
                 slot < 2 ? world.Field(person,field+2) : null);
         }
-        return ShowChromePanel("持有道具一览",tabs,new Vector2I(560,350));
+        var layout = chromeArt!.Layout(325);
+        layout.Place(layout.Bounds(1029),tabs);
+        int stored = bag.Where(entry => entry.Key is >= 0 and < 87 && entry.Value > 0).Sum(entry => entry.Value);
+        layout.Text(2000,$"{stored}/200",align:HorizontalAlignment.Center);
+        return ShowReport(layout);
     }
 
     private async Task ShowChronicle()
@@ -90,13 +95,13 @@ public partial class Battlefield
         if (storyScene != null)
             foreach (var entry in storyScene.History) entry.ApplyTo(entries);
         if (entries.Count == 0) { await Dialog("历史情报","目前无记录"); return; }
-        if (OfficerData.DialogPattern() is not {} pattern)
+        if (OfficerData.DialogPattern(dialogSkin) is not {} pattern)
         {
             await Dialog("历史情报","需要设置对话框花色");
             return;
         }
         var memory = (storyScene?.World ?? game.World).Memory;
-        var content = new VBoxContainer();
+        var layout = chromeArt!.Layout(341);
         var text = new RichTextLabel { SizeFlagsVertical = SizeFlags.ExpandFill,SelectionEnabled = true };
         using var image = Image.CreateFromData(48,48,false,Image.Format.L8,pattern);
         var paper = new StyleBoxTexture { Texture = ImageTexture.CreateFromImage(image),
@@ -104,9 +109,9 @@ public partial class Battlefield
         foreach (Side side in Enum.GetValues<Side>()) paper.SetContentMargin(side,4);
         text.AddThemeStyleboxOverride("normal",paper);
         text.AddThemeFontSizeOverride("normal_font_size",14);
-        var order = new CheckButton { Text = "按顺序显示", ButtonPressed = memory.Variable(4093) != 0 };
-        content.AddChild(text);
-        content.AddChild(order);
+        layout.Place(new(5,4,191,179),text);
+        var order = layout.Place(layout.Bounds(1031),new CheckBox { Text = layout.Item(1031).Caption,
+            ButtonPressed = memory.Variable(4093) != 0 });
         void Fill(bool chronological)
         {
             text.Clear();
@@ -131,6 +136,6 @@ public partial class Battlefield
             Fill(value);
         };
         Fill(order.ButtonPressed);
-        await ShowChromePanel("历史情报",content,new Vector2I(390,428));
+        await ShowReport(layout,false);
     }
 }

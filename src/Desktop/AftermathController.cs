@@ -41,7 +41,7 @@ public partial class Battlefield
                 if (clicked == SortieAction)
                 {
                     var plan = storyScene.World.SortiePlan();
-                    optional = await ChooseSortie(plan,storyScene.World.PersonName);
+                    optional = await ChooseSortie(plan,storyScene.World,storyScene.Progress.ScriptNumber/2);
                     if (optional == null) continue;
                 }
                 int previous = storyScene.Progress.Scene;
@@ -93,50 +93,6 @@ public partial class Battlefield
             controls.Hide();
             RefreshChrome();
         }
-    }
-
-    private async Task<int[]?> ChooseSortie(SortiePlan plan,Func<int,string> name)
-    {
-        if (plan.Optional.Length == 0) return [];
-        var selected = new List<int>();
-        var window = new Window { Title = "选择出战武将",Transient = true,Exclusive = true,Size = new(320,400) };
-        var content = new VBoxContainer();
-        window.AddChild(content);
-        content.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        var scrollList = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        content.AddChild(scrollList);
-        var list = new VBoxContainer();
-        scrollList.AddChild(list);
-        foreach (int id in plan.Forced) list.AddChild(new Label { Text = $"{name(id)}　必出" });
-        var done = new Button { Disabled = plan.Forced.Length == 0 };
-        var buttons = new List<CheckButton>();
-        void Update()
-        {
-            int count = plan.Forced.Length+selected.Count;
-            done.Text = $"出战　{count} / {plan.Maximum}";
-            done.Disabled = count == 0;
-            foreach (var button in buttons) button.Disabled = count == plan.Maximum && !button.ButtonPressed;
-        }
-        foreach (int id in plan.Optional)
-        {
-            var button = new CheckButton { Text = name(id) };
-            button.Toggled += value =>
-            {
-                if (value) selected.Add(id); else selected.Remove(id);
-                Update();
-            };
-            list.AddChild(button);
-            buttons.Add(button);
-        }
-        var result = new TaskCompletionSource<int[]?>();
-        done.Pressed += () => result.TrySetResult(selected.ToArray());
-        window.CloseRequested += () => result.TrySetResult(null);
-        content.AddChild(done);
-        Update();
-        AddChild(window);
-        window.PopupCentered();
-        try { return await result.Task; }
-        finally { window.Hide(); window.QueueFree(); }
     }
 
     private async Task PlayStorySection(BattleSession battle,AftermathScene scene,int clicked,int[]? optional)

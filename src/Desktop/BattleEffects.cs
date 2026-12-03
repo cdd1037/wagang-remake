@@ -102,24 +102,12 @@ internal sealed class BattleEffects(string directory, byte[] palette)
     // 0x42FB10 searches palette indices 10..245. Equal candidates replace the previous match.
     private static byte[] MakeLookup(byte[] palette)
     {
-        static int Dominant(int b, int r, int g) => b >= r && b >= g ? 0 : r >= g ? 1 : 2;
         byte[] pixels = new byte[256*16*3];
         for (int b=0; b<16; b++)
         for (int r=0; r<16; r++)
         for (int g=0; g<16; g++)
         {
-            int best = 0, bestMax = 16, bestSum = 46;
-            for (int i=10; i<=245; i++)
-            {
-                int cb=palette[3*i]>>4, cr=palette[3*i+1]>>4, cg=palette[3*i+2]>>4;
-                if (Dominant(cb,cr,cg) != Dominant(b,r,g)) continue;
-                int db=Math.Abs(cb-b), dr=Math.Abs(cr-r), dg=Math.Abs(cg-g);
-                int max=Math.Max(db,Math.Max(dr,dg)), sum=db+dr+dg;
-                if (max > bestMax || sum > bestSum) continue;
-                best=i;
-                bestMax=max;
-                bestSum=sum;
-            }
+            int best = MatchPalette(palette,b,r,g);
             int p=3*(b*256+r*16+g);
             if (best == 0) continue;
             pixels[p]=palette[3*best+1];
@@ -127,6 +115,24 @@ internal sealed class BattleEffects(string directory, byte[] palette)
             pixels[p+2]=palette[3*best];
         }
         return pixels;
+    }
+
+    internal static int MatchPalette(byte[] palette,int b,int r,int g)
+    {
+        static int Dominant(int b, int r, int g) => b >= r && b >= g ? 0 : r >= g ? 1 : 2;
+        int best = 0, bestMax = 16, bestSum = 46;
+        for (int i=10; i<=245; i++)
+        {
+            int cb=palette[3*i]>>4, cr=palette[3*i+1]>>4, cg=palette[3*i+2]>>4;
+            if (Dominant(cb,cr,cg) != Dominant(b,r,g)) continue;
+            int db=Math.Abs(cb-b), dr=Math.Abs(cr-r), dg=Math.Abs(cg-g);
+            int max=Math.Max(db,Math.Max(dr,dg)), sum=db+dr+dg;
+            if (max > bestMax || sum > bestSum) continue;
+            best=i;
+            bestMax=max;
+            bestSum=sum;
+        }
+        return best;
     }
 
     public void TintSprite(byte[] rgba, int tone)

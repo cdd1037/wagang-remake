@@ -205,14 +205,7 @@ public partial class BattleBoard : Control
         if (goalVisible)
             foreach (var exit in session.ExitCells)
                 DrawTexture(attackDots, Pixel(exit));
-        foreach (var change in session.TerrainChanges)
-        {
-            if (change.Patch == 0) DrawCaption("火",Pixel(change.Cell)+TileSize/2,20,Colors.OrangeRed);
-            if (change.Patch != 2) continue;
-            Vector2 center = Pixel(change.Cell) + Vector2.One * (Tile / 2);
-            DrawColoredPolygon([center + new Vector2(0,-7), center + new Vector2(5,0),
-                center + new Vector2(0,7), center + new Vector2(-5,0)], new Color(0.93f,0.81f,0.44f));
-        }
+        DrawTerrainMarks(this,Vector2.Zero);
         if (dimField) DrawRect(new Rect2(Vector2.Zero,Size), new Color(0,0,0,0.55f));
         if (!presenting && animated == null && hovered.X >= 0)
             DrawMapCursor(session.StrategyCursorArea);
@@ -226,6 +219,42 @@ public partial class BattleBoard : Control
         }
 
         DrawPresentation();
+    }
+
+    internal Texture2D PaletteLookup => effects.Lookup;
+    internal Texture2D CellCursor => cursor;
+
+    // Paint the selected cell without the cursor, including any scripted 3x3 terrain replacements.
+    internal void DrawTerrainTile(CanvasItem target,Vector2 at,(int X,int Y) cell)
+    {
+        var source = new Rect2(Pixel(cell),TileSize);
+        target.DrawTextureRectRegion(((TextureRect)GetParent()).Texture,new(at,TileSize),source);
+        foreach (var change in session!.TerrainChanges)
+        {
+            if (!terrainPatches.TryGetValue(change.Patch,out var patch)) continue;
+            var local = Pixel(cell)-Pixel(change.Cell)+TileSize;
+            if (local.X >= 0 && local.Y >= 0 && local.X+Tile <= patch.GetWidth() && local.Y+Tile <= patch.GetHeight())
+                target.DrawTextureRectRegion(patch,new(at,TileSize),new(local,TileSize));
+        }
+        DrawTerrainMarks(target,at-Pixel(cell),cell);
+    }
+
+    private void DrawTerrainMarks(CanvasItem target,Vector2 offset,(int X,int Y)? only = null)
+    {
+        foreach (var change in session!.TerrainChanges)
+        {
+            if (only.HasValue && only.Value != change.Cell) continue;
+            var center = offset+Pixel(change.Cell)+TileSize/2;
+            if (change.Patch == 0)
+            {
+                var pos = center-new Vector2(ThemeDB.FallbackFont.GetStringSize("火",fontSize:20).X/2,0);
+                target.DrawStringOutline(ThemeDB.FallbackFont,pos,"火",fontSize:20,size:4,modulate:Colors.Black);
+                target.DrawString(ThemeDB.FallbackFont,pos,"火",fontSize:20,modulate:Colors.OrangeRed);
+            }
+            if (change.Patch == 2)
+                target.DrawColoredPolygon([center+new Vector2(0,-7),center+new Vector2(5,0),
+                    center+new Vector2(0,7),center+new Vector2(-5,0)],new Color(0.93f,0.81f,0.44f));
+        }
     }
 
     private void DrawMapCursor(int area)
@@ -317,10 +346,16 @@ public partial class BattleBoard : Control
         return sheet;
     }
 
-    internal AtlasTexture? OfficerSprite(BattleActor actor)
+    internal AtlasTexture? OfficerSprite(OfficerReading person)
     {
-        var sheet = ActorSheet(actor);
-        int frame = actor.Facing switch { 0 => 7, 1 or 3 => 8, _ => 6 };
+        int sprite = person.Sprite;
+        var key = new SheetKey(sprite);
+        if (!sheets.TryGetValue(key,out var sheet))
+        {
+            if (movementSprites == null) return null;
+            sheets[key] = sheet = MakeTexture(Tile,MovementSprites.SheetHeight,movementSprites.ReadRgba(sprite));
+        }
+        int frame = (person.Unit?.Facing ?? 2) switch { 0 => 7, 1 or 3 => 8, _ => 6 };
         return sheet == null ? null : new AtlasTexture { Atlas = sheet, Region = new Rect2(0,frame*Tile,Tile,Tile) };
     }
 
@@ -456,12 +491,13 @@ public partial class BattleBoard : Control
 
     private static Vector2 Pixel((int X, int Y) cell) => new(cell.X * Tile, cell.Y * Tile);
 
-    internal static Texture2D AtlasTile(byte[] atlas, byte[] palette, int offset, int size = Tile)
+    internal static Texture2D AtlasTile(byte[] atlas, byte[] palette, int offset, int size = Tile, int? height = null)
     {
-        byte[] rgba = new byte[size * size * 4];
-        for (int i = 0; i < size * size; i++)
+        int rows = height ?? size;
+        byte[] rgba = new byte[size * rows * 4];
+        for (int i = 0; i < size * rows; i++)
             WriteColor(rgba, i, palette, atlas[offset + i]);
-        return MakeTexture(size, size, rgba);
+        return MakeTexture(size, rows, rgba);
     }
 
     private static Texture2D Dots(byte[] palette, byte index)

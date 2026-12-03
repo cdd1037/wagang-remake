@@ -71,20 +71,8 @@ internal partial class ScriptMessageView
 
     private static int CellWidth(char ch) => ch < 128 ? 8 : 16;
 
-    private void DrawCells(string text,int count,Vector2 position,Color color)
-    {
-        var baseline = new Vector2(0,Mathf.Round(dialogueFont.GetAscent(FontSize)));
-        for (int i=0;i<count;i++)
-        {
-            char ch = text[i];
-            if (ch is >= '0' and <= '9')
-                DrawTextureRectRegion(portraitArt.DialogueDigits,new Rect2(position,new(8,16)),
-                    new Rect2((ch-'0')*8,0,8,16),color);
-            else
-                DrawChar(dialogueFont,position+baseline,ch.ToString(),FontSize,color);
-            position.X += CellWidth(ch);
-        }
-    }
+    private void DrawCells(string text,int count,Vector2 position,Color color) =>
+        portraitArt.DrawCells(this,dialogueFont,text.AsSpan(0,count),position,color);
 
     private void DrawPortraitDialogue()
     {

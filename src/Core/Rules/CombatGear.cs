@@ -12,6 +12,12 @@ internal sealed class CombatGear
     private readonly int[] experience = new int[2];
     private readonly byte[] items;
 
+    internal CombatGear(byte[] records,Func<int,int> field)
+    {
+        items = records;
+        for (int i=0;i<7;i++) SetScriptField(i,field(i));
+    }
+
     public CombatGear(OpeningUnit unit, ReadOnlySpan<byte> cls, byte[] records)
     {
         items = records;

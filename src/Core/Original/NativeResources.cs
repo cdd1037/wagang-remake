@@ -49,12 +49,15 @@ internal sealed class NativeResources
         return OriginalText.Gbk.GetString(text[..end]);
     }
 
-    public byte[]? Read(int type, int id)
+    public byte[]? Read(int type,int id) => Resource(type,id,null);
+    public byte[]? Read(int type,string name) => Resource(type,null,name);
+
+    private byte[]? Resource(int type,int? id,string? name)
     {
         if (root < 0) return null;
         var typeEntry = Child(0, type);
         if (typeEntry is not < 0) return null;
-        var idEntry = Child(typeEntry.Value & int.MaxValue, id);
+        var idEntry = Child(typeEntry.Value & int.MaxValue,id,name);
         if (idEntry is not < 0) return null;
         var language = Child(idEntry.Value & int.MaxValue, null);
         if (language is null or < 0) return null;
@@ -71,14 +74,22 @@ internal sealed class NativeResources
         return bytes.AsSpan(root + relative, count);
     }
 
-    private int? Child(int parent, int? id)
+    private int? Child(int parent,int? id,string? name = null)
     {
         var dir = AtResource(parent, 16);
         int count = BinaryPrimitives.ReadUInt16LittleEndian(dir[12..]) + BinaryPrimitives.ReadUInt16LittleEndian(dir[14..]);
         for (int i = 0; i < count; i++)
         {
             var entry = AtResource(checked(parent + 16 + 8 * i), 8);
-            if (id == null || BinaryPrimitives.ReadInt32LittleEndian(entry) == id)
+            int key = BinaryPrimitives.ReadInt32LittleEndian(entry);
+            if (name != null)
+            {
+                if (key >= 0) continue;
+                int address = key & int.MaxValue;
+                int countChars = BinaryPrimitives.ReadUInt16LittleEndian(AtResource(address,2));
+                if (System.Text.Encoding.Unicode.GetString(AtResource(address+2,countChars*2)) != name) continue;
+            }
+            if (id == null || key == id)
                 return BinaryPrimitives.ReadInt32LittleEndian(entry[4..]);
         }
         return null;

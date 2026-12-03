@@ -94,6 +94,7 @@ internal sealed partial class ScriptWorld
             {
                 for (int f = 1; f <= 26; f++) next.SetField(id,f,Field(id,f)!.Value);
                 next.SetField(id,16,0);
+                next.SetField(id,14,Math.Min(255,Field(id,14)!.Value+1));
                 int sprite = values.GetValueOrDefault(EexMemory.ByteVars+id,
                     battle.ScriptActor(id)?.Data.SpriteOverride ?? sprites[id]);
                 next.SetField(id,27,sprite);

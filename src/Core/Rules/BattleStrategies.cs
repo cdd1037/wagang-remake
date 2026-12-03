@@ -57,12 +57,17 @@ internal sealed partial class BattleSession
     }
 
     public IReadOnlyList<BattleStrategy> LearnedStrategies(BattleActor actor) =>
-        strategies.Where(s => Learned(actor,s)).ToArray();
+        LearnedStrategies(actor.Data.ClassId,actor.Level);
 
-    private bool Learned(BattleActor actor, BattleStrategy spell)
+    internal IReadOnlyList<BattleStrategy> LearnedStrategies(int cls,int level) =>
+        strategies.Where(s => Learned(cls,level,s)).ToArray();
+
+    private static bool Learned(BattleActor actor,BattleStrategy spell) => Learned(actor.Data.ClassId,actor.Level,spell);
+
+    private static bool Learned(int cls,int actorLevel,BattleStrategy spell)
     {
-        int level = spell.LearningLevels[actor.Data.ClassId];
-        return level > 0 && level <= actor.Level;
+        int level = spell.LearningLevels[cls];
+        return level > 0 && level <= actorLevel;
     }
 
     // All strategies available to the opening deployment and to the hero's current class as he gains levels.

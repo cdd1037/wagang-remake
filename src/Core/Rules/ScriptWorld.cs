@@ -101,9 +101,10 @@ internal sealed partial class ScriptWorld
         var d = people.AsSpan(p*32,32);
         return f switch
         {
-            0 => graphics[p], 14 or 15 => 0, 1 => d[13] | d[14]<<8,
+            0 => graphics[p], 1 => d[13] | d[14]<<8,
             >= 2 and <= 6 => d[18+f-2], 7 => Math.Min(500,d[23]|d[24]<<8), 8 => Math.Min(250,(int)d[25]),
             >= 9 and <= 13 => d[18+f-9],
+            14 => battle.ScriptActor(p) is { Data.Slot: < 15 } ? 1 : 0, 15 => 0,
             // Slots 0..14 came from the party's sortie list, including R_00's recruit in the standalone entry.
             16 => battle.ScriptActor(p) is { Data.Slot: < 15 } ? 0 : d[17],
             17 => d[26], 18 => Math.Max(1,(int)d[27]),

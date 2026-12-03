@@ -11,8 +11,11 @@ internal partial class ScriptMessageView : Control
 {
     private const int FontSize = 16;
     private readonly List<string> lines = [];
-    private readonly Color ink = new("ffffeb"), accent = new("ffe28b");
+    private readonly Color ink = new("ffffeb");
     private TaskCompletionSource<int>? pending;
+    private const double ChoiceRowDelay = 10*0.05; // 0x42DFEB waits ten 50 ms engine ticks after each row.
+    private double choiceTime;
+    private int choiceRows;
     private string[] options = [];
     private Texture2D? face;
     private string speaker = "", skipCaption = "";
@@ -72,9 +75,11 @@ internal partial class ScriptMessageView : Control
 
     internal Task<int> Choose(string text,Texture2D? portrait)
     {
-        options = text.Replace("\r","").Split('\n',StringSplitOptions.RemoveEmptyEntries).Take(3).ToArray();
+        options = text.Replace("\r","").Split('\n',StringSplitOptions.RemoveEmptyEntries).Take(3).Select((line,i) => $"{i+1}.{line}").ToArray();
         if (options.Length == 0) throw new System.IO.InvalidDataException("剧本选项为空。");
-        selected = 0;
+        selected = -1;
+        choiceRows = 1;
+        choiceTime = 0;
         face = portrait;
         skipCaption = "";
         return Open();
@@ -130,7 +135,13 @@ internal partial class ScriptMessageView : Control
 
     public override void _Process(double delta)
     {
-        if (Choosing) return;
+        if (Choosing)
+        {
+            choiceTime += delta;
+            int visible = Math.Min(options.Length,1+(int)(choiceTime/ChoiceRowDelay));
+            if (visible != choiceRows) { choiceRows = visible; QueueRedraw(); }
+            return;
+        }
         if (shown < pageChars)
         {
             shown = Math.Min(pageChars,shown+delta*20);
@@ -153,12 +164,18 @@ internal partial class ScriptMessageView : Control
 
     private Rect2 Box()
     {
-        if (Choosing) return new(80,136,480,128);
-        if (notice) return new(96,144,448,112);
+        if (notice)
+        {
+            int bytes = lines.Skip(lineStart).Take(Rows).Max(s => Wagang.Original.OriginalText.Gbk.GetByteCount(s));
+            int cells = (bytes+1)/2;
+            int width = Math.Max(2,cells/3+(cells%3 == 2 ? 2 : 1))*48;
+            int count = Math.Min(Rows,lines.Count-lineStart);
+            return new(320-width/2,story ? 160 : 152,width,count == 1 ? 48 : 48*Mathf.CeilToInt((count*20+22)/48f));
+        }
         return new(88,264,464,128);
     }
 
-    private Rect2 OptionRect(int index) => new(234,200-options.Length*10+20*index,288,18);
+    private Rect2 OptionRect(int index) => new(216,181+20*index,288,18);
     private Rect2 SkipRect() => new(Box().End.X-96,Box().Position.Y < 136 ? Box().End.Y+3 : Box().Position.Y-26,96,23);
     private void Surface(Rect2 rect)
     {
@@ -176,25 +193,39 @@ internal partial class ScriptMessageView : Control
         }
         var (origin,scale) = Layout();
         DrawSetTransform(origin,0,Vector2.One*scale);
-        var box = Box();
-        Surface(box);
-        var facePos = box.Position + new Vector2(4,4);
-        if (face != null) DrawTextureRect(face,new Rect2(facePos,new Vector2(120,120)),false);
         if (Choosing)
         {
-            for (int i=0;i<options.Length;i++)
+            // 0x42DFEB: centred in the view, independently positioned portrait, tail and patterned borders.
+            if (face != null) DrawTexture(face,new(59,132));
+            DrawRect(new(216,178,288,64),portraitArt.PaletteColor(0x12));
+            DrawTexture(portraitArt.LeftDialogueTail,new(184,212));
+            DrawTexture(portraitArt.ChoiceLeft,new(200,178));
+            DrawTexture(portraitArt.ChoiceRight,new(504,178));
+            for (int i=0;i<choiceRows;i++)
             {
                 var row = OptionRect(i);
-                if (i == selected) DrawRect(row,new Color("685635"));
-                DrawString(Font,row.Position+new Vector2(2,15),$"{i+1}.{options[i]}",width:286,fontSize:FontSize,
-                    modulate:i == selected ? accent : ink);
+                if (i == selected) DrawRect(row,portraitArt.PaletteColor(0x3a));
+                DrawCells(options[i],options[i].Length,row.Position+Vector2.Down,
+                    portraitArt.PaletteColor(i == selected ? 0x12 : 0x1f));
             }
             return;
         }
+        var box = Box();
+        if (notice)
+        {
+            portraitArt.DrawTiledPanel(this,box);
+            for (int i=lineStart;i<Math.Min(lines.Count,lineStart+Rows);i++)
+            {
+                int cells = (Wagang.Original.OriginalText.Gbk.GetByteCount(lines[i])+1)/2;
+                float inset = (cells%3) switch { 0 => 24, 1 => 16, _ => 32 };
+                DrawCells(lines[i],lines[i].Length,box.Position+new Vector2(inset,16+(i-lineStart)*20),portraitArt.PaletteColor(0xac));
+            }
+        }
+        else Surface(box);
         float x = box.Position.X+12;
         float baseline = box.Position.Y+29;
         int remaining = (int)shown;
-        for (int i=lineStart;i<Math.Min(lines.Count,lineStart+Rows);i++)
+        for (int i=lineStart;!notice && i<Math.Min(lines.Count,lineStart+Rows);i++)
         {
             var line = lines[i];
             int count = Math.Min(remaining,line.Length);
@@ -220,6 +251,7 @@ internal partial class ScriptMessageView : Control
         bool left = input is InputEventMouseButton { Pressed:true,ButtonIndex:MouseButton.Left };
         if (Choosing)
         {
+            if (choiceTime < options.Length*ChoiceRowDelay) return;
             for (int i=0;i<options.Length;i++)
                 if (OptionRect(i).HasPoint(pos))
                 {
@@ -228,6 +260,8 @@ internal partial class ScriptMessageView : Control
                     if (left) Finish(i+1);
                     return;
                 }
+            selected = -1;
+            QueueRedraw();
         }
         else if (left && !Named && skipCaption.Length != 0 && SkipRect().HasPoint(pos))
         {
@@ -243,9 +277,10 @@ internal partial class ScriptMessageView : Control
         GetViewport().SetInputAsHandled();
         if (Choosing)
         {
-            if (input.IsActionPressed("ui_up")) selected = (selected+options.Length-1)%options.Length;
+            if (choiceTime < options.Length*ChoiceRowDelay) return;
+            if (input.IsActionPressed("ui_up")) selected = (Math.Max(selected,0)+options.Length-1)%options.Length;
             if (input.IsActionPressed("ui_down")) selected = (selected+1)%options.Length;
-            if (input.IsActionPressed("ui_accept")) Finish(selected+1);
+            if (input.IsActionPressed("ui_accept")) Finish(Math.Max(0,selected)+1);
             QueueRedraw();
         }
         else if (input.IsActionPressed("ui_cancel") && skipCaption.Length != 0)

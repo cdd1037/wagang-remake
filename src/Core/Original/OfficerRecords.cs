@@ -66,6 +66,14 @@ internal sealed class OfficerRecords
     public string ClassName(int cls) => engine.TextAt(engine.IntAt(0x48bea8 + cls * 4));
     public int ClassValue(int cls, int field) => classes[cls * 27 + field];
     public string ItemName(int id) => Decode(items.AsSpan(id * 25, 17));
+    public bool FamilyCanEquip(int id,int family)
+    {
+        int type = items[id*25+17];
+        if (type < 18) return ClassValue(family < 13 ? family*3 : family+26,9+type) != 0;
+        if (type is >= 63 and <= 80) return false;
+        int restriction = items[id*25+23];
+        return restriction == 255 || restriction == family || (id == 76 && family is 8 or 9 or 18 or 24);
+    }
     public int ItemIcon(int id) => items[id * 25 + 20];
     public string ItemKind(int id)
     {
@@ -116,15 +124,8 @@ internal sealed class OfficerRecords
         return StoredArchive.ReadEntry(stream, file, id, limit, true);
     }
 
-    public byte[]? DialogPattern()
+    public byte[]? DialogPattern(int skin)
     {
-        int skin = 2;
-        string path = Path.Combine(directory, "savedata", "Niuniu.wa");
-        if (File.Exists(path))
-        {
-            using var stream = File.OpenRead(path);
-            if (stream.Length > 0x6b) { stream.Position = 0x6b; skin = stream.ReadByte(); }
-        }
         if (skin >= 4) return null;
         byte[] pixels = Indexed("Ghai.wa", 8 + skin, 48 * 48);
         byte[] palette = Indexed("DeDe.WA", 0, 768);

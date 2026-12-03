@@ -29,7 +29,7 @@ internal static class OriginalArt
     }
 
     // Win32 RT_BITMAP contains a DIB without a BMP file header.
-    internal static Texture2D? Bitmap(byte[]? dib, bool keyBlack = false, bool keyIndexZero = false)
+    internal static Texture2D? Bitmap(byte[]? dib, bool keyBlack = false, bool keyIndexZero = false, bool icon = false)
     {
         if (dib == null) return null;
         int Word(int p) => BinaryPrimitives.ReadUInt16LittleEndian(dib.AsSpan(p));
@@ -39,11 +39,13 @@ internal static class OriginalArt
         int w = Dword(4), h = Dword(8), bits = Word(14);
         if (w <= 0 || w > 8192 || h == 0 || Math.Abs((long)h) > 8192 || bits is not (1 or 4 or 8 or 24 or 32))
             throw new InvalidDataException("原版位图尺寸或色深异常。");
-        int height = Math.Abs(h);
+        int height = Math.Abs(h)/(icon ? 2 : 1);
         int colors = bits > 8 ? 0 : Dword(32) == 0 ? 1 << bits : Dword(32);
         int palette = Dword(0), pixels = checked(palette + 4 * colors), stride = (w * bits + 31) / 32 * 4;
         if (colors < 0 || pixels < palette || (long)pixels + stride * height > dib.Length)
             throw new InvalidDataException("原版位图缺少像素数据。");
+        int mask = pixels+stride*height, maskStride = ((w+31)/32)*4;
+        if (icon && (long)mask + maskStride*height > dib.Length) throw new InvalidDataException("原版图标缺少掩码。");
         var rgba = new byte[w * height * 4];
         for (int y = 0; y < height; y++)
         for (int x = 0; x < w; x++)
@@ -60,6 +62,7 @@ internal static class OriginalArt
                 transparent = keyIndexZero && index == 0;
             }
             else src = row + x * (bits / 8);
+            if (icon) transparent = (dib[mask+(height-y-1)*maskStride+x/8] & (0x80>>(x%8))) != 0;
             int dest = (y * w + x) * 4;
             rgba[dest] = dib[src + 2];
             rgba[dest + 1] = dib[src + 1];

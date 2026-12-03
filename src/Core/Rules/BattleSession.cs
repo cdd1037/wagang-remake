@@ -31,6 +31,7 @@ internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
     public UnitPresence Presence { get; internal set; } = data.Hidden ? UnitPresence.Hidden : UnitPresence.OnMap;
     public int AiMode { get; internal set; } = data.AiMode;
     public Cell? Destination { get; internal set; } = data.Destination;
+    public int[]? LevelChanges(int level) => combat.LevelChanges(Data.PersonId,level);
     public CombatReading Reading => combat.Reading(Data.PersonId);
     public int HP => combat.Health(Data.PersonId);
     public int MaxHP => combat.MaxHealth(Data.PersonId);

@@ -71,25 +71,32 @@ public partial class BattleBoard
         DrawRect(rect,Color.Color8(176,172,143),false,2);
     }
 
-    private Rect2 GaugeBounds(BattleActor unit, BattleActor other)
+    internal Texture2D ResourceIcon(int row) => gaugeIcons[row];
+
+    // 0x44FC4B places the report in whole cells and keeps the acting unit visible.
+    internal Rect2 UnitPanelBounds(BattleActor unit,BattleActor? source,int rows)
     {
         var view = VisibleField;
-        var tile = Pixel(unit.Position);
-        var size = new Vector2(4*Tile,unit.Data.Side == 0 ? 3*Tile : 2*Tile);
-        bool right = tile.X < view.GetCenter().X;
-        float above = tile.Y+Tile-size.Y;
-        float y = tile.Y < view.GetCenter().Y ? tile.Y : above;
-        Rect2 Place(float x,float top) => new(new Vector2(
-            Math.Clamp(x,view.Position.X,Math.Max(view.Position.X,view.End.X-size.X)),
-            Math.Clamp(top,view.Position.Y,Math.Max(view.Position.Y,view.End.Y-size.Y))),size);
-        var preferred = Place(right ? tile.X+Tile : tile.X-size.X,y);
-        if (unit == other) return preferred;
-        var otherTile = new Rect2(Pixel(other.Position),TileSize);
-        if (!preferred.Intersects(otherTile)) return preferred;
-        var alternate = Place(right ? tile.X-size.X : tile.X+Tile,y);
-        if (!alternate.Intersects(otherTile) && !alternate.Intersects(new Rect2(tile,TileSize))) return alternate;
-        var below = Place(preferred.Position.X,otherTile.End.Y);
-        return below.Intersects(otherTile) ? Place(preferred.Position.X,otherTile.Position.Y-size.Y) : below;
+        int col = unit.Position.X - (int)view.Position.X/Tile;
+        int row = unit.Position.Y - (int)view.Position.Y/Tile;
+        int columns = (int)view.Size.X/Tile;
+        bool left = col < columns/2, top = row < (int)view.Size.Y/(2*Tile);
+        var pos = Pixel(unit.Position) + new Vector2(left ? Tile : -4*Tile,top ? 0 : (1-rows)*Tile);
+        var size = new Vector2(4*Tile,rows*Tile);
+        if (source != null && source != unit)
+        {
+            var actor = Pixel(source.Position);
+            bool CoversSource() => new Rect2(pos,size).HasPoint(actor);
+            if (CoversSource() && (left ? col >= 4 : columns-col > 4))
+                pos.X += (left ? -5 : 5)*Tile;
+            while (CoversSource())
+            {
+                pos.Y += top ? Tile : -Tile;
+                if (top ? pos.Y + size.Y >= (columns + (int)view.Position.Y/Tile)*Tile
+                        : pos.Y <= (int)view.Position.Y/Tile*Tile) break;
+            }
+        }
+        return new(pos.Clamp(view.Position,(view.End-size).Max(view.Position)),size);
     }
 
     private void DrawHitBar(BattleActor unit,CombatReading reading)
@@ -119,6 +126,8 @@ public partial class BattleBoard
         }
     }
 
+    internal Func<BattleActor,int,Task>? LevelReport { get; set; }
+
     internal async Task ShowLevelUps(BattleActor unit,int before,int after)
     {
         for (int level = before; level < after; level++)
@@ -127,6 +136,7 @@ public partial class BattleBoard
             PlaySound(11);
             await Hold(0.5);
             EndPose(unit);
+            if (LevelReport != null) await LevelReport(unit,level+1);
         }
     }
 
@@ -157,7 +167,7 @@ public partial class BattleBoard
     private async Task ShowGauge(BattleActor unit,BattleActor other,CombatReading before,CombatReading after)
     {
         if (before == after) return;
-        var bounds = GaugeBounds(unit,other);
+        var bounds = UnitPanelBounds(unit,other,unit.Data.Side == 0 ? 3 : 2);
         try
         {
             for (int tick = 0; tick < 4; tick++)
@@ -234,10 +244,10 @@ public partial class BattleBoard
         return false;
     }
 
-    private async Task WaitRewardPage()
+    private async Task WaitRewardPage(double seconds = 3)
     {
         var wait = new TaskCompletionSource();
-        var timer = GetTree().CreateTimer(3.0);
+        var timer = GetTree().CreateTimer(seconds);
         void Finish() => wait.TrySetResult();
         timer.Timeout += Finish;
         rewardWait = wait;
@@ -281,27 +291,35 @@ public partial class BattleBoard
     {
         var view = VisibleField;
         float width = view.Size.X*wipe/2;
-        var shade = new Color(0,0,0,0.9f);
-        DrawRect(new Rect2(view.Position,new Vector2(width,view.Size.Y)),shade);
-        DrawRect(new Rect2(view.End.X-width,view.Position.Y,width,view.Size.Y),shade);
-        if (wipe < 1) return;
-        var center = view.GetCenter();
         if (!showLoot)
         {
-            DrawCaption("作战结束",center-new Vector2(0,44),48,Colors.White);
-            if (showFee) DrawCaption($"酬金　{award.Gold}",center+new Vector2(0,42),36,Colors.Gold);
+            var mask = Chrome.Dither(0x1f);
+            DrawTextureRect(mask,new(view.Position,new Vector2(width,view.Size.Y)),true);
+            DrawTextureRect(mask,new(view.End.X-width,view.Position.Y,width,view.Size.Y),true);
+        }
+        if (wipe < 1) return;
+        var center = view.GetCenter();
+        int size = view.Size.X < 720 ? 48 : 64;
+        float clientHeight = view.Size.Y+(scroll?.GlobalPosition.Y ?? 0);
+        float middle = view.End.Y-clientHeight/2;
+        if (!showLoot)
+        {
+            DrawHeading(Chrome.Engine.TextAt(0x48e19c),middle-size/2,size,0x18,0x15);
+            if (showFee) DrawHeading(Chrome.Engine.TextAt(0x48e1bc).Replace("%5u",award.Gold.ToString().PadLeft(5)),
+                middle+size*2-size/2,size,0xad,0x25,0x43);
             return;
         }
-        float gap = Math.Min(92,(view.Size.Y-56)/(award.Items.Length+1));
-        float top = center.Y-gap*award.Items.Length/2;
-        DrawCaption("战利品",new Vector2(center.X,top),36,Colors.White);
-        for (int i = 0; i < revealedItems; i++)
+        DrawHeading(Chrome.Engine.TextAt(0x48e184),middle-size*2-size/2,size,0x3a,0x37);
+        float top = middle-size+(award.Items.Length < 3 ? 96 : 0);
+        for (int i=0;i<revealedItems;i++)
         {
             int id = award.Items[i];
-            var rect = new Rect2(center.X-120,top+gap*(i+1)-32,240,48);
-            DrawPanel(rect);
+            var rect = new Rect2(center.X-120,top+i*96,240,48);
+            Chrome.DrawTiledPanel(this,rect);
             DrawTexture(effects.Item(id),rect.Position+new Vector2(16,8));
-            DrawString(ThemeDB.FallbackFont,rect.Position+new Vector2(72,30),session!.ItemName(id),fontSize:16);
+            var font = GetThemeDefaultFont();
+            DrawString(font,rect.Position+new Vector2(80,16+font.GetAscent(16)),session!.ItemName(id),fontSize:16,
+                modulate:Chrome.PaletteColor(0xac));
         }
     }
 }

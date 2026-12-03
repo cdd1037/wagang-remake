@@ -166,7 +166,7 @@ layer = 1
 [node name="Commands" type="PanelContainer" parent="CommandLayer"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(104,216)
+custom_minimum_size = Vector2(98,212)
 
 [node name="CommandRows" type="VBoxContainer" parent="CommandLayer/Commands"]
 unique_name_in_owner = true

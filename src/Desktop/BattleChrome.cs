@@ -25,7 +25,8 @@ public partial class Battlefield
     private Window smallWindow = null!;
     private BattleMiniature miniature = null!;
     private int weatherKind = -1, weatherFrame, readyIndex, readyTurn;
-    private bool autoMinimap;
+    private bool autoMinimap,autoMaximize,levelDetail;
+    private int dialogSkin;
 
     private void InitChrome()
     {
@@ -102,11 +103,29 @@ public partial class Battlefield
         return style;
     }
 
-    private static void StyleReport(Tree tree)
+    private void StyleReport(Tree tree)
     {
-        tree.AddThemeStyleboxOverride("panel",new StyleBoxFlat { BgColor=Colors.White });
-        tree.AddThemeColorOverride("font_color",Colors.Black);
-        tree.AddThemeFontSizeOverride("font_size",14);
+        tree.Theme = Theme;
+        tree.AddThemeStyleboxOverride("panel",new StyleBoxEmpty());
+        tree.AddThemeConstantOverride("h_separation",3);
+        tree.AddThemeConstantOverride("item_margin",3);
+        tree.AddThemeConstantOverride("v_separation",1);
+        tree.Draw += () =>
+        {
+            float x = -tree.GetScroll().X;
+            for (int i=0;i<tree.Columns;i++)
+            {
+                x += tree.GetColumnWidth(i);
+                tree.DrawLine(new(x-1,0),new(x-1,tree.Size.Y),new Color(0.3f,0.3f,0.3f,0.4f));
+            }
+            tree.DrawRect(new(Vector2.Zero,tree.Size),Colors.DarkGray,false);
+        };
+    }
+
+    private static void StripeRow(Tree tree,TreeItem row,int index)
+    {
+        if ((index & 1) == 0) return;
+        for (int i=0;i<tree.Columns;i++) row.SetCustomBgColor(i,new Color(0,0,0,0.16f));
     }
 
     private static string ChromeCaption(int id) => id switch
@@ -148,9 +167,16 @@ public partial class Battlefield
         mainMenus.Add(menu);
     }
 
-    private void BindChrome(string path,BattleSession battle,bool defaultMinimap)
+    private void BindChrome(string path,BattleSession battle,byte[] options)
     {
         chromeArt = new BattleChromeArt(path,battle);
+        board.Chrome = chromeArt;
+        if (chromeArt.ApplicationIcon is {} appIcon)
+        {
+            using var image = appIcon.GetImage();
+            DisplayServer.SetIcon(image);
+        }
+        fieldMaterial.SetShaderParameter("palette_lookup",board.PaletteLookup);
         // Native slots 0, 10 and 11 are the field arrow and the two page-advance frames.
         cursorFrames = [OriginalArt.MouseCursor(chromeArt.Engine.Read(1,9)),
             OriginalArt.MouseCursor(chromeArt.Engine.Read(1,10)),OriginalArt.MouseCursor(chromeArt.Engine.Read(1,11))];
@@ -182,7 +208,16 @@ public partial class Battlefield
         smallWindow.Hide();
         var settings=new ConfigFile();
         settings.Load(DisplaySettings);
-        autoMinimap=settings.GetValue("display","auto_minimap",defaultMinimap).AsBool();
+        int flags = options.Length > 2 ? options[2] : 0;
+        dialogSkin = Math.Clamp(settings.GetValue("display","skin",options.Length > 0x6b ? (int)options[0x6b] : 2).AsInt32(),0,4);
+        Theme = DialogLayout.PaperTheme(OfficerData.DialogPattern(dialogSkin));
+        autoMinimap=settings.GetValue("display","auto_minimap",(flags & 128) != 0).AsBool();
+        autoMaximize=settings.GetValue("display","auto_maximize",(flags & 64) != 0).AsBool();
+        levelDetail=settings.GetValue("display","level_detail",options.Length > 5 && options[5] != 0).AsBool();
+        board.MoveSpeed=settings.GetValue("display","move_speed",board.MoveSpeed).AsInt32();
+        board.SetAudioOptions(settings.GetValue("display","sound",board.SoundEffectsEnabled).AsBool(),
+            settings.GetValue("display","music",board.MusicEnabled).AsBool());
+        if (autoMaximize && GetWindow().Mode == Window.ModeEnum.Windowed) GetWindow().Mode = Window.ModeEnum.Maximized;
         messageSpeed=Math.Clamp(settings.GetValue("display","message_speed",messageSpeed).AsInt32(),0,3);
         waitForDialogue=settings.GetValue("display","manual_dialogue",waitForDialogue).AsBool();
         if (autoMinimap) Callable.From(() => OpenMinimap()).CallDeferred();
@@ -207,7 +242,7 @@ public partial class Battlefield
     private bool ChromeEnabled(int id)
     {
         if (storyScene != null)
-            return townInput != null && !townReport && id is 107 or 40147 or 40150 or 40151 or 40073;
+            return townInput != null && !townReport && id is 105 or 107 or 40147 or 40150 or 40151 or 40073;
         if (busy) return false;
         if (id == 101) return game?.CanSave == true;
         if (id == 102) return directory.Length != 0 && game?.Selected == null;
@@ -293,7 +328,7 @@ public partial class Battlefield
             case 40147: await ShowHoldings(); break;
             case 40150: await ShowTerrainTables(); break;
             case 40151: await ShowChronicle(); break;
-            case 40073: await Dialog("版本情报","兴唐传·瓦岗山异闻录【归唐之章完结篇】\n轩辕学院 2005–2024\n桌面独立重制"); break;
+            case 40073: await ShowReport(chromeArt!.Layout(348)); break;
         }
     }
 
@@ -303,26 +338,13 @@ public partial class Battlefield
         try
         {
             Directory.CreateDirectory(ProjectSettings.GlobalizePath(folder));
-            var picker = new FileDialog
-            {
-                Title = writing ? "保存战场进度" : "读取战场进度",
-                Access = FileDialog.AccessEnum.Userdata,
-                FileMode = writing ? FileDialog.FileModeEnum.SaveFile : FileDialog.FileModeEnum.OpenFile,
-                Filters = ["*.wgb ; 战场存档"], Transient = true, Exclusive = true
-            };
-            var chosen = new TaskCompletionSource<string?>();
-            picker.FileSelected += path => chosen.TrySetResult(path);
-            picker.Canceled += () => chosen.TrySetResult(null);
-            AddChild(picker);
-            picker.CurrentDir = folder;
-            if (writing) picker.CurrentFile = game!.Aftermath.Scene > 0 ? $"盟定贾家楼-剧情{game.Aftermath.Scene:D2}.wgb" : game.Outcome == BattleOutcome.Victory
-                ? $"{game.BattleLabel}-过关.wgb" : $"{game.BattleLabel}-回合{game.Turn:D2}.wgb";
-            picker.PopupCenteredRatio(0.7f);
-            string? file;
-            try { file = await chosen.Task; }
-            finally { picker.Hide(); picker.QueueFree(); }
+            int? slot = await PickSaveSlot(folder,writing);
+            if (slot == null) return;
+            string? file = slot < 0 ? await PickNamedSave(folder,writing) : $"{folder}/SV{slot:D2}.wgb";
             if (file == null) return;
             string path = ProjectSettings.GlobalizePath(file);
+            if (writing && slot >= 0 && File.Exists(path) &&
+                !await Dialog("保存进度",$"覆盖 No.{slot} 的保存进度吗？",true)) return;
             if (writing)
             {
                 game!.Save(path);
@@ -341,6 +363,99 @@ public partial class Battlefield
         {
             await Dialog(writing ? "保存失败" : "读取失败",ex.Message);
         }
+    }
+
+    // The file chooser preserves access to individually named .wgb files made by earlier releases.
+    private async Task<string?> PickNamedSave(string folder,bool writing)
+    {
+        var picker = new FileDialog
+        {
+            Title = writing ? "保存战场进度" : "读取战场进度",
+            Access = FileDialog.AccessEnum.Userdata,
+            FileMode = writing ? FileDialog.FileModeEnum.SaveFile : FileDialog.FileModeEnum.OpenFile,
+            Filters = ["*.wgb ; 战场存档"], Transient = true, Exclusive = true
+        };
+        var chosen = new TaskCompletionSource<string?>();
+        picker.FileSelected += path => chosen.TrySetResult(path);
+        picker.Canceled += () => chosen.TrySetResult(null);
+        AddChild(picker);
+        picker.CurrentDir = folder;
+        if (writing) picker.CurrentFile = game!.Aftermath.Scene > 0 ? $"盟定贾家楼-剧情{game.Aftermath.Scene:D2}.wgb" : game.Outcome == BattleOutcome.Victory
+            ? $"{game.BattleLabel}-过关.wgb" : $"{game.BattleLabel}-回合{game.Turn:D2}.wgb";
+        picker.PopupCenteredRatio(0.7f);
+        try { return await chosen.Task; }
+        finally { picker.Hide(); picker.QueueFree(); }
+    }
+
+    private async Task<int?> PickSaveSlot(string folder,bool writing)
+    {
+        var art = chromeArt!;
+        var layout = art.Layout(writing ? 338 : 337);
+        var window = new Window { Visible = false,Exclusive = true };
+        AddChild(window);
+        layout.SetUpWindow(window,Theme);
+        var answer = new TaskCompletionSource<int?>();
+        void Cancel() => answer.TrySetResult(null);
+        layout.Button(2,Cancel);
+        var browse = layout.Place(layout.Bounds(2) with { X = 4 },new Button { Text = "选择文件…" });
+        browse.Pressed += () => answer.TrySetResult(-1);
+        window.CloseRequested += Cancel;
+        window.WindowInput += ev => { if (ev.IsActionPressed("ui_cancel")) { window.SetInputAsHandled(); Cancel(); } };
+        var list = layout.Place(layout.Bounds(1487),new Tree { Columns = 3,HideRoot = true,
+            SelectMode = Tree.SelectModeEnum.Row,ScrollHorizontalEnabled = false });
+        StyleReport(list);
+        var font = Theme.DefaultFont;
+        for (int i=0;i<2;i++)
+        {
+            list.SetColumnExpand(i,false);
+            list.SetColumnCustomMinimumWidth(i,12+Mathf.CeilToInt(font.GetStringSize(art.Engine.TextAt(0x48b518+8*i),
+                fontSize:Theme.DefaultFontSize).X));
+        }
+        var root = list.CreateItem();
+        var occupied = new List<(TreeItem Row,string Path)>();
+        for (int i=0;i<100;i++)
+        {
+            var row = list.CreateItem(root);
+            row.SetMetadata(0,i);
+            row.SetText(0,$"No.{i,2}");
+            string path = ProjectSettings.GlobalizePath($"{folder}/SV{i:D2}.wgb");
+            bool exists = File.Exists(path);
+            row.SetMetadata(1,writing || exists);
+            row.SetText(2,exists ? Path.GetFileName(path) : art.Engine.TextAt(0x48b528));
+            if (exists) occupied.Add((row,path));
+            StripeRow(list,row,i);
+        }
+        void Pick(TreeItem? row)
+        {
+            if (row != null && row.GetMetadata(1).AsBool()) answer.TrySetResult(row.GetMetadata(0).AsInt32());
+        }
+        list.ItemMouseSelected += (pos,button) => { if (button == (long)MouseButton.Left) Pick(list.GetItemAtPosition(pos)); };
+        list.ItemActivated += () => Pick(list.GetSelected());
+        window.PopupCentered();
+        list.GrabFocus();
+        // Populate occupied slots off the UI thread. A damaged slot must not prevent opening the others.
+        async Task ReadSummaries()
+        {
+            foreach (var (row,path) in occupied)
+            {
+                try
+                {
+                    var saved = await Task.Run(() => BattleSession.FromSave(directory,path));
+                    if (answer.Task.IsCompleted) return;
+                    row.SetText(1,$"Lv.{saved.Actor(saved.Opening.LeaderId).Level,2}");
+                    row.SetText(2,saved.Aftermath.Scene > 0 ? $"{saved.BattleLabel} - 战后剧情 {saved.Aftermath.Scene}" :
+                        saved.Outcome == BattleOutcome.Victory ? $"{saved.BattleLabel} - 战果" : $"{saved.BattleLabel} - (第{saved.Turn,2}回合)");
+                }
+                catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+                {
+                    if (answer.Task.IsCompleted) return;
+                    row.SetText(2,ex.Message);
+                }
+            }
+        }
+        _ = ReadSummaries();
+        try { return await answer.Task; }
+        finally { window.Hide(); window.QueueFree(); }
     }
 
     private void OpenMinimap()
@@ -388,98 +503,198 @@ public partial class Battlefield
 
     private async Task ShowDisplaySettings()
     {
-        var box = new VBoxContainer();
-        var row = new HBoxContainer();
-        box.AddChild(row);
-        row.AddChild(new Label { Text="讯息显示速度" });
-        var speed = new OptionButton();
-        foreach (string caption in new[]{"快","普通","慢"}) speed.AddItem(caption);
-        speed.Select(Math.Min(messageSpeed,2));
-        row.AddChild(speed);
-        var manual = new CheckButton { Text="会话窗口不自动关闭", ButtonPressed=waitForDialogue };
-        box.AddChild(manual);
-        var option=new CheckButton { Text="战斗时，自动显示战场缩小图", ButtonPressed=autoMinimap };
-        box.AddChild(option);
-        if (!await ShowChromePanel("环境设定",box,new Vector2I(320,192))) return;
-        autoMinimap=option.ButtonPressed;
-        waitForDialogue=manual.ButtonPressed;
-        messageSpeed=speed.Selected;
-        var config=new ConfigFile();
-        config.Load(DisplaySettings);
-        config.SetValue("display","auto_minimap",autoMinimap);
-        config.SetValue("display","message_speed",messageSpeed);
-        config.SetValue("display","manual_dialogue",waitForDialogue);
-        if (config.Save(DisplaySettings)!=Error.Ok) GD.PushWarning("战场显示设置保存失败。");
+        var bytes = chromeArt!.Engine.Read(5,"KANKYOU") ?? throw new InvalidDataException("缺少环境设定模板。");
+        var layout = new DialogLayout(new Wagang.Original.DialogTemplate(bytes));
+        var dialog = new Window { Visible = false,Exclusive = true };
+        AddChild(dialog);
+        layout.SetUpWindow(dialog,Theme);
+        var done = new TaskCompletionSource<bool>();
+        layout.Button(1,() => done.TrySetResult(true));
+        layout.Button(2,() => done.TrySetResult(false));
+        dialog.CloseRequested += () => done.TrySetResult(false);
+        dialog.WindowInput += e => { if (e.IsActionPressed("ui_cancel")) { dialog.SetInputAsHandled(); done.TrySetResult(false); } };
+        CheckBox Check(int id,bool value,ButtonGroup? group = null)
+        {
+            var item = layout.Item(id);
+            return layout.Place(item.Rect,new CheckBox { Text = item.Caption,ButtonGroup = group,ButtonPressed = value });
+        }
+        var music = Check(1036,board.MusicEnabled);
+        var sound = Check(1037,board.SoundEffectsEnabled);
+        var maximize = Check(1038,autoMaximize);
+        var mini = Check(1005,autoMinimap);
+        var manual = Check(1006,waitForDialogue);
+        var growth = Check(1008,levelDetail);
+        layout.Frame(layout.Bounds(1016),layout.Item(1016).Caption);
+        var msgGroup = new ButtonGroup();
+        var moveGroup = new ButtonGroup();
+        var speeds = Enumerable.Range(0,3).Select(i => Check(chromeArt.Engine.IntAt(0x48b4f8+i*4),i == Math.Min(2,messageSpeed),msgGroup)).ToArray();
+        var moves = Enumerable.Range(0,3).Select(i => Check(chromeArt.Engine.IntAt(0x48b508+i*4),i == board.MoveSpeed,moveGroup)).ToArray();
+        var bounds = layout.Bounds(1488);
+        var skin = layout.Place(bounds with { Height = 14 },new OptionButton());
+        foreach (string name in new[]{"花色１","花色２","花色３","花色４","无"}) skin.AddItem(name);
+        skin.Select(dialogSkin);
+        skin.ItemSelected += i => dialog.Theme = DialogLayout.PaperTheme(OfficerData.DialogPattern((int)i));
+        dialog.PopupCentered();
+        try
+        {
+            if (!await done.Task) return;
+            (autoMinimap,waitForDialogue,autoMaximize,levelDetail) = (mini.ButtonPressed,manual.ButtonPressed,maximize.ButtonPressed,growth.ButtonPressed);
+            messageSpeed = Array.FindIndex(speeds,b => b.ButtonPressed);
+            board.MoveSpeed = Array.FindIndex(moves,b => b.ButtonPressed);
+            board.SetAudioOptions(sound.ButtonPressed,music.ButtonPressed);
+            dialogSkin = skin.Selected;
+            Theme = dialog.Theme;
+            if (officerWindow != null) officerWindow.Theme = Theme;
+            if (autoMaximize && GetWindow().Mode == Window.ModeEnum.Windowed) GetWindow().Mode = Window.ModeEnum.Maximized;
+            var config = new ConfigFile();
+            config.Load(DisplaySettings);
+            config.SetValue("display","auto_minimap",autoMinimap);
+            config.SetValue("display","auto_maximize",autoMaximize);
+            config.SetValue("display","level_detail",levelDetail);
+            config.SetValue("display","message_speed",messageSpeed);
+            config.SetValue("display","manual_dialogue",waitForDialogue);
+            config.SetValue("display","music",board.MusicEnabled);
+            config.SetValue("display","sound",board.SoundEffectsEnabled);
+            config.SetValue("display","move_speed",board.MoveSpeed);
+            config.SetValue("display","skin",dialogSkin);
+            if (config.Save(DisplaySettings) != Error.Ok) GD.PushWarning("战场显示设置保存失败。");
+        }
+        finally { dialog.Hide(); dialog.QueueFree(); }
     }
 
-    private async Task<bool> ShowChromePanel(string title,Control body,Vector2I size)
+    private async Task ShowReport(DialogLayout layout,bool hasCloseButton = true)
     {
-        var dialog=new AcceptDialog { Title=title, OkButtonText="确定",Transient=true,Exclusive=true };
-        var done=new TaskCompletionSource<bool>();
-        dialog.Confirmed+=()=>done.TrySetResult(true);
-        dialog.Canceled+=()=>done.TrySetResult(false);
-        dialog.AddChild(body);
+        var dialog = new Window { Visible = false, Exclusive = true };
         AddChild(dialog);
-        dialog.PopupCentered(size.Min((Vector2I)GetViewportRect().Size));
-        bool accepted=await done.Task;
-        dialog.Hide();
-        dialog.QueueFree();
-        return accepted;
+        layout.SetUpWindow(dialog,Theme);
+        var done = new TaskCompletionSource();
+        void Close() => done.TrySetResult();
+        if (hasCloseButton) layout.Button(2,Close);
+        dialog.CloseRequested += Close;
+        dialog.WindowInput += ev =>
+        {
+            if (!ev.IsActionPressed("ui_cancel")) return;
+            dialog.SetInputAsHandled();
+            Close();
+        };
+        dialog.PopupCentered();
+        try { await done.Task; }
+        finally { dialog.Hide(); dialog.QueueFree(); }
     }
 
     private async Task ShowRoster()
     {
-        var box=new VBoxContainer();
-        var side=new OptionButton();
-        side.AddItem("我军");
-        side.AddItem("敌军");
-        var tree=new Tree { Columns=11, HideRoot=true,ColumnTitlesVisible=true,
-            SizeFlagsVertical=SizeFlags.ExpandFill, CustomMinimumSize=new Vector2(0,200) };
-        StyleReport(tree);
-        string[] headers=["武将名","部队属性","Lv","Exp","HP","MP","攻击","防御","精神","反应","士气"];
-        for(int i=0;i<headers.Length;i++)
+        var layout = chromeArt!.Layout(186);
+        var dialog = new Window { Visible = false, Exclusive = true };
+        AddChild(dialog);
+        layout.SetUpWindow(dialog,Theme);
+        var close = new TaskCompletionSource<bool>();
+        dialog.CloseRequested += () => close.TrySetResult(true);
+        dialog.WindowInput += ev => { if (ev.IsActionPressed("ui_cancel")) { dialog.SetInputAsHandled(); close.TrySetResult(true); } };
+        layout.Button(2,() => close.TrySetResult(true));
+        var group = new ButtonGroup();
+        var own = layout.Place(layout.Bounds(1033),new CheckBox { Text = "我军",ButtonGroup = group,ButtonPressed = true });
+        var enemy = layout.Place(layout.Bounds(1043),new CheckBox { Text = "敌军",ButtonGroup = group });
+        var tree = layout.Place(layout.Bounds(1026),new Tree { Columns = 11, HideRoot = true, ColumnTitlesVisible = true,
+            SelectMode = Tree.SelectModeEnum.Row, AllowRmbSelect = true, ScrollHorizontalEnabled = false });
+        string[] headers = ["武将名","部队属性","Lv","Exp","HP","MP","攻击","防御","精神","反应","士气"];
+        int[] weights = [95,80,32,51,76,76,49,49,49,49,49];
+        for (int i=0;i<headers.Length;i++)
         {
             tree.SetColumnTitle(i,headers[i]);
-            tree.SetColumnCustomMinimumWidth(i,i<2 || i is 4 or 5 ? 68 : 38);
+            tree.SetColumnExpandRatio(i,weights[i]);
+            tree.SetColumnTitleAlignment(i,i == 0 ? HorizontalAlignment.Left : i is 1 or 4 or 5 ? HorizontalAlignment.Center : HorizontalAlignment.Right);
         }
-        box.AddChild(side); box.AddChild(tree);
+        StyleReport(tree);
+        int[] families = Enumerable.Range(0,27).Select(i => (int)chromeArt.Engine.ByteAt(0x486408+i)).ToArray();
+        int sortColumn = 0;
+        bool reversed = false;
+        int SortValue(OfficerReading a) => sortColumn switch
+        {
+            0 => a.Id,
+            1 => Array.IndexOf(families,a.Family)*3 - (a.ClassId < 39 ? a.ClassId%3 : 0),
+            2 => -a.Level, 3 => -a.Experience, 4 => -a.HP, 5 => -a.MP, _ => -a.Stat(sortColumn-6)
+        };
         void Fill()
         {
             tree.Clear();
-            var root=tree.CreateItem();
-            foreach(var a in game!.Actors.Where(a=>a.Active && (a.Data.Side==2)==(side.Selected==1)).OrderBy(a=>a.Data.PersonId))
+            var root = tree.CreateItem();
+            var party = storyScene?.World;
+            IEnumerable<OfficerReading> readings = party == null
+                ? game!.Actors.Where(a => a.Active && (a.Data.Side >= 2) == enemy.ButtonPressed)
+                    .Select(a => new OfficerReading(game.World,a.Data.PersonId,a))
+                : party.PartyMembers().Select(id => new OfficerReading(party,id));
+            var actors = readings.OrderBy(a => a.Id).OrderBy(a => reversed ? -SortValue(a) : SortValue(a)).ToArray();
+            // 0x4641C4 uses MulDiv per column; column zero receives the unallocated pixels.
+            int width = (int)tree.Size.X - (actors.Length > 17 ? 12 : 0);
+            int remaining = width;
+            for (int i=weights.Length-1;i>=0;i--)
             {
-                var row=tree.CreateItem(root);
-                row.SetMetadata(0,a.Data.PersonId);
-                row.SetText(0,a.Data.Name);
-                row.SetText(1,chromeArt!.Engine.TextAt(chromeArt.Engine.IntAt(0x48bea8+4*a.Data.ClassId)));
-                row.SetText(2,a.Level.ToString());
-                row.SetText(3,a.Experience.ToString());
-                row.SetText(4,$"{a.HP}/{a.MaxHP}");
-                row.SetText(5,$"{a.MP}/{a.MaxMP}");
-                for (int i=0;i<5;i++) row.SetText(6+i,a.Stat(i).ToString());
+                int w = i == 0 ? remaining : Mathf.RoundToInt((float)width*weights[i]/weights.Sum());
+                tree.SetColumnExpand(i,false);
+                tree.SetColumnCustomMinimumWidth(i,w);
+                remaining -= w;
+            }
+            int count = 0;
+            foreach (var actor in actors)
+            {
+                var row = tree.CreateItem(root);
+                row.SetMetadata(0,actor.Id);
+                row.SetText(0,actor.Name); row.SetText(1,OfficerData.ClassName(actor.ClassId));
+                row.SetText(2,actor.Level.ToString()); row.SetText(3,actor.Experience == 255 ? "MAX" : actor.Experience.ToString());
+                row.SetText(4,$"{actor.HP}/{actor.MaxHP}"); row.SetText(5,$"{actor.MP}/{actor.MaxMP}");
+                for (int i=0;i<5;i++)
+                {
+                    row.SetText(6+i,actor.Stat(i).ToString());
+                    if (actor.Buff(i) != 3) row.SetCustomColor(6+i,actor.Buff(i)<3 ? Colors.Red : Colors.Blue);
+                }
+                if ((actor.Status & 16) != 0) row.SetCustomColor(4,Colors.Red);
+                if ((actor.Status & 4) != 0) row.SetCustomColor(5,Colors.Red);
+                StripeRow(tree,row,count++);
+                for (int i=1;i<11;i++) row.SetTextAlignment(i,i is 1 or 4 or 5 ? HorizontalAlignment.Center : HorizontalAlignment.Right);
+            }
+            // The native list paints the bands and column dividers below the final occupied row.
+            while (count < 17)
+            {
+                var empty = tree.CreateItem(root);
+                for (int i=0;i<11;i++) empty.SetSelectable(i,false);
+                StripeRow(tree,empty,count++);
             }
         }
-        Fill();
-        side.ItemSelected+=_=>Fill();
-        var dialog=new AcceptDialog { Title="部队情报一览",OkButtonText="确定",Transient=true,Exclusive=true };
-        var close=new TaskCompletionSource<bool>();
-        dialog.Confirmed+=()=>close.TrySetResult(true);
-        dialog.Canceled+=()=>close.TrySetResult(false);
-        dialog.AddChild(box); AddChild(dialog);
-        tree.ItemSelected+=async ()=>
+        tree.ColumnTitleClicked += (column,button) =>
         {
-            if (tree.GetSelected() is not {} row) return;
-            var actor=game!.Actor(row.GetMetadata(0).AsInt32());
-            FocusCell(actor.Position);
-            dialog.Hide();
-            await Inspect(actor);
-            if (officerWindow is { Visible:true } details) await ToSignal(details,Window.SignalName.VisibilityChanged);
-            if (IsInsideTree()) dialog.PopupCentered(new Vector2I(650,335).Min((Vector2I)GetViewportRect().Size));
+            if (button != (long)MouseButton.Left) return;
+            reversed = column == sortColumn && !reversed;
+            sortColumn = (int)column;
+            Fill();
         };
-        dialog.PopupCentered(new Vector2I(650,335).Min((Vector2I)GetViewportRect().Size));
-        await close.Task;
-        dialog.Hide(); dialog.QueueFree();
+        own.Visible = enemy.Visible = storyScene == null;
+        own.Pressed += Fill;
+        enemy.Pressed += Fill;
+        Fill();
+        OfficerWindow? details = null;
+        void InspectRow(TreeItem? row)
+        {
+            if (row == null || row.GetMetadata(0).VariantType == Variant.Type.Nil) return;
+            int id = row.GetMetadata(0).AsInt32();
+            var actor = storyScene == null ? game!.Actor(id) : null;
+            if (actor != null) FocusCell(actor.Position);
+            if (details == null)
+            {
+                details = new OfficerWindow { Visible = false, ForceNative = true };
+                dialog.AddChild(details);
+                details.Setup(game!,OfficerData,board,chromeArt,Theme);
+            }
+            details.Display(new OfficerReading(storyScene?.World ?? game!.World,id,actor));
+        }
+        tree.ItemMouseSelected += (position,button) =>
+        {
+            if (button is (long)MouseButton.Left or (long)MouseButton.Right) InspectRow(tree.GetItemAtPosition(position));
+        };
+        tree.ItemActivated += () => { if (!Input.IsMouseButtonPressed(MouseButton.Left)) InspectRow(tree.GetSelected()); };
+        dialog.PopupCentered();
+        try { await close.Task; }
+        finally { dialog.Hide(); dialog.QueueFree(); }
     }
 
     private async Task ShowTerrainTables()
@@ -487,6 +702,8 @@ public partial class Battlefield
         var art=chromeArt!;
         var tabs=new TabContainer();
         var terrainImages=new Wagang.Original.NativeResources(Path.Combine(directory,"Mapatr.dll"));
+        int[] ids = [0,5,15,10];
+        var elements = ids.Select(id => OriginalArt.Bitmap(OfficerData.StrategyIcons.Read(2,100+2*game!.strategies[id].Icon),keyIndexZero:true)).ToArray();
         foreach(bool costs in new[]{ false,true })
         {
             var tree=new Tree { Name=costs ? "消耗机动力":"地形效果", HideRoot=true,ColumnTitlesVisible=true,Columns=28 };
@@ -494,20 +711,35 @@ public partial class Battlefield
             for(int i=0;i<28;i++)
             {
                 tree.SetColumnTitle(i,art.Engine.TextAt(0x558100+i*5));
-                tree.SetColumnCustomMinimumWidth(i,i==0 ? 146 : 52);
+                tree.SetColumnExpand(i,false);
+                tree.SetColumnCustomMinimumWidth(i,i==0 ? 124 : 36);
             }
             var root=tree.CreateItem();
-            for(int terrain=0;terrain<24;terrain++)
+            var order = Enumerable.Range(0,24).Where(t => art.Engine.ByteAt(0x4d5fbc+t)==1).ToArray();
+            var rows = new Dictionary<int,TreeItem>();
+            foreach (int terrain in order)
             {
-                if (art.Engine.ByteAt(0x4d5fbc+terrain)!=1) continue;
                 var row=tree.CreateItem(root);
-                string elements = "";
-                if (terrain is 0 or 1 or 2 or 8 or 16 or >=18 and <=24) elements += "火";
-                if (terrain is >=7 and <=10 or 13) elements += "水";
-                if (terrain is 3 or 4) elements += "地";
-                if (terrain is 0 or 1 or 3 or 4 or >=7 and <=10 or 13) elements += "风";
-                row.SetText(0,$"{game!.World.Tables.TerrainName(terrain,TerrainNames[terrain])}　{elements}");
-                row.SetIcon(0,OriginalArt.Bitmap(terrainImages.Read(2,100+terrain)));
+                rows.Add(terrain,row);
+                StripeRow(tree,row,row.GetIndex());
+                row.CustomMinimumHeight = 48;
+                var terrainImage = OriginalArt.Bitmap(terrainImages.Read(2,100+terrain));
+                string name = game!.World.Tables.TerrainName(terrain,TerrainNames[terrain]);
+                row.SetCellMode(0,TreeItem.TreeCellMode.Custom);
+                row.SetCustomDrawCallback(0,Callable.From<TreeItem,Rect2>((_,rect) =>
+                {
+                    var canvas = tree.GetCustomDrawingCanvasItem();
+                    var origin = rect.Position;
+                    terrainImage?.Draw(canvas,origin+Vector2.Right);
+                    tree.GetThemeDefaultFont().DrawString(canvas,origin+new Vector2(53,19),name,fontSize:12,modulate:Colors.Black);
+                    var iconAt = origin+new Vector2(50,32);
+                    for (int i=0;i<ids.Length;i++)
+                    {
+                        if (!game.TerrainAllowsStrategy(ids[i],(byte)terrain)) continue;
+                        elements[i]?.Draw(canvas,iconAt);
+                        iconAt.X += 17;
+                    }
+                }));
                 for(int family=0;family<27;family++)
                 {
                     int offset=family*60+terrain;
@@ -521,8 +753,32 @@ public partial class Battlefield
                     row.SetCustomColor(family+1,art.PaletteColor(index));
                 }
             }
+            int lastColumn = 0;
+            bool reverse = false;
+            tree.ColumnTitleClicked += (column,button) =>
+            {
+                if (button != (long)MouseButton.Left) return;
+                reverse = column == lastColumn && !reverse;
+                lastColumn = (int)column;
+                int Value(int terrain)
+                {
+                    if (column == 0) return terrain;
+                    int at = ((int)column-1)*60+terrain;
+                    return costs ? -art.Families[at+30] : art.Families[at+30] == 255 ? 0 : -art.Families[at];
+                }
+                foreach (int terrain in order.OrderBy(t => reverse ? -Value(t) : Value(t)).Reverse())
+                    if (rows[terrain] != root.GetFirstChild()) rows[terrain].MoveBefore(root.GetFirstChild());
+                foreach (var row in rows.Values)
+                    for (int i=0;i<tree.Columns;i++)
+                    {
+                        row.ClearCustomBgColor(i);
+                        if ((row.GetIndex() & 1) != 0) row.SetCustomBgColor(i,new Color(0,0,0,0.16f));
+                    }
+            };
             tabs.AddChild(tree);
         }
-        await ShowChromePanel("地形情报一览",tabs,new Vector2I(615,360));
+        var layout = art.Layout(335);
+        layout.Place(layout.Bounds(1029),tabs);
+        await ShowReport(layout);
     }
 }

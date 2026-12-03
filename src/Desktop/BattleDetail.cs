@@ -6,28 +6,42 @@ namespace Wagang.Desktop;
 
 internal static class BattleDetail
 {
-    public static void Item(Window owner,OfficerRecords records,int id)
+    public static void Item(Window owner,BattleChromeArt art,OfficerRecords records,int id)
     {
+        var layout = art.Layout(167);
+        var dialog = Open(owner,layout,"道具情报");
         int price = records.Price(id);
-        var dialog = Open(owner,"道具情报",out var body);
-        var icon = OriginalArt.Bitmap(records.ItemIcons.Read(2,101 + records.ItemIcon(id)*2),keyIndexZero:true);
-        NameRow(body,icon,records.ItemName(id));
-        body.AddChild(new Label { Text = price < 0 ? "价格　---" : $"价格　{price}" });
-        Description(body,records.Text(id));
+        layout.Text(1016,records.ItemName(id));
+        layout.Picture(1045,OriginalArt.Bitmap(records.ItemIcons.Read(2,101+records.ItemIcon(id)*2),keyIndexZero:true));
+        layout.Text(1023,records.ItemKind(id));
+        layout.Text(1018,price < 0 ? "---" : price.ToString());
+        layout.Text(1025,records.ItemUse(id));
+        layout.Text(1455,records.ItemMagnitude(id,null));
+        layout.Frame(layout.Bounds(1070));
+        layout.Text(1070,records.Text(id),true);
+        // Each column of static family names is enabled by its class equipment permission.
+        for (int family=0;family<26;family++)
+        {
+            var item = layout.Item(1472+family);
+            var label = layout.Text(item.Id,item.Caption,align:HorizontalAlignment.Center);
+            if (!records.FamilyCanEquip(id,family))
+                label.AddThemeColorOverride("font_color",Colors.Gray);
+        }
         dialog.PopupCentered();
     }
 
-    public static void Strategy(Window owner,OfficerRecords records,BattleStrategy spell, int map)
+    public static void Strategy(Window owner,BattleChromeArt art,OfficerRecords records,BattleStrategy spell,int map)
     {
-        var dialog = Open(owner,"策略情报",out var body);
-        var icon = OriginalArt.Bitmap(records.StrategyIcons.Read(2,101 + spell.Icon*2),keyIndexZero:true);
-        NameRow(body,icon,spell.Name);
-        body.AddChild(new Label { Text = $"{spell.EffectName}　　 MP 消耗　{spell.Mp}" });
-        var ranges = new HBoxContainer();
-        body.AddChild(ranges);
-        Diagram(ranges,"可选范围",records,"Jiqi.wa",spell.Range,map);
-        Diagram(ranges,"影响范围",records,"Drink.wa",spell.Area,map);
-        Description(body,records.Text(150+spell.Id));
+        var layout = art.Layout(285);
+        var dialog = Open(owner,layout,"策略情报");
+        layout.Picture(1318,OriginalArt.Bitmap(records.StrategyIcons.Read(2,101+spell.Icon*2),keyIndexZero:true));
+        layout.Text(1314,spell.Name);
+        layout.Text(1023,spell.EffectName);
+        layout.Text(1010,spell.Mp.ToString(),align:HorizontalAlignment.Right);
+        layout.Picture(1319,DiagramTexture(records,"Jiqi.wa",spell.Range,map));
+        layout.Picture(1320,DiagramTexture(records,"Drink.wa",spell.Area,map));
+        layout.Frame(layout.Bounds(1317));
+        layout.Text(1317,records.Text(150+spell.Id),true);
         dialog.PopupCentered();
     }
 
@@ -45,33 +59,15 @@ internal static class BattleDetail
         return ImageTexture.CreateFromImage(image);
     }
 
-    private static void Diagram(Control parent,string name,OfficerRecords records,string file,int index,int map)
+    private static Window Open(Window owner,DialogLayout layout,string title)
     {
-        var column = new VBoxContainer();
-        parent.AddChild(column);
-        column.AddChild(new Label { Text = name });
-        column.AddChild(new TextureRect { Texture = DiagramTexture(records,file,index,map) });
-    }
-
-    private static void NameRow(Control parent,Texture2D? icon,string name)
-    {
-        var row = new HBoxContainer();
-        parent.AddChild(row);
-        if (icon != null) row.AddChild(new TextureRect {Texture = icon});
-        row.AddChild(new Label {Text = name});
-    }
-
-    private static void Description(Control parent,string text) =>
-        parent.AddChild(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart });
-
-    private static AcceptDialog Open(Window owner,string title,out VBoxContainer body)
-    {
-        var dialog = new AcceptDialog { Title = title, OkButtonText = "确定", Transient = true, Exclusive = true };
-        body = new VBoxContainer { CustomMinimumSize = new Vector2(285,0) };
-        dialog.AddChild(body);
+        var dialog = new Window { Visible = false,Exclusive = true };
         owner.AddChild(dialog);
-        dialog.Confirmed += dialog.QueueFree;
-        dialog.Canceled += dialog.QueueFree;
+        layout.SetUpWindow(dialog,owner.Theme,title);
+        void Close() { dialog.Hide(); dialog.QueueFree(); }
+        layout.Button(2,Close);
+        dialog.CloseRequested += Close;
+        dialog.WindowInput += input => { if (input.IsActionPressed("ui_cancel")) { dialog.SetInputAsHandled(); Close(); } };
         return dialog;
     }
 }
