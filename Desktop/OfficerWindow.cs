@@ -160,7 +160,7 @@ internal partial class OfficerWindow : Window
         number.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
     }
 
-    private BattleActor[] Roster() => battle.Actors.Where(a => a.Active && (a.Data.Side == 2) == (officer.Data.Side == 2))
+    private BattleActor[] Roster() => battle.Actors.Where(a => a.Active && (a.Data.Side >= 2) == (officer.Data.Side >= 2))
         .OrderBy(a => a.Data.PersonId).ToArray();
 
     private void Step(int delta)

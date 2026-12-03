@@ -10,17 +10,16 @@ namespace Wagang.Rules;
 
 internal sealed partial class BattleSession
 {
-    // V4 preserves pointer cells and script field overrides in the sparse variable map.
-    private const int SaveVersion = 4;
+    private const int SaveVersion = 5;
     private readonly byte[] originalDigest;
     public int Music { get; private set; } = 255;
     public bool CanSave => variables.GetValueOrDefault(0x4ce004,1) != 0 && (Outcome == BattleOutcome.Victory || (!Stopped && Phase == OpeningPhase.Player)) && Input == PlayerInput.SelectUnit
         && Selected == null && pendingCast == null;
 
-    private static byte[] OriginalDigest(string directory)
+    private static byte[] OriginalDigest(string directory,int battleNumber)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        foreach (string name in new[] {"R_00.wagan","S_00.wagan","data.wa","person.wa","Yun.wa"})
+        foreach (string name in new[] {"R_00.wagan",Wagang.Original.EexScenario.FileName(battleNumber),"data.wa","person.wa","Yun.wa"})
             hash.AppendData(SHA256.HashData(File.ReadAllBytes(Path.Combine(directory,name))));
         return hash.GetHashAndReset();
     }
@@ -31,6 +30,9 @@ internal sealed partial class BattleSession
         using var buffer = new MemoryStream();
         using (var w = new BinaryWriter(buffer,Encoding.UTF8,true))
         {
+            w.Write(BattleNumber);
+            w.Write(sortie.Length);
+            foreach (var member in sortie) { w.Write(member.Person); w.Write(member.Level); }
             w.Write(originalDigest);
             w.Write(Turn);
             w.Write(TurnLimit);
@@ -68,7 +70,7 @@ internal sealed partial class BattleSession
                 w.Write(a.Status);
                 w.Write(a.Portrait);
                 w.Write(a.Acted);
-                w.Write(a.Retired);
+                w.Write((byte)a.Presence);
                 w.Write(a.AiMode);
                 w.Write(a.Destination.HasValue);
                 if (a.Destination is {} target) { w.Write(target.X); w.Write(target.Y); }
@@ -109,11 +111,23 @@ internal sealed partial class BattleSession
         byte[] checksum = header.ReadBytes(32);
         byte[] payload = header.ReadBytes(checked((int)(file.Length-file.Position)));
         if (!checksum.AsSpan().SequenceEqual(SHA256.HashData(payload))) throw new InvalidDataException("战场存档已损坏。");
-        var next = new BattleSession(directory);
         using var stream = new MemoryStream(payload,false);
         using var r = new BinaryReader(stream);
+        int number = r.ReadInt32(), count = r.ReadInt32();
+        if (number is not (1 or 3) || count < 0 || count > 15 || (count == 0) != (number == 1))
+            throw new InvalidDataException("存档出战队列无效。");
+        var party = new Wagang.Original.SortieMember[count];
+        var ids = new HashSet<int>();
+        for (int k = 0; k < count; k++)
+        {
+            int person = r.ReadInt32(), level = r.ReadInt32();
+            if ((uint)person >= 1024 || !ids.Add(person) || level is < 1 or > 70)
+                throw new InvalidDataException("存档出战成员无效。");
+            party[k] = new(person,level);
+        }
+        var next = new BattleSession(directory,number,party);
         if (!r.ReadBytes(32).AsSpan().SequenceEqual(next.originalDigest))
-            throw new InvalidDataException("存档使用的首战剧本或原版规则数据与当前目录不同。");
+            throw new InvalidDataException("存档使用的战场剧本或原版规则数据与当前目录不同。");
         next.ReadState(r);
         next.Outcome = (BattleOutcome)r.ReadByte();
         next.Phase = (OpeningPhase)r.ReadByte();
@@ -168,7 +182,8 @@ internal sealed partial class BattleSession
             a.Status = Number(0,255);
             a.Portrait = Number(0,65535);
             a.Acted = r.ReadBoolean();
-            a.Retired = r.ReadBoolean();
+            a.Presence = (UnitPresence)r.ReadByte();
+            if (!Enum.IsDefined(a.Presence)) throw new InvalidDataException("存档单位出场状态无效。");
             a.AiMode = Number(0,255);
             a.Destination = r.ReadBoolean() ? ReadCell() : null;
             combat.ReadUnit(r,a.Data.PersonId);

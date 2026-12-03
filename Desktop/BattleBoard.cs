@@ -170,7 +170,7 @@ public partial class BattleBoard : Control
 
     internal event Action? StrikeVisibilityChanged;
     internal bool OnPresentedMap(BattleActor actor) => staged.ContainsKey(actor) || animated?.PersonId == actor.Data.PersonId ||
-        (strikeReadings.TryGetValue(actor,out var state) ? state.HP > 0 && !actor.Retired : actor.Active);
+        (strikeReadings.TryGetValue(actor,out var state) ? state.HP > 0 && actor.Presence == UnitPresence.OnMap : actor.Active);
 
     public override void _Draw()
     {

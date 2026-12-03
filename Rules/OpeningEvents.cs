@@ -16,6 +16,7 @@ internal readonly record struct OpeningEventUnit(int PersonId, int X, int Y, int
 internal sealed class OpeningEvents
 {
     private readonly EexSection[] scripted;
+    public int PollCount => scripted.Length;
     public EexSection Introduction { get; }
     public EexSection AfterVictory { get; }
     public string VictoryConditions { get; }

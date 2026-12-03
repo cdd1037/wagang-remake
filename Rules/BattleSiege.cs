@@ -11,12 +11,14 @@ internal sealed partial class BattleSession
         var offset = combat.PiercingOffset(source.Data.PersonId, dx, dy);
         if (offset == null) return null;
         var extra = At((primary.Position.X + offset.Value.X, primary.Position.Y + offset.Value.Y));
-        if (extra == null || (extra.Data.Side == 2) == (source.Data.Side == 2)) return null;
+        if (extra == null || (extra.Data.Side >= 2) == (source.Data.Side >= 2)) return null;
         return new CombatTarget(extra.Data.PersonId, Terrain(extra.Position), (extra.Status & 8) != 0);
     }
 
     internal void CollectDrops(OpeningEventUnit[] before)
     {
+        // Only S_00 replaces its hpcur script with this action-end sampler.
+        if (BattleNumber != 1) return;
         var drops = OpeningDrops.Roll(before.Select(u => u with { HitPoints = combat.Health(u.PersonId) }), combat.Roll);
         foreach (var (id,count) in new[]{(3007,drops.Heaven),(3008,drops.Earth),(3009,drops.Human)})
             variables[id] = variables.GetValueOrDefault(id) + count;
@@ -44,7 +46,7 @@ internal sealed partial class BattleSession
         {
             var helper = At((target.Position.X+x, target.Position.Y+y));
             if (helper != null && helper != leader && !helper.Acted && (helper.Status & (8|0x20)) == 0 &&
-                (helper.Data.Side == 2) == (leader.Data.Side == 2) && MeleeRange(helper,x,y))
+                (helper.Data.Side >= 2) == (leader.Data.Side >= 2) && MeleeRange(helper,x,y))
                 yield return helper;
         }
     }

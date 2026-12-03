@@ -131,12 +131,12 @@ internal sealed partial class OpeningCombat
     public void AwardStrategyExperience(int caster, int side, IReadOnlyList<(int Person,bool Killed,bool Hurt)> results)
     {
         var u = units[caster];
-        int exp = side == 2 ? 20 : 0, weapon = side == 2 ? 3 : 0;
+        int exp = side >= 2 ? 20 : 0, weapon = side >= 2 ? 3 : 0;
         foreach (var result in results)
         {
             var target = units[result.Person];
             int difference = target.Level - u.Level;
-            int points = side == 2 ? 20 : result.Killed ? KillExperience(difference) : difference > 0
+            int points = side >= 2 ? 20 : result.Killed ? KillExperience(difference) : difference > 0
                 ? Math.Min(100,10 + difference*4) : Math.Max(5,10 + difference/2);
             exp = Math.Max(exp,points);
             weapon = Math.Max(weapon,difference < 0 ? 2 : 3);

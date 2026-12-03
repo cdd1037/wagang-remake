@@ -47,7 +47,7 @@ internal sealed record ScriptCheckpoint(int Turn, OpeningPhase Phase, IReadOnlyL
             0x37 => Compare(Battle.ScriptResource(a[0]),a[1],a[2]),
             0x77 => Battle.World.ConditionWrite(test),
             0x78 => Battle.World.ConditionWrite(test),
-            0x43 => Turn > TurnLimit || !Units.Any(u => u.PersonId == Leader && u.Active),
+            0x43 => (TurnLimit > 0 && Turn > TurnLimit) || Battle.ScriptDefeat(Leader),
             0x42 => !Units.Any(u => u.OnMap && u.Side >= 2),
             0x3f => Compare(Turn,a[0],a[1]),
             0x40 => (int)Phase == a[0],
@@ -81,6 +81,11 @@ internal static class BattleScript
                 case 0x4d:
                     foreach (var target in battle.ScriptTargets(a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7]))
                         yield return new(SceneOp.StageDamage,target.Data.PersonId,X:a[10],Value:a[11],Items:a);
+                    break;
+                case 0x6b when a[2] == 65535: break;
+                case 0x6b when a[2] < 100:
+                    if (a[3] != 0) yield return new(SceneOp.Focus,X:a[0],Y:a[1]);
+                    yield return new(SceneOp.CellEffect,X:a[0],Y:a[1],Value:a[2]);
                     break;
                 case 0x68:
                     duelists = battle.Actor(a[0]).Data.Side < 2 ? [a[1],a[0]] : [a[0],a[1]];
@@ -138,7 +143,7 @@ internal static class BattleScript
                     break;
                 case 0x49: break; // The 0x59 reward screen has already closed.
                 case 0x4c:
-                    if (battle.ScriptUnit(a[0],a[1],a[2]) is {} hidden && hidden.Retired && hidden.HP > 0)
+                    if (battle.ScriptUnit(a[0],a[1],a[2]) is {} hidden && hidden.Presence == UnitPresence.Hidden && hidden.HP > 0)
                         yield return new(SceneOp.Reveal,Person:hidden.Data.PersonId);
                     break;
                 case 0x4e:

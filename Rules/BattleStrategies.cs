@@ -79,7 +79,7 @@ internal sealed partial class BattleSession
     {
         if (!caster.Active || !target.Active || (caster.Status & (4|8|0x40)) != 0 || caster.MP < spell.Mp
             || !SupportsStrategy(spell) || !Learned(caster,spell)) return false;
-        bool ally = (caster.Data.Side == 2) == (target.Data.Side == 2);
+        bool ally = (caster.Data.Side >= 2) == (target.Data.Side >= 2);
         if (ally != (spell.Side == 1)) return false;
         var dest = target == caster ? from : target.Position;
         if (spell.Id is 61 or 63 && caster != target) return false;
@@ -161,7 +161,7 @@ internal sealed partial class BattleSession
         {
             var (x,y) = target.Position;
             foreach (Cell cell in new Cell[] { (x,y-1),(x-1,y),(x+1,y),(x,y+1) })
-                if (At(cell) is {} unit && (unit.Data.Side == 2) == (target.Data.Side == 2)
+                if (At(cell) is {} unit && (unit.Data.Side >= 2) == (target.Data.Side >= 2)
                     && (FitsTerrain(spell,Terrain(cell)) || combat.EquipmentEffect(caster.Data.PersonId,50) != null))
                     targets.Add(unit);
         }

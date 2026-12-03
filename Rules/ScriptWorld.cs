@@ -163,7 +163,7 @@ internal sealed partial class ScriptWorld
             if (field == 33 && v <= 0 && battle.ScriptActor(person) is {} unit)
             {
                 Memory.Set(10,1);
-                if (pending == null) unit.Retired = true;
+                if (pending == null) unit.Presence = UnitPresence.Retired;
             }
         }
         else throw new InvalidDataException($"未知剧本数据方向 {a[1]}。");
@@ -236,7 +236,7 @@ internal sealed partial class ScriptWorld
             return offset switch
             {
                 4 => (byte)slot, 6 => (byte)Field(pid,29)!, 7 => (byte)Field(pid,30)!,
-                12 => (byte)(u.Active ? 2 : u.Retired && u.HP > 0 ? 1 : 0),
+                12 => (byte)u.Presence,
                 13 => (byte)Field(pid,31)!, 14 => (byte)Field(pid,32)!, 15 => (byte)u.Facing,
                 >= 16 and < 20 => (byte)(Field(pid,33)!.Value >> (8*(offset-16))),
                 20 => (byte)Field(pid,34)!, >= 24 and <= 30 => (byte)Field(pid,35+offset-24)!,
@@ -321,7 +321,7 @@ internal sealed partial class BattleSession
     {
         if (mode is 0 or 1 or 65535)
         {
-            if (ScriptUnit(mode,person,slot) is {} u && !u.Retired) yield return u;
+            if (ScriptUnit(mode,person,slot) is {} u && u.Presence == UnitPresence.OnMap) yield return u;
             yield break;
         }
         foreach (var u in Actors)
@@ -334,7 +334,7 @@ internal sealed partial class BattleSession
     internal bool UniformTerrain(int accessory) => (uint)accessory < itemRecords.Length/25 && itemRecords[accessory*25+17] == 34;
     internal void RefreshCombatClass(BattleActor actor,ReadOnlySpan<byte> cls) => combat.RefreshClass(actor.Data,cls);
 
-    internal int ScriptResource(int kind) => kind switch { 0 => Gold, 1 => 0, 2 => Aftermath.Alignment,
+    internal int ScriptResource(int kind) => kind switch { 0 => Gold, 1 => BattleNumber/2, 2 => Aftermath.Alignment,
         _ => throw new InvalidDataException($"无效的资源编号 {kind}。") };
 
     internal static int ResourceChange(int old,int mode,int value,int maximum)

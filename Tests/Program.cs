@@ -165,7 +165,7 @@ foreach (int choice in new[] {1,2})
     }
     var e = game.PendingEvent()!;
     Check(e.Title == "尚师徒援军出现","reinforcement trigger");
-    var enemies = game.Actors.Where(u => u.Active && u.Data.Side == 2)
+    var enemies = game.Actors.Where(u => u.Active && u.Data.Side >= 2)
         .OrderBy(u => u.Position.Y).ThenBy(u => u.Position.X).Select(u => u.Data.PersonId).ToArray();
     var steps = Play(game,e,choice);
     Check(steps.Take(enemies.Length).Select(s => (s.Kind,s.Person))
@@ -190,8 +190,8 @@ foreach (int choice in new[] {1,2})
         Check(game.Flags.Contains(53) && game.Actor(0).Active && !game.Actor(35).Active,"rearguard roster");
         Check(game.ExitCells.SetEquals(Enumerable.Range(6,5).Select(y => (19,y))),"escape area");
         Check(game.PendingEvent()?.Title != e.Title,"repeated reinforcements");
-        foreach (var enemy in game.Actors.Where(u => u.Active && u.Data.Side == 2 && u.Data.PersonId != 42).Take(3))
-            enemy.Retired = true;
+        foreach (var enemy in game.Actors.Where(u => u.Active && u.Data.Side >= 2 && u.Data.PersonId != 42).Take(3))
+            enemy.Presence = UnitPresence.Retired;
         var breakthrough = game.PendingEvent()!;
         Check(breakthrough.Title == "杀掉三个尚兵之后","breakthrough trigger");
         Play(game,breakthrough,escape ? 2 : 1);
@@ -231,7 +231,7 @@ Check(ambush.Title == "高谈圣伏兵出现","ambush trigger");
 Play(field,ambush,0);
 Check(field.Flags.Contains(30) && field.Actor(238).Active && field.Actor(239).Active,"ambush deployment");
 field.Actor(0).Position = (0,19);
-foreach (var enemy in field.Actors.Where(u => u.Data.Side == 2 && u.Data.PersonId != 59)) enemy.Retired = true;
+foreach (var enemy in field.Actors.Where(u => u.Data.Side >= 2 && u.Data.PersonId != 59)) enemy.Presence = UnitPresence.Retired;
 field.AdvancePhase();
 field.AdvancePhase();
 var order = field.PendingEvent()!;
@@ -247,7 +247,7 @@ foreach (bool allOccupied in new[] {false,true})
     lesson.AdvancePhase();
     lesson.AdvancePhase();
     (int,int)[] candidates = [(6,16),(7,15),(6,15),(8,15),(6,17),(5,17)];
-    var soldiers = lesson.Actors.Where(a => a.Active && a.Data.Side == 2).Take(6).ToArray();
+    var soldiers = lesson.Actors.Where(a => a.Active && a.Data.Side >= 2).Take(6).ToArray();
     for (int i = 0; i < soldiers.Length; i++)
         soldiers[i].Position = allOccupied || i == 0 ? candidates[i] : (i,0);
     var script = lesson.PendingEvent()!;
@@ -359,6 +359,54 @@ try
             "after-battle decisions and recruits");
         Check(storyGame.Aftermath.Alignment == 50+(first == 1 ? 1 : -1)+(last == 1 ? -2 : 3),
             "route choice resources");
+        if (first == 1 && last == 1)
+        {
+            Check(storyGame.CanEnterBattle,"pending second sortie");
+            var secondBattle = storyGame.EnterBattle(directory);
+            var players = secondBattle.Actors.Where(a => a.Data.PlayerControlled).ToArray();
+            Check(players.Select(a => a.Data.PersonId).SequenceEqual(new[] {0,11,21}) &&
+                players.All(a => a.Presence == UnitPresence.Hidden && !a.Active) && secondBattle.Actor(0).Level == storyGame.Actor(0).Level &&
+                secondBattle.Gold == storyGame.Gold && secondBattle.Aftermath.Alignment == storyGame.Aftermath.Alignment &&
+                secondBattle.World.Field(0,19) == storyGame.World.Field(0,19),"second sortie campaign state");
+            Play(secondBattle,secondBattle.Events.Introduction,1);
+            Check(secondBattle.Goal.Contains("家眷") && !secondBattle.ScriptDefeat(0) && secondBattle.Actor(49).Active,
+                "second battle escort opening");
+            secondBattle.Save(copyPath);
+            var checkpoint = File.ReadAllBytes(copyPath);
+            secondBattle = BattleSession.FromSave(directory,copyPath);
+            secondBattle.Save(copyPath);
+            Check(checkpoint.SequenceEqual(File.ReadAllBytes(copyPath)) && secondBattle.BattleNumber == 3,
+                "second battle checkpoint");
+            // Let the escort move from its original deployment and trigger the ambush through the phase loop.
+            while (!secondBattle.Stopped && !secondBattle.Flags.Contains(41) && secondBattle.Turn < 8)
+            {
+                secondBattle.AdvancePhase();
+                foreach (var e in secondBattle.CheckEvents()) Play(secondBattle,e,1);
+                foreach (var effect in secondBattle.StartPhaseEffects()) { }
+                if (secondBattle.Phase == OpeningPhase.Player) continue;
+                while (!secondBattle.Stopped && secondBattle.AutomaticOrder().FirstOrDefault() is {} actor)
+                {
+                    var (_,target) = secondBattle.PlanAndMove(actor);
+                    if (target != null)
+                    {
+                        if (secondBattle.PlannedStrategy != null) secondBattle.ExecutePlannedStrategy(actor,target);
+                        else if (secondBattle.CanAiSiege(actor,target)) secondBattle.Siege(actor,target);
+                        else secondBattle.Strike(actor,target);
+                    }
+                    foreach (var e in secondBattle.CheckEvents()) Play(secondBattle,e,1);
+                }
+            }
+            Check(secondBattle.Flags.Contains(41) && new[] {0,11,21}.All(p => secondBattle.Actor(p).Active),
+                "second battle protagonist arrival");
+            foreach (var foe in secondBattle.Actors.Where(a => a.Data.Side >= 2)) foe.Presence = UnitPresence.Retired;
+            foreach (var e in secondBattle.CheckEvents()) Play(secondBattle,e,1);
+            Check(secondBattle.Outcome == BattleOutcome.Victory && secondBattle.CanContinueStory,"second victory handoff");
+            var nextStory = secondBattle.BeginStory(directory);
+            foreach (var op in nextStory.Play(() => 1)) { }
+            secondBattle.FinishStory(nextStory);
+            Check(nextStory.Title == "张大宾栽赃嫁祸" && secondBattle.Aftermath.Scene == 1,"R_02 opening");
+            Console.WriteLine("Passed S_01 deployment, save, ambush, reinforcements, victory and R_02 entry.");
+        }
     }
     Console.WriteLine("Passed five R_01 story checkpoints and all four choice combinations.");
 }
@@ -416,7 +464,7 @@ namespace Wagang.Rules
         {
             var hero = Actor(0);
             var enemy = Actor(59);
-            var extra = Actors.First(u => u.Active && u.Data.Side == 2 && u != enemy);
+            var extra = Actors.First(u => u.Active && u.Data.Side >= 2 && u != enemy);
             // Give the starting player access to a fire spell for the command-layer fixture.
             var fire = strategies[0];
             fire.LearningLevels[hero.Data.ClassId] = 1;

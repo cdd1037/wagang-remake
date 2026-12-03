@@ -25,7 +25,7 @@ internal sealed partial class BattleSession
             return null;
         if (pendingCommand.Kind == BattleCommandKind.Item)
         {
-            if ((source.Data.Side == 2) != (target.Data.Side == 2)) return null;
+            if ((source.Data.Side >= 2) != (target.Data.Side >= 2)) return null;
             int id = pendingCommand.Id, value = ItemValue(id), type = ItemType(id);
             int hp = type == 63 ? Math.Min(target.MaxHP-target.HP,value == 255 ? target.MaxHP : value) : 0;
             int mp = type == 64 ? Math.Min(target.MaxMP-target.MP,value == 255 ? target.MaxMP : value) : 0;

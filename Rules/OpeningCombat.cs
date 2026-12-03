@@ -222,7 +222,7 @@ internal sealed partial class OpeningCombat
         hits.Add(ApplyHit(attacker, defender, terrainA, terrainD, defenderConfused, counter, null, out bool critical));
         if (secondary is not { } candidate || candidate.PersonId == defender.Deployment.PersonId ||
             !units.TryGetValue(candidate.PersonId, out Combatant? other) || other.Health == 0 ||
-            (other.Deployment.Side == 2) == (attacker.Deployment.Side == 2))
+            (other.Deployment.Side >= 2) == (attacker.Deployment.Side >= 2))
             return;
 
         // Piercing rolls a separate hit for the second target and uses the primary critical flag.

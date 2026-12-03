@@ -40,7 +40,7 @@ internal static class OpeningAi
         if ((status & Poison) != 0)
         {
             // 0x44DF61 and 0x4E0077 apply a nonlethal tick after recovery.
-            int divisor = unit.Side == 2 && unit.Id < 210 ? 10 : 5;
+            int divisor = unit.Side >= 2 && unit.Id < 210 ? 10 : 5;
             hp = Math.Max(1, hp - Math.Max(1, unit.MaxHp / divisor));
         }
 
@@ -82,7 +82,7 @@ internal static class OpeningAi
         if (unit.Hp <= 0 || unit.Mode is not (1 or 2 or 3) || (unit.Status & (Confusion | Lost)) != 0)
             return wait;
 
-        var hostiles = units.Where(target => target.Hp > 0 && (target.Side == 2) != (unit.Side == 2)).ToArray();
+        var hostiles = units.Where(target => target.Hp > 0 && (target.Side >= 2) != (unit.Side >= 2)).ToArray();
         if (hostiles.Length == 0)
             return wait;
 

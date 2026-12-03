@@ -6,11 +6,13 @@ using System.Text;
 
 namespace Wagang.Original;
 
+internal readonly record struct SortieMember(int Person,int Level);
+
 internal sealed record OpeningUnit(
     int PersonId, string Name, int Sprite, int X, int Y, int Facing, int Side,
     int Movement, int Family, int ClassId, int AiMode,
     int Level, int Weapon, int Armor, bool Hidden = false,
-    int TargetPerson = -1, int Accessory = -1, bool UniformTerrainCost = false, int Portrait = 0, int Slot = 0)
+    int TargetPerson = -1, int Accessory = -1, bool UniformTerrainCost = false, int Portrait = 0, int Slot = 0, int SpriteOverride = 0, (int X,int Y)? Destination = null)
 {
     public bool PlayerControlled => AiMode == 7;
 }
@@ -30,9 +32,8 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
     // Deployment modes to runtime action modes, wagan.wa 0x48e380.
     internal static readonly byte[] AiModes = [3, 1, 2, 0, 0, 4, 4];
 
-    public static OpeningBattle Load(string directory, EexSection intro)
+    public static OpeningBattle Load(string directory,EexSection intro,SortieMember[] party)
     {
-        using var story = OpenScript(directory, "R_00.wagan");
         int[] Args(int op) => intro.Body.First(i => i.Code == op).Args;
         string data = Path.Combine(directory, "data.wa");
         // data.wa entries 0 and 3, parsed by wagan.wa 0x408be3 and 0x4093ef.
@@ -44,28 +45,32 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         Encoding names = Encoding.GetEncoding(936);
 
         int[] settings = Args(0x45);
-        int[] playerJoin = ReadAt(story, 0x112, 0x3b, [2, 0x0e, 0x3e]);
-        int[] playerEquip = ReadAt(story, 0x2216, 0x3e, [2, 0x3b, 0x49, 0x3c, 0x49, 0x3d]);
-        int levelOffset = settings[3] <= 50 ? settings[3] : 50 - settings[3];
-        int playerLevel = 1 + playerJoin[2]; // The opening story recruits the first member from an empty party.
-        int[] spriteOverride = ReadAt(story, 0x51d48, 0x75, [2, 0x50]);
-        overrides[spriteOverride[0]] = checked((byte)spriteOverride[1]);
-
-        int[] playerEntry = Args(0x4b);
-        if (playerEntry[0] != 0)
-            throw new InvalidDataException("S_00 的首战我军出场槽无效。");
-        int player = playerJoin[0];
-        var units = new Dictionary<int, Deployment>
+        int levelOffset = settings[3] == 65535 ? 0 : settings[3] <= 50 ? settings[3] : 50-settings[3];
+        var units = new Dictionary<int,Deployment>();
+        int openingWeapon = -1;
+        if (party.Length == 0)
         {
-            [player] = new(playerEntry[1], playerEntry[2], playerEntry[3], 0, 7, playerEntry[4] != 0, playerLevel)
-        };
-        int battleLevel = Math.Max(1, playerLevel + levelOffset);
-        ReadDeployments(Args(0x46), units, false, battleLevel);
-        ReadDeployments(Args(0x47), units, true, battleLevel);
-        units[player] = units[player] with { Weapon = playerEquip[1] - 2 };
-        foreach (var instruction in intro.Body.Where(i => i.Code == 0x48))
-            ReadEquipment(instruction.Args,units);
-        int focus = Args(0x5c)[0];
+            using var story = OpenScript(directory,"R_00.wagan");
+            int[] join = ReadAt(story,0x112,0x3b,[2,0x0e,0x3e]);
+            int[] equipment = ReadAt(story,0x2216,0x3e,[2,0x3b,0x49,0x3c,0x49,0x3d]);
+            int[] sprite = ReadAt(story,0x51d48,0x75,[2,0x50]);
+            overrides[sprite[0]] = checked((byte)sprite[1]);
+            party = [new(join[0],1+join[2])];
+            openingWeapon = equipment[1]-2;
+        }
+        var positions = intro.Body.Where(i => i.Code == 0x4b).ToDictionary(i => i.Args[0],i => i.Args);
+        for (int k = 0; k < party.Length; k++)
+        {
+            if (!positions.TryGetValue(k,out var entry)) throw new InvalidDataException($"未找到出战槽 {k} 的部署位置。");
+            units.Add(party[k].Person,new(entry[1],entry[2],entry[3],0,7,entry[4] == 1,
+                party[k].Level,Weapon:k == 0 ? openingWeapon : -1,Slot:k));
+        }
+        var levels = party.Select(member => member.Level).Order().ToArray();
+        int cut = levels.Length/4;
+        int battleLevel = Math.Max(1,levels.Skip(cut).Take(levels.Length-2*cut).Sum()/(levels.Length-2*cut)+levelOffset);
+        ReadDeployments(Args(0x46),units,false,battleLevel);
+        ReadDeployments(Args(0x47),units,true,battleLevel);
+        int focus = intro.Body.FirstOrDefault(i => i.Code == 0x5c)?.Args[0] ?? party[0].Person;
         int mapId = Args(0x27)[4];
         var result = new List<OpeningUnit>();
         foreach ((int pid, Deployment unit) in units)
@@ -74,6 +79,7 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
             ReadOnlySpan<byte> name = person[..13];
             int terminator = name.IndexOf((byte)0);
             int cls = person[0x1a];
+            if (cls < 39 && unit.Promotion > 0) cls += unit.Level >= 40 && unit.Promotion == 2 ? 2 : unit.Level >= 20 ? 1 : 0;
             int family = cls <= 38 ? cls / 3 : cls - 26;
             int movement = classes[cls * 27];
             int accessory = unit.Accessory < 0 ? person[31] : unit.Accessory;
@@ -83,7 +89,7 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
             result.Add(new OpeningUnit(pid, names.GetString(terminator < 0 ? name : name[..terminator]),
                 sprite, unit.X, unit.Y, unit.Facing, unit.Side, movement, family, cls, unit.AiMode,
                 unit.Level, unit.Weapon, unit.Armor, unit.Hidden,
-                unit.TargetPerson, accessory, uniformTerrainCost, System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(person[13..]),unit.Slot));
+                unit.TargetPerson, accessory, uniformTerrainCost, System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(person[13..]),unit.Slot,overrides[pid],unit.Destination));
         }
         return new OpeningBattle(result.AsReadOnly(), settings[2], mapId, settings[7], focus, settings[8], settings[9], levelOffset);
     }
@@ -97,7 +103,7 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
             6 => cls < 0x28 ? 0x44 : 0x45,
             _ => spriteOverride+0x3f
         };
-        return graphic < 43 ? graphic*3+side : graphic+86;
+        return graphic < 43 ? graphic*3+Math.Min(side,2) : graphic+86;
     }
 
     private static void ReadDeployments(int[] roster, Dictionary<int, Deployment> units, bool enemy, int battleLevel)
@@ -105,6 +111,7 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         int stride = enemy ? 12 : 11;
         int hiddenIndex = enemy ? 2 : 1;
         int count = enemy ? 80 : 20;
+        int slot = enemy ? 35 : 15;
         for (int i = 0; i < count; i++)
         {
             var args = roster.AsSpan(i*stride,stride);
@@ -114,21 +121,15 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
             int ai = args[hiddenIndex + 6];
             int levelAdjustment = args[hiddenIndex + 4];
             int target = args[hiddenIndex + 7];
-            units.Add(pid, new Deployment(args[hiddenIndex + 1], args[hiddenIndex + 2], args[hiddenIndex + 3],
-                enemy ? 2 : 1, AiModes[ai == 0xffff ? 1 : ai], args[hiddenIndex] is not (0 or 0xffff),
-                battleLevel + levelAdjustment, TargetPerson: target == 0xffff ? -1 : target, Slot:(enemy ? 35 : 15)+i));
+            int promotion = args[hiddenIndex+5] == 65535 ? 2 : args[hiddenIndex+5];
+            int level = levelAdjustment switch { 65535 => battleLevel, <= 50 => battleLevel+levelAdjustment,
+                _ => battleLevel-(levelAdjustment-50) };
+            int facing = args[hiddenIndex+3] <= 3 ? args[hiddenIndex+3] : 2;
+            units.Add(pid, new Deployment(args[hiddenIndex + 1], args[hiddenIndex + 2], facing,
+                enemy ? (args[1] is 0 or 65535 ? 2 : 3) : 1, AiModes[ai == 0xffff ? 1 : ai], args[hiddenIndex] is not (0 or 0xffff),
+                Math.Clamp(level,1,70), TargetPerson: target == 0xffff ? -1 : target, Slot:slot++,
+                Promotion:promotion,Destination: ai is 4 or 6 ? (args[hiddenIndex+8],args[hiddenIndex+9]) : null));
         }
-    }
-
-    private static void ReadEquipment(int[] equipment, Dictionary<int, Deployment> units)
-    {
-        // Script equipment codes use a different origin for each slot (wagan.wa 0x407DEC).
-        units[equipment[0]] = units[equipment[0]] with
-        {
-            Weapon = equipment[1] == 0 ? -1 : equipment[1] - 2,
-            Armor = equipment[3] == 0 ? -1 : equipment[3] + 0x24,
-            Accessory = equipment[5] == 0 ? -1 : equipment[5] + 0x33
-        };
     }
 
     private static BinaryReader OpenScript(string directory, string name)
@@ -167,5 +168,5 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
 
     private sealed record Deployment(int X, int Y, int Facing, int Side, int AiMode, bool Hidden, int Level,
         int Weapon = -1, int Armor = -1, int TargetPerson = -1,
-        int Accessory = -1, int Slot = 0);
+        int Accessory = -1, int Slot = 0, int Promotion = 0,(int X,int Y)? Destination = null);
 }

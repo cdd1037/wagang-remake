@@ -95,7 +95,7 @@ internal sealed partial class BattleSession
             return new(false,"当前无法下达命令。");
         if (!InCommandRange(actor,action,dest)) return new(false,"不在范围之内。");
         if (At(dest) is not {} target) return new(false,"请选择部队。");
-        bool friendly = target.Data.Side != 2;
+        bool friendly = target.Data.Side < 2;
         string result;
         CombatHit? hit = null;
         StrategyCast? cast = null;

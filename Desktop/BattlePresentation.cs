@@ -543,9 +543,12 @@ public partial class BattleBoard
         finally { ClearPresentation(); }
     }
 
-    private async Task PlayEffect(int id, IEnumerable<BattleActor> targets, Action? impact)
+    private Task PlayEffect(int id, IEnumerable<BattleActor> targets, Action? impact) =>
+        PlayCellEffect(id,targets.Select(unit => unit.Position),impact);
+
+    internal async Task PlayCellEffect(int id, IEnumerable<(int X,int Y)> cells, Action? impact = null)
     {
-        var centres = targets.Select(unit => Pixel(unit.Position)+TileSize/2)
+        var centres = cells.Select(cell => Pixel(cell)+TileSize/2)
             .Where(p => InVisibleMap(GetGlobalTransform()*p)).ToArray();
         if (centres.Length == 0) return;
         var animation = effects.Get(id);

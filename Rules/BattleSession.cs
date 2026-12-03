@@ -11,6 +11,8 @@ internal sealed record BattleSpoils(int Gold,int[] Items);
 internal enum PhaseEffect { Aura, StatusRecovery, Poison, TerrainHealing, BuffExpired }
 internal readonly record struct PhaseChange(BattleActor Actor, PhaseEffect Effect, int Value);
 
+internal enum UnitPresence : byte { Hidden = 1, OnMap, Retired }
+
 internal enum BattleOutcome { InProgress, Victory, Defeat }
 
 internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget }
@@ -23,9 +25,9 @@ internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
     public int Facing { get; internal set; } = data.Facing;
     public int Status { get; internal set; }
     public bool Acted { get; internal set; }
-    public bool Retired { get; internal set; } = data.Hidden;
+    public UnitPresence Presence { get; internal set; } = data.Hidden ? UnitPresence.Hidden : UnitPresence.OnMap;
     public int AiMode { get; internal set; } = data.AiMode;
-    public Cell? Destination { get; internal set; }
+    public Cell? Destination { get; internal set; } = data.Destination;
     public CombatReading Reading => combat.Reading(Data.PersonId);
     public int HP => combat.Health(Data.PersonId);
     public int MaxHP => combat.MaxHealth(Data.PersonId);
@@ -43,7 +45,7 @@ internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
     public int EquipmentLevel(int slot) => combat.EquipmentLevel(Data.PersonId,slot);
     public int Movement => (Status & 2) != 0 ? 0 : Math.Max(0, Data.Movement +
         (combat.Buff(Data.PersonId,5) switch { > 3 => 2, < 3 => -2, _ => 0 }));
-    public bool Active => HP > 0 && !Retired;
+    public bool Active => HP > 0 && Presence == UnitPresence.OnMap;
     public bool Available => Active && Data.PlayerControlled && !Acted && (Status & 8) == 0;
     public OpeningAiUnit Ai => new(Data.PersonId, Data.Side, Position, AiMode, Status, HP, MaxHP, Data.Family);
 
@@ -105,12 +107,18 @@ internal sealed partial class BattleSession
         }
     }
 
-    public BattleSession(string directory)
+    internal int BattleNumber { get; }
+    private readonly SortieMember[] sortie;
+    public BattleSession(string directory) : this(directory,1,[]) {}
+
+    private BattleSession(string directory,int number,SortieMember[] party,OpeningEvents? events = null)
     {
-        originalDigest = OriginalDigest(directory);
+        BattleNumber = number;
+        sortie = party;
+        originalDigest = OriginalDigest(directory,number);
         itemRecords = StoredArchive.ReadEntry(System.IO.Path.Combine(directory,"data.wa"),1,104*25);
-        Events = OpeningEvents.Load(directory);
-        Opening = OpeningBattle.Load(directory,Events.Introduction);
+        Events = events ?? OpeningEvents.Load(directory,number);
+        Opening = OpeningBattle.Load(directory,Events.Introduction,party);
         strategies = BattleStrategy.Load(directory);
         currentWeatherLevel = Opening.WeatherLevel;
         Map = BattleMap.Load(directory, Opening.MapId);
@@ -124,6 +132,9 @@ internal sealed partial class BattleSession
         Actors = Opening.Units.Select(data => new BattleActor(data, combat)).ToArray();
         byId = Actors.ToDictionary(a => a.Data.PersonId);
         World = new(this,directory,variables,engine,scriptTables);
+        // 0x48 supplies the final equipment codes for each generated deployment.
+        foreach (var group in Events.Introduction.Body.Where(i => i.Code == 0x48).GroupBy(i => i.Args[0]))
+            if (ScriptActor(group.Key) is { Data.Slot: >= 15 }) World.Equip(group.Last().Args,true);
         Map.ScriptTerrain = World.Terrain;
     }
 
@@ -134,7 +145,7 @@ internal sealed partial class BattleSession
 
     private Dictionary<Cell,List<Cell>> PathsFor(BattleActor actor, int budget)
     {
-        bool enemy(BattleActor other) => (actor.Data.Side == 2) != (other.Data.Side == 2);
+        bool enemy(BattleActor other) => (actor.Data.Side >= 2) != (other.Data.Side >= 2);
         return movement.Find(Map, actor.Position, actor.Data.Family, budget,
             Actors.Where(a => a.Active && a != actor && !enemy(a)).Select(a => a.Position).ToHashSet(),
             Actors.Where(a => a.Active && enemy(a)).Select(a => a.Position).ToHashSet(), actor.Data.UniformTerrainCost);
@@ -168,7 +179,7 @@ internal sealed partial class BattleSession
     private bool InRange(BattleActor actor, Cell cell) => (actor.Status & 0x20) == 0
         && combat.CanReach(actor.Data.PersonId, cell.X - actor.Position.X, cell.Y - actor.Position.Y);
     public bool CanAttack(BattleActor attacker, BattleActor? target) => target is { Active: true }
-        && (attacker.Data.Side == 2) != (target.Data.Side == 2) && InRange(attacker, target.Position);
+        && (attacker.Data.Side >= 2) != (target.Data.Side >= 2) && InRange(attacker, target.Position);
     public void PickAttack()
     {
         if (Input == PlayerInput.Command && Selected != null && Actors.Any(a => CanAttack(Selected, a)))
@@ -220,7 +231,7 @@ internal sealed partial class BattleSession
     }
 
     public IEnumerable<BattleActor> AutomaticOrder() =>
-        OpeningAi.ActionOrder(Actors.Where(a => a.Active && !a.Acted && a.Data.Side == (Phase == OpeningPhase.Friend ? 1 : 2))
+        OpeningAi.ActionOrder(Actors.Where(a => a.Active && !a.Acted && (Phase == OpeningPhase.Friend ? a.Data.Side == 1 : a.Data.Side >= 2))
             .Select(a => a.Ai), pos => Terrain(pos)).Select(a => Actor(a.Id)).ToArray();
 
     public int? PlannedStrategy { get; private set; }
@@ -257,7 +268,7 @@ internal sealed partial class BattleSession
                     foreach (var unit in Actors)
                         if (unit.Active && unit != target &&
                             Math.Abs(unit.Position.X-target.Position.X) + Math.Abs(unit.Position.Y-target.Position.Y) == 1 &&
-                            (unit.Data.Side == 2) == (target.Data.Side == 2))
+                            (unit.Data.Side >= 2) == (target.Data.Side >= 2))
                             extra += unit.Data.PersonId == caster.Data.TargetPerson ? 6 : 3;
                     score = extra == 0 ? Math.Max(0,score-4) : score+extra;
                 }
@@ -299,7 +310,7 @@ internal sealed partial class BattleSession
                 choice = new OpeningAiChoice(stop,null);
                 if (actor.AiMode == 0 && (actor.Status & 0x20) == 0)
                 {
-                    var victim = Actors.Where(a => a.Active && (a.Data.Side == 2) != (actor.Data.Side == 2)
+                    var victim = Actors.Where(a => a.Active && (a.Data.Side >= 2) != (actor.Data.Side >= 2)
                         && combat.CanReach(actor.Data.PersonId,a.Position.X-stop.X,a.Position.Y-stop.Y))
                         .OrderByDescending(a => a == target).ThenBy(a => a.HP).FirstOrDefault();
                     choice = choice with { TargetId = victim?.Data.PersonId };
@@ -334,13 +345,13 @@ internal sealed partial class BattleSession
     public IEnumerable<PhaseChange> StartPhaseEffects()
     {
         if (Stopped || Phase == OpeningPhase.Friend) yield break;
-        foreach (var actor in Actors.Where(a => a.Active && ((a.Data.Side == 2) == (Phase == OpeningPhase.Enemy))))
+        foreach (var actor in Actors.Where(a => a.Active && ((a.Data.Side >= 2) == (Phase == OpeningPhase.Enemy))))
         {
             actor.Acted = false;
             // 0x401118 runs per deployment slot, before that slot's own recovery and buff decay.
             if (actor.Data.PersonId == 42 || actor.Data.Family == 16)
                 foreach (var adjacent in Actors.Where(a => a.Active && a != actor &&
-                    (a.Data.Side == 2) == (actor.Data.Side == 2) &&
+                    (a.Data.Side >= 2) == (actor.Data.Side >= 2) &&
                     Math.Abs(a.Position.X-actor.Position.X) <= 1 && Math.Abs(a.Position.Y-actor.Position.Y) <= 1))
                 {
                     int stat = actor.Data.PersonId == 42 ? 0 : 4;
@@ -413,18 +424,18 @@ internal sealed partial class BattleSession
                 var entry = Actor(step.Person);
                 var cell = step.X < 0 ? (entry.Data.X,entry.Data.Y) : (step.X,step.Y);
                 entry.Position = FreeEntryCell(entry,cell);
-                entry.Retired = false;
+                entry.Presence = UnitPresence.OnMap;
                 if (step.Kind == SceneOp.Revive)
                 {
                     combat.RestoreHealth(step.Person);
                     combat.ResetMagicAndBuffs(step.Person);
                     entry.Status = 0;
-                    entry.Facing = step.Value;
+                    entry.Facing = step.Value is >= 0 and < 4 ? step.Value : 2;
                 }
                 break;
             case SceneOp.Retire:
                 var departing = Actor(step.Person);
-                departing.Retired = true;
+                departing.Presence = UnitPresence.Retired;
                 departing.Status = 0;
                 break;
             case SceneOp.SetAi:

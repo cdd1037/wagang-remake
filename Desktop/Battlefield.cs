@@ -71,11 +71,12 @@ public partial class Battlefield : VBoxContainer
         Refresh();
     }
 
-    private async Task Load(string path, bool save, BattleSession? restored = null)
+    private async Task Load(string path, bool save, BattleSession? restored = null,bool entering = false)
     {
+        var previous = game;
         try
         {
-            var next = restored ?? new BattleSession(path);
+            var next = entering ? previous!.EnterBattle(path) : restored ?? new BattleSession(path);
             var map = next.Map;
             using var image = Image.CreateFromData(map.Columns * 48,map.Rows * 48,false,Image.Format.Rgb8,map.RenderRgb());
             var texture = ImageTexture.CreateFromImage(image);
@@ -104,7 +105,7 @@ public partial class Battlefield : VBoxContainer
                 if (config.Save(Settings) != Error.Ok) GD.PushWarning("无法保存原版目录设置。");
             }
             await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-            if (restored == null)
+            if (restored == null || entering)
             {
                 FocusCell(next.Actor(next.Opening.FocusId).Position);
                 playingOpening = true;
@@ -116,11 +117,12 @@ public partial class Battlefield : VBoxContainer
                     board.FinishOpening();
                 }
             }
-            FocusCell(next.Actor(next.Opening.LeaderId).Position);
+            FocusAvailableUnit(next);
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
         {
-            game = null;
+            if (entering && previous != null) await Load(path,false,previous);
+            else game = null;
             GD.PushError(e.Message);
             await Dialog("读取原版战场失败",e.Message);
         }
@@ -228,6 +230,7 @@ public partial class Battlefield : VBoxContainer
     private async Task EndOrRestart()
     {
         if (game == null) return;
+        if (game.CanEnterBattle) { await Load(directory,false,entering:true); return; }
         if (game.CanContinueStory) { await ContinueStory(); return; }
         if (game.Stopped) { await Load(directory,false); return; }
         if (game.Input != PlayerInput.SelectUnit) return;
@@ -269,7 +272,7 @@ public partial class Battlefield : VBoxContainer
                 if (game.Stopped) return;
             }
         } while (!game!.Stopped);
-        if (!game!.Stopped) FocusCell(game.Actor(game.Opening.LeaderId).Position);
+        if (!game!.Stopped) FocusAvailableUnit(game);
     }
 
     private async Task Fight(BattleActor source, BattleActor target, bool siege = false)
@@ -315,7 +318,7 @@ public partial class Battlefield : VBoxContainer
 
     private async Task ResolveEvents()
     {
-        while (!game!.Stopped && game.PendingEvent() is { } e)
+        foreach (var e in game!.CheckEvents())
         {
             await PlayScene(e);
             board.QueueRedraw();
@@ -397,6 +400,9 @@ public partial class Battlefield : VBoxContainer
                     if (!board.CellVisible(departing.Position)) FocusCell(departing.Position);
                     await board.Withdraw(departing,step.Value);
                     game.ApplyStep(step);
+                    break;
+                case SceneOp.CellEffect:
+                    await board.PlayCellEffect(step.Value,[(step.X,step.Y)]);
                     break;
                 case SceneOp.Focus:
                     FocusCell(step.Person >= 0 ? game!.Actor(step.Person).Position : (step.X,step.Y));
@@ -568,7 +574,7 @@ public partial class Battlefield : VBoxContainer
         GetNode<Button>("%ChooseDirectory").Disabled = busy;
         GetNode<Button>("%Goal").Disabled = busy || game == null;
         end.Disabled = busy || game == null || game.Input != PlayerInput.SelectUnit;
-        end.Text = game?.CanContinueStory == true ? "继续剧情" : game?.Stopped == true ? "重新开始" : "结束回合";
+        end.Text = game?.CanEnterBattle == true ? "进入下一战" : game?.CanContinueStory == true ? "继续剧情" : game?.Stopped == true ? "重新开始" : "结束回合";
         GetNode<Button>("%ContinueStory").Visible = !busy && game?.CanContinueStory == true;
         var commands = GetNode<Control>("%Commands");
         commands.Visible = !busy && game?.Input == PlayerInput.Command;
@@ -578,6 +584,13 @@ public partial class Battlefield : VBoxContainer
         RefreshChrome();
         UpdateForecast();
         if (!busy) officerWindow?.RefreshOfficer();
+    }
+
+    private void FocusAvailableUnit(BattleSession battle)
+    {
+        var leader = battle.Actor(battle.Opening.LeaderId);
+        var focus = leader.Active ? leader : battle.Actors.FirstOrDefault(a => a.Active && a.Data.Side < 2);
+        if (focus != null) FocusCell(focus.Position);
     }
 
     private void FocusCell(Cell cell)
