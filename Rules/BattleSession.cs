@@ -114,14 +114,16 @@ internal sealed partial class BattleSession
         strategies = BattleStrategy.Load(directory);
         currentWeatherLevel = Opening.WeatherLevel;
         Map = BattleMap.Load(directory, Opening.MapId);
-        combat = OpeningCombat.Load(directory, Opening);
+        var engine = new NativeResources(System.IO.Path.Combine(directory,"wagan.wa"));
+        var scriptTables = new ScriptTables(engine,variables);
+        combat = OpeningCombat.Load(directory,Opening,scriptTables);
         movement = MovementRange.Load(directory);
         Conditions = Events.VictoryConditions;
         Goal = Events.Goal;
         TurnLimit = Opening.TurnLimit;
         Actors = Opening.Units.Select(data => new BattleActor(data, combat)).ToArray();
         byId = Actors.ToDictionary(a => a.Data.PersonId);
-        World = new(this,directory,variables);
+        World = new(this,directory,variables,engine,scriptTables);
         Map.ScriptTerrain = World.Terrain;
     }
 

@@ -416,10 +416,9 @@ public partial class BattleBoard : Control
             7 => 26,
             9 or 13 => 29,
             10 => 28,
-            _ => family switch
+            _ => session!.World.Tables.MovementClass(family) switch
             {
-                0 or 3 or 7 or 11 or 12 or 13 or 15 or 16 or 17 or 20 or 24 => 24,
-                21 or 22 or 23 => 25,
+                0 => 24, 1 => 25,
                 _ => 23
             }
         };

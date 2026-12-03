@@ -23,21 +23,23 @@ internal sealed partial class OpeningCombat
     private readonly byte[] families;
     private readonly Dictionary<int, Combatant> units = new();
     private uint randomState;
+    private readonly ScriptTables scriptTables;
 
-    private OpeningCombat(byte[] families, uint seed)
+    private OpeningCombat(byte[] families, uint seed,ScriptTables scriptTables)
     {
         this.families = families;
+        this.scriptTables = scriptTables;
         randomState = seed;
     }
 
-    public static OpeningCombat Load(string directory, OpeningBattle opening, uint? seed = null)
+    public static OpeningCombat Load(string directory, OpeningBattle opening,ScriptTables scriptTables,uint? seed = null)
     {
         string data = Path.Combine(directory, "data.wa");
         byte[] people = ReadTable(data, 0, 1024 * PersonRecordSize);
         byte[] items = ReadTable(data, 1, 104 * ItemRecordSize);
         byte[] classes = ReadTable(data, 3, 53 * ClassRecordSize);
         byte[] families = ReadTable(data, 4, 27 * FamilyRecordSize);
-        var combat = new OpeningCombat(families, seed ?? (uint)Environment.TickCount);
+        var combat = new OpeningCombat(families, seed ?? (uint)Environment.TickCount,scriptTables);
 
         foreach (OpeningUnit unit in opening.Units)
         {
@@ -278,10 +280,10 @@ internal sealed partial class OpeningCombat
             _ => damage
         };
         if (IsRanged(attacker)) damage -= damage * (defender.Gear.Effect(61) ?? 0) / 100;
-        int family = defender.Deployment.Family;
-        if (family is 0 or 3 or 7 or 11 or 12 or 13 or 15 or 16 or 17 or 20 or 24)
+        int movementClass = scriptTables.MovementClass(defender.Deployment.Family);
+        if (movementClass == 0)
             damage += damage * (attacker.Gear.Effect(45) ?? 0)/100;
-        else if (family is not (21 or 22 or 23))
+        else if (movementClass == 2)
             damage += damage * (attacker.Gear.Effect(88) ?? 0)/100;
         return counter ? Math.Max(1, damage * 3 / 4) : damage;
     }

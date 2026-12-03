@@ -541,7 +541,7 @@ public partial class Battlefield : VBoxContainer
     private string TerrainName(Cell pos)
     {
         int id = game!.Terrain(pos);
-        return id < TerrainNames.Length ? TerrainNames[id] : $"地形 {id}";
+        return id < TerrainNames.Length ? game.World.Tables.TerrainName(id,TerrainNames[id]) : $"地形 {id}";
     }
 
     private Task Inspect(BattleActor actor)

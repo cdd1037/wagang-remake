@@ -448,7 +448,7 @@ public partial class Battlefield
                 if (terrain is >=7 and <=10 or 13) elements += "水";
                 if (terrain is 3 or 4) elements += "地";
                 if (terrain is 0 or 1 or 3 or 4 or >=7 and <=10 or 13) elements += "风";
-                row.SetText(0,$"{TerrainNames[terrain]}　{elements}");
+                row.SetText(0,$"{game!.World.Tables.TerrainName(terrain,TerrainNames[terrain])}　{elements}");
                 row.SetIcon(0,OriginalArt.Bitmap(terrainImages.Read(2,100+terrain)));
                 for(int family=0;family<27;family++)
                 {

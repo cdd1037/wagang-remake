@@ -42,6 +42,37 @@ if (args.Contains("--scripts"))
         memory.Variable(2001+35) == session.Actor(59).HP && session.Flags.Contains(50) &&
         session.Rewards.GetValueOrDefault(87) == 1,"S_01 retreat scans 115 slots and awards item");
 
+    IEnumerable<EexSection> Blocks(int number,string title)
+    {
+        foreach (var scene in EexScenario.Load(directory,number).Scenes)
+        foreach (var section in scene)
+        {
+            for (int i = 0; i < section.Body.Length; i++)
+            {
+                var op = section.Body[i];
+                if (op.Code == 2 && op.Text == title && op.SkipTo > i)
+                    yield return new EexSection(title,[],section.Body[(i+1)..op.SkipTo]);
+            }
+        }
+    }
+    var mounts = Blocks(23,"行动声音变化").ToArray();
+    Play(session,mounts[0],1);
+    Check(world.Tables.MovementClass(26) == 0,"S_11 mounted combat and footstep classification");
+    Play(session,mounts[1],1);
+    Check(world.Tables.MovementClass(26) == 2,"S_11 dismount restores the infantry classification");
+    Play(session,Blocks(25,"强制更改大河显字").Single(),1);
+    Check(world.Tables.TerrainName(13,"大河") == "海洋","S_12 terrain name word copies");
+
+    string snapshot = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
+    try
+    {
+        session.Save(snapshot);
+        var loaded = BattleSession.FromSave(directory,snapshot);
+        Check(loaded.World.Tables.TerrainName(13,"大河") == "海洋" &&
+            loaded.World.Memory.Read(EexMemory.PT+36) == memory.Read(EexMemory.PT+36),"restored script table and PT[9]");
+    }
+    finally { File.Delete(snapshot); }
+
     var prologue = new AftermathScene(directory,new(),[],[],session,0);
     var opening = prologue.Play(() => 1).ToList();
     Check(prologue.Finished && prologue.Progress.Scene == 1 && prologue.Progress.Recruits.Contains(0)
