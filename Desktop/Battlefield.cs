@@ -18,7 +18,7 @@ public partial class Battlefield : VBoxContainer
     private BattleBoard board = null!;
     private ScrollContainer scroll = null!;
     private Button end = null!;
-    private bool busy;
+    private bool busy, playingOpening, skipOpening;
     private bool pickingSiege;
     private OfficerWindow? officerWindow;
     private OfficerRecords? officerRecords;
@@ -39,7 +39,7 @@ public partial class Battlefield : VBoxContainer
         folder.DirSelected += selected => Run(async () =>
         {
             if (game == null || game.Stopped || await Dialog("重新开始", "载入目录并重新开始首战？", true))
-                Load(selected, true);
+                await Load(selected, true);
         });
         GetNode<Button>("%Goal").Pressed += () => Run(ShowConditions);
         end.Pressed += () => Run(EndOrRestart);
@@ -65,12 +65,12 @@ public partial class Battlefield : VBoxContainer
         string path = config.Load(Settings) == Error.Ok && config.HasSectionKey("original","directory")
             ? config.GetValue("original","directory").AsString()
             : Path.GetFullPath(Path.Combine(project, "..", "game"));
-        if (Directory.Exists(path)) Load(path, false);
+        if (Directory.Exists(path)) Run(() => Load(path, false));
         else Callable.From(() => folder.PopupCenteredRatio(0.7f)).CallDeferred();
         Refresh();
     }
 
-    private void Load(string path, bool save)
+    private async Task Load(string path, bool save)
     {
         try
         {
@@ -93,7 +93,7 @@ public partial class Battlefield : VBoxContainer
             officerWindow = null;
             officerRecords = null;
             dialogueFaces.Clear();
-            board.BindMusic(path,options.Length <= 2 || (options[2] & 0x20) != 0,next.Opening.Music);
+            board.BindMusic(path,options.Length <= 2 || (options[2] & 0x20) != 0,255);
             BindCommandArt(path);
             BindChrome(path,next,options.Length > 2 && (options[2] & 0x80) != 0);
             if (save)
@@ -102,11 +102,23 @@ public partial class Battlefield : VBoxContainer
                 config.SetValue("original","directory",path);
                 if (config.Save(Settings) != Error.Ok) GD.PushWarning("无法保存原版目录设置。");
             }
-            Callable.From(() => FocusCell(next.Actor(next.Opening.LeaderId).Position)).CallDeferred();
+            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            FocusCell(next.Actor(next.Opening.FocusId).Position);
+            playingOpening = true;
+            skipOpening = OS.GetCmdlineUserArgs().Contains("--skip-opening");
+            try { await PlayScene(next.Events.Introduction); }
+            finally
+            {
+                playingOpening = skipOpening = false;
+                board.FinishOpening();
+            }
+            FocusCell(next.Actor(next.Opening.LeaderId).Position);
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
         {
-            _ = Dialog("读取原版战场失败",e.Message);
+            game = null;
+            GD.PushError(e.Message);
+            await Dialog("读取原版战场失败",e.Message);
         }
         Refresh();
     }
@@ -122,7 +134,13 @@ public partial class Battlefield : VBoxContainer
 
     public override void _UnhandledInput(InputEvent input)
     {
-        if (board.SkipRewardWait(input))
+        if (playingOpening && input.IsActionPressed("ui_cancel"))
+        {
+            skipOpening = true;
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (board.AdvanceDuel(input) || board.SkipRewardWait(input))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -200,7 +218,7 @@ public partial class Battlefield : VBoxContainer
     private async Task EndOrRestart()
     {
         if (game == null) return;
-        if (game.Stopped) { Load(directory,false); return; }
+        if (game.Stopped) { await Load(directory,false); return; }
         if (game.Input != PlayerInput.SelectUnit) return;
         if (await Dialog("结束回合", "结束所有部队的命令吗？", true)) await PlayPhases();
     }
@@ -316,8 +334,41 @@ public partial class Battlefield : VBoxContainer
         int choice = 0;
         foreach (var step in game!.Scene(e,() => choice))
         {
+            if (skipOpening && step.Kind is not (SceneOp.Move or SceneOp.Music or SceneOp.DuelClose))
+            {
+                game.ApplyStep(step);
+                continue;
+            }
             switch (step.Kind)
             {
+                case SceneOp.DuelSetup:
+                    var left = game.Actor(step.Person);
+                    var right = game.Actor(step.X);
+                    await board.OpenDuel(left,right,SmallPortrait(left),SmallPortrait(right),step.Value);
+                    break;
+                case SceneOp.DuelEnter: case SceneOp.DuelStart: case SceneOp.DuelSpeech:
+                case SceneOp.DuelAction: case SceneOp.DuelDash: case SceneOp.DuelWin:
+                    await board.PlayDuel(step,() => skipOpening);
+                    break;
+                case SceneOp.DuelClose:
+                    board.CloseDuel();
+                    game.ApplyStep(step);
+                    if (!skipOpening && step.Value > 0)
+                        await board.ShowOpeningBanner($"{game.Actor(step.Person).Data.Name}　经验 +{step.Value}");
+                    break;
+                case SceneOp.BattleStart:
+                    await board.ShowOpeningBanner("开始作战");
+                    break;
+                case SceneOp.StageDamage:
+                    var hurt = game.Actor(step.Person);
+                    int before = hurt.HP;
+                    game.ApplyStep(step);
+                    await board.ShowScriptDamage(hurt,before);
+                    break;
+                case SceneOp.Face:
+                    board.EndPose(game.Actor(step.Person));
+                    game.ApplyStep(step);
+                    break;
                 case SceneOp.Say:
                     await ShowScript(e.Title,step.Text);
                     break;
@@ -338,7 +389,7 @@ public partial class Battlefield : VBoxContainer
                 case SceneOp.Retire:
                     var departing = game.Actor(step.Person);
                     if (!board.CellVisible(departing.Position)) FocusCell(departing.Position);
-                    await board.Withdraw(departing,step.Value != 0);
+                    await board.Withdraw(departing,step.Value);
                     game.ApplyStep(step);
                     break;
                 case SceneOp.Focus:
@@ -353,9 +404,13 @@ public partial class Battlefield : VBoxContainer
                 case SceneOp.Move:
                     var actor = game!.Actor(step.Person);
                     var origin = actor.Position;
-                    FocusCell((step.X,step.Y));
+                    board.EndPose(actor);
                     var path = game.MoveForScene(actor,(step.X,step.Y));
-                    await board.Walk(actor,path,origin);
+                    if (!skipOpening)
+                    {
+                        FocusCell((step.X,step.Y));
+                        await board.Walk(actor,path,origin);
+                    }
                     if (step.Value is >= 0 and < 4) actor.Facing = step.Value;
                     break;
                 case SceneOp.Choice:
@@ -431,6 +486,13 @@ public partial class Battlefield : VBoxContainer
     }
 
     private readonly Dictionary<int,Texture2D> dialogueFaces = new();
+    private Texture2D? SmallPortrait(BattleActor actor)
+    {
+        officerRecords ??= new OfficerRecords(directory,chromeArt!.Engine);
+        int face = OfficerRecords.Portrait(actor.Data.PersonId,actor.Portrait);
+        return OriginalArt.Bitmap(officerRecords.Faces.Read(2,2301+face));
+    }
+
     private Texture2D? SpeakerPortrait(string speaker)
     {
         var actor = game!.Actors.FirstOrDefault(u => u.Data.Name == speaker);
@@ -450,6 +512,7 @@ public partial class Battlefield : VBoxContainer
         if (!text.StartsWith('&')) { await Dialog(title,text); return; }
         foreach (var speech in text.Split('&',StringSplitOptions.RemoveEmptyEntries))
         {
+            if (skipOpening) return;
             int line = speech.IndexOf('\n');
             if (line >= 0)
             {
@@ -531,6 +594,12 @@ public partial class Battlefield : VBoxContainer
         dialog.OkButtonText = "确定";
         if (dialog is ConfirmationDialog confirmation) confirmation.CancelButtonText = "取消";
         var answer = new TaskCompletionSource<bool>();
+        if (playingOpening)
+            dialog.AddButton("跳过开场",true).Pressed += () =>
+            {
+                skipOpening = true;
+                answer.TrySetResult(true);
+            };
         dialog.Confirmed += () => answer.TrySetResult(true);
         dialog.Canceled += () => answer.TrySetResult(false);
         AddChild(dialog);

@@ -19,7 +19,7 @@ static List<SceneStep> Play(BattleSession game, OpeningEvent e, int answer)
             case SceneOp.Move:
                 var actor = game.Actor(step.Person);
                 game.MoveForScene(actor,(step.X,step.Y));
-                actor.Facing = step.Value;
+                if (step.Value is >= 0 and < 4) actor.Facing = step.Value;
                 break;
             case SceneOp.Choice:
                 Check(choice == 0 && answer > 0,"unexpected or repeated choice");
@@ -33,11 +33,28 @@ static List<SceneStep> Play(BattleSession game, OpeningEvent e, int answer)
     return steps;
 }
 
+BattleSession StartBattle()
+{
+    var game = new BattleSession(directory);
+    var hero = game.Actor(0);
+    int exp = hero.Level*100 + hero.Experience;
+    var steps = Play(game,game.Events.Introduction,0);
+    Check(steps.Count(s => s.Kind == SceneOp.DuelSetup) == 1 && !game.Actor(133).Active
+        && game.Actor(0).Position == (6,13) && game.Actor(35).Position == (5,18)
+        && game.Actors.Count(u => u.Active) == 10 && game.Flags.Contains(500),"opening battle handoff");
+    var award = steps.Single(s => s.Kind == SceneOp.DuelClose);
+    Check(award.Person == 0 && award.Value > 0 && hero.Level*100 + hero.Experience == exp+award.Value,"opening duel winner experience");
+    var damage = steps.Where(s => s.Kind == SceneOp.StageDamage).ToArray();
+    Check(damage.Length == 6 && damage.All(s => game.Actor(s.Person).Status == 24 &&
+        game.Actor(s.Person).MaxHP-game.Actor(s.Person).HP == s.Value),"opening status and damage");
+    return game;
+}
+
 foreach (bool escape in new[] {false,true})
 foreach (bool lostAlly in new[] {false,true})
 foreach (int choice in new[] {1,2})
 {
-    var game = new BattleSession(directory);
+    var game = StartBattle();
     if (lostAlly)
     {
         game.DefeatForCheck(35);
@@ -118,7 +135,7 @@ foreach (int choice in new[] {1,2})
 }
 Console.WriteLine("Passed 8 reinforcement routes including both breakthrough choices, commander victory, early and late escape.");
 
-var field = new BattleSession(directory);
+var field = StartBattle();
 field.Actor(0).Position = (7,11);
 var ambush = field.PendingEvent()!;
 Check(ambush.Title == "高谈圣伏兵出现","ambush trigger");
@@ -134,7 +151,7 @@ Play(field,order,0);
 Check(field.Actor(59).AiMode == 4 && field.Actor(59).Destination == (19,0) && field.Flags.Contains(6),"escape AI");
 Console.WriteLine("Passed ambush deployment and escape orders.");
 
-var magic = new BattleSession(directory);
+var magic = StartBattle();
 magic.CheckStrategies(Check);
 Console.WriteLine("Passed terrain rejection and deferred strategy settlement.");
 

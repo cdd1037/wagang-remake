@@ -198,7 +198,7 @@ internal sealed partial class OpeningCombat
         }
         result.Level = unit.Level;
         result.Experience = unit.PlayerControlled ? person[28] : 0;
-        result.Health = Math.Max(0, result.MaxHealth - unit.InitialDamage);
+        result.Health = result.MaxHealth;
         result.Magic = result.MaxMagic;
         return result;
     }

@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Linq;
+using Wagang.Original;
 
 namespace Wagang.Rules;
 
@@ -26,13 +28,16 @@ internal sealed class OpeningEvents
     private readonly Arrival[] arrivals;
     private readonly int tutorialTurn;
 
+    public OpeningEvent Introduction { get; }
     public string VictoryConditions { get; }
     public string Goal { get; }
 
     private OpeningEvents(BinaryReader script)
     {
-        VictoryConditions = ReadText(script, 0x2c45, 0x19);
-        Goal = ReadText(script, 0x2c89, 0x1a);
+        var intro = EexSection.Read(script,0,0,0,(_,title) => title == "初始化数据" ? EexSection.OpeningVariables : null)[0];
+        Introduction = new(intro.Title,"",-1,OpeningEffect.Script,Script:intro);
+        VictoryConditions = intro.Body.Single(i => i.Code == 0x19).Text;
+        Goal = intro.Body.Single(i => i.Code == 0x1a).Text;
         // Time over uses the engine's own message (wagan.wa 0x44eec5).
         timeOver = new("战斗失败", "因为战斗时间过长，撤退。", -1, OpeningEffect.TimeOver);
         heroDefeat = ReadEvent(script, 0xc7d2, 0xc7f1, 0x16, 0xc816, OpeningEffect.Defeat);

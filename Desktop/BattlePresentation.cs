@@ -11,7 +11,7 @@ namespace Wagang.Desktop;
 
 public partial class BattleBoard
 {
-    private readonly record struct StagePose(UnitSheet Sheet, int Frame, bool Mirror, int Tone = 0, int ClipHeight = int.MaxValue);
+    private readonly record struct StagePose(UnitSheet Sheet, int Frame, bool Mirror, int Tone = 0, int ClipHeight = int.MaxValue, float Alpha = 1);
     private readonly Dictionary<BattleActor, StagePose> staged = [];
     private readonly HashSet<BattleActor> awaitingStrike = [];
     private readonly Dictionary<BattleActor, (string Text, Color Color)> captions = [];
@@ -24,6 +24,7 @@ public partial class BattleBoard
     private float itemAlpha;
 
     private readonly AudioStreamPlayer musicPlayer = new();
+    private int currentTrack = 255;
     private string[] tracks = [];
 
     public override void _ExitTree() => PlayMusic(255);
@@ -39,6 +40,7 @@ public partial class BattleBoard
 
     internal void PlayMusic(int id)
     {
+        currentTrack = id;
         musicPlayer.Stop();
         musicPlayer.Stream = null;
         if (id is 255 or 0xffff || (uint)id >= tracks.Length) return;
@@ -49,15 +51,15 @@ public partial class BattleBoard
         musicPlayer.Play();
     }
 
-    private void EndPose(BattleActor unit) => staged.Remove(unit);
+    internal void EndPose(BattleActor unit) => staged.Remove(unit);
 
     internal bool CellVisible((int X,int Y) cell) => InVisibleMap(GetGlobalTransform()*(Pixel(cell)+TileSize/2));
 
-    internal async Task Withdraw(BattleActor unit, bool silent)
+    internal async Task Withdraw(BattleActor unit, int mode)
     {
         try
         {
-            if (silent)
+            if (mode == 1)
             {
                 PlaySound(6);
                 staged[unit] = new(UnitSheet.Move,6,false);
@@ -66,6 +68,24 @@ public partial class BattleBoard
                 for (int height = Tile; height > 0; height -= 4)
                 {
                     staged[unit] = new(UnitSheet.Special,0,false,ClipHeight:height);
+                    await Hold(0.05);
+                }
+            }
+            else if (mode == 2 || unit.Data.PersonId == 0)
+            {
+                var pose = new StagePose(UnitSheet.Move,9,false);
+                for (int i = 0; i < 10; i++)
+                {
+                    double delay = i < 4 ? 0.15 : 0.05;
+                    staged[unit] = pose with { ClipHeight = 0 };
+                    await Hold(delay);
+                    staged[unit] = pose;
+                    await Hold(delay);
+                }
+                PlaySound(22);
+                for (int i = 0; i < 32; i++)
+                {
+                    staged[unit] = pose with { Tone = Math.Min(15,i+1), Alpha = Math.Min(1,(31-i)/16f) };
                     await Hold(0.05);
                 }
             }
@@ -93,6 +113,18 @@ public partial class BattleBoard
         {
             case 0:
                 EndPose(unit);
+                break;
+            case 1:
+                staged[unit] = new(UnitSheet.Special,4,false);
+                PlaySound(8);
+                break;
+            case 2:
+                React(unit,unit.Facing,false);
+                PlaySound(8);
+                break;
+            case 5:
+                AttackPose(unit,unit.Facing,0);
+                PlaySound(8);
                 break;
             case 3:
                 React(unit,unit.Facing,true);
@@ -143,6 +175,21 @@ public partial class BattleBoard
         ClearPresentation();
     }
 
+    internal void FinishOpening()
+    {
+        CloseDuel();
+        ClearPresentation();
+    }
+
+    internal Task ShowScriptDamage(BattleActor unit,int before) => ShowGauge(unit,unit,before,unit.MP,unit.HP,unit.MP);
+
+    internal async Task ShowOpeningBanner(string text)
+    {
+        banner = text;
+        try { await Hold(1); }
+        finally { banner = ""; QueueRedraw(); }
+    }
+
     private void ClearPresentation()
     {
         staged.Clear();
@@ -188,7 +235,7 @@ public partial class BattleBoard
         var origin = Pixel(actor.Position) + Vector2.One * ((Tile-width)/2);
         if (pose.Mirror) origin.X += width;
         DrawSetTransform(origin,0,new Vector2(pose.Mirror ? -1 : 1,1));
-        DrawTextureRectRegion(sheet,new Rect2(0,0,width,height),new Rect2(0,pose.Frame*width,width,height));
+        DrawTextureRectRegion(sheet,new Rect2(0,0,width,height),new Rect2(0,pose.Frame*width,width,height),new Color(1,1,1,pose.Alpha));
         DrawSetTransform(Vector2.Zero);
     }
 
@@ -205,6 +252,7 @@ public partial class BattleBoard
 
     private void DrawPresentation()
     {
+        if (duelists.Length != 0) { DrawDuel(); return; }
         if (itemPicture != null)
             DrawTexture(itemPicture,itemOrigin,new Color(1,1,1,itemAlpha));
         foreach (var (actor,caption) in captions)

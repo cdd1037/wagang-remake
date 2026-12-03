@@ -79,10 +79,16 @@ internal sealed partial class OpeningCombat
         u.Magic = Math.Min(u.MaxMagic,u.Magic + u.Growth[6]);
     }
 
-    private void AddExperience(Combatant u, int points)
+    private void AddExperience(Combatant u, int points) =>
+        GrantExperience(u,points * (100 + u.Gear.Bonus(8)) / 100);
+
+    public void AwardDuel(int person, int points) => GrantExperience(units[person],points);
+    internal static int DuelExperience(int difference) => KillExperience(difference);
+
+    private void GrantExperience(Combatant u, int points)
     {
         if (u.Level >= 70) return;
-        int total = u.Experience + points * (100 + u.Gear.Bonus(8)) / 100;
+        int total = u.Experience + points;
         while (total >= 100)
         {
             Grow(u,1);

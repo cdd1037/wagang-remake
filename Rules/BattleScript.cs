@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Wagang.Original;
 
 namespace Wagang.Rules;
 
@@ -54,6 +55,8 @@ internal static class BattleScript
 
     internal static IEnumerable<SceneStep> Run(EexSection section, BattleSession battle, Func<int> choice)
     {
+        int[] duelists = [];
+        int winner = -1;
         for (int pc = 0; pc < section.Body.Length;)
         {
             var i = section.Body[pc++];
@@ -65,6 +68,35 @@ internal static class BattleScript
             var a = i.Args;
             switch (i.Code)
             {
+                // OpeningBattle consumed the deployment and map records when creating the roster.
+                case 0x44: case 0x45: case 0x46: case 0x47: case 0x48: case 0x4a: case 0x4b:
+                case 0x27: case 0x1c: case 0x08: case EexSection.OpeningVariables:
+                    break;
+                case 0x5a: yield return new(SceneOp.BattleStart); break;
+                case 0x4d when a[0] == 0 && a[9] == 0xffff && a[12] == 0:
+                    yield return new(SceneOp.StageDamage,Person:a[1],X:a[10],Value:a[11]);
+                    break;
+                case 0x68:
+                    duelists = battle.Actor(a[0]).Data.Side < 2 ? [a[1],a[0]] : [a[0],a[1]];
+                    winner = -1;
+                    yield return new(SceneOp.DuelSetup,duelists[0],duelists[1],Value:a[2]);
+                    break;
+                case 0x60: case 0x63:
+                    yield return new(i.Code == 0x60 ? SceneOp.DuelEnter : SceneOp.DuelSpeech,
+                        Person:duelists[a[0]],X:a[0],Value:a[2],Text:i.Text);
+                    break;
+                case 0x61: yield return new(SceneOp.DuelStart); break;
+                case 0x64: yield return new(SceneOp.DuelAction,X:a[0],Value:a[1]); break;
+                case 0x66 when a[1] == 1: yield return new(SceneOp.DuelDash,X:a[0],Value:a[2]); break;
+                case 0x62:
+                    winner = a[0];
+                    yield return new(SceneOp.DuelWin,Person:duelists[winner],X:winner);
+                    break;
+                case 0x5f:
+                    int award = winner == 1 && battle.Actor(duelists[1]).Data.PlayerControlled
+                        ? OpeningCombat.DuelExperience(battle.Actor(duelists[0]).Level-battle.Actor(duelists[1]).Level) : 0;
+                    yield return new(SceneOp.DuelClose,Person:duelists[1],X:duelists[0],Value:award);
+                    break;
                 case 0x0c: yield break;
                 // The next scene after the opening battle is the victory screen.
                 case 0x0d: yield return new(SceneOp.Victory); yield break;
@@ -78,7 +110,7 @@ internal static class BattleScript
                 case 0x24: yield return new(SceneOp.Music,Value:a[0]); break;
                 case 0x31 when a[0] == 0:
                 case 0x53 when a[0] == 0:
-                    yield return new(SceneOp.Retire,Person:a[1],Value:i.Code == 0x31 ? 1 : 0);
+                    yield return new(SceneOp.Retire,Person:a[1],Value:i.Code == 0x31 ? 1 : a[7] == 1 ? 2 : 0);
                     break;
                 case 0x53 when a[0] == 1:
                     var departing = battle.EventUnits().Where(u => u.OnMap && ScriptCheckpoint.SideMatches(u.Side,a[6])

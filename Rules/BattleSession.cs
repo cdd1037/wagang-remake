@@ -16,7 +16,7 @@ internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
     public Cell Position { get; internal set; } = (data.X, data.Y);
     public int Portrait { get; internal set; } = data.Portrait;
     public int Facing { get; internal set; } = data.Facing;
-    public int Status { get; internal set; } = data.Status;
+    public int Status { get; internal set; }
     public bool Acted { get; internal set; }
     public bool Retired { get; internal set; } = data.Hidden;
     public int AiMode { get; internal set; } = data.AiMode;
@@ -102,13 +102,13 @@ internal sealed partial class BattleSession
     public BattleSession(string directory)
     {
         itemRecords = StoredArchive.ReadEntry(System.IO.Path.Combine(directory,"data.wa"),1,104*25);
-        Opening = OpeningBattle.Load(directory);
+        Events = OpeningEvents.Load(directory);
+        Opening = OpeningBattle.Load(directory,Events.Introduction.Script!);
         strategies = BattleStrategy.Load(directory);
         currentWeatherLevel = Opening.WeatherLevel;
         Map = BattleMap.Load(directory, Opening.MapId);
         combat = OpeningCombat.Load(directory, Opening);
         movement = MovementRange.Load(directory);
-        Events = OpeningEvents.Load(directory);
         Conditions = Events.VictoryConditions;
         Goal = Events.Goal;
         TurnLimit = Opening.TurnLimit;
@@ -352,6 +352,13 @@ internal sealed partial class BattleSession
     {
         switch (step.Kind)
         {
+            case SceneOp.StageDamage:
+                Actor(step.Person).Status |= step.X;
+                combat.LoseHealth(step.Person,step.Value);
+                break;
+            case SceneOp.DuelClose:
+                if (step.Value > 0) combat.AwardDuel(step.Person,step.Value);
+                break;
             case SceneOp.Reveal:
             case SceneOp.Revive:
                 var entry = Actor(step.Person);

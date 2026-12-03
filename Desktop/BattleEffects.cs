@@ -24,6 +24,8 @@ internal sealed class BattleEffects(string directory, byte[] palette)
         return StoredArchive.ReadEntry(file, name, id, limit, true);
     }
 
+    public Texture2D DuelBackdrop(int id) => Picture(Entry("GHAI.WA",id,624*384+2),624,384);
+
     public Texture2D Item(int id)
     {
         if (!items.TryGetValue(id, out var texture))

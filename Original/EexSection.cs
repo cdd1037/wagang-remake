@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace Wagang.Rules;
+namespace Wagang.Original;
 
 // Child blocks are flattened once at load. SkipTo is the instruction after the
 // child's END. Each run owns its cursor, including while a dialog is open.
@@ -67,7 +67,7 @@ internal sealed record EexSection(string Title, EexInstruction[] Conditions, Eex
     }
 
     // Local routines implemented by battle rules instead of emulating native memory pointers.
-    public const int ResultBonus = 0x100, DropsAtActionEnd = 0x101;
+    public const int ResultBonus = 0x100, DropsAtActionEnd = 0x101, OpeningVariables = 0x102;
     private static void ReadBlock(BinaryReader file, long end, List<EexInstruction> body, Func<string,int?> nativeRoutine)
     {
         while (file.BaseStream.Position < end)
@@ -114,7 +114,7 @@ internal sealed record EexSection(string Title, EexInstruction[] Conditions, Eex
         if (op == 5) return new(offset,op,Flags(),FlagsOff:Flags());
         int[] tags = op switch
         {
-            0 or 1 or 0x0c or 0x0d or 0x42 or 0x49 or 0x51 => [],
+            0 or 1 or 0x0c or 0x0d or 0x1c or 0x42 or 0x44 or 0x49 or 0x51 or 0x5a or 0x5f or 0x61 => [],
             2 or 0x14 or 0x16 or 0x19 or 0x1a or 0x69 => [5],
             0x09 or 0x13 => [4], 0x0b => [4,0x27], 0x12 => [5,2], 0x24 => [9],
             0x25 => [2,4,4], 0x26 => [2,4,4,4,4], 0x2e => [2,2,0x26],
@@ -126,6 +126,14 @@ internal sealed record EexSection(string Title, EexInstruction[] Conditions, Eex
             0x53 => [0x2c,2,4,4,4,4,3,0x26],
             0x59 => [4,0x17,0x49,0x17,0x49,0x17,0x49,0x26],
             0x5b => [4,4,4,4,0x26], 0x5c => [2], 0x5d => [0x34,4],
+            0x08 => [0x2e], 0x27 => [0x2d,0x0c,0x1a,0x1c,0x15],
+            0x45 => [0x26,0x26,4,0x3e,0x32,2,0x32,2,0x47,0x22],
+            0x46 => Enumerable.Repeat(new[] {2,0x26,4,4,0x2b,0x3e,0x45,7,2,4,4},20).SelectMany(row => row).ToArray(),
+            0x47 => Enumerable.Repeat(new[] {2,0x26,0x26,4,4,0x2b,0x3e,0x45,7,2,4,4},80).SelectMany(row => row).ToArray(),
+            0x48 => [2,0x3b,0x49,0x3c,0x49,0x3d], 0x4a => [4,0x38,0x38,0x38,0x38,0x38,0x39,0x39,0x39,0x39,0x39],
+            0x4b => [4,4,4,0x2b,0x26], 0x4d => [0x41,2,4,4,4,4,4,3,0x2f,0x18,0x30,4,4],
+            0x60 => [0x26,5,0x4c], 0x62 => [0x26], 0x63 => [0x26,5,0x26],
+            0x64 => [0x26,0x4c], 0x66 => [0x26,0x4e,0x26], 0x68 => [2,2,0x4f],
             0x77 => [0x51,4,0x53,0x52,4], 0x78 => [4,0x54,2,0x55],
             _ => throw new InvalidDataException($"尚未接入 EEX 指令 0x{op:X2}（0x{offset:X}）。")
         };
