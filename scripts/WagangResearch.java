@@ -7,6 +7,8 @@ import ghidra.program.model.listing.Bookmark;
 import ghidra.program.model.listing.BookmarkType;
 import ghidra.program.model.listing.CommentType;
 import ghidra.program.model.listing.Function;
+import ghidra.program.model.symbol.Reference;
+import ghidra.program.model.symbol.RefType;
 import ghidra.program.model.symbol.SourceType;
 import ghidra.program.model.symbol.Symbol;
 import ghidra.program.model.symbol.SymbolType;
@@ -58,7 +60,7 @@ public class WagangResearch extends GhidraScript {
                 throw new IllegalStateException("Duplicate old research name at " + fields[1]);
             }
         }
-        int bookmarkCount;
+        int bookmarkCount, uiReferenceCount;
         try (var paths = Files.list(root.resolve("annotations"))) {
             for (Path file : paths.filter(p -> p.toString().endsWith(".tsv")).sorted().toList()) {
                 List<String> rows = Files.readAllLines(file);
@@ -74,6 +76,7 @@ public class WagangResearch extends GhidraScript {
             }
             if (seen.isEmpty()) throw new IllegalStateException("No annotations for " + program);
             bookmarkCount = processBookmarks(root.resolve("upstream-bookmarks.tsv"), program, apply);
+            uiReferenceCount = processUiReferences(root.resolve("ui-references.tsv"), program, seen, apply);
         } catch (Exception error) {
             if (apply) currentProgram.setTemporary(true);
             throw error;
@@ -85,9 +88,36 @@ public class WagangResearch extends GhidraScript {
             }
             Files.write(root.resolve(".work/wagan-function-starts.txt"), entries);
         }
-        String summary = mode + "\t" + program + "\t" + digest + "\t" + seen.size() + "\t" + bookmarkCount;
+        String summary = mode + "\t" + program + "\t" + digest + "\t" + seen.size() + "\t" + bookmarkCount + "\t" + uiReferenceCount;
         Files.writeString(report, summary + "\n");
         println(summary);
+    }
+
+    // Resource IDs in PUSH instructions and template tables aren't PE pointers.
+    // Mnemonic references leave the disassembler's operand references and scalar display intact.
+    private int processUiReferences(Path table, String program, HashSet<Address> annotated, boolean apply) throws Exception {
+        var refs = currentProgram.getReferenceManager();
+        var entries = new HashSet<String>();
+        try (var lines = Files.newBufferedReader(table)) {
+            if (!"program\tfrom\tto".equals(lines.readLine())) throw new IllegalArgumentException("Invalid UI reference header");
+            for (String row; (row = lines.readLine()) != null;) {
+                String[] fields = row.split("\t", -1);
+                if (fields.length != 3) throw new IllegalArgumentException("Invalid UI reference: " + row);
+                if (!fields[0].equals(program)) continue;
+                Address from = toAddr(Long.decode(fields[1])), to = toAddr(Long.decode(fields[2]));
+                if (!entries.add(from + ":" + to) || !currentProgram.getMemory().contains(from) || !annotated.contains(to)) {
+                    throw new IllegalArgumentException("Duplicate or unmapped UI reference: " + row);
+                }
+                Reference ref = refs.getReference(from, to, Reference.MNEMONIC);
+                if (ref == null && apply) {
+                    ref = refs.addMemoryReference(from, to, RefType.DATA, SourceType.USER_DEFINED, Reference.MNEMONIC);
+                }
+                if (ref == null || !RefType.DATA.equals(ref.getReferenceType())) {
+                    throw new IllegalStateException("Missing or conflicting UI reference: " + row);
+                }
+            }
+        }
+        return entries.size();
     }
 
     private int processBookmarks(Path table, String program, boolean apply) throws Exception {

@@ -57,7 +57,15 @@ def validate_inputs():
         if va in bookmarks[name]:
             raise ValueError(f"Duplicate upstream bookmark: {name} {row['va']}")
         bookmarks[name].add(va)
-    return {name: (digest, len(addresses[name]), len(bookmarks[name])) for name, digest in programs.items()}
+    references = {name: set() for name in programs}
+    for row in read_table(ROOT / "ui-references.tsv", "program from to"):
+        name = row["program"]
+        pair = (int(row["from"], 16), int(row["to"], 16))
+        if name not in programs or pair[1] not in addresses[name] or pair in references[name]:
+            raise ValueError(f"Invalid or duplicate UI reference: {row}")
+        references[name].add(pair)
+    return {name: (digest, len(addresses[name]), len(bookmarks[name]), len(references[name]))
+            for name, digest in programs.items()}
 
 
 def main():
@@ -101,20 +109,20 @@ def main():
 
         if args.action == "sync":
             present = set(run("inventory", ["-noanalysis"], "project"))
-            for name, (digest, count, bookmark_count) in programs.items():
+            for name, (digest, count, bookmark_count, ref_count) in programs.items():
                 print(f"Applying annotations and bookmarks to {name}...", flush=True)
                 flags = (["-process", name, "-noanalysis"] if name in present else
                          ["-import", str(WORKSPACE / "game" / name)])
                 rows = run("apply", flags, name)
-                if rows != [f"apply\t{name}\t{digest}\t{count}\t{bookmark_count}"]:
+                if rows != [f"apply\t{name}\t{digest}\t{count}\t{bookmark_count}\t{ref_count}"]:
                     raise RuntimeError(f"Incomplete import for {name}: {rows}")
-                print(f"{name}: applied {count} annotations and {bookmark_count} upstream bookmarks", flush=True)
+                print(f"{name}: applied {count} annotations, {bookmark_count} upstream bookmarks and {ref_count} UI references", flush=True)
             return
-        for name, (digest, count, bookmark_count) in programs.items():
+        for name, (digest, count, bookmark_count, ref_count) in programs.items():
             rows = run("verify", ["-process", name, "-readOnly", "-noanalysis"], name)
-            if rows != [f"verify\t{name}\t{digest}\t{count}\t{bookmark_count}"]:
+            if rows != [f"verify\t{name}\t{digest}\t{count}\t{bookmark_count}\t{ref_count}"]:
                 raise RuntimeError(f"Incomplete verification for {name}: {rows}")
-            print(f"{name}: verified {count} annotations and {bookmark_count} upstream bookmarks in saved database",
+            print(f"{name}: verified {count} annotations, {bookmark_count} upstream bookmarks and {ref_count} UI references in saved database",
                   flush=True)
 
 
