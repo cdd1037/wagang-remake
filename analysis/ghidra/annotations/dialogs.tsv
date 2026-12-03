@@ -1,0 +1,136 @@
+program	va	kind	name	comment	source
+wagan.wa	0x407d21	function	WaitForNoticeClick	持续调用 0x42C56B，收到任一非零鼠标结果就返回。由 0x407D33 在提示框样式 3 的收尾路径调用。	wagang-godot/docs/eex.md
+wagan.wa	0x4083ef	function	ShowEquipmentLevelUpNotice	人物编号小于 1024 且装备槽低字节为 0 或 1 时，按武器或防具显示升级。战场先播放动作和音效 13，再进入装备等级面板。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x408586	comment		武器、防具升级的共同面板起点。战场外直接进入；战场内先做动作和文字提示再汇合。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x40979d	function	CreateTopDownIndexedDib	按传入宽高创建自上而下的 8 位 DIB。对话框花色路径使用它映射系统底色并平铺绘制。	analysis/review/round2/title/findings.md
+wagan.wa	0x40aa39	function	RemapDialogSkinPalette	在高色深、DIB 就绪且调色板第 22 项亮度和大于零时，输出各通道取系统底色通道乘本项 RGB 总和，再除以第 22 项总和，上限 255。	analysis/review/round2/title/findings.md
+wagan.wa	0x40ad27	function	TileDialogSkinIntoRect	对允许花色的调用方矩形平铺 48×48 花纹。先以 0x40B0E8 排除「无」，将矩形与调用方的原点偏移合成后按 48 取正余数，使相邻控件纹理衔接。0x471212／0x471232 等直接调用，例程在 0x40AF11 以 RET 0x14 返回。发行纹理来自 GHAI.wa 索引 8–11。	analysis/review/round2/title/findings.md
+wagan.wa	0x40ad35	comment		当前花色索引为「无」时跳过图案绘制，调用方保留其背景填充。	analysis/review/round2/title/findings.md
+wagan.wa	0x40add4	comment		将绘制偏移按 48 取正余数，以便相邻控件衔接同一花色图案。	analysis/review/round2/title/findings.md
+wagan.wa	0x40af77	function	SetDialogSkinPattern	选择 0～3 时从 Ghai.wa 的第 8～11 项载入 48×48 索引图到图形缓冲 +0x1ABC0。选项 4 为「无」。	analysis/review/round2/title/findings.md
+wagan.wa	0x40b044	comment		持久化模式下比较 Niuniu.wa 的字节 0x6B，花色变化时更新该字节。	analysis/review/round2/title/findings.md
+wagan.wa	0x40b0b8	function	IsSecondDialogSkin	仅当花色索引等于 1 时返回真。按钮绘制据此选择文字高光样式。	analysis/review/round2/title/findings.md
+wagan.wa	0x40b0e8	function	GetDialogSkinBufferOffset	花色值小于 4 时返回公用图形缓冲偏移 0x1ABC0，选择「无」时返回 -1。	analysis/review/round2/title/findings.md
+wagan.wa	0x40b940	function	ShowChapterTitleCards	EEX 0x67 调用，按章节实参低字节选篇名。0–4 依次展示篇名和剧本标题，其他值直接返回。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x40ba99	comment		第一幕淡出后开始绘制剧本标题。两个标题均以 64 像素的字体规格配两层偏移阴影绘制。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x40bb48	function	SetSceneTitleAndShowTimedNotice	将标题文本复制到 0x4A1128，调用 0x47650F 刷新标题栏，再用样式 2 显示同一文本。栏绘制入口在战斗中早退，文本存储及弹框仍执行。本地 R_00.wagan 0x87D 的标题为「将星传说」。	wagang-godot/docs/rules.md
+wagan.wa	0x40bb78	function	SetScenePlaceAndShowTimedNotice	将地名文本复制到 0x4B0758，调用 0x476612 刷新地名栏，再用样式 2 显示同一文本。op 0x17 在原版 0x4179A5 遇 LF 后紧跟 & 才截断；本地 4913 次调用的原始地名都没有 LF。	wagang-godot/docs/eex.md
+wagan.wa	0x40c00d	function	ReadPersonRetreatDialogue	人物编号小于 49 时将 Fhua.wa 第 650 + 人物号条的 200 字节台词读入调用方缓冲；范围外直接返回。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x411779	comment		以样式 1 显示 0x48B3AC 的「可以吗？」。经 0x474B0F 只有资源按钮 6 返回 1，按钮 7 与取消均映射为 0，然后对照剧本参数。本地 133 处检查均在 R 剧本，122 处匹配 1、11 处匹配 0。Godot 用无头像的不可取消 ChoiceMenu。	wagang-godot/docs/eex.md
+wagan.wa	0x411eb4	comment		脚本选项在替换字符串字段后按 LF 分行，给每项加数字和点，最多三项。本地 R_12 0x3860D、R_13 0x40506、R_18 0x391BE 的第四个分段均为空，来自第三项尾随的 LF，不会出现第四个可选项。	wagang-godot/docs/eex.md
+wagan.wa	0x41a518	function	PopulateSaveSlotList	初始化存读档共用自绘报告列表的三列，读取槽 0～99 的存档头，逐项插入 100 行。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41a630	comment		No.99 和 Lv.99 两串只用于测宽，前两列各留 12 像素边距，第三列使用余宽。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41a8ec	comment		空档文件头首字节为零，等级置零并使用固定说明「未使用保存进度」。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41a995	function	BuildSaveSlotFilePath	将槽索引拆为十位和个位，替换 SAVEDATA 下 SV00D.WAS 的数字及文件类型字母。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41aa4d	function	DrawSaveSlotRow	自绘槽号、等级、说明三列。说明列直接绘制对象内已准备好的字符串，战斗回合等内容在填表阶段拼入。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41ac86	function	ActivateSaveSlot	为选中的槽执行读取或保存。业务成功时以槽索引关闭窗口；在确认中选「否」则保留列表。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41ad06	function	ConfirmAndLoadSaveSlot	已有存档使用槽号及说明发出读取确认，成功时执行读档流程。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41b16a	function	ConfirmAndWriteSaveSlot	对可写槽显示保存确认，空槽沿用「未使用保存进度」说明。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41ba96	comment		确认设置时比较下拉框花色与当前值，改变后调用持久化路径。	analysis/review/round2/title/findings.md
+wagan.wa	0x41badd	function	SettingsDialogProc	处理 KANKYOU 模板。ID 1 应用设置、ID 2 取消。花色下拉 ID 1488 收到 CBN_SELENDOK 时触发预览重绘。	analysis/review/dialogs/findings.md
+wagan.wa	0x41bc49	comment		绘制设置窗口背景时暂用下拉框当前选中花色，绘制完成后恢复原花色。	analysis/review/round2/title/findings.md
+wagan.wa	0x41bd38	comment		确认按钮转入补丁入口 0x4D978C 应用设置。取消分支直接结束对话框。	analysis/review/dialogs/findings.md
+wagan.wa	0x41bf43	function	OpenNativeEnvironmentSettingsDialog	以 KANKYOU 名称、主窗口句柄及 0x41BADD 对话回调调用 DialogBoxParamA。标题/系统菜单经 0x4E2000 包装，设置持久化在对话退出后由包装处理。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x41bf67	function	RunTitleMenuLoop	以主窗口为所有者运行居中模态标题菜单 193。新游戏、读档、环境设定与退出共用该菜单。	analysis/review/round2/title/findings.md
+wagan.wa	0x41bfcf	comment		DialogBoxParamA 以资源 193 创建带标题的四按钮窗口，拥有者是主窗口。标题背景图另行绘制。	analysis/review/round2/title/findings.md
+wagan.wa	0x41c00f	comment		检查游戏状态 0x48B4C8。仍为等待值 0xFF 时跳回 0x41BFB6，再建标题菜单并由绘制路径使用当时的花色。其余值转入 0x4D03AE。	analysis/review/round2/title/findings.md
+wagan.wa	0x41c069	function	TitleMenuDialogProc	处理标题菜单 193 的四个按钮。将选择写入全局结果后结束模态窗口；初始化分支直接返回真。	analysis/review/round2/title/findings.md
+wagan.wa	0x41c460	function	IsSaveSlotSelectable	读取要求槽等级大于零；保存允许 5～99，保留 0～4。点击激活和行绘制共用该判定。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x41eec0	function	FindPersonIdByExactName	按编号 0–1023 顺序比较人物记录 +8 开始的 NUL 结尾姓名字节，首个命中即返回编号，未命中返回 FFFF。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x41ef20	function	GetPersonNameAddress	返回人物记录 +8 的姓名地址；姓名查找将此地址交给逐字节字符串比较。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x42b7c6	function	RunEndingPresentationAndClose	EEX 0x0F 记录结局位后的调用入口。停止两种声音，切换界面后调用 0x431290 展示演职员画面，再经 0x42B5F0 转到关闭流程。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x42be64	comment		标题图的绘制区域是 640×400，左上角位于客户区 (0,40)。	analysis/review/round2/title/findings.md
+wagan.wa	0x42c8b0	function	DrawDialogueTextLine	逐字绘制当前行，遇到换行或字符串结束时停止。逐字间隔按计时刻度轮询输入，点击可清除当前行的剩余延迟。	analysis/review/dialogue/findings.md
+wagan.wa	0x42c8f9	comment		逐字绘制时，若 0x42C56B 返回非零则只清掉本次单行绘制的延迟标志。旁白遇 LF 后调用方在下一次 0x42C8B0 仍传 1，下一行重新开始逐字等待。	wagang-godot/docs/rules.md
+wagan.wa	0x42c9e4	comment		已绘制 GBK A1 A2「、」后，若逐字延迟仍有效且剩余首字节非零，再等待一个 50 毫秒单位。剩余首字节为 LF 时也执行。本地 R_03 0x2755 含「王勇、谢科、樊虎」。	wagang-godot/docs/rules.md
+wagan.wa	0x42ca08	comment		以控制表分派的双字节 A1 43、A1 53、A1 54 属此分支。逐字显示时若后续非空且不是 A3 A9，再等六刻度。GBK 的普通句号 A1 A3 不走此支。	wagang-godot/docs/rules.md
+wagan.wa	0x42ca4b	comment		控制表把 A1 7E 分派至此。逐字显示开启且后续非空时再等六刻度，无 A3 A9 例外。	wagang-godot/docs/rules.md
+wagan.wa	0x42caf4	label	TextLineDelayBranchAddresses	六个跳转表项由 0x42C9DD 分派。第二字节的分类表在 0x42CB0C，默认落到 0x42CA6D 直接继续。	wagang-godot/docs/rules.md
+wagan.wa	0x42cb0c	label	TextLineDelaySelectorByTrailByte	针对首字节 A1，按次字节减 0x42 索引。42、A2 额外等一刻度；43、53、54、7E 可等六刻度，其他字节无额外停顿。额外等待均以逐字标志和后续字节为条件。	wagang-godot/docs/rules.md
+wagan.wa	0x42cb6d	function	ShowBattlePortraitDialogue	0x42D5F1 在模式 3 且人物号小于 0x400 时由 0x42D618 用三项实参调用。独立栈帧负责战场头像对白，保存背景、准备大头像和两侧饰条、显示文字并等待。0x42D5CB 弹出 ESI，转 0x42D351 清除绘制状态，在 0x42D363 返回，实参由调用方清理。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x42d08b	comment		战斗头像框调用补丁绘制入口，传入 (X−64,Y−85) 和 544×256。数值为内部画框参数。	analysis/review/dialogue/findings.md
+wagan.wa	0x42d196	comment		战斗对白在条件满足时加载 mark.wa 第 5 号标记，素材尺寸 24×24。	analysis/review/dialogue/findings.md
+wagan.wa	0x42d5e1	label	DialogueWaitModeCases	0x42D50D 使用的四项 DWORD 对话延时跳表。模式 0／1／2 分别向 0x42C646 传 15／10／20 等待量，模式 3 走 0x42C733 的输入等待。Godot settings.gd 给不等点击的对话计算 1.5／1.0／2.0 秒。	wagang-godot/game/src/core/settings.gd
+wagan.wa	0x42d5f1	function	ShowStoryPortraitDialogue	剧情头像对白入口。根据角色位置与左右状态选择头像及正文位置，使用 120×120 原始头像与两条侧饰。	analysis/review/dialogue/findings.md
+wagan.wa	0x42d763	comment		比较角色 Y 与 (H−40)/2 以选择布局。左右状态另行决定正文和头像横向位置。	analysis/review/dialogue/findings.md
+wagan.wa	0x42d936	comment		剧情头像框传入 (X,Y−32) 和 512×256。底层画框还会增加边缘尺寸。	analysis/review/dialogue/findings.md
+wagan.wa	0x42d95f	comment		头像取自 sge.wa，位图资源编号为 301 加头像编号。	analysis/review/dialogue/findings.md
+wagan.wa	0x42d96a	label	DialogueAlternateWaitModeCases	0x42DD45 以 0–3 的模式值访问的四项对话延时跳表，分支地址依次为 0x42DD4C、0x42DD58、0x42DD64、0x42DD70，前三项也传 15／10／20，模式 3 走 0x42C733 的输入等待。	wagang-godot/game/src/core/settings.gd
+wagan.wa	0x42da98	comment		剧情框依次加载 mark.wa 第 2、3 号位图，两幅侧饰均为 8×80。	analysis/review/dialogue/findings.md
+wagan.wa	0x42de12	function	ShowPortraitChoiceBox	显示 480×128 的剧情选项框，左侧加载 sge.wa 的 120×120 大头像，右侧最多三项，显示完再进入鼠标轮询。返回有效选项的零基序号。脚本入口 0x411F60 将其加一后保存。	wagang-godot/docs/eex.md
+wagan.wa	0x42e2db	comment		鼠标坐标需落在文字区 X 起点起算的 288 像素内，Y 需落在某一行起点起算的 18 像素内。相邻行起点间距 20 像素，留出两像素不命中。命中时贴回该行高亮。	wagang-godot/docs/rules.md
+wagan.wa	0x42e383	comment		高亮行已确定后，仅 0x42C56B 返回 1 时确认，即输入码 1 或 5。确认改用选中配色并等待两刻度，随后恢复选项框覆盖的画面。	wagang-godot/docs/rules.md
+wagan.wa	0x42f433	function	DrawInGameNoticeBox	按消息字节长度决定原版框和文字的位置，绘制到主窗口画面。样式 2 从 0x407D33 进入消息速度倒计时，其他转入同一绘制入口的样式等待鼠标。	wagang-godot/docs/eex.md
+wagan.wa	0x42f699	function	ShowFormattedMessageBox	格式化提示文字后按样式派发。样式 0 调 0x474B59，样式 1 调 0x474AF0 并采用其答复，样式 2、3 调画面内提示框 0x42F433。有效样式结束后向主窗口发送 0x0202。	wagang-godot/docs/eex.md
+wagan.wa	0x430480	function	DarkenIndexedImage	遍历宽乘高个像素，索引 0 保持原值。对其他索引查当前调色板的三个 4 位通道，各自做饱和减法，再通过 RGB444 反查表 0x4B1B28 转回游戏调色板索引。	wagang-godot/docs/rules.md
+wagan.wa	0x431290	function	ShowEndingCreditsPicture	入口后原画面代码被 NOP 填充到 0x431426；有效段加载 GHAI.wa 第 6 项，将 640×400 位图绘于 (0,40)，淡入后等 5 秒，再允许点击提前结束最长 20 秒的等待。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x4327ef	function	DrawScriptNarrationCaption	处理剧情字幕。首次需要压暗时保存并处理画面底部 640×80 条带；依据三个标志重置位置、换行和停留。左起点为第 8 个八像素列，首次绘字行 Y 为 368。	wagang-godot/docs/rules.md
+wagan.wa	0x4328a7	comment		五次都从同一份原始条带复制到工作区，按本轮序号 0 至 4 降低通道值，贴出后各等两刻度。0x43290E 再保存末轮结果供清字幕时恢复。Godot 用黑色矩形逐步升至 27% 不透明度，暗区的逐通道饱和与索引反查有差异。	wagang-godot/docs/rules.md
+wagan.wa	0x43294e	comment		仅脚本的换行参数非零时检查新行是否达到 Y=440。达到后回到首行并恢复所存条带。单条字符串的 LF 走 0x432A0F，行距同为 24 像素，该路径没有此边界检查。	wagang-godot/docs/rules.md
+wagan.wa	0x4329e1	comment		0x42C8B0 返回所消耗的字节数，包含行末 LF；用该长度推进字符串批次及当前八像素列。剩余仍有文本时把列重设为 8 并将 Y 增加 24。正常版 59 个 R 剧本的 1301 条字幕中有 73 条含 LF。	wagang-godot/docs/rules.md
+wagan.wa	0x432a34	comment		停留参数非零才进入等待。选项位 0x800 置位时调用 0x42C733 等输入，否则消息速度值 0、1、其他分别调 0x42C646 等待 5、10、20 轮。每轮按两个 50 毫秒刻度设置截止点，可用有效鼠标输入结束。	wagang-godot/docs/rules.md
+wagan.wa	0x44197b	function	ShowPersonRetreatDialogue	人物号须小于 49。将 0x40C00D 读取的 Fhua 撤退台词和人物号交给战场对白入口 0x45965D。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x45965d	function	ShowBattleDialogueForPerson	按人物编号扫描前 115 个战场槽。首个匹配槽须在状态 2；通过时调整镜头并调用 0x42D5F1 绘制头像对白。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x45bd3e	comment		0x4D0371 从新图标分派跳回按钮绘制共享栈帧，继续匹配模板 279 的道具 1289 和待命 1291，分别取 CmdIcon 索引 2 和 3。Godot 的 COMMAND_ICONS 两项相同。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x45c57a	function	HitTestSortieCandidateSlot	减去原点 (8,8)，按 56×72 像素计算列、行。范围为 7 列、4 行，还要求槽号小于实际候选数，否则返回 0xFF。	analysis/review/dialogue/findings.md
+wagan.wa	0x45c614	function	HitTestSortieSelectedSlot	按 X÷50、Y÷64 取得列、行。8 列、2 行内还要检查已选人数，返回对应人物槽字节；未命中返回 0xFF。人物上缘也在槽内。	analysis/review/dialogue/findings.md
+wagan.wa	0x45e97a	comment		「战场位置」按钮显示并激活已有出战位置预览，保留父选择窗口。	analysis/review/dialogue/findings.md
+wagan.wa	0x45f4bd	comment		已选角色槽的左键分支用于移除角色，右键分支打开该角色的武将情报。	analysis/review/dialogue/findings.md
+wagan.wa	0x45ffd1	function	RegisterStrategyEffectWindowClass	组装 WNDCLASSA 并调用 0x486370 RegisterClassA。类名指针取 0x48E4F0，指向 MgcEffect，窗口过程为 0x460688，光标为系统 IDC_ARROW。用于策略详情的原生子窗注册，Godot 用画布直接画范围图。	wagang-godot/docs/rules.md
+wagan.wa	0x464d62	function	PaintNativeListCellWithSkinInk	从绘制 DC 取原文字色。花色二时对非纯白字设置高光／对照色；其他花色先用列表虚表 +0x20 判断行可用性，对不可用且非白字的行设置对照色。0x464E11 统一交 0x47130C 画文字，策略、买卖、部队情报列表均复用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x464f06	comment		列表左键按下处理选中行及鼠标捕获。执行槽操作在松开阶段。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x465345	comment		鼠标松开后对重新命中的行检查资格，通过后才激活。读取空槽会停留在列表中。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x46aa02	function	HandleShopBuyDialogMessage	处理买进窗口 327 的消息，初始化分支接入原生物品列表和页签。	analysis/review/dialogs/findings.md
+wagan.wa	0x46b7ce	function	HandleShopSellDialogMessage	处理卖出窗口 329 的消息，初始化分支调用补丁统计仓库占用并显示现存量。	analysis/review/dialogs/findings.md
+wagan.wa	0x46c452	comment		装备窗口 328 初始化时取得 ID 1457 的物品列表；同模板还包含角色下拉、仓容及切换角色按钮。	analysis/review/dialogs/findings.md
+wagan.wa	0x46eee5	function	InitSaveSlotDialogLayout	初始化控件 1487，按 25 行计算目标列表高度，并配合调整取消按钮和窗口。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x46efdc	function	OpenSaveSlotPicker	以传入模式选择模板，保存为 338，读取为 337。模式保存在对话框对象 +0x1574。	analysis/review/round2/save-ui/findings.md
+wagan.wa	0x46f982	function	RunNativeMessageDialog	保留样式参数、正文指针和可空窗口标题，再将模板编号及父窗口交给 0x46D098，经本进程资源模块运行 DialogBoxParamA。窗口初始化经 0x46F335 调整尺寸并填入控件 1332。	analysis/original-ui/resources.json
+wagan.wa	0x46fc40	function	DrawStrategyCastRangeDiagram	用策略记录 +0x0C 选 Jiqi.wa 条目（值 0xFF 换作 0x10），将索引图读入对象 +0x24，再向表面 0x0B 贴 64×64 到本地 (0,0)。本地焦热用 Jiqi[13]。本地 68 个可用策略无 0xFF，Jiqi 只有 0–15 项。	wagang-godot/docs/rules.md
+wagan.wa	0x46fd6f	function	DrawStrategyEffectAreaDiagram	用策略记录 +0x0D 选 Drink.wa 条目（0xFF 换作 1），解入对象 +0x1024，再向表面 0x0C 贴 64×64 到本地 (0,0)。本地焦热用 Drink[0]，全档共 13 项，本地 68 个可用策略的影响范围码均有对应条目。	wagang-godot/docs/rules.md
+wagan.wa	0x46fe96	function	CenterStrategyDetailRangeSurfaces	在策略详情模板 285 的 1319、1320 区域内按 64×64 图面重置定位，外框宽高各加 2，图面子窗口局部置零。Godot 在同一组模板区域中心画两张原尺寸图。	analysis/original-ui/resources.json
+wagan.wa	0x47018c	function	PaintItemDetailExperienceControl	物品详情模板 167 先走基础绘制，再比较绘制目标 HWND 与经验控件 1381。命中才在 0x4701BE 跳到补丁 0x4D3D08 求比例，返回后用对象 +0x29 经验及样式 5 绘制。Godot DetailPanel.exp_max 同样给任意九级物品的比例加 100。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x470686	function	DispatchScrollingPanelMessages	处理窗口尺寸、WM_VSCROLL 与 0x214；尺寸变化仅在 wParam 为 0（恢复或普通尺寸）或 2（最大化）时调用尺寸虚方法。滚动分支调用虚表 +0x30，历史情报模板 341 的绘制子窗使用复用的消息分派。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4706e9	comment		历史滚动分派标志 0x4D18E0 非零时把整个 wParam 和 0 传给滚动方法；普通路径拆成低字和高字。历史方法 0x4D127A 自行从 wParam 低字分派，再在拖动分支 0x4D1368 取高字作为行号。Godot 直接维护行索引。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4710e4	comment		未指定原点时沿子窗口层级取得顶层客户区坐标，供各控件对齐底纹。	analysis/review/round2/title/findings.md
+wagan.wa	0x47130c	function	DrawOffsetControlText	先将文字向右下偏移 1 像素绘制，再画原位正文；用于部分花色高光及禁用文字。	analysis/review/round2/title/findings.md
+wagan.wa	0x471981	function	DrawCommandButtonUsingSystemColors	将系统颜色 15（按钮底色）和 8（窗口文字）及可选图标结构传给 0x4719B4。模板 279 的攻击等按钮经 0x45BDB5 调此入口，取消经 0x45BD84 传空图标。Godot ChoiceMenu 采用主题颜色和灰化调制。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x472281	function	InstallCommandIconsOnInventoryTabs	给页签安装由 CmdIcon.dll 建立的共享图标列表，并按两项分别写入零基图标 0 和 2。模板 325 道具一览、327 买进、329 卖出均有页签；Godot UIStyle.tab_icons 也返回剑与袋。	wagang-godot/docs/gfx.md
+wagan.wa	0x472403	function	DrawInsetButtonOrTabIcon	先查图标宽高并以控件高度求纵向居中，首图标左边距取该垂直空隙加 1。标志位 2 可请求右侧再画一枚，第四参数非零时从共享图标列表绘制，零时使用 DrawState。Godot 行图标采用相同左边距公式。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x473202	function	PaintTiledPixelWindowFrame	逐格贴 48×48 的 Kao 图块，样式为零时取 +0x18DC0，非零取 +0x1ABC0，再画三像素阴影和内沿。单挑的 624×384 框恰好铺 13×8 格。原版花色会覆盖 +0x1ABC0，Godot 单挑从固定的 Kao 切片取图。	wagang-godot/docs/duel.md
+wagan.wa	0x47349c	function	SavePixelWindowBackground	窗口原点分别经 0x47FA9E 做无符号饱和减一，宽、高各增 4。保存矩形和像素数，将已保存的窗口面积累加为缓冲偏移，再从当前画面复制背景。头像对白经 0x4D41DE 到此。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4735bb	function	SaveAndPaintTiledPixelWindow	调用 0x47349C 保存背景，再以相同名义矩形和样式调用 0x473202 绘制到表面 0。MOD 的 0x4D41DE 只封装保存步骤，跳过这里的绘框调用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x474b0f	function	ShowNativeYesNoDialog	构造消息框对象，打开资源 340。标题为空指针时改用「瓦岗山异闻录」；仅 EndDialog 结果 6 返回 1，结果 7 或取消都返回 0。资源使用图标 137，默认按钮为「是」。	analysis/original-ui/resources.json
+wagan.wa	0x474b59	function	ShowMainWindowOkDialog	向 0x474B78 转发正文、可选标题和样式参数，并以 0x4B6A68 处主窗口为父窗口。样式 0 的格式化提示路径在 0x42F6DF 调用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x474b78	function	ShowNativeOkDialog	构造消息框对象并打开资源 339。原模板标题「确认」、默认 ID 1 的按钮文字为 OK，图标为 137，Godot MsgBox.ok 显示「确定」。实际构造调用在 0x474B81。	analysis/original-ui/resources.json
+wagan.wa	0x474ba7	function	ConfirmQuitFromMainWindow	全局 0x4B6A6C 为零时才提示。使用文本「结束「瓦岗山异闻录」么？」和标题「结束「瓦岗山异闻录」」，仅肯定答复触发后续退出。Godot 系统菜单用相同标题和文本。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x475600	function	InitNativeMessageDialogObject	经 0x40E3A0 初始化对话框基类，再安装虚表 0x487410。调用地址分别为 0x474B25 和 0x474B81，前一字节的 E8 属于 lea 的位移。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x475700	function	InitRetiredTreasureCatalogueDialog	构造原宝物图鉴对象，初始化 +0x0C 的子对象并装入虚表 0x487460。虚表的 0x470E93 创建资源 347 的列表子窗。当前本地菜单历史情报转到 0x4D184C；对本偏移未见直接相对调用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4758b0	function	CancelNativeMessageDialog	对话框公用消息处理收到命令 ID 2 时调用此虚方法，以 EndDialog(hwnd,2) 结束。0x474B0F 将此结果折成 0，与否按钮一样不执行退出。	analysis/original-ui/resources.json
+wagan.wa	0x47650f	function	PaintSceneTitleStrip	非战斗时选择绘图表面 0x12，以 Kao.wa +0x1B4C0 的 8×18 竖向渐层填满 256×17，按 160 像素基准减文本字节数计算八像素列，文字绘在本地 Y=1。之后请求刷新区 0。	wagang-godot/docs/gfx.md
+wagan.wa	0x476612	function	PaintScenePlaceStrip	非战斗时选择绘图表面 0x13，用相同 Kao.wa 图块填满 176×17，再按 176 像素基准计算居中列并绘字，最后请求刷新区 1。Godot GameUI 对标题和地名统一用宽 256 的 Label。	wagang-godot/docs/rules.md
+wagan.wa	0x48b4d0	label	SettingsCheckControlFlagPairs	五组 DWORD 控件号及标志掩码：1036/0x2000、1037/0x1000、1038/0x4000、1005/0x8000、1006/0x0800。0x41B95A 保存勾选，0x41BDEC 一带刷回；均可在环境设定模板核对。	analysis/original-ui/resources.json
+wagan.wa	0x48b4f8	label	MessageSpeedRadioControlIds	三个 DWORD 为 1035、1043、1033，依次映射消息速度值 0、1、2。0x41B98B 读取选中项，0x41BE3F 恢复单选状态。本地 KANKYOU 模板和 Godot 的画面从左至右均为慢、普通、快。	analysis/original-ui/resources.json
+wagan.wa	0x48b508	label	MovementSpeedRadioControlIds	三个 DWORD 为 1034、1044、1040，依次映射移动速度值 0、1、2。0x41B9D7 读取选中项，0x41BE95 恢复控件状态。KANKYOU 模板和 Godot 均按快、普通、慢绘制。	analysis/original-ui/resources.json
+wagan.wa	0x492e20	label	DialogPatternSelectionObject	花色状态对象供 0x40AF77 切换、0x40B0B8 判断是否花色二；0x4D1867 在历史有记录时检查低字节是否 ≥4 再拒绝开窗。本地 Niuniu.wa 的 +0x6B 为 2（花色三）。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x49773c	label	TitleMenuSelection	标题对话框的四选一结果。窗口过程写入，外层 0x41BFE7 跳转表按值分派。	analysis/review/round2/title/findings.md
+wagan.wa	0x4a1128	label	MainTitleTextBuffer	0x40BB4F 将传入的 ANSI 字符串复制到这里，再传给原生标题及样式 2 的提示窗口；Godot 保留 Addr.TITLE_TEXT。	wagang-godot/game/src/core/addr.gd
+wagan.wa	0x4cf2d4	label	DialoguePortraitBitmapHandle	对话与商人共享的头像位图句柄。商人路径 0x46D7C6 将槽地址交给 0x4092A4 装载 sge.wa 位图；0x4D4618 以 120×120 绘制，退出时释放。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cf2dc	label	DialogueSideBitmapHandles	连续两个 Mark.wa 位图句柄，+0 为资源 2，+4 为资源 3。0x46D7DC/0x46D7EE 载入，0x4D4636/0x4D4672 分别以 8×80 绘制；Godot 商人对话沿用这两块资源。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cf2fc	label	DialoguePortraitOverlayPosition	头像覆盖层的 X、Y 坐标，各为 32 位；普通对话在 0x4D4749 起根据对话框位置设置。0x46D7D2 把两者清零，商人模式在目标 DC 的 (0,0) 绘制。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cf305	label	DialogueSidePieceLayout	对话边饰布局字节。商人初始化在 0x46D800 置 1，普通对话在 0x4D4786 复制 0x48C818 的低字节。0x4D4651/0x4D468D 据此为两块边饰选择相对 X 偏移，非零为 +136/+448，零为 −335/−22；Y 均为头像 Y+29。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cf306	label	DialogueSpeechMarkVisible	对话标记开关。0x42D182 置 1 并加载 Mark.wa 资源 5，0x42D351 清零；渲染时非零才按 0x4CF308/0x4CF30C 的 X/Y 绘制 24×24 标记，也让商人窗口选用调用方的客户坐标 (16,168)，默认走主窗口的 (16,56)。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d1060	function	OpenLegacyModelessHistoryWindow	旧版无模式「历史情报」入口，查 0x4D1050 结构和记录缓冲；无记录显示「目前无记录」，已有 HWND 切换显隐并重画，否则注册并创建窗口。全 PE 未见绝对地址引用，代码区未见 rel32 入口；现行菜单走对话框 341 的 0x4D184C／0x4D17F0。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d127a	function	UpdateHistoryPanelTopLine	以客户区高减 8、除以字体高度与外部行距之和，算一页可见行。按 wParam 低字处理单行、翻页或拖动；单行及翻页钳在文本边界，拖动取高字直接写当前首行。Godot HistoryWindow 使用固定 22 行并统一钳制。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d184c	comment		先检查记录是否为空，无记录提示后退出。有记录时比较花色字节 0x492E20，小于 4 才打开资源 341，值为 4 或更大均提示需要设置花色。	analysis/review/round2/title/findings.md
+wagan.wa	0x4d1af7	function	HandleLegacyHistoryOrderControl	旧版顺序复选框消息入口，仅处理 WM_COMMAND（0x111）、wParam=0x407，读取控件状态写入 EV[4093] 的低字节，滚动位置清零，重画。全 PE 未见绝对引用，代码区无 rel32 命中；现行表 0x4D17F0 的首项为 0x4D18E1，具有对应的同一功能。Godot HistoryWindow 的 order 点击保存变量并回页首。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d1b8e	function	ScrollLiveHistoryTextPanel	现行文本面板 vtable 0x4D1818 的 +0x30 项，绝对指针实在 0x4D1848。把面板 HWND 与滚动参数交给 0x4D127A，只有 0x4D1054 的滚动行改变才重画。通用分派 0x4706E9 在历史窗口模式把完整 wParam 传下去，0x4D1368 处理拖动时从高字得到行号。Godot HistoryWindow 用自身滚动位置处理。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d1bf0	comment		0x474C 系列菜单处理的共栈退出分支，命令索引 0x70−0x66=0x0A 在旧跳表外单独分派。通过已核导入 PostMessageA 给 [0x4B6A68] 主窗口投递 WM_CLOSE(0x10)，wParam/lParam 均 0，然后回 0x474E23。此处是菜单「结束游戏」的活入口；Godot 的回到标题采用宿主 UI。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d41de	function	SaveModUiWindowBackground	兼容旧调用方的五个栈参数，只将 X、Y、宽、高交给 0x47349C 保存背景，第五项不参与绘制；返回时清理五项。头像对白从两处调用，选项框 0x42DE96 传 480×128，保存区为 484×132。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d42ae	comment		剧情头像补丁按边和上下位置组合选落点。横坐标 505 或 16，纵坐标 40 或 308。	analysis/review/dialogue/findings.md
+wagan.wa	0x4d4740	comment		战斗头像补丁按边将横坐标设为基准 X−49 或 X+341，纵坐标取 Y−31。	analysis/review/dialogue/findings.md
+wagan.wa	0x4db0e0	function	DestroySortiePreview	隐藏地图画布，SetParent 将其从预览控件脱离，再销毁预览 HWND 并以 EndDialog(parent,0) 结束选择武将窗口。	analysis/review/dialogue/findings.md
+wagan.wa	0x4db120	function	CreateHiddenSortiePreview	初始化选择武将窗口时创建资源 333 的非模态预览，初始隐藏，供按钮 1001 显示。	analysis/review/dialogue/findings.md
+wagan.wa	0x4db180	function	SortiePreviewDialogProc	WM_INITDIALOG 将地图画布挂到控件 1087，以地图宽高各乘 12 设置画布尺寸，再调整外窗并居中。WM_COMMAND 分支直接隐藏预览，不区分控件 ID。	analysis/review/dialogue/findings.md
+wagan.wa	0x4db262	function	CenterSortiePreviewOnMainWindow	按主窗口外框居中放置出战位置预览。	analysis/review/dialogue/findings.md
+wagan.wa	0x4db32b	comment		地形按 144 字节步长选择 12×12 图块。随后最多读取 15 个三字节编号位置，X=255 时停止。	analysis/review/dialogue/findings.md

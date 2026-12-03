@@ -1,0 +1,34 @@
+program	va	kind	name	comment	source
+wagan.wa	0x41973c	function	DispatchTownActionButton	核对命令低字为 1387、高字为 0，并由 0x41A028 检查对应动作的禁用位。通过后锁定主菜单及四个城镇动作，再按索引分派卖出、买进、装备、出征。	analysis/review/toolbar/findings.md
+wagan.wa	0x4197ce	comment		无条件跳过卖出前的商人迎接台词，直接以参数 1 调 0x461D18。	analysis/review/toolbar/findings.md
+wagan.wa	0x41985b	comment		无条件跳过买进前的商人迎接台词，直接以参数 0 调 0x461D18。	analysis/review/toolbar/findings.md
+wagan.wa	0x4198e8	comment		无条件跳过装备前的台词，直接调用装备窗口包装函数 0x461CB0。	analysis/review/toolbar/findings.md
+wagan.wa	0x419966	comment		调用 0x41856A 建立出征名单。成功后隐藏武将情报主窗口，关闭场景输入并将出征待处理变量 0x4AE4C0 置 1；四个城镇动作窗口的禁用位在本分支保持。	analysis/review/toolbar/findings.md
+wagan.wa	0x4199a2	comment		其他城镇动作结束或出征取消后，清除动作禁用位，按场景输入状态恢复主菜单。出征成功跳过此段。	analysis/review/toolbar/findings.md
+wagan.wa	0x419d22	function	OpenTownActionWindows	分别检查卖出、买进、装备、出征的四个句柄；对缺少的窗口，以同一资源 297 和各自的窗口过程创建。参数 0 逐项定位、显示；非零时只定位首项，跳过显示循环。	analysis/review/toolbar/findings.md
+wagan.wa	0x419e68	comment		参数非零时跳过 ShowWindow 并提前结束循环。首次创建时四项保持隐藏，已显示的窗口沿用原有可见性。	analysis/review/toolbar/findings.md
+wagan.wa	0x419f22	function	PositionTownActionWindow	按动作索引读取旗标，隐藏项移至 x=640；其余项在底部按 50 像素间距排列。	analysis/review/toolbar/findings.md
+wagan.wa	0x419f89	label	TownActionVisibilityFlags	卖出、买进、装备对应的旗标依次为 0xF3、0xF2、0xF1。出征单独处理。	analysis/review/toolbar/findings.md
+wagan.wa	0x419fe2	function	DestroyTownActionWindows	清理城镇的四个动作子窗口。剧本关闭按钮和退出城镇均会走此路径。	analysis/review/toolbar/findings.md
+wagan.wa	0x41a028	function	IsTownActionButtonEnabled	当动作对象 +0x10 的对应屏蔽位为 0 时返回 1。各按钮的点击和部分控件通知用此函数过滤输入。	analysis/review/toolbar/findings.md
+wagan.wa	0x41a0a4	function	IsFirstTownActionWindowMissing	仅检查动作对象首个窗口句柄是否为空。商人提示会在战场或该句柄为空时选择普通提示框。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x41a0c0	function	DisableAllTownActionButtons	调用 0x41A07F 循环置位动作对象 +0x10 的低四位，禁用四个动作的输入。	analysis/review/toolbar/findings.md
+wagan.wa	0x41a0f3	function	EnableAllTownActionButtons	调用 0x41A058 循环清除动作对象 +0x10 的低四位，恢复四个动作的输入。	analysis/review/toolbar/findings.md
+wagan.wa	0x426b35	function	UpdateTownActionInput	先检查主菜单第二项的可用状态，与输入相符时直接返回；否则更新主菜单，并在动作窗状态允许时切换动作按钮的可用性。	analysis/review/toolbar/findings.md
+wagan.wa	0x461cb0	function	OpenTownEquipDialog	构造装备界面的局部对象，并经 0x46C030 以对话资源 328 打开装备窗口。	wagang-godot/docs/rules.md
+wagan.wa	0x461d18	function	OpenTownBuyOrSellDialog	参数 0 经 0x46A9CD 打开买进资源 327，参数 1 经 0x46B799 打开卖出资源 329。其他参数直接返回。	wagang-godot/docs/rules.md
+wagan.wa	0x4635ea	comment		调用 CreateToolbarEx 创建常规工具栏。城镇和战场在各自的调用点传入不同的按钮表、位图和高度。	analysis/review/toolbar/findings.md
+wagan.wa	0x474c59	function	DispatchMainWindowMenuCommand	主窗口菜单命令分派。0x47502F CALL 并由调用方清四个双字；本函数自建 SEH 帧，命令 0x65 经 0x474C90 交保存许可钩子，退出恢复自身帧并 RET。	wagang-godot/docs/rules.md
+wagan.wa	0x474d41	comment		工具栏命令 104 向主窗口发送 WM_CLOSE，进入统一的退出确认。	analysis/review/toolbar/findings.md
+wagan.wa	0x475116	comment		处理工具提示通知 TTN_NEEDTEXTA（−520），按按钮命令 ID 选取文字。	analysis/review/toolbar/findings.md
+wagan.wa	0x475967	function	InstallMainWindowMenu	从资源加载 APPMENU，替换主窗口菜单并重新绘制；顶层项目为文件、功能、情报。	analysis/review/toolbar/findings.md
+wagan.wa	0x475d67	comment		创建城镇常规栏，使用位图 106 和 24×28 图块。	analysis/review/toolbar/findings.md
+wagan.wa	0x476063	function	EnsureBattleToolbarWindow	检查 [this+8] 是否已是有效 HWND，有效时直接返回；否则用位图 302 建战场工具栏，设栏高 56，再建常用状态子控件并返回 [this+8]。0x4761E5 调用，0x476173 RET 4。	analysis/review/toolbar/findings.md
+wagan.wa	0x4760ac	comment		创建战场常规栏，使用位图 302 和 24×24 图块，随后设置栏高 56。	analysis/review/toolbar/findings.md
+wagan.wa	0x4764b8	function	SwitchFromBattleToolbar	退出战场工具栏布局，切换到常规布局并设置初始输入状态。	analysis/review/toolbar/findings.md
+wagan.wa	0x48e9b0	label	TownToolbarButtons	城镇常规栏的 TBBUTTON 表，含十项（包括两处分隔）。	analysis/review/toolbar/findings.md
+wagan.wa	0x496f38	label	TownToolbarWindowObject	剧情工具栏对象。0x42A2A3 的存档恢复补丁依出征开关 0x55AC02 向 0x419D22 传入有、无出征两种布局；Godot StoryStage 保存并恢复 sortie_enabled。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d0bc9	comment		剧本 0x06 显示分支设置城镇动作栏标志为 1，并调用逐项显示路径。	analysis/review/toolbar/findings.md
+wagan.wa	0x4d0bdd	comment		剧本 0x28 非零分支清显示标志，进入只定位首项的路径。	analysis/review/toolbar/findings.md
+wagan.wa	0x4d0bf1	comment		载入存档时读字节 0x55AC02：非零向 0x419D22 传 0，逐项定位并显示；为零传 1，只定位首项。	analysis/review/toolbar/findings.md
+wagan.wa	0x55ac02	label	StorySortieToolbarVisible	0x4D0BCE 写 1、0x4D0BE2 写 0，读档钩子 0x4D0BF8 读此字节决定重建工具栏后是否显示。R_02 文件 0x12538 有启用出征的 op 0x06，本地伴随存档该字节为 0。	wagang-godot/docs/eex.md

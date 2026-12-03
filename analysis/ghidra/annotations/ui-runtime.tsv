@@ -1,0 +1,46 @@
+program	va	kind	name	comment	source
+wagan.wa	0x40f548	function	DrawSceneTextCell	场景字格绘制。ASCII 数字取 0x48B2A8+(码−0x30)×16 的内置字模，通常的单字节字符走 0x47E79B，双字节走 0x47E698。目标横坐标以 8 像素为一列，字高 16。不同于 Win32 对话框模板指定的界面字体。	game/wagan.wa#0x40f548
+wagan.wa	0x40f941	function	ThickenDoubleByteGlyphMask	宽度参数为 1 时直接返回；双字节字形逐行将 16 位点阵左移一位与原值相或，并跨字节传递最高位。用于 0x40F611 字格绘制。	game/wagan.wa#0x40f941
+wagan.wa	0x419f57	comment		城镇卖、买、装备、出征的可见子窗调用 MoveWindow 设 50×50，返回 X−50 给下一个。隐藏项在 0x419F65 移至 X=640 并返回原 X，无空位留在可见队列。	game/wagan.wa#0x419f57
+wagan.wa	0x42cd06	comment		战场有发言单位时按可见格计数分支。列号 <2 或 ≥列数−2 时取侧边布局，居中区域按格横坐标和两边各约 200 像素的空间取基点；上半和下半采用不同纵向偏移。格宽 48。	game/wagan.wa#0x42cd06
+wagan.wa	0x42d007	comment		战场保存上个发言者记录指针；换人时翻转 0x48C818，同一人续说时沿用，人物号 0 强制左侧。城镇对应的独立状态更新见 0x42D68D。	game/wagan.wa#0x42d007
+wagan.wa	0x42d1cb	comment		战场具名对白在基点 (X+14+左侧时80,Y−2) 填 305×80 的色表 0x12 底条。姓名用 0x3A，横坐标对齐到 8 像素列；正文色 0x1F，基点 Y+19 开始，行距 20。先前 544×256 参数用于保存背景。	game/wagan.wa#0x42d1cb
+wagan.wa	0x42d68d	comment		城镇对白以 0x4B1B24 记前一发言者，0x48C81C 记左右；人物 0 固定左侧。0x42D75B 将场景人物绘制 Y 与 (视区高−40)/2 比较来选排版，头像最终落点见 0x4D42AE。	game/wagan.wa#0x42d68d
+wagan.wa	0x42d980	comment		剧情具名对白填 305×80 的 0x12 色底条，位置为基点 X+64（左侧再加 80）、Y+9。姓名放在 Y+11，正文放在 Y+30，使用相同的 8 像素列对齐；头像与两条边饰另外叠画。	game/wagan.wa#0x42d980
+wagan.wa	0x42dfeb	comment		抉择文本实际铺底为 288×64，色号 0x12，左上在基点 (+112,+26)。0x42E040 另绘 Kao+0x198C0 的 16×16 气泡尖，0x42E06E 起的两侧为各 16×64 的 Kao 纹饰。	game/wagan.wa#0x42dfeb
+wagan.wa	0x42e155	comment		抉择逐行绘制使用通用字格函数，传逐字延时 0；以行首 Y−1 保存命中区顶边，下一行下移 20。每行提交画面后在 0x42E18A 请求 10 个计时单位。	game/wagan.wa#0x42e155
+wagan.wa	0x42e235	comment		抉择每行单独保存 288×18 区域，行首间距 20。0x42E2DE 开始先判横坐标，再按已绘行的纵坐标找悬停行；0x42E383 要求点击结果为 1 才确认。	game/wagan.wa#0x42e235
+wagan.wa	0x450f31	comment		预测条先在 (X,Y+8) 填 128×8、色表索引 0x1F 的底。Kao 的 8×8 图样平铺两遍，横向终点均为 X+有效宽−1；宽为零的层跳过。	game/wagan.wa#0x450f31
+wagan.wa	0x450fc0	comment		预测条第二层视资源类型取 Kao+0x80（类型 0）或 +0x40（非零）；第一层模式 3/4 取 +0x100，其他取 +0。两层在模式 3/4 交换使用传入的前后数值。	game/wagan.wa#0x450fc0
+wagan.wa	0x45109c	comment		类型 0/1 的叠字分别读取最大 HP/MP，以“%4u /%4u”显示调用方传入的当前数与上限。横向为 floor(X/8)+3 字列，纵向为原 Y，条在 Y+8。	game/wagan.wa#0x45109c
+wagan.wa	0x45117e	comment		128 像素量条宽度先以整数除法取百分数，再乘 128 除 100。例如 1/3 得 42 像素；2/3 得 84，直接按 128 比例取整则会得到 85。	game/wagan.wa#0x45117e
+wagan.wa	0x455962	comment		地形弹窗把此前在 0x45588F 取到的 48×48 地图格绘在面板 (+8,+8)。悬停地形和武将预测有各自的绘制路径。	game/wagan.wa#0x455962
+wagan.wa	0x455a74	comment		地形面板先取 Kao+0x1A5C0 起四幅 16×16 图，每幅 256 字节，复制后经 0x43087A 变换色表索引再绘。固定落在面板 X+16/48/80/112，Y+68。	game/wagan.wa#0x455a74
+wagan.wa	0x455af3	comment		火、水、地、风逐项调用 0x420AB6、0x420B17、0x420B98、0x420B42。地形满足该系条件时覆盖同位置的原色 Kao 图，不满足时保留第一遍处理过的图。	game/wagan.wa#0x455af3
+wagan.wa	0x45ba66	comment		命令窗将算好的父客户坐标用 ClientToScreen 转为屏幕坐标。SetWindowPos 的标志 0x0D 保留尺寸、Z 序和激活状态；实际外框取自 GetWindowRect。	game/wagan.wa#0x45ba66
+wagan.wa	0x45ba9e	function	StoreBattleCommandResult	将结果低字节写到命令窗子对象 +4。取消哨兵 0xFF；候选动作有自己的编号，独立于 Win32 对话框的返回值。	game/wagan.wa#0x45ba9e
+wagan.wa	0x45bab4	function	FinishBattleCommandDialog	经 0x45BA9E 写入动作编号，然后对所存 HWND 调用 EndDialog(hwnd,0)。读动作时应取对象结果字节。	game/wagan.wa#0x45bab4
+wagan.wa	0x45bba0	function	PrepareBattleCommandDialogState	清除四个基础可用标志，清 HWND，预置结果 0xFF，再按格坐标计算像素锚点。初始化窗口后另走 EnableWindow 刷新按钮。	game/wagan.wa#0x45bba0
+wagan.wa	0x45bcea	function	CancelBattleCommandDialog	命令窗取消入口对内嵌对象传 0xFF 到 0x45BAB4。模板 279 的取消按钮仍占有控件 ID 2，其初始矩形在客户区下面。	game/wagan.wa#0x45bcea
+wagan.wa	0x45c528	function	EnableSortieConfirmIfReady	资源 236 的决定键 ID 1。仅当已选人数 >0 且通过 0x45C0EE 的人数门槛时执行 EnableWindow(TRUE)；本函数的失败路径直接返回。	game/wagan.wa#0x45c528
+wagan.wa	0x45c5f4	comment		候选区命中后，再用对象 +0x0A 开始的显示顺序字节表将网格号映射为候选索引。可与排序后第一格的悬停和点击交叉核对。	game/wagan.wa#0x45c5f4
+wagan.wa	0x45c677	comment		已选区命中后读取对象 +0x28 的出阵槽字节。即使候选列表重新排序，已选区仍按这张槽表解释行列。	game/wagan.wa#0x45c677
+wagan.wa	0x45f4ff	comment		已选区左键释放经 0x45C052 排除不可切换项，对有效索引调用 0x45D85D。0x45F506 的右键路径独立转到 0x45D7AF 查看武将情报。	game/wagan.wa#0x45f4ff
+wagan.wa	0x4641c4	comment		原生列表从末列向第 0 列按各列测量权重用 MulDiv 分配客户区宽，扣除已分配宽度，第 0 列补齐舍入余数。通过 LVM_SETCOLUMNWIDTH (0x101E) 更新。	game/wagan.wa#0x4641c4
+wagan.wa	0x465225	function	UpdateCapturedNativeListSelection	仅在列表持有鼠标捕获时处理。命中行未选中，发 0x102B 设置选中与焦点状态；行索引无效则释放捕获并调用虚方法 +0x40。	game/wagan.wa#0x465225
+wagan.wa	0x465376	comment		列表顶层祖先不等于 GetActiveWindow，或 0x463ECD 返回零时，将原鼠标消息连同原 wParam/lParam 转发给祖先窗口。当前行的左键执行和右键详情分别在 0x465339、0x46535D。	game/wagan.wa#0x465376
+wagan.wa	0x46dd83	comment		用 10 起步，直到十进制模数大于上限；同时在 +0x4C 记有效位数。0x46E1BB 以这个模数取余，再与单字节上限比较。	game/wagan.wa#0x46dd83
+wagan.wa	0x46dde0	function	RefreshMerchantStackTotalQuote	由数量输入的正值路径调用。数量乘折后买价或零级卖价，再把数量、物品名、总价一起格式化到商人报价。两方向分别使用 0x486D68 和 0x486D88。	game/wagan.wa#0x46dde0
+wagan.wa	0x46de9c	function	HandleMerchantQuantityInput	模板 320 的编辑框 1437 收到 EN_CHANGE (0x300)，或父窗收到 WM_VSCROLL (0x115)，均由 GetDlgItemInt 读有符号数，连同转换是否成功交给 0x46E1AC。末尾继续调用基类消息处理。	game/wagan.wa#0x46de9c
+wagan.wa	0x46e1d5	comment		超过上限时循环减最高位的单位（模数除 10）。例如上限 35，输入 47 会显示 27。0x46E201 写回编辑框，重算总价并使能确定。原行为供重制输入校验取舍。	game/wagan.wa#0x46e1d5
+wagan.wa	0x46e26f	comment		输入转换失败或取余后为零时清输入文本和数量，禁用 ID 1，显示对应买/卖方向的单价询问。此时不能以数量 0 确认成交。	game/wagan.wa#0x46e26f
+wagan.wa	0x46e32e	function	AcceptMerchantStackQuantity	将对象 +0x40 的无符号数量传给 EndDialog 返回调用方。卖出方向先等待两个计时单位并播放第 10 号音效；买入方向直接返回数量。	game/wagan.wa#0x46e32e
+wagan.wa	0x478fee	comment		模板 166 的 Tab 控件 ID 1029。逐次按每项 5 字节从 0x48EC4C 取能力、装备、策略、兵种四个标题，插入后创建对应子页。	game/wagan.wa#0x478fee
+wagan.wa	0x479036	comment		创建四个非模态子页时使用相同索引读取 0x487628 模板号和 0x487640 回调，HWND 写到 0x4B6BA8。可从两张表对照真实页内容与资源控件。	game/wagan.wa#0x479036
+wagan.wa	0x4792ed	comment		武将情报主窗 WM_COMMAND 的 ID 1/2 共同走 ShowWindow(SW_HIDE)，保留窗口供下次使用。页 HWND 与上次页号可从 0x4B6BA8、0x48E9A8 查看。	game/wagan.wa#0x4792ed
+wagan.wa	0x47cbe2	comment		场景字库初始化向 CreateFontA 传宋体、字符集 134、字宽 8、高 −16。0x47E72D 在 16×16 单色表面以 TextOutA 绘出双字节字符后由 GetDIBits 取字模。	game/wagan.wa#0x47cbe2
+wagan.wa	0x47e6b9	function	RasterizeDoubleByteSceneGlyph	先清零 32 字节，全角空格 0xA1A1 留白。其他码拆成高低两个字节，绘入 16×16 单色表面，再按每行两字节取回；行对齐取决于字体度量。	game/wagan.wa#0x47e6b9
+wagan.wa	0x47e79b	function	RasterizeSingleByteSceneGlyph	清零 16 字节，半角空格留白。普通单字节走 TextOutA，读回单色字模；数字由调用方的内置点阵单独处理。	game/wagan.wa#0x47e79b
+wagan.wa	0x487628	label	OfficerPageTemplateIds	四个 DWORD，对应能力 178、装备 179、策略 200、兵种 284。资源 205 虽同尺寸，并不在这个创建循环中。	game/wagan.wa#0x487628
+wagan.wa	0x487640	label	OfficerPageDialogProcedures	页号依次引用 0x476ADF、0x477794、0x478641、0x478553。按同序模板 178/179/200/284 查窗口消息和重绘。	game/wagan.wa#0x487640
+wagan.wa	0x48b2a8	label	SceneDigitMasks8x16	0 到 9 顺排的十个 8×16 单色字模，每个 16 字节，0x40F56D 起按数字索引复制。场景文字对照时应与模板中的 Static/Edit 字体区分。	game/wagan.wa#0x48b2a8

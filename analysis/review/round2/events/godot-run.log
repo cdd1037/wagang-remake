@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+
+S_41 scene=1 section=0 body=2593 { "op": 56.0, "name": "set_attr", "args": [{ "var": 100.0 }, 7.0, 0.0, 0.0] }
+state_before=1 state_after=1 hp=0 EV[10]=0 retreat_gate=0
+state_before=2 state_after=3 hp=0 EV[10]=1 retreat_gate=1
+synthetic test_attr pid=59 attr=9 == 1 => 1
+failures=0

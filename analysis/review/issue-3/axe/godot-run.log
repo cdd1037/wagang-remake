@@ -1,0 +1,31 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+
+ROUTE R_11 section 42 reset_before_join=false
+R_11 before reward class=9 level=14 party=false valid_axe=false equipment_bytes=[255, 255, 255, 255, 255, 255] bag_axes=0 EV4017=0
+POPUP 得到了八卦宣花斧！
+R_11 after reward class=9 level=14 party=true valid_axe=false equipment_bytes=[255, 255, 255, 39, 1, 0] bag_axes=0 EV4017=0
+R_13 temporary clear class=9 level=14 party=false valid_axe=false equipment_bytes=[255, 255, 255, 255, 1, 0] bag_axes=0 EV4017=255
+R_13 after 拜寿 restore class=9 level=14 party=true valid_axe=false equipment_bytes=[255, 255, 255, 39, 1, 0] bag_axes=0 EV4017=255
+R_13 after 出战 restore class=9 level=14 party=true valid_axe=false equipment_bytes=[255, 255, 255, 39, 1, 0] bag_axes=0 EV4017=255
+ROUTE R_11 section 43 reset_before_join=false
+R_11 before reward class=9 level=14 party=false valid_axe=false equipment_bytes=[255, 255, 255, 255, 255, 255] bag_axes=0 EV4017=0
+POPUP 得到了八卦宣花斧！
+R_11 after reward class=9 level=14 party=true valid_axe=false equipment_bytes=[255, 255, 255, 39, 1, 0] bag_axes=0 EV4017=0
+R_13 temporary clear class=9 level=14 party=false valid_axe=false equipment_bytes=[255, 255, 255, 255, 1, 0] bag_axes=0 EV4017=255
+R_13 after 拜寿 restore class=9 level=14 party=true valid_axe=false equipment_bytes=[255, 255, 255, 39, 1, 0] bag_axes=0 EV4017=255
+R_13 after 出战 restore class=9 level=14 party=true valid_axe=false equipment_bytes=[255, 255, 255, 39, 1, 0] bag_axes=0 EV4017=255
+ROUTE R_11 section 42 reset_before_join=true
+R_11 before reward class=21 level=14 party=false valid_axe=true equipment_bytes=[255, 255, 255, 255, 255, 255] bag_axes=0 EV4017=0
+POPUP 得到了八卦宣花斧！
+R_11 after reward class=21 level=14 party=true valid_axe=true equipment_bytes=[25, 3, 0, 39, 1, 0] bag_axes=0 EV4017=0
+R_13 temporary clear class=21 level=14 party=false valid_axe=true equipment_bytes=[255, 3, 0, 255, 1, 0] bag_axes=0 EV4017=25
+R_13 after 拜寿 restore class=21 level=14 party=true valid_axe=true equipment_bytes=[25, 3, 0, 39, 1, 0] bag_axes=0 EV4017=25
+R_13 after 出战 restore class=21 level=14 party=true valid_axe=true equipment_bytes=[25, 3, 0, 39, 1, 0] bag_axes=0 EV4017=25
+ROUTE R_11 section 43 reset_before_join=true
+R_11 before reward class=21 level=14 party=false valid_axe=true equipment_bytes=[255, 255, 255, 255, 255, 255] bag_axes=0 EV4017=0
+POPUP 得到了八卦宣花斧！
+R_11 after reward class=21 level=14 party=true valid_axe=true equipment_bytes=[25, 3, 0, 39, 1, 0] bag_axes=0 EV4017=0
+R_13 temporary clear class=21 level=14 party=false valid_axe=true equipment_bytes=[255, 3, 0, 255, 1, 0] bag_axes=0 EV4017=25
+R_13 after 拜寿 restore class=21 level=14 party=true valid_axe=true equipment_bytes=[25, 3, 0, 39, 1, 0] bag_axes=0 EV4017=25
+R_13 after 出战 restore class=21 level=14 party=true valid_axe=true equipment_bytes=[25, 3, 0, 39, 1, 0] bag_axes=0 EV4017=25
+Failures=0

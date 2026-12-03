@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+
+marked_area=[14.0, 16.0, 22.0, 14.0, 1.0]
+slot=0 side=0 cell=(16, 13) buffs=[3, 3, 3, 3, 3, 3]
+slot=1 side=0 cell=(17, 13) buffs=[3, 3, 3, 3, 3, 3]
+slot=2 side=0 cell=(18, 14) buffs=[0, 0, 0, 0, 0, 3]
+slot=15 side=1 cell=(18, 15) buffs=[0, 0, 0, 0, 0, 3]
+slot=35 side=2 cell=(18, 16) buffs=[3, 3, 3, 3, 3, 3]
+battle_probe: PASS

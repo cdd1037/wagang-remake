@@ -1,0 +1,22 @@
+R_06 FULL STRUCTURE MATCH (ignoring optional byte-offset annotations)
+  0/0/22: byte 0x169, op_52 [1, 10]
+  0/0/23: byte 0x173, join [1, 255, 0]
+R_11 FULL STRUCTURE MATCH (ignoring optional byte-offset annotations)
+  1/15/317: byte 0x39b90, join [1, 1, 0]
+  1/15/319: byte 0x39bac, set_flag [1323, 1]
+  1/15/320: byte 0x39bb8, set_equipment [1, 27, 0, 3, 1, 0]
+  1/15/323: byte 0x39bf8, popup ['得到了八卦宣花斧！']
+  1/42/42: byte 0x48017, join [1, 0, 0]
+  1/42/44: byte 0x48033, set_equipment [1, 1, 0, 1, 0, 1]
+  1/42/73: byte 0x48207, join [1, 255, 0]
+  1/43/133: byte 0x4b43b, join [1, 0, 0]
+  1/43/135: byte 0x4b457, set_equipment [1, 1, 0, 1, 0, 1]
+  1/43/163: byte 0x4b61d, join [1, 255, 0]
+R_12 FULL STRUCTURE MATCH (ignoring optional byte-offset annotations)
+R_13 FULL STRUCTURE MATCH (ignoring optional byte-offset annotations)
+  1/18/305: byte 0x2c640, data_transfer [4017, 0, 1, 20]
+  1/18/314: byte 0x2c6fa, data_transfer [4016, 1, 1, 20]
+  1/18/320: byte 0x2c73c, join [1, 255, 0]
+  1/30/348: byte 0x3ca91, data_transfer [4017, 1, 1, 20]
+  1/75/23: byte 0x51d59, data_transfer [4017, 1, 1, 20]
+S_13 FULL STRUCTURE MATCH (ignoring optional byte-offset annotations)

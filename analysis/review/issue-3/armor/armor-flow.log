@@ -1,0 +1,186 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+
+== scenario 0: R_00
+  [chapter] 0 云起牧龙谷
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] w_str (res://src/core/mem.gd:193)
+       [1] op_title_text (res://src/core/script_host.gd:363)
+       [2] _call (res://src/core/eex_vm.gd:89)
+       [3] _run (res://src/core/eex_vm.gd:285)
+       [4] run_section (res://src/core/eex_vm.gd:160)
+       [5] poll (res://src/core/eex_vm.gd:133)
+       [6] run_file (res://src/story/story_stage.gd:111)
+       [7] _run_flow (res://src/main.gd:264)
+       [8] _title_screen (res://src/main.gd:198)
+       [9] choose (res://src/ui/choice_menu.gd:100)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] w_str (res://src/core/mem.gd:193)
+       [1] op_place_name (res://src/core/script_host.gd:376)
+       [2] _call (res://src/core/eex_vm.gd:89)
+       [3] _run (res://src/core/eex_vm.gd:285)
+       [4] run_section (res://src/core/eex_vm.gd:160)
+       [5] poll (res://src/core/eex_vm.gd:133)
+       [6] run_file (res://src/story/story_stage.gd:111)
+       [7] _run_flow (res://src/main.gd:264)
+       [8] _title_screen (res://src/main.gd:198)
+       [9] choose (res://src/ui/choice_menu.gd:100)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] w_str (res://src/core/mem.gd:193)
+       [1] op_place_name (res://src/core/script_host.gd:376)
+       [2] _call (res://src/core/eex_vm.gd:89)
+       [3] _run (res://src/core/eex_vm.gd:285)
+       [4] run_section (res://src/core/eex_vm.gd:160)
+       [5] poll (res://src/core/eex_vm.gd:133)
+       [6] run_file (res://src/story/story_stage.gd:111)
+       [7] poll (res://src/core/eex_vm.gd:134)
+       [8] run_section (res://src/core/eex_vm.gd:169)
+       [9] _run (res://src/core/eex_vm.gd:216)
+       [10] _call (res://src/core/eex_vm.gd:89)
+       [11] op_dialog (res://src/core/script_host.gd:305)
+       [12] show_dialog (res://src/core/script_host.gd:284)
+       [13] talk (res://src/ui/dialog_box.gd:106)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] w_str (res://src/core/mem.gd:193)
+       [1] op_title_text (res://src/core/script_host.gd:363)
+       [2] _call (res://src/core/eex_vm.gd:89)
+       [3] _run (res://src/core/eex_vm.gd:285)
+       [4] _call (res://src/core/eex_vm.gd:89)
+       [5] op_dialog (res://src/core/script_host.gd:305)
+       [6] show_dialog (res://src/core/script_host.gd:284)
+       [7] talk (res://src/ui/dialog_box.gd:106)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] w_str (res://src/core/mem.gd:193)
+       [1] op_place_name (res://src/core/script_host.gd:376)
+       [2] _call (res://src/core/eex_vm.gd:89)
+       [3] _run (res://src/core/eex_vm.gd:285)
+       [4] _call (res://src/core/eex_vm.gd:89)
+       [5] op_wait_frame (res://src/story/story_stage.gd:344)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] w_str (res://src/core/mem.gd:193)
+       [1] op_place_name (res://src/core/script_host.gd:376)
+       [2] _call (res://src/core/eex_vm.gd:89)
+       [3] _run (res://src/core/eex_vm.gd:285)
+       [4] _call (res://src/core/eex_vm.gd:89)
+       [5] op_wait_frame (res://src/story/story_stage.gd:344)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] w_str (res://src/core/mem.gd:193)
+       [1] op_place_name (res://src/core/script_host.gd:376)
+       [2] _call (res://src/core/eex_vm.gd:89)
+       [3] _run (res://src/core/eex_vm.gd:285)
+       [4] _call (res://src/core/eex_vm.gd:89)
+       [5] op_wait_frame (res://src/story/story_stage.gd:344)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] w_str (res://src/core/mem.gd:193)
+       [1] op_place_name (res://src/core/script_host.gd:376)
+       [2] _call (res://src/core/eex_vm.gd:89)
+       [3] _run (res://src/core/eex_vm.gd:285)
+       [4] _call (res://src/core/eex_vm.gd:89)
+       [5] op_wait_frame (res://src/story/story_stage.gd:344)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] w_str (res://src/core/mem.gd:193)
+       [1] op_place_name (res://src/core/script_host.gd:376)
+       [2] _call (res://src/core/eex_vm.gd:89)
+       [3] _run (res://src/core/eex_vm.gd:285)
+       [4] _call (res://src/core/eex_vm.gd:89)
+       [5] op_wait_frame (res://src/story/story_stage.gd:344)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] w_str (res://src/core/mem.gd:193)
+       [1] op_place_name (res://src/core/script_host.gd:376)
+       [2] _call (res://src/core/eex_vm.gd:89)
+       [3] _run (res://src/core/eex_vm.gd:285)
+       [4] _call (res://src/core/eex_vm.gd:89)
+       [5] op_wait_frame (res://src/story/story_stage.gd:344)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] w_str (res://src/core/mem.gd:193)
+       [1] op_place_name (res://src/core/script_host.gd:376)
+       [2] _call (res://src/core/eex_vm.gd:89)
+       [3] _run (res://src/core/eex_vm.gd:285)
+       [4] run_section (res://src/core/eex_vm.gd:160)
+       [5] poll (res://src/core/eex_vm.gd:133)
+       [6] run_file (res://src/story/story_stage.gd:128)
+       [7] _wait_for_click (res://src/story/story_stage.gd:139)
+       [8] next_click (res://src/story/story_autoplay.gd:42)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] w_str (res://src/core/mem.gd:193)
+       [1] op_title_text (res://src/core/script_host.gd:363)
+       [2] _call (res://src/core/eex_vm.gd:89)
+       [3] _run (res://src/core/eex_vm.gd:285)
+       [4] run_section (res://src/core/eex_vm.gd:160)
+       [5] poll (res://src/core/eex_vm.gd:133)
+       [6] run_file (res://src/story/story_stage.gd:111)
+       [7] poll (res://src/core/eex_vm.gd:134)
+       [8] run_section (res://src/core/eex_vm.gd:165)
+       [9] _run (res://src/core/eex_vm.gd:259)
+       [10] _call (res://src/core/eex_vm.gd:89)
+       [11] op_wait_frame (res://src/story/story_stage.gd:344)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] w_str (res://src/core/mem.gd:193)
+       [1] op_place_name (res://src/core/script_host.gd:376)
+       [2] _call (res://src/core/eex_vm.gd:89)
+       [3] _run (res://src/core/eex_vm.gd:285)
+       [4] run_section (res://src/core/eex_vm.gd:160)
+       [5] poll (res://src/core/eex_vm.gd:133)
+       [6] run_file (res://src/story/story_stage.gd:111)
+       [7] poll (res://src/core/eex_vm.gd:134)
+       [8] run_section (res://src/core/eex_vm.gd:165)
+       [9] _run (res://src/core/eex_vm.gd:259)
+       [10] _call (res://src/core/eex_vm.gd:89)
+       [11] op_wait_frame (res://src/story/story_stage.gd:344)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] w_str (res://src/core/mem.gd:193)
+       [1] op_title_text (res://src/core/script_host.gd:363)
+       [2] _call (res://src/core/eex_vm.gd:89)
+       [3] _run (res://src/core/eex_vm.gd:285)
+       [4] run_section (res://src/core/eex_vm.gd:160)
+       [5] poll (res://src/core/eex_vm.gd:133)
+       [6] run_file (res://src/story/story_stage.gd:111)
+       [7] poll (res://src/core/eex_vm.gd:134)
+       [8] run_section (res://src/core/eex_vm.gd:165)
+       [9] _run (res://src/core/eex_vm.gd:259)
+       [10] _call (res://src/core/eex_vm.gd:89)
+       [11] op_wait_frame (res://src/story/story_stage.gd:344)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] w_str (res://src/core/mem.gd:193)
+       [1] op_place_name (res://src/core/script_host.gd:376)
+       [2] _call (res://src/core/eex_vm.gd:89)
+       [3] _run (res://src/core/eex_vm.gd:285)
+       [4] run_section (res://src/core/eex_vm.gd:160)
+       [5] poll (res://src/core/eex_vm.gd:133)
+       [6] run_file (res://src/story/story_stage.gd:111)
+       [7] poll (res://src/core/eex_vm.gd:134)
+       [8] run_section (res://src/core/eex_vm.gd:165)
+       [9] _run (res://src/core/eex_vm.gd:259)
+       [10] _call (res://src/core/eex_vm.gd:89)
+       [11] op_wait_frame (res://src/story/story_stage.gd:344)
+Live new game: scenario=0 member=true level=3 weapon=23 armor=-1
+armor_flow: PASS

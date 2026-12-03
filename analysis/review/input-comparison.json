@@ -1,0 +1,743 @@
+{
+  "scripts": {
+    "matching": [
+      "R_00",
+      "R_01",
+      "R_02",
+      "R_03",
+      "R_04",
+      "R_05",
+      "R_06",
+      "R_07",
+      "R_08",
+      "R_09",
+      "R_10",
+      "R_11",
+      "R_12",
+      "R_13",
+      "R_14",
+      "R_15",
+      "R_16",
+      "R_17",
+      "R_18",
+      "R_19",
+      "R_20",
+      "R_21",
+      "R_22",
+      "R_23",
+      "R_24",
+      "R_25",
+      "R_26",
+      "R_27",
+      "R_28",
+      "R_29",
+      "R_30",
+      "R_31",
+      "R_32",
+      "R_33",
+      "R_34",
+      "R_35",
+      "R_36",
+      "R_37",
+      "R_38",
+      "R_39",
+      "S_00",
+      "S_01",
+      "S_02",
+      "S_03",
+      "S_04",
+      "S_05",
+      "S_06",
+      "S_07",
+      "S_08",
+      "S_09",
+      "S_10",
+      "S_11",
+      "S_12",
+      "S_13",
+      "S_14",
+      "S_15",
+      "S_16",
+      "S_17",
+      "S_18",
+      "S_19",
+      "S_20",
+      "S_21",
+      "S_22",
+      "S_23",
+      "S_24",
+      "S_25",
+      "S_26",
+      "S_27",
+      "S_28",
+      "S_29",
+      "S_30",
+      "S_31",
+      "S_32",
+      "S_33",
+      "S_34",
+      "S_35",
+      "S_36",
+      "S_37",
+      "S_38",
+      "S_39",
+      "S_40",
+      "S_41",
+      "S_42",
+      "S_43",
+      "S_44",
+      "S_45",
+      "S_46",
+      "S_47",
+      "S_48",
+      "S_49",
+      "S_50",
+      "S_51",
+      "S_52",
+      "S_53",
+      "S_54",
+      "S_55",
+      "S_56",
+      "S_57"
+    ],
+    "different": {
+      "R_40": {
+        "native_sha256": "bf68eff62408fd525a0393821520a7eeb09b1ed88f7f40c7843190a372fbc223",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 359,
+          "native_offset": "0x34b4",
+          "native": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              1,
+              15
+            ]
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              19,
+              15
+            ]
+          }
+        }
+      },
+      "R_41": {
+        "native_sha256": "49d8a35d8d29cf7f309be81f0feab38e9b4bae351f20d7335ed99e7e30b0c53e",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 69,
+          "native_offset": "0x469",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [],
+                [
+                  859
+                ]
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              17,
+              15
+            ]
+          }
+        }
+      },
+      "R_42": {
+        "native_sha256": "b23f7253fc8d4ee5c661000e7ed96295857315527f61167d6229c10bdd59f952",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 62,
+          "native_offset": "0x3ce",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [],
+                [
+                  859
+                ]
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              17,
+              15
+            ]
+          }
+        }
+      },
+      "R_43": {
+        "native_sha256": "4319f9ab3942be366dbe8d3ae9d5b3046d9ddad580cb2c7772787dbfe0c7fbde",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 66,
+          "native_offset": "0x429",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [],
+                [
+                  859
+                ]
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              17,
+              15
+            ]
+          }
+        }
+      },
+      "R_44": {
+        "native_sha256": "fd38b87b690be557acedda5843ed2c8b4de8d604373937f0bff33a4f8b1fa292",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 88,
+          "native_offset": "0x55b",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [],
+                [
+                  859
+                ]
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              17,
+              15
+            ]
+          }
+        }
+      },
+      "R_45": {
+        "native_sha256": "eca16cde8b381ead6837b120f9366be370ec82632ae15c79ad9255dc7ff1a9bc",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 61,
+          "native_offset": "0x3c2",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [],
+                [
+                  859
+                ]
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              17,
+              15
+            ]
+          }
+        }
+      },
+      "R_46": {
+        "native_sha256": "2d0bc11923c1e3c52e29153c4daed196024696aaa0d0d2d1942be751af72c384",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 61,
+          "native_offset": "0x3bf",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [],
+                [
+                  859
+                ]
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              17,
+              15
+            ]
+          }
+        }
+      },
+      "R_47": {
+        "native_sha256": "72fdfed4fe7a719bd8657d1fa1d5d26e5b98a23225b8ffd44c9001281c4536b3",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 21,
+          "native_offset": "0x13f",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [
+                  736
+                ],
+                []
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              4,
+              15
+            ]
+          }
+        }
+      },
+      "R_48": {
+        "native_sha256": "c3d7eb3145aeacfeb21cf23503416e017162a1b96066c21a9edaa4b5f1798988",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 21,
+          "native_offset": "0x142",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [
+                  736
+                ],
+                []
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              4,
+              15
+            ]
+          }
+        }
+      },
+      "R_49": {
+        "native_sha256": "70621999e2317183eb856519ae51f9037d4c475b896ffd34555b9b3e682e8a5c",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 22,
+          "native_offset": "0x14d",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [
+                  736
+                ],
+                []
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              4,
+              15
+            ]
+          }
+        }
+      },
+      "R_50": {
+        "native_sha256": "1f49d043389c624c15dbba7575c6ad5d1ce5fa0aa5e8a87206aeebd970869fbb",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 21,
+          "native_offset": "0x141",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [
+                  736
+                ],
+                []
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              4,
+              15
+            ]
+          }
+        }
+      },
+      "R_51": {
+        "native_sha256": "c856e44dc159c1e5fb2d8656e38ee4ab0e7807e268aad1dd6131f66961a63a74",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 25,
+          "native_offset": "0x16d",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [
+                  736
+                ],
+                []
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              4,
+              15
+            ]
+          }
+        }
+      },
+      "R_52": {
+        "native_sha256": "2034e4ce255fba7568fb164b9956b20a7265f28256368e9a75f463837a35aab9",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 22,
+          "native_offset": "0x14d",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [
+                  736
+                ],
+                []
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              4,
+              15
+            ]
+          }
+        }
+      },
+      "R_53": {
+        "native_sha256": "c16d35e437759220cf94971afdaa67cb218c02a41ed8dfbc46266aec5eb7bc02",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 22,
+          "native_offset": "0x147",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [
+                  736
+                ],
+                []
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              4,
+              15
+            ]
+          }
+        }
+      },
+      "R_54": {
+        "native_sha256": "7cf5c42f4e2749815353763b888c03780e9060e92feaeeb2fd85c67c0bcb82ee",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 22,
+          "native_offset": "0x148",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [
+                  736
+                ],
+                []
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              4,
+              15
+            ]
+          }
+        }
+      },
+      "R_55": {
+        "native_sha256": "17bdfcf7afccfeb13663251f76d2599ecb788741e958ac37f403dc3ec7d96b09",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 23,
+          "native_offset": "0x155",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [
+                  736
+                ],
+                []
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              4,
+              15
+            ]
+          }
+        }
+      },
+      "R_56": {
+        "native_sha256": "4339dae4b2b2fad0d847f9da63fe8885ab0f46f021d4e7166ce4678f7bfd483f",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 23,
+          "native_offset": "0x155",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [
+                  736
+                ],
+                []
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              4,
+              15
+            ]
+          }
+        }
+      },
+      "R_57": {
+        "native_sha256": "74f14ec760ae33140ab047350b8d0e7cf8c880ad1959403576461db181e29384",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 23,
+          "native_offset": "0x155",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [
+                  736
+                ],
+                []
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              4,
+              15
+            ]
+          }
+        }
+      },
+      "R_58": {
+        "native_sha256": "c2277e2ca964f2e48050940ec1d471d8204b82558f8d696f385f56b7061e4204",
+        "first_body_change": {
+          "scene": 0,
+          "section": 0,
+          "index": 23,
+          "native_offset": "0x155",
+          "native": {
+            "op": "0x1",
+            "args": [],
+            "condition": {
+              "op": "0x5",
+              "args": [
+                [
+                  736
+                ],
+                []
+              ]
+            }
+          },
+          "port": {
+            "op": "0x78",
+            "args": [
+              0,
+              0,
+              4,
+              15
+            ]
+          }
+        }
+      }
+    },
+    "only_native": [],
+    "only_port": []
+  },
+  "bitmaps": {
+    "106": {
+      "size": [
+        288,
+        28
+      ],
+      "rgb_equal": true,
+      "opaque": true
+    },
+    "302": {
+      "size": [
+        288,
+        24
+      ],
+      "rgb_equal": true,
+      "opaque": true
+    },
+    "341": {
+      "size": [
+        48,
+        48
+      ],
+      "rgb_equal": true,
+      "opaque": true
+    },
+    "344": {
+      "size": [
+        48,
+        48
+      ],
+      "rgb_equal": true,
+      "opaque": true
+    },
+    "343": {
+      "size": [
+        48,
+        48
+      ],
+      "rgb_equal": true,
+      "opaque": true
+    },
+    "342": {
+      "size": [
+        48,
+        48
+      ],
+      "rgb_equal": true,
+      "opaque": true
+    }
+  }
+}

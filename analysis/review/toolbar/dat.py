@@ -1,0 +1,9 @@
+from disasm import *
+import struct
+for a,n in [(0x474e33,9),(0x4199bb,4),(0x419f89,3),(0x47523c,10)]:
+    print(hex(a),[hex(x) for x in struct.unpack('<'+str(n)+'I',p.get_data(a-base,4*n))])
+for a in (0x48e860,0x48e878,0x48e8c4,0x48e8d0,0x48e8d8,0x48e8e0,0x48e8ec,0x48e8f8,0x48e908,0x48e918,0x48e924,0x48e930,0x48e940,0x48e94c,0x48eba8,0x555000):
+    print(hex(a),p.get_data(a-base,128).split(b'\0')[0].decode('gb18030'))
+for a in (0x486828,0x48682c,0x486900,0x486904,0x486908,0x48690c,0x486910,0x486914,0x486918,0x48691c):
+    x,=struct.unpack('<I',p.get_data(a-base,4))
+    print(hex(a),x)

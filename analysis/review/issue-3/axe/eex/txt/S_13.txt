@@ -1,0 +1,4256 @@
+; S_13.wagan  EEX v1.2  size=89127  scenes=3  scenario_index=27
+
+==============================================================================
+SCENE 0  @16  sections=1
+
+-- section 0.0 @18
+  WHEN 02 comment "战前过渡"
+  DO:
+00002b    0     44 battle_init 
+00002d    1     45 battle_settings 0 0 30 52 0 -1 1 0 1 1
+000059    2     46 battle_allies  20 slots
+                 slot  15: 31 1 30 9 2 2 -1 3 4 0 0
+                 slot  16: 504 1 30 10 2 -1 -1 5 4 0 0
+                 slot  17: 505 1 31 9 2 -1 -1 5 4 0 0
+                 slot  18: -1 1 31 10 2 -1 -1 5 4 0 0
+                 slot  19: -1 1 21 13 2 0 -1 1 -1 0 0
+                 slot  20: -1 1 15 3 2 -1 -1 2 -1 0 0
+                 slot  21: -1 1 0 11 1 -1 -1 6 -1 25 10
+                 slot  22: -1 1 0 6 1 -1 -1 -1 -1 0 0
+                 slot  23: -1 1 21 10 2 2 -1 -1 -1 0 0
+                 slot  24: -1 1 1 18 1 4 -1 1 -1 0 0
+00046b    3     47 battle_enemies  80 slots
+                 slot  35: 100 0 0 1 18 1 6 -1 2 -1 5 19
+                 slot  36: 125 0 0 0 17 1 2 -1 2 -1 6 21
+                 slot  37: 124 0 0 0 19 1 2 -1 2 111 5 21
+                 slot  38: 274 0 0 1 16 1 1 0 0 112 9 21
+                 slot  39: 275 0 0 1 17 1 1 0 0 111 9 23
+                 slot  40: 752 0 0 0 20 1 0 2 0 112 12 20
+                 slot  41: 753 0 0 0 21 1 0 2 0 111 12 23
+                 slot  42: 334 0 0 1 19 1 1 0 0 112 14 18
+                 slot  43: 335 0 0 1 20 1 1 0 0 111 0 0
+                 slot  44: 318 0 0 0 15 1 0 2 0 112 0 0
+                 slot  45: 319 0 0 0 16 1 0 2 0 111 0 0
+                 slot  46: 32 0 0 41 14 3 6 -1 5 32 0 0
+                 slot  47: 111 0 0 40 13 3 2 -1 5 111 0 0
+                 slot  48: 112 0 0 40 15 3 2 -1 5 112 0 0
+                 slot  49: 115 0 0 42 13 3 2 -1 5 115 0 0
+                 slot  50: 105 0 0 42 15 3 2 -1 5 105 0 0
+                 slot  51: 109 0 0 40 14 3 2 -1 5 109 0 0
+                 slot  52: 110 0 0 42 14 3 2 -1 5 110 0 0
+                 slot  53: 336 0 0 41 12 3 1 0 5 336 0 0
+                 slot  54: 337 0 0 41 13 3 1 0 5 337 2 7
+                 slot  55: 276 0 0 41 15 3 1 0 5 276 11 23
+                 slot  56: 277 0 0 41 16 3 1 0 5 277 2 7
+                 slot  57: 99 1 1 18 3 2 4 -1 1 -1 2 7
+                 slot  58: 36 1 1 17 3 2 4 -1 1 -1 2 7
+                 slot  59: 718 1 1 17 5 2 0 0 1 -1 2 7
+                 slot  60: 719 1 1 18 5 2 0 0 1 -1 2 7
+                 slot  61: 358 1 1 16 6 2 0 -1 1 -1 2 7
+                 slot  62: 222 1 1 17 6 2 0 0 1 -1 2 7
+                 slot  63: 223 1 1 18 6 2 0 0 1 -1 27 10
+                 slot  64: 359 1 1 19 6 2 0 -1 1 -1 27 10
+                 slot  65: 282 1 1 15 12 2 0 -1 1 -1 27 10
+                 slot  66: 283 1 1 16 12 2 -1 -1 1 -1 27 10
+                 slot  67: 246 1 1 17 13 2 0 0 -1 -1 0 0
+                 slot  68: 247 1 1 18 13 2 -1 0 -1 -1 0 0
+                 slot  69: 210 -1 0 25 9 1 -1 -1 -1 -1 0 0
+                 slot  70: 211 -1 0 25 10 1 -1 -1 -1 -1 0 0
+                 slot  71: 360 -1 0 29 4 2 -1 -1 -1 -1 0 0
+                 slot  72: 361 -1 0 30 4 2 -1 -1 -1 -1 0 0
+                 slot  73: 362 -1 -1 31 4 2 -1 -1 -1 -1 0 0
+                 slot  74: 234 -1 -1 30 15 0 -1 2 -1 -1 0 0
+                 slot  75: 235 -1 -1 31 15 0 -1 2 -1 -1 0 0
+                 slot  76: 236 -1 -1 32 15 0 -1 -1 -1 -1 0 0
+                 slot  77: 80 1 1 22 21 2 4 -1 2 -1 0 0
+                 slot  78: 350 1 1 21 20 2 1 0 2 -1 0 0
+                 slot  79: 492 1 1 22 20 2 1 -1 2 -1 0 0
+                 slot  80: 370 1 1 21 18 2 0 0 2 -1 0 0
+                 slot  81: 371 1 1 22 18 2 0 0 2 -1 0 0
+                 slot  82: 284 1 1 21 23 2 -1 -1 2 -1 0 0
+                 slot  83: 285 1 1 22 23 2 -1 -1 2 -1 0 0
+                 slot  84: 493 1 1 31 19 2 1 -1 0 -1 0 0
+                 slot  85: 730 1 1 31 18 2 -1 0 0 -1 0 0
+                 slot  86: 310 1 1 30 19 2 -1 -1 0 -1 0 0
+                 slot  87: 311 1 1 32 19 2 -1 -1 0 -1 0 0
+                 slot  88: 260 1 1 10 18 2 -1 -1 -1 -1 0 0
+                 slot  89: 261 1 1 11 18 2 -1 -1 -1 -1 0 0
+                 slot  90: 320 1 1 12 18 2 -1 -1 -1 -1 0 0
+                 slot  91: 321 1 1 13 18 2 -1 -1 -1 -1 0 0
+                 slot  92: 372 1 1 20 27 2 -1 0 0 -1 0 0
+                 slot  93: 224 1 1 23 27 2 -1 0 0 -1 0 0
+                 slot  94: 720 1 1 19 28 2 -1 0 0 -1 0 0
+                 slot  95: 721 1 1 24 28 2 -1 0 0 -1 0 0
+                 slot  96: 327 -1 -1 40 9 2 -1 -1 -1 -1 0 0
+                 slot  97: 328 -1 -1 42 9 2 -1 -1 -1 -1 0 0
+                 slot  98: 329 -1 -1 41 10 2 -1 -1 -1 -1 0 0
+                 slot  99: 330 -1 -1 40 11 2 -1 -1 -1 -1 0 0
+                 slot 100: 331 -1 -1 42 11 2 -1 -1 -1 -1 0 0
+                 slot 101: 187 -1 1 31 12 2 -1 -1 5 1010 0 0
+                 slot 102: 84 0 1 21 21 1 -1 -1 -1 -1 0 0
+                 slot 103: 42 1 1 4 31 2 4 -1 -1 -1 0 0
+                 slot 104: 278 1 1 3 31 2 1 0 -1 -1 0 0
+                 slot 105: 279 1 1 2 31 2 1 0 -1 -1 0 0
+                 slot 106: 338 1 1 1 31 2 1 0 -1 -1 0 0
+                 slot 107: 339 1 1 0 31 2 1 0 -1 -1 0 0
+                 slot 108: 44 1 1 4 1 2 4 -1 -1 -1 0 0
+                 slot 109: 280 1 1 3 1 2 1 0 -1 -1 0 0
+                 slot 110: 281 1 1 2 1 2 1 0 -1 -1 0 0
+                 slot 111: 340 1 1 1 1 2 1 0 -1 -1 0 0
+                 slot 112: 341 1 1 0 1 2 1 0 -1 -1 0 0
+                 slot 113: 731 1 1 23 20 2 1 0 2 -1 0 0
+                 slot 114: 732 1 1 23 21 2 1 0 2 -1 0 0
+0015ed    4     IF 05 test_flags [776] []   {len=444, skip->#23}
+0015fd    5       IF 02 comment "HEX我军设定"   {len=422, skip->#22}
+001611    6         4b op_4b 0 42 16 2 1
+00162d    7         4b op_4b 1 30 10 2 1
+001649    8         4b op_4b 2 31 11 2 1
+001665    9         4b op_4b 3 42 17 3 1
+001681   10         4b op_4b 4 43 16 3 1
+00169d   11         4b op_4b 5 43 17 3 1
+0016b9   12         4b op_4b 6 21 22 1 1
+0016d5   13         4b op_4b 7 29 8 2 1
+0016f1   14         4b op_4b 8 29 9 2 1
+00170d   15         4b op_4b 9 29 10 2 1
+001729   16         4b op_4b 10 30 8 2 1
+001745   17         4b op_4b 11 31 8 2 1
+001761   18         4b op_4b 12 32 8 2 1
+00177d   19         4b op_4b 13 32 9 2 1
+001799   20         4b op_4b 14 32 10 2 1
+0017b5   21         }
+0017b7   22       }
+0017b9   23     IF 05 test_flags [] [776]   {len=444, skip->#42}
+0017c9   24       IF 02 comment "HEX我军设定"   {len=422, skip->#41}
+0017dd   25         4b op_4b 0 31 11 2 1
+0017f9   26         4b op_4b 1 30 10 2 1
+001815   27         4b op_4b 2 31 11 2 1
+001831   28         4b op_4b 3 42 17 3 1
+00184d   29         4b op_4b 4 43 16 3 1
+001869   30         4b op_4b 5 43 17 3 1
+001885   31         4b op_4b 6 21 22 1 1
+0018a1   32         4b op_4b 7 29 8 2 1
+0018bd   33         4b op_4b 8 29 9 2 1
+0018d9   34         4b op_4b 9 29 10 2 1
+0018f5   35         4b op_4b 10 30 8 2 1
+001911   36         4b op_4b 11 31 8 2 1
+00192d   37         4b op_4b 12 32 8 2 1
+001949   38         4b op_4b 13 32 9 2 1
+001965   39         4b op_4b 14 32 10 2 1
+001981   40         }
+001983   41       }
+001985   42     IF 02 comment "个人装备设定"   {len=132, skip->#49}
+00199a   43       48 battle_equipment 32 34 0 0 0 1
+0019b4   44       48 battle_equipment 42 29 0 9 0 11
+0019ce   45       48 battle_equipment 44 12 0 0 0 1
+0019e8   46       48 battle_equipment 99 21 0 6 0 1
+001a02   47       48 battle_equipment 80 6 0 0 0 1
+001a1c   48       }
+001a1e   49     27 change_scene 3 -1 -1 -1 13
+001a34   50     1c fade_out 
+001a36   51     78 data_transfer 0 0 8 1
+001a4a   52     78 data_transfer 0 1 187 1
+001a5e   53     78 data_transfer 0 0 8 18
+001a72   54     78 data_transfer 0 1 187 18
+001a86   55     78 data_transfer 0 0 8 27
+001a9a   56     78 data_transfer 0 1 187 27
+001aae   57     24 play_sound 25
+001ab4   58     IF 02 comment "战前对话"   {len=8051, skip->#239}
+001ac5   59       77 int_var_op 2 0 2 0 416
+001adf   60       78 data_transfer 0 1 504 1
+001af3   61       78 data_transfer 0 1 505 1
+001b07   62       50 unit_status 125 6 1 0
+001b19   63       50 unit_status 125 -1 0 0
+001b2b   64       14 dialog "&宋金刚\n越王千岁！\n趁响马还没察觉，快下令进攻吧！\n&杨素\n呵呵呵呵。我军长途行军，远来\n劳顿，现在还不是我们出手的时候。\n&宋金刚\n是！千岁圣明。\n&宋金刚\n（昨天下午他已亲自进城访察过一遍，\n想必早有安排了吧？还让我们昨夜整晚\n守在这里傻等……这老狐狸真可恶！）"
+001c2d   65       IF 02 comment "杨林等秦琼"   {len=675, skip->#80}
+001c40   66         4f unit_op_4f 32 -1 3 0 0 0
+001c5a   67         09 delay 7
+001c62   68         4f unit_op_4f 32 -1 1 0 0 0
+001c7c   69         09 delay 7
+001c84   70         4f unit_op_4f 32 -1 2 0 0 0
+001c9e   71         14 dialog "&杨林\n嗯……\n为何还不见叔宝回还？"
+001cc4   72         4f unit_op_4f 115 32 -1 0 0 0
+001cde   73         4f unit_op_4f 32 115 -1 0 0 0
+001cf8   74         14 dialog "&苏凤\n父王！孩儿早就说过，那管毅与\n秦琼皆与响马勾缠不清，岂可轻信？\n&苏凤\n如越王书信中所说，天下响马此次皆来\n为秦母拜寿，那秦琼自然便是贼首，父\n王还不下令攻杀此贼，等他作甚？\n&杨林\n休得莽撞！\n&杨林\n秦琼奉本王之命追查劫皇杠一案，\n此番他召集天下响马在济南相会，\n焉知不是为了办案？\n&杨林\n我们不明就里，若就这样杀进城去，\n万一冤枉了他，那该如何是好？"
+001e57   75         4f unit_op_4f 115 -1 2 0 0 0
+001e71   76         14 dialog "&苏凤\n哼，我看父王只是看他们\n两个顺眼，有意偏袒罢了……"
+001ead   77         4f unit_op_4f 32 -1 3 0 0 0
+001ec7   78         4f unit_op_4f 115 -1 3 0 0 0
+001ee1   79         }
+001ee3   80       IF 05 test_flags [] [776]   {len=3204, skip->#148}
+001ef3   81         IF 02 comment "管毅骗杨林"   {len=3183, skip->#147}
+001f06   82           4c unit_op_4c 0 187 0
+001f16   83           4c unit_op_4c 0 0 0
+001f26   84           32 actor_move 0 187 0 31 14 2
+001f46   85           32 actor_move 0 0 0 30 14 2
+001f66   86           14 dialog "&秦琼01\n奉靠山王之命出城见驾，\n尔等军兵闪开了！"
+001f9a   87           32 actor_move 0 235 0 30 16 0
+001fba   88           32 actor_move 0 187 0 39 13 1
+001fda   89           32 actor_move 0 0 0 39 15 1
+001ffa   90           14 dialog "&秦琼01\n秦琼拜见父王。"
+002015   91           IF 05 test_flags [775] []   {len=31, skip->#94}
+002025   92             14 dialog "&管毅\n管毅拜见父王千岁。"
+002042   93             }
+002044   94           IF 05 test_flags [] [775]   {len=31, skip->#97}
+002054   95             14 dialog "&管毅\n管毅拜见王驾千岁。"
+002071   96             }
+002073   97           14 dialog "&杨林\n唔，我儿可知为父\n此次为何召你出城相见？\n&秦琼01\n孩儿为了查案，利用一些江湖关系，\n召集天下响马会聚济南，想必此事给\n父王惹来了麻烦，因此召我前来解释。\n&杨林\n嗯，不瞒我儿，京中的越王杨素已调\n集精兵驻扎在济南城西，并约为父一\n同出兵，誓要将响马剿灭在济南城内。\n&杨林\n你若再不出城，势必要与\n那些响马玉石俱焚了！\n&秦琼01\n父王此时万万不可动兵！孩儿刚从响\n马那里打听出一些皇杠案的消息，一\n旦此时攻杀响马，岂不又要断了线索？\n&杨林\n皇杠一案事小，剿灭响马事大。\n你二人且退在一旁，待接到杨素\n号箭，随为父一同出兵！\n&秦琼01\n……"
+002280   98           IF 05 test_flags [775] []   {len=194, skip->#101}
+002290   99             14 dialog "&管毅\n父王且慢，孩儿尚有一事禀报。\n&管毅\n孩儿从响马那里探听到消息，说兖州\n大盗尚青山、夏遇山勾结黄海海贼屈\n突兴，欲图登州。\n&管毅\n今父王率众家太保离开登州，城内\n空虚，恐怕贼寇会借机取事。"
+002350  100             }
+002352  101           IF 05 test_flags [] [775]   {len=194, skip->#104}
+002362  102             14 dialog "&管毅\n千岁且慢，末将尚有一事禀报。\n&管毅\n末将从响马那里探听到消息，说兖州\n大盗尚青山、夏遇山勾结黄海海贼屈\n突兴，欲图登州。\n&管毅\n今千岁率众家太保离开登州，城内\n空虚，恐怕贼寇会借机取事。"
+002422  103             }
+002424  104           50 unit_status 32 2 0 0
+002436  105           14 dialog "&杨林\n唔！？"
+002447  106           50 unit_status 32 0 0 0
+002459  107           14 dialog "&杨林\n竟有此事？……\n&管毅\n保全登州要紧，\n请王驾火速率兵返回登州。"
+0024a0  108           4f unit_op_4f 32 -1 2 0 0 0
+0024ba  109           14 dialog "&杨林\n嗯……登州眼下只有丁良和杨道源\n两个孩儿把守，的确十分危险。"
+002500  110           4f unit_op_4f 32 -1 1 0 0 0
+00251a  111           14 dialog "&杨林\n苏凤！登州危急，\n为父要亲率兵马回援，\n这里的事情交给你了！\n&苏凤\n父王放心！"
+002570  112           4f unit_op_4f 32 -1 3 0 0 0
+00258a  113           14 dialog "&杨林\n秦琼！你随为父回援登州。\n管毅！你与苏凤等人留下，\n帮助越王擒拿响马！\n&管毅\n是！"
+0025e4  114           32 actor_move 0 32 0 43 1 2
+002604  115           32 actor_move 0 111 0 42 1 2
+002624  116           32 actor_move 0 112 0 41 1 2
+002644  117           32 actor_move 0 327 0 40 1 2
+002664  118           32 actor_move 0 328 0 43 2 2
+002684  119           32 actor_move 0 329 0 42 2 2
+0026a4  120           32 actor_move 0 330 0 41 2 2
+0026c4  121           32 actor_move 0 331 0 40 2 2
+0026e4  122           4f unit_op_4f 0 187 -1 0 0 0
+0026fe  123           4f unit_op_4f 187 0 -1 0 0 0
+002718  124           14 dialog "&秦琼01\n贤弟，老杨林将令已下，\n我也身不由己，这里的事情\n只能由你独自来应付了。\n&管毅\n城中的兄弟危在旦夕，此时能将老\n杨林骗走已是万幸。秦兄只管放心\n前往登州，小弟自有周旋之法。\n&秦琼01\n保重。"
+0027db  125           32 actor_move 0 187 0 43 3 2
+0027fb  126           31 actor_select 1 -1 39 1 43 3 6
+002821  127           32 actor_move 0 115 0 41 14 3
+002841  128           32 actor_move 0 109 0 42 13 3
+002861  129           4f unit_op_4f 0 115 -1 0 0 0
+00287b  130           14 dialog "&苏凤\n哼，姓管的，你花言巧语骗走父王，\n到底又要耍什么鬼花样？"
+0028bd  131           IF 05 test_flags [775] []   {len=98, skip->#134}
+0028cd  132             14 dialog "&管毅\n八哥休要诬谄好人，\n我可是处处为了父王着想。\n&苏凤\n哼，有父王将令在此，\n不怕你耍滑头！"
+00292d  133             }
+00292f  134           IF 05 test_flags [] [775]   {len=104, skip->#137}
+00293f  135             14 dialog "&管毅\n八太保休要诬谄好人，\n我可是处处为了王驾千岁着想。\n&苏凤\n哼，有父王将令在此，\n不怕你耍滑头！"
+0029a5  136             }
+0029a7  137           50 unit_status 115 6 1 0
+0029b9  138           50 unit_status 115 0 0 0
+0029cb  139           14 dialog "&苏凤\n众将听令！坚守营盘，一旦发现\n响马企图从东门逃走，格杀勿论！"
+002a11  140           4f unit_op_4f 0 -1 3 0 0 0
+002a2b  141           14 dialog "&管毅\n（此次登州兵马精锐尽出，\n我无论如何都要设法牵\n制住苏凤，阻止他出击。）\n&苏凤\n（这姓管的诡计多端，我要密切\n关注他的动向，一旦发现不轨企\n图，立即将其拿下！）"
+002ad1  142           4e unit_op_4e 0 115 0 0 0 0 6 5 115 0 0
+002b0b  143           4e unit_op_4e 0 109 0 0 0 0 6 5 109 0 0
+002b45  144           77 int_var_op 2 0 2 0 8
+002b5f  145           78 data_transfer 0 1 0 32
+002b73  146           }
+002b75  147         }
+002b77  148       IF 05 test_flags [776] []   {len=2275, skip->#187}
+002b87  149         IF 02 comment "秦琼骗杨林"   {len=2254, skip->#186}
+002b9a  150           4c unit_op_4c 0 187 0
+002baa  151           32 actor_move 0 187 0 31 14 2
+002bca  152           14 dialog "&秦琼01\n奉靠山王之命出城见驾，\n尔等军兵闪开了！"
+002bfe  153           32 actor_move 0 235 0 30 16 0
+002c1e  154           32 actor_move 0 187 0 39 13 1
+002c3e  155           50 unit_status 187 9 1 1
+002c50  156           50 unit_status 187 2 0 0
+002c62  157           14 dialog "&秦琼01\n父王，登州危矣！\n孩儿有眼无珠，荐人\n不当，请父王治罪！"
+002ca5  158           50 unit_status 187 0 0 0
+002cb7  159           14 dialog "&杨林\n唔？我儿何出此言？\n又因何盔歪甲斜，如此狼狈？\n&秦琼01\n回禀父王，孩儿为了查案，利用一些\n江湖关系，召集天下响马会聚济南，\n想从他们口中套问出一些案情线索。\n&秦琼01\n谁知不问不知道，一问吓一跳，\n原来兖州大盗尚青山、夏遇山已勾结\n黄海海贼屈突兴，欲于近日突袭登州。\n&秦琼01\n孩儿获知此事，又惊又急，\n奈何没有机会脱身，无法通知父王。\n&秦琼01\n正值此时，闻报父王领兵来到济南，\n我正想借机来向父王禀报。\n&秦琼01\n哪知那管毅突然反水，打伤孩儿，并把\n父王离开登州的消息告诉了尚青山。\n&秦琼01\n如今尚青山已领一路响马冲出济南\n北门，杀奔登州去了！"
+002ecf  160           50 unit_status 32 2 0 0
+002ee1  161           14 dialog "&杨林\n唔！？"
+002ef2  162           50 unit_status 32 0 0 0
+002f04  163           14 dialog "&杨林\n眼下登州只有十一太保丁良和\n七太保杨道源二人把守，\n两路响马若是联手攻城，岂不危急？\n&秦琼01\n正是如此，请父王\n率领全军火速回援登州！"
+002f91  164           4f unit_op_4f 32 -1 2 0 0 0
+002fab  165           14 dialog "&杨林\n嗯……\n&杨林\n（叔宝所言，未知真假。倘若他与\n响马本是一伙，想要骗本王退兵，\n也会这么说的……我岂能轻易上当？）"
+003023  166           4f unit_op_4f 32 -1 1 0 0 0
+00303d  167           14 dialog "&杨林\n……那管毅反复无常，再度从贼，\n这也是本王用人不察，不能全怪叔宝。\n&杨林\n如今老夫与杨素约定共同擒拿响马，\n若我未开战而先退兵，便是失信于他。\n&杨林\n料那些兖州的响马只是乌合之众，何\n须本王亲自出马，我有意分与你一千\n铁骑，代本王回援登州，你可愿意么？\n&秦琼01\n……是，孩儿遵命。"
+003159  168           32 actor_move 0 187 0 43 1 2
+003179  169           4f unit_op_4f 32 -1 0 0 0 0
+003193  170           14 dialog "&杨林\n尔等众将随秦琼返回登州。\n记住！沿路要紧紧跟着他，\n不可让他离开你们的视线！\n&重骑兵12\n遵命！"
+0031f9  171           32 actor_move 0 327 0 42 1 2
+003219  172           32 actor_move 0 328 0 41 1 2
+003239  173           32 actor_move 0 329 0 43 2 2
+003259  174           32 actor_move 0 330 0 42 2 2
+003279  175           32 actor_move 0 331 0 41 2 2
+003299  176           14 dialog "&秦琼01\n（看来杨林并不完全相信我，我不可在\n此时与他违拗，还是先回登州再做计议\n吧……苍天保佑众家兄弟平安脱险！）"
+00330e  177           31 actor_select 1 -1 39 1 43 3 6
+003334  178           4f unit_op_4f 32 -1 3 0 0 0
+00334e  179           50 unit_status 32 6 1 0
+003360  180           50 unit_status 32 0 0 0
+003372  181           14 dialog "&杨林\n众将听令！坚守营盘，一旦发现\n响马企图从东门逃走，格杀勿论！"
+0033b8  182           4e unit_op_4e 0 32 0 0 0 0 6 5 32 0 0
+0033f2  183           4e unit_op_4e 0 115 0 0 0 0 6 5 115 0 0
+00342c  184           4e unit_op_4e 0 109 0 0 0 0 6 5 109 0 0
+003466  185           }
+003468  186         }
+00346a  187       IF 02 comment "我军本队出现"   {len=1181, skip->#229}
+00347f  188         4c unit_op_4c 0 504 0
+00348f  189         4c unit_op_4c 0 505 0
+00349f  190         4c unit_op_4c 0 31 0
+0034af  191         4c unit_op_4c 1 -1 1
+0034bf  192         4c unit_op_4c 1 -1 2
+0034cf  193         4c unit_op_4c 1 -1 7
+0034df  194         4c unit_op_4c 1 -1 8
+0034ef  195         4c unit_op_4c 1 -1 9
+0034ff  196         4c unit_op_4c 1 -1 10
+00350f  197         4c unit_op_4c 1 -1 11
+00351f  198         4c unit_op_4c 1 -1 12
+00352f  199         4c unit_op_4c 1 -1 13
+00353f  200         4c unit_op_4c 1 -1 14
+00354f  201         77 int_var_op 2 0 2 0 416
+003569  202         78 data_transfer 0 1 504 1
+00357d  203         78 data_transfer 0 1 505 1
+003591  204         50 unit_status 4 6 1 0
+0035a3  205         50 unit_status 4 -1 0 0
+0035b5  206         IF 02 comment "表情变化（单二微怒）"   {len=48, skip->#210}
+0035d2  207           77 int_var_op 2 0 2 0 266
+0035ec  208           78 data_transfer 0 1 4 1
+003600  209           }
+003602  210         14 dialog "&单雄信\n单雄信在此！\n杨素老贼在哪里？\n还我五路绿林兄弟命来！"
+003643  211         4f unit_op_4f 4 20 -1 0 0 0
+00365d  212         4f unit_op_4f 20 4 -1 0 0 0
+003677  213         14 dialog "&贾润甫\n五哥请冷静！眼下当务之急\n是护送叔宝的家眷出城，\n急于找杨素寻仇只会误了大事！\n&单雄信\n嗯！知道了。"
+0036e5  214         4f unit_op_4f 4 -1 2 0 0 0
+0036ff  215         4f unit_op_4f 20 -1 2 0 0 0
+003719  216         14 dialog "&贾润甫\n现在历城县被官兵团团围住，济南城东\n西又各有杨林与杨素的人马驻扎，我们\n要想脱出济南，只有走南北两座城门。\n&贾润甫\n何去何从，请五哥小心定夺。\n&单雄信\n小心什么！\n兄弟同心，其利断金。我们大家齐心\n合力，还怕杀不出这小小的济南府么？"
+003808  217         50 unit_status 4 7 1 0
+00381a  218         50 unit_status 4 -1 0 0
+00382c  219         IF 02 comment "表情变化（单二正常）"   {len=48, skip->#223}
+003849  220           77 int_var_op 2 0 2 0 5
+003863  221           78 data_transfer 0 1 4 1
+003877  222           }
+003879  223         14 dialog "&单雄信\n大家跟我来！"
+003892  224         50 unit_status 31 2 0 0
+0038a4  225         14 dialog "&柳周臣\n家有千口，主事一人。\n大家紧紧跟着单二员外，不要走散了！"
+0038e8  226         50 unit_status 31 0 0 0
+0038fa  227         32 actor_move 0 235 0 31 15 0
+00391a  228         }
+00391c  229       24 play_sound 255
+003922  230       09 delay 5
+00392a  231       24 play_sound 25
+003930  232       19 victory_cond_text "胜利条件\n★·单雄信到达指定地点\n★·击退杨素\n\n失败条件\n☆·秦琼家眷败退\n☆·管毅败退\n☆·单雄信败退\n☆·回合数超过30"
+0039a9  233       1a battle_goal_text "单雄信杀出济南！"
+0039be  234       5b op_5b 16 1 19 1 0
+0039dc  235       5b op_5b 39 15 39 18 0
+0039fa  236       5b op_5b 20 31 23 31 0
+003a18  237       5b op_5b 3 19 3 22 0
+003a36  238       }
+003a38  239     IF 02 comment "初始化数据"   {len=2071, skip->#347}
+003a4b  240       IF 02 comment "一级"   {len=392, skip->#257}
+003a58  241         77 int_var_op 2 2799 2 0 0
+003a72  242         77 int_var_op 2 2800 2 0 0
+003a8c  243         77 int_var_op 2 2801 2 0 0
+003aa6  244         77 int_var_op 2 2802 2 0 0
+003ac0  245         77 int_var_op 2 2803 2 0 0
+003ada  246         77 int_var_op 2 2804 2 0 0
+003af4  247         77 int_var_op 2 2805 2 0 0
+003b0e  248         77 int_var_op 2 2806 2 0 0
+003b28  249         77 int_var_op 2 2807 2 0 0
+003b42  250         77 int_var_op 2 2808 2 0 0
+003b5c  251         77 int_var_op 2 2809 2 0 0
+003b76  252         77 int_var_op 2 2810 2 0 0
+003b90  253         77 int_var_op 2 2989 2 0 0
+003baa  254         77 int_var_op 2 2998 2 0 0
+003bc4  255         77 int_var_op 2 2999 2 0 0
+003bde  256         }
+003be0  257       IF 02 comment "二级"   {len=336, skip->#276}
+003bed  258         77 int_var_op 1 0 2 0 4926544
+003c07  259         77 int_var_op 1 1 2 5 3051
+003c21  260         77 int_var_op 2 10 2 0 0
+003c3b  261         IF 79 test_int_var 4 10 2 0 15   {len=226, skip->#275}
+003c59  262           77 int_var_op 2 0 2 1 0
+003c73  263           IF 79 test_int_var 4 0 0 0 -1   {len=28, skip->#266}
+003c91  264             77 int_var_op 0 1 2 0 255
+003cab  265             }
+003cad  266           IF 03 else    {len=48, skip->#270}
+003cb3  267             78 data_transfer 1 0 EV[0] 18
+003cc7  268             77 int_var_op 0 1 2 4 1
+003ce1  269             }
+003ce3  270           77 int_var_op 1 0 0 0 36
+003cfd  271           77 int_var_op 1 1 0 0 4
+003d17  272           77 int_var_op 2 10 0 0 1
+003d31  273           76 goto -254   -> 0.0 #261 (@3c3b)
+003d39  274           }
+003d3b  275         }
+003d3d  276       IF 02 comment "三级"   {len=554, skip->#308}
+003d4a  277         78 data_transfer 0 0 8 20
+003d5e  278         IF 79 test_int_var 4 0 0 0 24   {len=22, skip->#281}
+003d7c  279           78 data_transfer 3035 0 8 21
+003d90  280           }
+003d92  281         78 data_transfer 0 0 13 23
+003da6  282         IF 79 test_int_var 4 0 0 0 46   {len=22, skip->#285}
+003dc4  283           78 data_transfer 3036 0 13 24
+003dd8  284           }
+003dda  285         78 data_transfer 0 0 0 20
+003dee  286         IF 79 test_int_var 4 0 0 0 23   {len=22, skip->#289}
+003e0c  287           78 data_transfer 3038 0 0 21
+003e20  288           }
+003e22  289         78 data_transfer 0 0 1 20
+003e36  290         IF 79 test_int_var 4 0 0 0 25   {len=22, skip->#293}
+003e54  291           78 data_transfer 3039 0 1 21
+003e68  292           }
+003e6a  293         78 data_transfer 0 0 21 20
+003e7e  294         IF 79 test_int_var 4 0 0 0 35   {len=22, skip->#297}
+003e9c  295           78 data_transfer 3040 0 21 21
+003eb0  296           }
+003eb2  297         78 data_transfer 3005 0 21 33
+003ec6  298         78 data_transfer 3041 0 23 33
+003eda  299         78 data_transfer 3042 0 22 34
+003eee  300         78 data_transfer 0 0 19 20
+003f02  301         IF 79 test_int_var 4 0 0 0 26   {len=22, skip->#304}
+003f20  302           78 data_transfer 3043 0 19 21
+003f34  303           }
+003f36  304         78 data_transfer 3044 0 4 33
+003f4a  305         78 data_transfer 3045 0 24 33
+003f5e  306         78 data_transfer 3046 0 24 34
+003f72  307         }
+003f74  308       IF 02 comment "四级"   {len=239, skip->#322}
+003f81  309         IF 79 test_int_var 4 3223 1 0 3   {len=207, skip->#321}
+003f9f  310           IF 02 comment "重算"   {len=192, skip->#320}
+003fac  311             78 data_transfer 0 0 24 2
+003fc0  312             77 int_var_op 2 0 1 4 3451
+003fda  313             78 data_transfer 33 0 24 34
+003fee  314             77 int_var_op 2 33 3 4 3257
+004008  315             77 int_var_op 2 33 4 0 100
+004022  316             77 int_var_op 2 3451 2 4 33
+00403c  317             77 int_var_op 2 0 0 4 3451
+004056  318             78 data_transfer 0 1 24 2
+00406a  319             }
+00406c  320           }
+00406e  321         }
+004070  322       IF 02 comment "五级"   {len=210, skip->#332}
+00407d  323         77 int_var_op 2 2990 2 0 -1
+004097  324         77 int_var_op 2 2991 2 0 -1
+0040b1  325         77 int_var_op 2 2992 2 0 -1
+0040cb  326         77 int_var_op 2 2993 2 0 -1
+0040e5  327         77 int_var_op 2 2994 2 0 -1
+0040ff  328         77 int_var_op 2 2995 2 0 -1
+004119  329         77 int_var_op 2 2996 2 0 -1
+004133  330         77 int_var_op 2 2997 2 0 -1
+00414d  331         }
+00414f  332       IF 79 test_int_var 4 3190 1 0 1   {len=243, skip->#346}
+00416d  333         IF 02 comment "六级"   {len=228, skip->#345}
+00417a  334           78 data_transfer 1 0 4 26
+00418e  335           IF 79 test_int_var 4 1 0 0 47   {len=142, skip->#341}
+0041ac  336             4d unit_op_4d 0 4 0 0 0 0 0 6 5 2 -1 0 0
+0041f0  337             77 int_var_op 2 0 2 0 5
+00420a  338             78 data_transfer 0 1 4 40
+00421e  339             77 int_var_op 2 3020 2 0 1
+004238  340             }
+00423a  341           IF 03 else    {len=28, skip->#344}
+004240  342             77 int_var_op 2 3020 2 0 0
+00425a  343             }
+00425c  344           }
+00425e  345         }
+004260  346       }
+004262  347     5a ui_5a 
+004264  348     0b set_flag 513 1
+004270  349     08 set_result 1
+004276  350     }
+
+==============================================================================
+SCENE 1  @4278  sections=109
+
+-- section 1.0 @427a
+  WHEN 02 comment "暗杀"
+  WHEN 79 test_int_var 0 0 0 0 0
+  DO:
+0042a3    0     77 int_var_op 1 0 2 0 4926544
+0042bd    1     77 int_var_op 1 1 2 5 2001
+0042d7    2     77 int_var_op 1 2 2 5 2116
+0042f1    3     77 int_var_op 2 0 2 0 0
+00430b    4     IF 79 test_int_var 4 0 2 0 115   {len=252, skip->#19}
+004329    5       77 int_var_op 2 1 2 1 0
+004343    6       IF 79 test_int_var 4 1 0 0 -1   {len=28, skip->#9}
+004361    7         77 int_var_op 0 2 2 0 255
+00437b    8         }
+00437d    9       IF 03 else    {len=48, skip->#13}
+004383   10         78 data_transfer 2 0 EV[1] 33
+004397   11         77 int_var_op 0 1 2 4 2
+0043b1   12         }
+0043b3   13       77 int_var_op 1 0 0 0 36
+0043cd   14       77 int_var_op 1 2 0 0 4
+0043e7   15       77 int_var_op 1 1 0 0 4
+004401   16       77 int_var_op 2 0 0 0 1
+00441b   17       76 goto -280   -> 1.0 #4 (@430b)
+004423   18       }
+004425   19     }
+
+-- section 1.1 @4427
+  WHEN 02 comment "挖宝01"
+  WHEN 25 test_unit_at 1025 21 21
+  WHEN 05 test_flags [] [76]
+  DO:
+004456    0     3d get_item 91 -1 1 1025
+004468    1     0b set_flag 76 1
+004474    2     }
+
+-- section 1.2 @4476
+  WHEN 02 comment "挖宝02"
+  WHEN 25 test_unit_at 1025 22 21
+  WHEN 05 test_flags [] [77]
+  DO:
+0044a5    0     3d get_item 97 -1 1 1025
+0044b7    1     0b set_flag 77 1
+0044c3    2     }
+
+-- section 1.3 @44c5
+  WHEN 02 comment "秘藏1"
+  WHEN 25 test_unit_at 1025 16 12
+  WHEN 05 test_flags [] [57]
+  DO:
+0044f3    0     58 op_58 2 1 0 16 12 1 1
+004515    1     69 popup "获得祭品x3！"
+004526    2     77 int_var_op 2 3010 0 0 3
+004540    3     0b set_flag 57 1
+00454c    4     }
+
+-- section 1.4 @454e
+  WHEN 02 comment "秘藏2"
+  WHEN 25 test_unit_at 1025 28 17
+  WHEN 05 test_flags [] [58]
+  DO:
+00457c    0     58 op_58 2 1 0 28 17 1 1
+00459e    1     69 popup "获得祭品x4！"
+0045af    2     77 int_var_op 2 3010 0 0 4
+0045c9    3     0b set_flag 58 1
+0045d5    4     }
+
+-- section 1.5 @45d7
+  WHEN 02 comment "秘藏3"
+  WHEN 25 test_unit_at 1025 31 27
+  WHEN 05 test_flags [] [59]
+  DO:
+004605    0     58 op_58 2 1 0 31 27 1 1
+004627    1     69 popup "获得辰屑·人x5！"
+00463c    2     77 int_var_op 2 3009 0 0 5
+004656    3     0b set_flag 59 1
+004662    4     }
+
+-- section 1.6 @4664
+  WHEN 02 comment "秘藏4"
+  WHEN 25 test_unit_at 1025 8 7
+  WHEN 05 test_flags [] [91]
+  DO:
+004692    0     58 op_58 2 1 0 8 7 1 1
+0046b4    1     69 popup "获得辰屑·天x4！"
+0046c9    2     77 int_var_op 2 3007 0 0 4
+0046e3    3     0b set_flag 91 1
+0046ef    4     }
+
+-- section 1.7 @46f1
+  WHEN 02 comment "秘藏5"
+  WHEN 25 test_unit_at 1025 14 20
+  WHEN 05 test_flags [] [92]
+  DO:
+00471f    0     58 op_58 2 1 0 14 20 1 1
+004741    1     69 popup "获得辰屑·地x5！"
+004756    2     77 int_var_op 2 3008 0 0 5
+004770    3     0b set_flag 92 1
+00477c    4     }
+
+-- section 1.8 @477e
+  WHEN 02 comment "敌兵启动（徐世芳伏兵）"
+  WHEN 26 test_unit_in_area 1025 14 4 21 13
+  WHEN 40 test_side 2
+  WHEN 05 test_flags [] [10]
+  DO:
+0047cf    0     24 play_sound 255
+0047d5    1     09 delay 5
+0047dd    2     24 play_sound 2
+0047e3    3     IF 02 comment "徐世芳出现"   {len=194, skip->#17}
+0047f6    4       4c unit_op_4c 0 99 0
+004806    5       4c unit_op_4c 0 36 0
+004816    6       4c unit_op_4c 0 718 0
+004826    7       4c unit_op_4c 0 719 0
+004836    8       4c unit_op_4c 0 358 0
+004846    9       4c unit_op_4c 0 222 0
+004856   10       4c unit_op_4c 0 223 0
+004866   11       4c unit_op_4c 0 359 0
+004876   12       4c unit_op_4c 0 282 0
+004886   13       4c unit_op_4c 0 283 0
+004896   14       4c unit_op_4c 0 246 0
+0048a6   15       4c unit_op_4c 0 247 0
+0048b6   16       }
+0048b8   17     50 unit_status 36 6 0 0
+0048ca   18     14 dialog "&刘黑闼\n呜嗷嗷！——"
+0048e3   19     50 unit_status 36 0 0 0
+0048f5   20     4f unit_op_4f 4 99 -1 0 0 0
+00490f   21     50 unit_status 4 2 0 0
+004921   22     14 dialog "&单雄信\n什么？有埋伏！"
+00493c   23     50 unit_status 4 0 0 0
+00494e   24     50 unit_status 99 6 0 0
+004960   25     50 unit_status 99 0 0 0
+004972   26     14 dialog "&徐世芳\n响马哪里走！\n快快下马受降！"
+00499a   27     4f unit_op_4f 20 99 -1 0 0 0
+0049b4   28     50 unit_status 20 6 0 0
+0049c6   29     50 unit_status 20 0 0 0
+0049d8   30     14 dialog "&贾润甫\n徐世芳！来得正好！\n今日贾某人与你做个了断！"
+004a10   31     0b set_flag 10 1
+004a1c   32     IF 05 test_flags [11] []   {len=14, skip->#35}
+004a2c   33       0b set_flag 13 1
+004a38   34       }
+004a3a   35     24 play_sound 255
+004a40   36     09 delay 5
+004a48   37     24 play_sound 25
+004a4e   38     }
+
+-- section 1.9 @4a50
+  WHEN 02 comment "敌兵启动（东城伏兵）"
+  WHEN 26 test_unit_in_area 1025 28 17 34 22
+  WHEN 40 test_side 2
+  WHEN 05 test_flags [] [11]
+  DO:
+004a9f    0     24 play_sound 255
+004aa5    1     09 delay 5
+004aad    2     24 play_sound 2
+004ab3    3     IF 02 comment "东城伏兵出现"   {len=66, skip->#9}
+004ac8    4       4c unit_op_4c 0 493 0
+004ad8    5       4c unit_op_4c 0 730 0
+004ae8    6       4c unit_op_4c 0 310 0
+004af8    7       4c unit_op_4c 0 311 0
+004b08    8       }
+004b0a    9     50 unit_status 493 6 0 0
+004b1c   10     50 unit_status 493 0 0 0
+004b2e   11     14 dialog "&大力士2\n唐大帅神机妙算，\n响马果然中了我们的埋伏！"
+004b65   12     IF 02 comment "唐璧伏兵出现"   {len=210, skip->#27}
+004b7a   13       4c unit_op_4c 0 80 0
+004b8a   14       4c unit_op_4c 0 350 0
+004b9a   15       4c unit_op_4c 0 492 0
+004baa   16       4c unit_op_4c 0 370 0
+004bba   17       4c unit_op_4c 0 371 0
+004bca   18       4c unit_op_4c 0 284 0
+004bda   19       4c unit_op_4c 0 285 0
+004bea   20       4c unit_op_4c 0 260 0
+004bfa   21       4c unit_op_4c 0 261 0
+004c0a   22       4c unit_op_4c 0 320 0
+004c1a   23       4c unit_op_4c 0 321 0
+004c2a   24       4c unit_op_4c 0 731 0
+004c3a   25       4c unit_op_4c 0 732 0
+004c4a   26       }
+004c4c   27     50 unit_status 80 6 0 0
+004c5e   28     50 unit_status 80 0 0 0
+004c70   29     14 dialog "&唐璧\n众将士，功名富贵就在眼前！随本\n帅将响马一网打尽，向朝廷请赏去！"
+004cba   30     4f unit_op_4f 4 80 -1 0 0 0
+004cd4   31     50 unit_status 4 2 0 0
+004ce6   32     14 dialog "&单雄信\n嗯！那狗官便是济南镇台唐璧么？"
+004d11   33     50 unit_status 4 0 0 0
+004d23   34     50 unit_status 4 7 0 0
+004d35   35     14 dialog "&单雄信\n好哇！\n你来多少，爷爷杀多少！"
+004d5f   36     50 unit_status 4 0 0 0
+004d71   37     0b set_flag 11 1
+004d7d   38     IF 05 test_flags [10] []   {len=14, skip->#41}
+004d8d   39       0b set_flag 13 1
+004d99   40       }
+004d9b   41     24 play_sound 255
+004da1   42     09 delay 5
+004da9   43     24 play_sound 25
+004daf   44     }
+
+-- section 1.10 @4db1
+  WHEN 02 comment "敌兵启动（唐璧伏兵）"
+  WHEN 26 test_unit_in_area 1025 6 15 26 28
+  WHEN 40 test_side 2
+  WHEN 05 test_flags [] [11]
+  DO:
+004e00    0     24 play_sound 255
+004e06    1     09 delay 5
+004e0e    2     24 play_sound 2
+004e14    3     IF 02 comment "唐璧伏兵出现"   {len=210, skip->#18}
+004e29    4       4c unit_op_4c 0 80 0
+004e39    5       4c unit_op_4c 0 350 0
+004e49    6       4c unit_op_4c 0 492 0
+004e59    7       4c unit_op_4c 0 370 0
+004e69    8       4c unit_op_4c 0 371 0
+004e79    9       4c unit_op_4c 0 284 0
+004e89   10       4c unit_op_4c 0 285 0
+004e99   11       4c unit_op_4c 0 260 0
+004ea9   12       4c unit_op_4c 0 261 0
+004eb9   13       4c unit_op_4c 0 320 0
+004ec9   14       4c unit_op_4c 0 321 0
+004ed9   15       4c unit_op_4c 0 731 0
+004ee9   16       4c unit_op_4c 0 732 0
+004ef9   17       }
+004efb   18     IF 02 comment "东城伏兵出现"   {len=66, skip->#24}
+004f10   19       4c unit_op_4c 0 493 0
+004f20   20       4c unit_op_4c 0 730 0
+004f30   21       4c unit_op_4c 0 310 0
+004f40   22       4c unit_op_4c 0 311 0
+004f50   23       }
+004f52   24     14 dialog "&唐璧\n呵呵呵，响马果然中了我们的埋伏！"
+004f7d   25     50 unit_status 80 6 0 0
+004f8f   26     50 unit_status 80 0 0 0
+004fa1   27     14 dialog "&唐璧\n众将士，功名富贵就在眼前！随本\n帅将响马一网打尽，向朝廷请赏去！"
+004feb   28     4f unit_op_4f 4 80 -1 0 0 0
+005005   29     50 unit_status 4 2 0 0
+005017   30     14 dialog "&单雄信\n嗯！那狗官便是济南镇台唐璧么？"
+005042   31     50 unit_status 4 0 0 0
+005054   32     50 unit_status 4 7 0 0
+005066   33     14 dialog "&单雄信\n好哇！\n你来多少，爷爷杀多少！"
+005090   34     50 unit_status 4 0 0 0
+0050a2   35     0b set_flag 11 1
+0050ae   36     IF 05 test_flags [10] []   {len=14, skip->#39}
+0050be   37       0b set_flag 13 1
+0050ca   38       }
+0050cc   39     24 play_sound 255
+0050d2   40     09 delay 5
+0050da   41     24 play_sound 25
+0050e0   42     }
+
+-- section 1.11 @50e2
+  WHEN 02 comment "登州兵出动条件"
+  WHEN 26 test_unit_in_area 2 35 12 43 21
+  WHEN 05 test_flags [] [12]
+  DO:
+005125    0     0b set_flag 12 1
+005131    1     }
+
+-- section 1.12 @5133
+  WHEN 02 comment "登州兵出动条件"
+  WHEN 26 test_unit_in_area 4 35 12 43 21
+  WHEN 05 test_flags [] [12]
+  DO:
+005176    0     0b set_flag 12 1
+005182    1     }
+
+-- section 1.13 @5184
+  WHEN 02 comment "登州兵出动条件"
+  WHEN 26 test_unit_in_area 11 35 12 43 21
+  WHEN 05 test_flags [] [12]
+  DO:
+0051c7    0     0b set_flag 12 1
+0051d3    1     }
+
+-- section 1.14 @51d5
+  WHEN 02 comment "登州兵出动条件"
+  WHEN 26 test_unit_in_area 12 35 12 43 21
+  WHEN 05 test_flags [] [12]
+  DO:
+005218    0     0b set_flag 12 1
+005224    1     }
+
+-- section 1.15 @5226
+  WHEN 02 comment "登州兵出动条件"
+  WHEN 26 test_unit_in_area 13 35 12 43 21
+  WHEN 05 test_flags [] [12]
+  DO:
+005269    0     0b set_flag 12 1
+005275    1     }
+
+-- section 1.16 @5277
+  WHEN 02 comment "登州兵出动条件"
+  WHEN 26 test_unit_in_area 15 35 12 43 21
+  WHEN 05 test_flags [] [12]
+  DO:
+0052ba    0     0b set_flag 12 1
+0052c6    1     }
+
+-- section 1.17 @52c8
+  WHEN 02 comment "登州兵出动条件"
+  WHEN 26 test_unit_in_area 16 35 12 43 21
+  WHEN 05 test_flags [] [12]
+  DO:
+00530b    0     0b set_flag 12 1
+005317    1     }
+
+-- section 1.18 @5319
+  WHEN 02 comment "登州兵出动条件"
+  WHEN 26 test_unit_in_area 18 35 12 43 21
+  WHEN 05 test_flags [] [12]
+  DO:
+00535c    0     0b set_flag 12 1
+005368    1     }
+
+-- section 1.19 @536a
+  WHEN 02 comment "登州兵出动条件"
+  WHEN 26 test_unit_in_area 20 35 12 43 21
+  WHEN 05 test_flags [] [12]
+  DO:
+0053ad    0     0b set_flag 12 1
+0053b9    1     }
+
+-- section 1.20 @53bb
+  WHEN 02 comment "登州兵出动条件"
+  WHEN 26 test_unit_in_area 23 35 12 43 21
+  WHEN 05 test_flags [] [12]
+  DO:
+0053fe    0     0b set_flag 12 1
+00540a    1     }
+
+-- section 1.21 @540c
+  WHEN 02 comment "登州兵出动条件"
+  WHEN 26 test_unit_in_area 24 35 12 43 21
+  WHEN 05 test_flags [] [12]
+  DO:
+00544f    0     0b set_flag 12 1
+00545b    1     }
+
+-- section 1.22 @545d
+  WHEN 02 comment "登州兵出动条件"
+  WHEN 26 test_unit_in_area 31 35 12 43 21
+  WHEN 05 test_flags [] [12]
+  DO:
+0054a0    0     0b set_flag 12 1
+0054ac    1     }
+
+-- section 1.23 @54ae
+  WHEN 02 comment "登州兵出动条件"
+  WHEN 26 test_unit_in_area 504 35 12 43 21
+  WHEN 05 test_flags [] [12]
+  DO:
+0054f1    0     0b set_flag 12 1
+0054fd    1     }
+
+-- section 1.24 @54ff
+  WHEN 02 comment "登州兵出动条件"
+  WHEN 26 test_unit_in_area 505 35 12 43 21
+  WHEN 05 test_flags [] [12]
+  DO:
+005542    0     0b set_flag 12 1
+00554e    1     }
+
+-- section 1.25 @5550
+  WHEN 02 comment "敌兵启动（登州兵出动·城内诱因）"
+  WHEN 05 test_flags [12] [14,79]
+  DO:
+00558b    0     IF 05 test_flags [] [776]   {len=632, skip->#27}
+00559b    1       50 unit_status 115 6 0 0
+0055ad    2       50 unit_status 115 0 0 0
+0055bf    3       14 dialog "&苏凤\n响马朝这边过来了！出击！"
+0055e2    4       IF 02 comment "诱敌"   {len=546, skip->#26}
+0055ef    5         14 dialog "&管毅\n（事到如今，\n没必要再装模作样了……）"
+00561f    6         32 actor_move 0 0 0 40 14 1
+00563f    7         4f unit_op_4f 115 0 -1 0 0 0
+005659    8         4f unit_op_4f 0 115 -1 0 0 0
+005673    9         50 unit_status 0 6 0 0
+005685   10         50 unit_status 0 0 0 0
+005697   11         50 unit_status 115 2 0 0
+0056a9   12         50 unit_status 115 0 0 0
+0056bb   13         14 dialog "&苏凤\n管毅！你要做什么？"
+0056d8   14         50 unit_status 0 6 0 0
+0056ea   15         50 unit_status 0 0 0 0
+0056fc   16         14 dialog "&管毅\n苏凤，老杨林已中我调虎离山之计，\n返回登州。你狐假虎威，想要捉我\n绿林兄弟，须先过得我这一关！"
+005763   17         14 dialog "&苏凤\n好啊！你果然也是个响马！\n看枪！"
+00578d   18         50 unit_status 115 6 0 0
+00579f   19         50 unit_status 115 0 0 0
+0057b1   20         50 unit_status 0 2 0 0
+0057c3   21         50 unit_status 0 0 0 0
+0057d5   22         77 int_var_op 2 0 2 0 7
+0057ef   23         78 data_transfer 0 1 0 32
+005803   24         0b set_flag 56 1
+00580f   25         }
+005811   26       }
+005813   27     IF 05 test_flags [776] []   {len=73, skip->#32}
+005823   28       50 unit_status 32 6 0 0
+005835   29       50 unit_status 32 0 0 0
+005847   30       14 dialog "&杨林\n响马朝这边过来了！出击！"
+00586a   31       }
+00586c   32     IF 02 comment "登州兵方针变更"   {len=640, skip->#45}
+005883   33       4e unit_op_4e 0 32 0 0 0 0 6 1 -1 0 0
+0058bd   34       4e unit_op_4e 0 111 0 0 0 0 6 1 -1 0 0
+0058f7   35       4e unit_op_4e 0 112 0 0 0 0 6 1 -1 0 0
+005931   36       4e unit_op_4e 0 105 0 0 0 0 6 1 -1 0 0
+00596b   37       4e unit_op_4e 0 115 0 0 0 0 6 1 -1 0 0
+0059a5   38       4e unit_op_4e 0 109 0 0 0 0 6 1 -1 0 0
+0059df   39       4e unit_op_4e 0 110 0 0 0 0 6 1 -1 0 0
+005a19   40       4e unit_op_4e 0 336 0 0 0 0 6 1 -1 0 0
+005a53   41       4e unit_op_4e 0 337 0 0 0 0 6 1 -1 0 0
+005a8d   42       4e unit_op_4e 0 276 0 0 0 0 6 1 -1 0 0
+005ac7   43       4e unit_op_4e 0 277 0 0 0 0 6 1 -1 0 0
+005b01   44       }
+005b03   45     0b set_flag 14 1
+005b0f   46     IF 05 test_flags [] [13]   {len=14, skip->#49}
+005b1f   47       0b set_flag 13 1
+005b2b   48       }
+005b2d   49     }
+
+-- section 1.26 @5b2f
+  WHEN 02 comment "回合过渡（一）"
+  WHEN 40 test_side 1
+  WHEN 05 test_flags [] [16,776]
+  DO:
+005b5c    0     0b set_flag 27 1
+005b68    1     }
+
+-- section 1.27 @5b6a
+  WHEN 02 comment "回合过渡（二）"
+  WHEN 40 test_side 0
+  WHEN 05 test_flags [27] [14,16,776,56,79]
+  DO:
+005b9f    0     14 dialog "&管毅\n（城中的兄弟们危在旦夕，\n如果我吸引住登州的人马，\n一定有助于对大家撤退……）"
+005bf6    1     IF 12 choice "开始诱敌\n静待时机" -1   {len=1290, skip->#44}
+005c14    2       IF 13 test_choice 1   {len=1225, skip->#40}
+005c20    3         IF 02 comment "诱敌"   {len=535, skip->#25}
+005c2d    4           14 dialog "&管毅\n（没必要再装模作样了……）"
+005c52    5           32 actor_move 0 0 0 40 14 1
+005c72    6           4f unit_op_4f 115 0 -1 0 0 0
+005c8c    7           4f unit_op_4f 0 115 -1 0 0 0
+005ca6    8           50 unit_status 0 6 0 0
+005cb8    9           50 unit_status 0 0 0 0
+005cca   10           50 unit_status 115 2 0 0
+005cdc   11           50 unit_status 115 0 0 0
+005cee   12           14 dialog "&苏凤\n管毅！你要做什么？"
+005d0b   13           50 unit_status 0 6 0 0
+005d1d   14           50 unit_status 0 0 0 0
+005d2f   15           14 dialog "&管毅\n苏凤，老杨林已中我调虎离山之计，\n返回登州。你狐假虎威，想要捉我\n绿林兄弟，须先过得我这一关！"
+005d96   16           14 dialog "&苏凤\n好啊！你果然也是个响马！\n看枪！"
+005dc0   17           50 unit_status 115 6 0 0
+005dd2   18           50 unit_status 115 0 0 0
+005de4   19           50 unit_status 0 2 0 0
+005df6   20           50 unit_status 0 0 0 0
+005e08   21           77 int_var_op 2 0 2 0 7
+005e22   22           78 data_transfer 0 1 0 32
+005e36   23           0b set_flag 56 1
+005e42   24           }
+005e44   25         0b set_flag 14 1
+005e50   26         IF 02 comment "登州兵方针变更"   {len=640, skip->#39}
+005e67   27           4e unit_op_4e 0 32 0 0 0 0 6 1 -1 0 0
+005ea1   28           4e unit_op_4e 0 111 0 0 0 0 6 1 -1 0 0
+005edb   29           4e unit_op_4e 0 112 0 0 0 0 6 1 -1 0 0
+005f15   30           4e unit_op_4e 0 105 0 0 0 0 6 1 -1 0 0
+005f4f   31           4e unit_op_4e 0 115 0 0 0 0 6 1 -1 0 0
+005f89   32           4e unit_op_4e 0 109 0 0 0 0 6 1 -1 0 0
+005fc3   33           4e unit_op_4e 0 110 0 0 0 0 6 1 -1 0 0
+005ffd   34           4e unit_op_4e 0 336 0 0 0 0 6 1 -1 0 0
+006037   35           4e unit_op_4e 0 337 0 0 0 0 6 1 -1 0 0
+006071   36           4e unit_op_4e 0 276 0 0 0 0 6 1 -1 0 0
+0060ab   37           4e unit_op_4e 0 277 0 0 0 0 6 1 -1 0 0
+0060e5   38           }
+0060e7   39         }
+0060e9   40       IF 13 test_choice 2   {len=39, skip->#43}
+0060f5   41         14 dialog "&管毅\n（还不是时候，再等等……）"
+00611a   42         }
+00611c   43       }
+00611e   44     0b set_flag 27 0
+00612a   45     }
+
+-- section 1.28 @612c
+  WHEN 02 comment "杨素出动条件"
+  WHEN 26 test_unit_in_area 1025 0 17 7 24
+  WHEN 05 test_flags [] [13]
+  DO:
+00616d    0     0b set_flag 13 1
+006179    1     }
+
+-- section 1.29 @617b
+  WHEN 02 comment "敌兵启动（杨素出动）"
+  WHEN 40 test_side 2
+  WHEN 05 test_flags [13] [16]
+  DO:
+0061ae    0     24 play_sound 255
+0061b4    1     09 delay 7
+0061bc    2     24 play_sound 24
+0061c2    3     IF 05 test_flags [29] []   {len=78, skip->#7}
+0061d2    4       14 dialog "&杨素\n（指望不上登州军的支援了……\n事到如今，只能靠老夫自己！）"
+006216    5       76 goto 36   -> 1.29 #8 (@6242)
+00621e    6       }
+006220    7     14 dialog "&杨素\n哼哼哼哼……\n是时候了！"
+006242    8     50 unit_status 100 6 0 0
+006254    9     50 unit_status 100 0 0 0
+006266   10     IF 02 comment "毒火"   {len=3874, skip->#188}
+006273   11       IF 41 test_units_in_area 6 0 2 1 7 5 7 5   {len=40, skip->#15}
+0062a3   12         21 map_mark 7 5 0 0 0
+0062bd   13         0b set_flag 101 1
+0062c9   14         }
+0062cb   15       IF 41 test_units_in_area 6 0 2 1 10 5 10 5   {len=40, skip->#19}
+0062fb   16         21 map_mark 10 5 0 0 0
+006315   17         0b set_flag 102 1
+006321   18         }
+006323   19       IF 41 test_units_in_area 6 0 2 1 11 6 11 6   {len=40, skip->#23}
+006353   20         21 map_mark 11 6 0 0 0
+00636d   21         0b set_flag 103 1
+006379   22         }
+00637b   23       IF 41 test_units_in_area 6 0 2 1 11 7 11 7   {len=40, skip->#27}
+0063ab   24         21 map_mark 11 7 0 0 0
+0063c5   25         0b set_flag 104 1
+0063d1   26         }
+0063d3   27       IF 41 test_units_in_area 6 0 2 1 7 12 7 12   {len=40, skip->#31}
+006403   28         21 map_mark 7 12 0 0 0
+00641d   29         0b set_flag 105 1
+006429   30         }
+00642b   31       IF 41 test_units_in_area 6 0 2 1 7 13 7 13   {len=40, skip->#35}
+00645b   32         21 map_mark 7 13 0 0 0
+006475   33         0b set_flag 106 1
+006481   34         }
+006483   35       IF 41 test_units_in_area 6 0 2 1 8 14 8 14   {len=40, skip->#39}
+0064b3   36         21 map_mark 8 14 0 0 0
+0064cd   37         0b set_flag 107 1
+0064d9   38         }
+0064db   39       IF 41 test_units_in_area 6 0 2 1 11 14 11 14   {len=40, skip->#43}
+00650b   40         21 map_mark 11 14 0 0 0
+006525   41         0b set_flag 108 1
+006531   42         }
+006533   43       IF 41 test_units_in_area 6 0 2 1 7 17 7 17   {len=40, skip->#47}
+006563   44         21 map_mark 7 17 0 0 0
+00657d   45         0b set_flag 109 1
+006589   46         }
+00658b   47       IF 41 test_units_in_area 6 0 2 1 7 18 7 18   {len=40, skip->#51}
+0065bb   48         21 map_mark 7 18 0 0 0
+0065d5   49         0b set_flag 110 1
+0065e1   50         }
+0065e3   51       IF 41 test_units_in_area 6 0 2 1 12 17 12 17   {len=40, skip->#55}
+006613   52         21 map_mark 12 17 0 0 0
+00662d   53         0b set_flag 111 1
+006639   54         }
+00663b   55       IF 41 test_units_in_area 6 0 2 1 15 17 15 17   {len=40, skip->#59}
+00666b   56         21 map_mark 15 17 0 0 0
+006685   57         0b set_flag 112 1
+006691   58         }
+006693   59       IF 41 test_units_in_area 6 0 2 1 7 22 7 22   {len=40, skip->#63}
+0066c3   60         21 map_mark 7 22 0 0 0
+0066dd   61         0b set_flag 113 1
+0066e9   62         }
+0066eb   63       IF 41 test_units_in_area 6 0 2 1 7 23 7 23   {len=40, skip->#67}
+00671b   64         21 map_mark 7 23 0 0 0
+006735   65         0b set_flag 114 1
+006741   66         }
+006743   67       IF 41 test_units_in_area 6 0 2 1 11 22 11 22   {len=40, skip->#71}
+006773   68         21 map_mark 11 22 0 0 0
+00678d   69         0b set_flag 115 1
+006799   70         }
+00679b   71       IF 41 test_units_in_area 6 0 2 1 15 22 15 22   {len=40, skip->#75}
+0067cb   72         21 map_mark 15 22 0 0 0
+0067e5   73         0b set_flag 116 1
+0067f1   74         }
+0067f3   75       IF 41 test_units_in_area 6 0 2 1 7 26 7 26   {len=40, skip->#79}
+006823   76         21 map_mark 7 26 0 0 0
+00683d   77         0b set_flag 117 1
+006849   78         }
+00684b   79       IF 41 test_units_in_area 6 0 2 1 10 27 10 27   {len=40, skip->#83}
+00687b   80         21 map_mark 10 27 0 0 0
+006895   81         0b set_flag 118 1
+0068a1   82         }
+0068a3   83       IF 41 test_units_in_area 6 0 2 1 14 27 14 27   {len=40, skip->#87}
+0068d3   84         21 map_mark 14 27 0 0 0
+0068ed   85         0b set_flag 119 1
+0068f9   86         }
+0068fb   87       IF 41 test_units_in_area 6 0 2 1 16 26 16 26   {len=40, skip->#91}
+00692b   88         21 map_mark 16 26 0 0 0
+006945   89         0b set_flag 120 1
+006951   90         }
+006953   91       IF 41 test_units_in_area 6 0 2 1 17 7 17 7   {len=40, skip->#95}
+006983   92         21 map_mark 17 7 0 0 0
+00699d   93         0b set_flag 121 1
+0069a9   94         }
+0069ab   95       IF 41 test_units_in_area 6 0 2 1 15 11 15 11   {len=40, skip->#99}
+0069db   96         21 map_mark 15 11 0 0 0
+0069f5   97         0b set_flag 122 1
+006a01   98         }
+006a03   99       IF 41 test_units_in_area 6 0 2 1 18 12 18 12   {len=40, skip->#103}
+006a33  100         21 map_mark 18 12 0 0 0
+006a4d  101         0b set_flag 123 1
+006a59  102         }
+006a5b  103       IF 41 test_units_in_area 6 0 2 1 22 12 22 12   {len=40, skip->#107}
+006a8b  104         21 map_mark 22 12 0 0 0
+006aa5  105         0b set_flag 124 1
+006ab1  106         }
+006ab3  107       IF 41 test_units_in_area 6 0 2 1 24 11 24 11   {len=40, skip->#111}
+006ae3  108         21 map_mark 24 11 0 0 0
+006afd  109         0b set_flag 125 1
+006b09  110         }
+006b0b  111       IF 41 test_units_in_area 6 0 2 1 21 16 21 16   {len=40, skip->#115}
+006b3b  112         21 map_mark 21 16 0 0 0
+006b55  113         0b set_flag 126 1
+006b61  114         }
+006b63  115       IF 41 test_units_in_area 6 0 2 1 18 20 18 20   {len=40, skip->#119}
+006b93  116         21 map_mark 18 20 0 0 0
+006bad  117         0b set_flag 127 1
+006bb9  118         }
+006bbb  119       IF 41 test_units_in_area 6 0 2 1 22 25 22 25   {len=40, skip->#123}
+006beb  120         21 map_mark 22 25 0 0 0
+006c05  121         0b set_flag 128 1
+006c11  122         }
+006c13  123       IF 41 test_units_in_area 6 0 2 1 29 7 29 7   {len=40, skip->#127}
+006c43  124         21 map_mark 29 7 0 0 0
+006c5d  125         0b set_flag 129 1
+006c69  126         }
+006c6b  127       IF 41 test_units_in_area 6 0 2 1 28 9 28 9   {len=40, skip->#131}
+006c9b  128         21 map_mark 28 9 0 0 0
+006cb5  129         0b set_flag 130 1
+006cc1  130         }
+006cc3  131       IF 41 test_units_in_area 6 0 2 1 32 8 32 8   {len=40, skip->#135}
+006cf3  132         21 map_mark 32 8 0 0 0
+006d0d  133         0b set_flag 131 1
+006d19  134         }
+006d1b  135       IF 41 test_units_in_area 6 0 2 1 33 11 33 11   {len=40, skip->#139}
+006d4b  136         21 map_mark 33 11 0 0 0
+006d65  137         0b set_flag 132 1
+006d71  138         }
+006d73  139       IF 41 test_units_in_area 6 0 2 1 29 20 29 20   {len=40, skip->#143}
+006da3  140         21 map_mark 29 20 0 0 0
+006dbd  141         0b set_flag 133 1
+006dc9  142         }
+006dcb  143       IF 41 test_units_in_area 6 0 2 1 34 19 34 19   {len=40, skip->#147}
+006dfb  144         21 map_mark 34 19 0 0 0
+006e15  145         0b set_flag 134 1
+006e21  146         }
+006e23  147       IF 41 test_units_in_area 6 0 2 1 27 23 27 23   {len=40, skip->#151}
+006e53  148         21 map_mark 27 23 0 0 0
+006e6d  149         0b set_flag 135 1
+006e79  150         }
+006e7b  151       IF 41 test_units_in_area 6 0 2 1 28 24 28 24   {len=40, skip->#155}
+006eab  152         21 map_mark 28 24 0 0 0
+006ec5  153         0b set_flag 136 1
+006ed1  154         }
+006ed3  155       IF 41 test_units_in_area 6 0 2 1 28 27 28 27   {len=40, skip->#159}
+006f03  156         21 map_mark 28 27 0 0 0
+006f1d  157         0b set_flag 137 1
+006f29  158         }
+006f2b  159       IF 41 test_units_in_area 6 0 2 1 30 26 30 26   {len=40, skip->#163}
+006f5b  160         21 map_mark 30 26 0 0 0
+006f75  161         0b set_flag 138 1
+006f81  162         }
+006f83  163       IF 41 test_units_in_area 6 0 2 1 33 26 33 26   {len=40, skip->#167}
+006fb3  164         21 map_mark 33 26 0 0 0
+006fcd  165         0b set_flag 139 1
+006fd9  166         }
+006fdb  167       IF 41 test_units_in_area 6 0 2 1 35 27 35 27   {len=40, skip->#171}
+00700b  168         21 map_mark 35 27 0 0 0
+007025  169         0b set_flag 140 1
+007031  170         }
+007033  171       IF 41 test_units_in_area 6 0 2 1 21 30 21 30   {len=40, skip->#175}
+007063  172         21 map_mark 21 30 0 0 0
+00707d  173         0b set_flag 141 1
+007089  174         }
+00708b  175       IF 41 test_units_in_area 6 0 2 1 22 30 22 30   {len=40, skip->#179}
+0070bb  176         21 map_mark 22 30 0 0 0
+0070d5  177         0b set_flag 142 1
+0070e1  178         }
+0070e3  179       IF 41 test_units_in_area 6 0 2 1 17 2 17 2   {len=40, skip->#183}
+007113  180         21 map_mark 17 2 0 0 0
+00712d  181         0b set_flag 143 1
+007139  182         }
+00713b  183       IF 41 test_units_in_area 6 0 2 1 18 2 18 2   {len=40, skip->#187}
+00716b  184         21 map_mark 18 2 0 0 0
+007185  185         0b set_flag 144 1
+007191  186         }
+007193  187       }
+007195  188     50 unit_status 4 8 1 1
+0071a7  189     50 unit_status 4 0 0 0
+0071b9  190     14 dialog "&单雄信\n嗬！嗬！城里起火了！"
+0071da  191     50 unit_status 100 6 0 0
+0071ec  192     50 unit_status 100 0 0 0
+0071fe  193     14 dialog "&杨素\n哈哈哈哈！猖狂的响马，\n尝尝老夫的五雷毒火阵吧！\n&魏刁儿\n唔……千岁发动毒火烧杀响马，\n可我们自己人也会被烧到啊！\n&杨素\n老夫这里已准备好了避火的符印，\n你拿去发给我军将士。有符印在身，\n毒火伤不到你们，只管冲锋陷阵便是！"
+0072e1  194     50 unit_status 100 2 0 0
+0072f3  195     14 dialog "&杨素\n传我号令！\n全军攻入济南府，清剿响马！"
+007323  196     50 unit_status 100 0 0 0
+007335  197     IF 05 test_flags [] [10]   {len=479, skip->#224}
+007345  198       IF 02 comment "徐世芳出现"   {len=194, skip->#212}
+007358  199         4c unit_op_4c 0 99 0
+007368  200         4c unit_op_4c 0 36 0
+007378  201         4c unit_op_4c 0 718 0
+007388  202         4c unit_op_4c 0 719 0
+007398  203         4c unit_op_4c 0 358 0
+0073a8  204         4c unit_op_4c 0 222 0
+0073b8  205         4c unit_op_4c 0 223 0
+0073c8  206         4c unit_op_4c 0 359 0
+0073d8  207         4c unit_op_4c 0 282 0
+0073e8  208         4c unit_op_4c 0 283 0
+0073f8  209         4c unit_op_4c 0 246 0
+007408  210         4c unit_op_4c 0 247 0
+007418  211         }
+00741a  212       50 unit_status 99 6 0 0
+00742c  213       50 unit_status 99 0 0 0
+00743e  214       14 dialog "&徐世芳\n响马哪里走，徐世芳在此！"
+007463  215       50 unit_status 36 6 0 0
+007475  216       14 dialog "&刘黑闼\n呜嗷嗷！——"
+00748e  217       50 unit_status 36 0 0 0
+0074a0  218       4f unit_op_4f 20 99 -1 0 0 0
+0074ba  219       50 unit_status 20 6 0 0
+0074cc  220       50 unit_status 20 0 0 0
+0074de  221       14 dialog "&贾润甫\n徐世芳！来得正好！\n今日贾某人与你做个了断！"
+007516  222       0b set_flag 10 1
+007522  223       }
+007524  224     IF 05 test_flags [] [11]   {len=447, skip->#251}
+007534  225       IF 02 comment "唐璧伏兵出现"   {len=210, skip->#240}
+007549  226         4c unit_op_4c 0 80 0
+007559  227         4c unit_op_4c 0 350 0
+007569  228         4c unit_op_4c 0 492 0
+007579  229         4c unit_op_4c 0 370 0
+007589  230         4c unit_op_4c 0 371 0
+007599  231         4c unit_op_4c 0 284 0
+0075a9  232         4c unit_op_4c 0 285 0
+0075b9  233         4c unit_op_4c 0 260 0
+0075c9  234         4c unit_op_4c 0 261 0
+0075d9  235         4c unit_op_4c 0 320 0
+0075e9  236         4c unit_op_4c 0 321 0
+0075f9  237         4c unit_op_4c 0 731 0
+007609  238         4c unit_op_4c 0 732 0
+007619  239         }
+00761b  240       IF 02 comment "东城伏兵出现"   {len=66, skip->#246}
+007630  241         4c unit_op_4c 0 493 0
+007640  242         4c unit_op_4c 0 730 0
+007650  243         4c unit_op_4c 0 310 0
+007660  244         4c unit_op_4c 0 311 0
+007670  245         }
+007672  246       50 unit_status 80 6 0 0
+007684  247       50 unit_status 80 0 0 0
+007696  248       14 dialog "&唐璧\n众将士，功名富贵就在眼前！\n将响马一网打尽，越王千岁\n和本帅重重有赏！"
+0076e5  249       0b set_flag 11 1
+0076f1  250       }
+0076f3  251     4e unit_op_4e 1 -1 0 0 43 31 5 1 -1 0 0
+00772d  252     IF 05 test_flags [] [14]   {len=1955, skip->#314}
+00773d  253       IF 05 test_flags [776] []   {len=1185, skip->#281}
+00774d  254         IF 05 test_flags [12] []   {len=72, skip->#258}
+00775d  255           4e unit_op_4e 1 -1 0 0 43 31 5 1 -1 0 0
+007797  256           0b set_flag 14 1
+0077a3  257           }
+0077a5  258         IF 05 test_flags [] [12]   {len=1079, skip->#280}
+0077b5  259           50 unit_status 115 6 0 0
+0077c7  260           50 unit_status 115 0 0 0
+0077d9  261           14 dialog "&苏凤\n越王已经动兵，\n义父大人，我们也杀进去吧！\n&杨林\n站住！\n&杨林\n你懂得什么？但凡合围歼敌，\n总要攻围相辅才好。\n&杨林\n如今杨素从城西大举进攻，响马慌乱，\n必往东门逃窜。为父在此列开阵势，\n稳扎稳打，必叫这帮响马无一漏网！"
+0078b9  262           50 unit_status 32 6 0 0
+0078cb  263           50 unit_status 32 0 0 0
+0078dd  264           14 dialog "&杨林\n传我旨意！所有人马原地待命，\n不见响马，不可出击！"
+007919  265           4e unit_op_4e 1 -1 0 0 43 31 5 1 -1 0 0
+007953  266           IF 02 comment "登州兵方针变更"   {len=640, skip->#279}
+00796a  267             4e unit_op_4e 0 32 0 0 0 0 6 2 -1 0 0
+0079a4  268             4e unit_op_4e 0 111 0 0 0 0 6 2 -1 0 0
+0079de  269             4e unit_op_4e 0 112 0 0 0 0 6 2 -1 0 0
+007a18  270             4e unit_op_4e 0 105 0 0 0 0 6 2 -1 0 0
+007a52  271             4e unit_op_4e 0 115 0 0 0 0 6 2 -1 0 0
+007a8c  272             4e unit_op_4e 0 109 0 0 0 0 6 2 -1 0 0
+007ac6  273             4e unit_op_4e 0 110 0 0 0 0 6 2 -1 0 0
+007b00  274             4e unit_op_4e 0 336 0 0 0 0 6 2 -1 0 0
+007b3a  275             4e unit_op_4e 0 337 0 0 0 0 6 2 -1 0 0
+007b74  276             4e unit_op_4e 0 276 0 0 0 0 6 2 -1 0 0
+007bae  277             4e unit_op_4e 0 277 0 0 0 0 6 2 -1 0 0
+007be8  278             }
+007bea  279           }
+007bec  280         }
+007bee  281       IF 05 test_flags [] [776,79]   {len=734, skip->#313}
+007c00  282         50 unit_status 115 6 0 0
+007c12  283         50 unit_status 115 0 0 0
+007c24  284         14 dialog "&苏凤\n越王有令，擒拿响马！杀啊！"
+007c49  285         4e unit_op_4e 1 -1 0 0 43 31 5 1 -1 0 0
+007c83  286         IF 05 test_flags [] [56]   {len=561, skip->#310}
+007c93  287           IF 02 comment "诱敌"   {len=546, skip->#309}
+007ca0  288             14 dialog "&管毅\n（事已至此，\n没必要再装模作样了……）"
+007cd0  289             32 actor_move 0 0 0 40 14 1
+007cf0  290             4f unit_op_4f 115 0 -1 0 0 0
+007d0a  291             4f unit_op_4f 0 115 -1 0 0 0
+007d24  292             50 unit_status 0 6 0 0
+007d36  293             50 unit_status 0 0 0 0
+007d48  294             50 unit_status 115 2 0 0
+007d5a  295             50 unit_status 115 0 0 0
+007d6c  296             14 dialog "&苏凤\n管毅！你要做什么？"
+007d89  297             50 unit_status 0 6 0 0
+007d9b  298             50 unit_status 0 0 0 0
+007dad  299             14 dialog "&管毅\n苏凤，老杨林已中我调虎离山之计，\n返回登州。你狐假虎威，想要捉我\n绿林兄弟，须先过得我这一关！"
+007e14  300             14 dialog "&苏凤\n好啊！你果然也是个响马！\n看枪！"
+007e3e  301             50 unit_status 115 6 0 0
+007e50  302             50 unit_status 115 0 0 0
+007e62  303             50 unit_status 0 2 0 0
+007e74  304             50 unit_status 0 0 0 0
+007e86  305             77 int_var_op 2 0 2 0 7
+007ea0  306             78 data_transfer 0 1 0 32
+007eb4  307             0b set_flag 56 1
+007ec0  308             }
+007ec2  309           }
+007ec4  310         0b set_flag 12 1
+007ed0  311         0b set_flag 14 1
+007edc  312         }
+007ede  313       }
+007ee0  314     4f unit_op_4f 4 100 -1 0 0 0
+007efa  315     50 unit_status 4 2 0 0
+007f0c  316     14 dialog "&单雄信\n官兵发起总攻了！\n大家多加小心！"
+007f38  317     50 unit_status 4 0 0 0
+007f4a  318     4e unit_op_4e 0 80 0 0 0 0 0 2 -1 0 0
+007f84  319     4e unit_op_4e 0 350 0 0 0 0 0 2 -1 0 0
+007fbe  320     4e unit_op_4e 0 492 0 0 0 0 0 2 -1 0 0
+007ff8  321     0b set_flag 78 1
+008004  322     0b set_flag 16 1
+008010  323     }
+
+-- section 1.30 @8012
+  WHEN 02 comment "登州兵出动（奉杨素命）"
+  WHEN 05 test_flags [16] [14,776,56,79]
+  DO:
+008047    0     IF 02 comment "诱敌"   {len=535, skip->#22}
+008054    1       14 dialog "&管毅\n（没必要再装模作样了……）"
+008079    2       32 actor_move 0 0 0 40 14 1
+008099    3       4f unit_op_4f 115 0 -1 0 0 0
+0080b3    4       4f unit_op_4f 0 115 -1 0 0 0
+0080cd    5       50 unit_status 0 6 0 0
+0080df    6       50 unit_status 0 0 0 0
+0080f1    7       50 unit_status 115 2 0 0
+008103    8       50 unit_status 115 0 0 0
+008115    9       14 dialog "&苏凤\n管毅！你要做什么？"
+008132   10       50 unit_status 0 6 0 0
+008144   11       50 unit_status 0 0 0 0
+008156   12       14 dialog "&管毅\n苏凤，老杨林已中我调虎离山之计，\n返回登州。你狐假虎威，想要捉我\n绿林兄弟，须先过得我这一关！"
+0081bd   13       14 dialog "&苏凤\n好啊！你果然也是个响马！\n看枪！"
+0081e7   14       50 unit_status 115 6 0 0
+0081f9   15       50 unit_status 115 0 0 0
+00820b   16       50 unit_status 0 2 0 0
+00821d   17       50 unit_status 0 0 0 0
+00822f   18       77 int_var_op 2 0 2 0 7
+008249   19       78 data_transfer 0 1 0 32
+00825d   20       0b set_flag 56 1
+008269   21       }
+00826b   22     0b set_flag 14 1
+008277   23     }
+
+-- section 1.31 @8279
+  WHEN 02 comment "我军中毒"
+  WHEN 40 test_side 2
+  WHEN 05 test_flags [16] [18]
+  DO:
+0082a0    0     IF 02 comment "我军中毒"   {len=3786, skip->#134}
+0082b1    1       IF 05 test_flags [101] []   {len=70, skip->#4}
+0082c1    2         4d unit_op_4d 2 -1 0 6 4 8 6 4 -1 -1 16 0 0
+008305    3         }
+008307    4       IF 05 test_flags [102] []   {len=70, skip->#7}
+008317    5         4d unit_op_4d 2 -1 0 9 4 11 6 4 -1 -1 16 0 0
+00835b    6         }
+00835d    7       IF 05 test_flags [103] []   {len=70, skip->#10}
+00836d    8         4d unit_op_4d 2 -1 0 10 5 12 7 4 -1 -1 16 0 0
+0083b1    9         }
+0083b3   10       IF 05 test_flags [104] []   {len=70, skip->#13}
+0083c3   11         4d unit_op_4d 2 -1 0 10 6 12 8 4 -1 -1 16 0 0
+008407   12         }
+008409   13       IF 05 test_flags [105] []   {len=70, skip->#16}
+008419   14         4d unit_op_4d 2 -1 0 6 11 8 13 4 -1 -1 16 0 0
+00845d   15         }
+00845f   16       IF 05 test_flags [106] []   {len=70, skip->#19}
+00846f   17         4d unit_op_4d 2 -1 0 6 12 8 14 4 -1 -1 16 0 0
+0084b3   18         }
+0084b5   19       IF 05 test_flags [107] []   {len=70, skip->#22}
+0084c5   20         4d unit_op_4d 2 -1 0 7 13 9 15 4 -1 -1 16 0 0
+008509   21         }
+00850b   22       IF 05 test_flags [108] []   {len=70, skip->#25}
+00851b   23         4d unit_op_4d 2 -1 0 10 13 12 15 4 -1 -1 16 0 0
+00855f   24         }
+008561   25       IF 05 test_flags [109] []   {len=70, skip->#28}
+008571   26         4d unit_op_4d 2 -1 0 6 16 8 18 4 -1 -1 16 0 0
+0085b5   27         }
+0085b7   28       IF 05 test_flags [110] []   {len=70, skip->#31}
+0085c7   29         4d unit_op_4d 2 -1 0 6 17 8 19 4 -1 -1 16 0 0
+00860b   30         }
+00860d   31       IF 05 test_flags [111] []   {len=70, skip->#34}
+00861d   32         4d unit_op_4d 2 -1 0 11 16 13 18 4 -1 -1 16 0 0
+008661   33         }
+008663   34       IF 05 test_flags [112] []   {len=70, skip->#37}
+008673   35         4d unit_op_4d 2 -1 0 14 16 16 18 4 -1 -1 16 0 0
+0086b7   36         }
+0086b9   37       IF 05 test_flags [113] []   {len=70, skip->#40}
+0086c9   38         4d unit_op_4d 2 -1 0 6 21 8 23 4 -1 -1 16 0 0
+00870d   39         }
+00870f   40       IF 05 test_flags [114] []   {len=70, skip->#43}
+00871f   41         4d unit_op_4d 2 -1 0 6 22 8 24 4 -1 -1 16 0 0
+008763   42         }
+008765   43       IF 05 test_flags [115] []   {len=70, skip->#46}
+008775   44         4d unit_op_4d 2 -1 0 10 21 12 23 4 -1 -1 16 0 0
+0087b9   45         }
+0087bb   46       IF 05 test_flags [116] []   {len=70, skip->#49}
+0087cb   47         4d unit_op_4d 2 -1 0 14 21 16 23 4 -1 -1 16 0 0
+00880f   48         }
+008811   49       IF 05 test_flags [117] []   {len=70, skip->#52}
+008821   50         4d unit_op_4d 2 -1 0 6 25 8 27 4 -1 -1 16 0 0
+008865   51         }
+008867   52       IF 05 test_flags [118] []   {len=70, skip->#55}
+008877   53         4d unit_op_4d 2 -1 0 9 26 11 28 4 -1 -1 16 0 0
+0088bb   54         }
+0088bd   55       IF 05 test_flags [119] []   {len=70, skip->#58}
+0088cd   56         4d unit_op_4d 2 -1 0 13 26 15 28 4 -1 -1 16 0 0
+008911   57         }
+008913   58       IF 05 test_flags [120] []   {len=70, skip->#61}
+008923   59         4d unit_op_4d 2 -1 0 15 25 17 27 4 -1 -1 16 0 0
+008967   60         }
+008969   61       IF 05 test_flags [121] []   {len=70, skip->#64}
+008979   62         4d unit_op_4d 2 -1 0 16 6 18 8 4 -1 -1 16 0 0
+0089bd   63         }
+0089bf   64       IF 05 test_flags [122] []   {len=70, skip->#67}
+0089cf   65         4d unit_op_4d 2 -1 0 14 10 16 12 4 -1 -1 16 0 0
+008a13   66         }
+008a15   67       IF 05 test_flags [123] []   {len=70, skip->#70}
+008a25   68         4d unit_op_4d 2 -1 0 17 11 19 13 4 -1 -1 16 0 0
+008a69   69         }
+008a6b   70       IF 05 test_flags [124] []   {len=70, skip->#73}
+008a7b   71         4d unit_op_4d 2 -1 0 21 11 23 13 4 -1 -1 16 0 0
+008abf   72         }
+008ac1   73       IF 05 test_flags [125] []   {len=70, skip->#76}
+008ad1   74         4d unit_op_4d 2 -1 0 23 10 25 12 4 -1 -1 16 0 0
+008b15   75         }
+008b17   76       IF 05 test_flags [126] []   {len=70, skip->#79}
+008b27   77         4d unit_op_4d 2 -1 0 20 15 22 17 4 -1 -1 16 0 0
+008b6b   78         }
+008b6d   79       IF 05 test_flags [127] []   {len=70, skip->#82}
+008b7d   80         4d unit_op_4d 2 -1 0 17 19 19 21 4 -1 -1 16 0 0
+008bc1   81         }
+008bc3   82       IF 05 test_flags [128] []   {len=70, skip->#85}
+008bd3   83         4d unit_op_4d 2 -1 0 21 24 23 26 4 -1 -1 16 0 0
+008c17   84         }
+008c19   85       IF 05 test_flags [129] []   {len=70, skip->#88}
+008c29   86         4d unit_op_4d 2 -1 0 28 6 30 8 4 -1 -1 16 0 0
+008c6d   87         }
+008c6f   88       IF 05 test_flags [130] []   {len=70, skip->#91}
+008c7f   89         4d unit_op_4d 2 -1 0 27 8 29 10 4 -1 -1 16 0 0
+008cc3   90         }
+008cc5   91       IF 05 test_flags [131] []   {len=70, skip->#94}
+008cd5   92         4d unit_op_4d 2 -1 0 31 7 33 9 4 -1 -1 16 0 0
+008d19   93         }
+008d1b   94       IF 05 test_flags [132] []   {len=70, skip->#97}
+008d2b   95         4d unit_op_4d 2 -1 0 32 10 34 12 4 -1 -1 16 0 0
+008d6f   96         }
+008d71   97       IF 05 test_flags [133] []   {len=70, skip->#100}
+008d81   98         4d unit_op_4d 2 -1 0 28 19 30 21 4 -1 -1 16 0 0
+008dc5   99         }
+008dc7  100       IF 05 test_flags [134] []   {len=70, skip->#103}
+008dd7  101         4d unit_op_4d 2 -1 0 33 18 35 20 4 -1 -1 16 0 0
+008e1b  102         }
+008e1d  103       IF 05 test_flags [135] []   {len=70, skip->#106}
+008e2d  104         4d unit_op_4d 2 -1 0 26 22 28 24 4 -1 -1 16 0 0
+008e71  105         }
+008e73  106       IF 05 test_flags [136] []   {len=70, skip->#109}
+008e83  107         4d unit_op_4d 2 -1 0 27 23 29 25 4 -1 -1 16 0 0
+008ec7  108         }
+008ec9  109       IF 05 test_flags [137] []   {len=70, skip->#112}
+008ed9  110         4d unit_op_4d 2 -1 0 27 26 29 28 4 -1 -1 16 0 0
+008f1d  111         }
+008f1f  112       IF 05 test_flags [138] []   {len=70, skip->#115}
+008f2f  113         4d unit_op_4d 2 -1 0 29 25 31 27 4 -1 -1 16 0 0
+008f73  114         }
+008f75  115       IF 05 test_flags [139] []   {len=70, skip->#118}
+008f85  116         4d unit_op_4d 2 -1 0 32 25 34 27 4 -1 -1 16 0 0
+008fc9  117         }
+008fcb  118       IF 05 test_flags [140] []   {len=70, skip->#121}
+008fdb  119         4d unit_op_4d 2 -1 0 34 26 36 28 4 -1 -1 16 0 0
+00901f  120         }
+009021  121       IF 05 test_flags [141] []   {len=70, skip->#124}
+009031  122         4d unit_op_4d 2 -1 0 20 29 22 31 4 -1 -1 16 0 0
+009075  123         }
+009077  124       IF 05 test_flags [142] []   {len=70, skip->#127}
+009087  125         4d unit_op_4d 2 -1 0 21 29 23 31 4 -1 -1 16 0 0
+0090cb  126         }
+0090cd  127       IF 05 test_flags [143] []   {len=70, skip->#130}
+0090dd  128         4d unit_op_4d 2 -1 0 16 1 18 3 4 -1 -1 16 0 0
+009121  129         }
+009123  130       IF 05 test_flags [144] []   {len=70, skip->#133}
+009133  131         4d unit_op_4d 2 -1 0 17 1 19 3 4 -1 -1 16 0 0
+009177  132         }
+009179  133       }
+00917b  134     IF 02 comment "敌军解毒"   {len=274, skip->#140}
+00918c  135       4d unit_op_4d 2 -1 0 6 7 9 10 5 -1 -1 144 0 0
+0091d0  136       4d unit_op_4d 2 -1 0 10 9 12 12 5 -1 -1 144 0 0
+009214  137       4d unit_op_4d 2 -1 0 9 11 9 12 5 -1 -1 144 0 0
+009258  138       4d unit_op_4d 2 -1 0 27 10 31 13 5 -1 -1 144 0 0
+00929c  139       }
+00929e  140     0b set_flag 18 1
+0092aa  141     0b set_flag 20 0
+0092b6  142     }
+
+-- section 1.32 @92b8
+  WHEN 02 comment "我军解毒"
+  WHEN 40 test_side 0
+  WHEN 05 test_flags [16] [20]
+  DO:
+0092df    0     IF 02 comment "我军解毒"   {len=274, skip->#6}
+0092f0    1       4d unit_op_4d 2 -1 0 6 7 9 10 4 -1 -1 144 0 0
+009334    2       4d unit_op_4d 2 -1 0 10 9 12 12 4 -1 -1 144 0 0
+009378    3       4d unit_op_4d 2 -1 0 9 11 9 12 4 -1 -1 144 0 0
+0093bc    4       4d unit_op_4d 2 -1 0 27 10 31 13 4 -1 -1 144 0 0
+009400    5       }
+009402    6     0b set_flag 20 1
+00940e    7     0b set_flag 18 0
+00941a    8     }
+
+-- section 1.33 @941c
+  WHEN 02 comment "单雄信到达指定地点"
+  WHEN 05 test_flags [] [22]
+  WHEN 26 test_unit_in_area 4 16 1 19 1
+  DO:
+009463    0     IF 02 comment ""   {len=453, skip->#21}
+00946c    1       24 play_sound 255
+009472    2       4f unit_op_4f 4 504 -1 0 0 0
+00948c    3       50 unit_status 4 2 0 0
+00949e    4       14 dialog "&单雄信\n血路已经杀开，快往这边走！"
+0094c5    5       50 unit_status 4 0 0 0
+0094d7    6       09 delay 5
+0094df    7       24 play_sound 25
+0094e5    8       69 popup "胜利条件变更"
+0094f6    9       09 delay 5
+0094fe   10       19 victory_cond_text "胜利条件\n★·秦琼家眷到达指定地点\n★·击退杨素\n\n失败条件\n☆·秦琼家眷败退\n☆·管毅败退\n☆·单雄信败退\n☆·回合数超过30"
+009579   11       1a battle_goal_text "秦琼家眷逃离战场或击退杨素！"
+00959a   12       IF 02 comment ""   {len=122, skip->#18}
+0095a3   13         5b op_5b 39 12 40 21 0
+0095c1   14         5b op_5b 17 31 26 31 0
+0095df   15         5b op_5b 2 16 3 25 0
+0095fd   16         5b op_5b 13 0 22 1 0
+00961b   17         }
+00961d   18       5c op_5c 100
+009623   19       0b set_flag 23 1
+00962f   20       }
+009631   21     IF 02 comment "家眷方针变更"   {len=176, skip->#26}
+009646   22       4e unit_op_4e 0 504 0 0 0 0 6 6 -1 14 0
+009680   23       4e unit_op_4e 0 505 0 0 0 0 6 6 -1 14 0
+0096ba   24       4e unit_op_4e 0 31 0 0 0 0 6 6 -1 14 0
+0096f4   25       }
+0096f6   26     0b set_flag 22 1
+009702   27     }
+
+-- section 1.34 @9704
+  WHEN 02 comment "单雄信到达指定地点"
+  WHEN 05 test_flags [] [22]
+  WHEN 26 test_unit_in_area 4 39 15 39 18
+  DO:
+00974b    0     IF 02 comment ""   {len=453, skip->#21}
+009754    1       24 play_sound 255
+00975a    2       4f unit_op_4f 4 504 -1 0 0 0
+009774    3       50 unit_status 4 2 0 0
+009786    4       14 dialog "&单雄信\n血路已经杀开，快往这边走！"
+0097ad    5       50 unit_status 4 0 0 0
+0097bf    6       09 delay 5
+0097c7    7       24 play_sound 25
+0097cd    8       69 popup "胜利条件变更"
+0097de    9       09 delay 5
+0097e6   10       19 victory_cond_text "胜利条件\n★·秦琼家眷到达指定地点\n★·击退杨素\n\n失败条件\n☆·秦琼家眷败退\n☆·管毅败退\n☆·单雄信败退\n☆·回合数超过30"
+009861   11       1a battle_goal_text "秦琼家眷逃离战场或击退杨素！"
+009882   12       IF 02 comment ""   {len=122, skip->#18}
+00988b   13         5b op_5b 17 31 26 31 0
+0098a9   14         5b op_5b 2 16 3 25 0
+0098c7   15         5b op_5b 13 0 22 1 0
+0098e5   16         5b op_5b 39 12 40 21 0
+009903   17         }
+009905   18       5c op_5c 100
+00990b   19       0b set_flag 24 1
+009917   20       }
+009919   21     IF 02 comment "家眷方针变更"   {len=176, skip->#26}
+00992e   22       4e unit_op_4e 0 504 0 0 0 0 6 6 -1 40 21
+009968   23       4e unit_op_4e 0 505 0 0 0 0 6 6 -1 40 21
+0099a2   24       4e unit_op_4e 0 31 0 0 0 0 6 6 -1 40 21
+0099dc   25       }
+0099de   26     0b set_flag 22 1
+0099ea   27     }
+
+-- section 1.35 @99ec
+  WHEN 02 comment "单雄信到达指定地点"
+  WHEN 05 test_flags [] [22]
+  WHEN 26 test_unit_in_area 4 20 31 23 31
+  DO:
+009a33    0     IF 02 comment ""   {len=453, skip->#21}
+009a3c    1       24 play_sound 255
+009a42    2       4f unit_op_4f 4 504 -1 0 0 0
+009a5c    3       50 unit_status 4 2 0 0
+009a6e    4       14 dialog "&单雄信\n血路已经杀开，快往这边走！"
+009a95    5       50 unit_status 4 0 0 0
+009aa7    6       09 delay 5
+009aaf    7       24 play_sound 25
+009ab5    8       69 popup "胜利条件变更"
+009ac6    9       09 delay 5
+009ace   10       19 victory_cond_text "胜利条件\n★·秦琼家眷到达指定地点\n★·击退杨素\n\n失败条件\n☆·秦琼家眷败退\n☆·管毅败退\n☆·单雄信败退\n☆·回合数超过30"
+009b49   11       1a battle_goal_text "秦琼家眷逃离战场或击退杨素！"
+009b6a   12       IF 02 comment ""   {len=122, skip->#18}
+009b73   13         5b op_5b 2 16 3 25 0
+009b91   14         5b op_5b 13 0 22 1 0
+009baf   15         5b op_5b 39 12 40 21 0
+009bcd   16         5b op_5b 17 31 26 31 0
+009beb   17         }
+009bed   18       5c op_5c 100
+009bf3   19       0b set_flag 25 1
+009bff   20       }
+009c01   21     IF 02 comment "家眷方针变更"   {len=176, skip->#26}
+009c16   22       4e unit_op_4e 0 504 0 0 0 0 6 6 -1 17 31
+009c50   23       4e unit_op_4e 0 505 0 0 0 0 6 6 -1 17 31
+009c8a   24       4e unit_op_4e 0 31 0 0 0 0 6 6 -1 17 31
+009cc4   25       }
+009cc6   26     0b set_flag 22 1
+009cd2   27     }
+
+-- section 1.36 @9cd4
+  WHEN 02 comment "单雄信到达指定地点"
+  WHEN 05 test_flags [] [22]
+  WHEN 26 test_unit_in_area 4 3 19 3 22
+  DO:
+009d1b    0     IF 02 comment ""   {len=453, skip->#21}
+009d24    1       24 play_sound 255
+009d2a    2       4f unit_op_4f 4 504 -1 0 0 0
+009d44    3       50 unit_status 4 2 0 0
+009d56    4       14 dialog "&单雄信\n血路已经杀开，快往这边走！"
+009d7d    5       50 unit_status 4 0 0 0
+009d8f    6       09 delay 5
+009d97    7       24 play_sound 25
+009d9d    8       69 popup "胜利条件变更"
+009dae    9       09 delay 5
+009db6   10       19 victory_cond_text "胜利条件\n★·秦琼家眷到达指定地点\n★·击退杨素\n\n失败条件\n☆·秦琼家眷败退\n☆·管毅败退\n☆·单雄信败退\n☆·回合数超过30"
+009e31   11       1a battle_goal_text "秦琼家眷逃离战场或击退杨素！"
+009e52   12       IF 02 comment ""   {len=122, skip->#18}
+009e5b   13         5b op_5b 13 0 22 1 0
+009e79   14         5b op_5b 39 12 40 21 0
+009e97   15         5b op_5b 17 31 26 31 0
+009eb5   16         5b op_5b 2 16 3 25 0
+009ed3   17         }
+009ed5   18       5c op_5c 100
+009edb   19       0b set_flag 26 1
+009ee7   20       }
+009ee9   21     IF 02 comment "家眷方针变更"   {len=176, skip->#26}
+009efe   22       4e unit_op_4e 0 504 0 0 0 0 6 6 -1 2 25
+009f38   23       4e unit_op_4e 0 505 0 0 0 0 6 6 -1 2 25
+009f72   24       4e unit_op_4e 0 31 0 0 0 0 6 6 -1 2 25
+009fac   25       }
+009fae   26     0b set_flag 22 1
+009fba   27     }
+
+-- section 1.37 @9fbc
+  WHEN 02 comment "柳周臣到达指定地点"
+  WHEN 05 test_flags [22] [19]
+  WHEN 26 test_unit_in_area 31 13 0 22 1
+  DO:
+00a005    0     50 unit_status 31 8 1 1
+00a017    1     14 dialog "&柳周臣\n遁开金锁走蛟龙，好比子胥出昭关！"
+00a044    2     31 actor_select 0 31 0 0 0 0 6
+00a06a    3     0b set_flag 19 1
+00a076    4     }
+
+-- section 1.38 @a078
+  WHEN 02 comment "柳周臣到达指定地点"
+  WHEN 05 test_flags [22] [19]
+  WHEN 26 test_unit_in_area 31 39 12 40 21
+  DO:
+00a0c1    0     50 unit_status 31 8 1 1
+00a0d3    1     14 dialog "&柳周臣\n遁开金锁走蛟龙，好比子胥出昭关！"
+00a100    2     31 actor_select 0 31 0 0 0 0 6
+00a126    3     0b set_flag 19 1
+00a132    4     }
+
+-- section 1.39 @a134
+  WHEN 02 comment "柳周臣到达指定地点"
+  WHEN 05 test_flags [22] [19]
+  WHEN 26 test_unit_in_area 31 17 31 26 31
+  DO:
+00a17d    0     50 unit_status 31 8 1 1
+00a18f    1     14 dialog "&柳周臣\n遁开金锁走蛟龙，好比子胥出昭关！"
+00a1bc    2     31 actor_select 0 31 0 0 0 0 6
+00a1e2    3     0b set_flag 19 1
+00a1ee    4     }
+
+-- section 1.40 @a1f0
+  WHEN 02 comment "柳周臣到达指定地点"
+  WHEN 05 test_flags [22] [19]
+  WHEN 26 test_unit_in_area 31 2 16 3 25
+  DO:
+00a239    0     50 unit_status 31 8 1 1
+00a24b    1     14 dialog "&柳周臣\n遁开金锁走蛟龙，好比子胥出昭关！"
+00a278    2     31 actor_select 0 31 0 0 0 0 6
+00a29e    3     0b set_flag 19 1
+00a2aa    4     }
+
+-- section 1.41 @a2ac
+  WHEN 02 comment "百姓1到达指定地点"
+  WHEN 05 test_flags [22] [15]
+  WHEN 26 test_unit_in_area 504 13 0 22 1
+  DO:
+00a2f4    0     50 unit_status 504 8 1 1
+00a306    1     14 dialog "&百姓1\n快保护老夫人撤退！"
+00a324    2     31 actor_select 0 504 0 0 0 0 6
+00a34a    3     0b set_flag 15 1
+00a356    4     }
+
+-- section 1.42 @a358
+  WHEN 02 comment "百姓1到达指定地点"
+  WHEN 05 test_flags [22] [15]
+  WHEN 26 test_unit_in_area 504 39 12 40 21
+  DO:
+00a3a0    0     50 unit_status 504 8 1 1
+00a3b2    1     14 dialog "&百姓1\n快保护老夫人撤退！"
+00a3d0    2     31 actor_select 0 504 0 0 0 0 6
+00a3f6    3     0b set_flag 15 1
+00a402    4     }
+
+-- section 1.43 @a404
+  WHEN 02 comment "百姓1到达指定地点"
+  WHEN 05 test_flags [22] [15]
+  WHEN 26 test_unit_in_area 504 17 31 26 31
+  DO:
+00a44c    0     50 unit_status 504 8 1 1
+00a45e    1     14 dialog "&百姓1\n快保护老夫人撤退！"
+00a47c    2     31 actor_select 0 504 0 0 0 0 6
+00a4a2    3     0b set_flag 15 1
+00a4ae    4     }
+
+-- section 1.44 @a4b0
+  WHEN 02 comment "百姓1到达指定地点"
+  WHEN 05 test_flags [22] [15]
+  WHEN 26 test_unit_in_area 504 2 16 3 25
+  DO:
+00a4f8    0     50 unit_status 504 8 1 1
+00a50a    1     14 dialog "&百姓1\n快保护老夫人撤退！"
+00a528    2     31 actor_select 0 504 0 0 0 0 6
+00a54e    3     0b set_flag 15 1
+00a55a    4     }
+
+-- section 1.45 @a55c
+  WHEN 02 comment "百姓2到达指定地点"
+  WHEN 05 test_flags [22] [17]
+  WHEN 26 test_unit_in_area 505 13 0 22 1
+  DO:
+00a5a4    0     50 unit_status 505 8 1 1
+00a5b6    1     14 dialog "&百姓2\n快掩护少奶奶往这边走！"
+00a5d8    2     31 actor_select 0 505 0 0 0 0 6
+00a5fe    3     0b set_flag 17 1
+00a60a    4     }
+
+-- section 1.46 @a60c
+  WHEN 02 comment "百姓2到达指定地点"
+  WHEN 05 test_flags [22] [17]
+  WHEN 26 test_unit_in_area 505 39 12 40 21
+  DO:
+00a654    0     50 unit_status 505 8 1 1
+00a666    1     14 dialog "&百姓2\n快掩护少奶奶往这边走！"
+00a688    2     31 actor_select 0 505 0 0 0 0 6
+00a6ae    3     0b set_flag 17 1
+00a6ba    4     }
+
+-- section 1.47 @a6bc
+  WHEN 02 comment "百姓2到达指定地点"
+  WHEN 05 test_flags [22] [17]
+  WHEN 26 test_unit_in_area 505 17 31 26 31
+  DO:
+00a704    0     50 unit_status 505 8 1 1
+00a716    1     14 dialog "&百姓2\n快掩护少奶奶往这边走！"
+00a738    2     31 actor_select 0 505 0 0 0 0 6
+00a75e    3     0b set_flag 17 1
+00a76a    4     }
+
+-- section 1.48 @a76c
+  WHEN 02 comment "百姓2到达指定地点"
+  WHEN 05 test_flags [22] [17]
+  WHEN 26 test_unit_in_area 505 2 16 3 25
+  DO:
+00a7b4    0     50 unit_status 505 8 1 1
+00a7c6    1     14 dialog "&百姓2\n快掩护少奶奶往这边走！"
+00a7e8    2     31 actor_select 0 505 0 0 0 0 6
+00a80e    3     0b set_flag 17 1
+00a81a    4     }
+
+-- section 1.49 @a81c
+  WHEN 02 comment "我军开始反攻"
+  WHEN 05 test_flags [17,15] [28]
+  DO:
+00a843    0     IF 02 comment ""   {len=274, skip->#14}
+00a84c    1       24 play_sound 255
+00a852    2       4f unit_op_4f 4 100 -1 0 0 0
+00a86c    3       50 unit_status 4 7 0 0
+00a87e    4       14 dialog "&单雄信\n二哥的家眷已安全护送出城。众位兄\n弟，是该向杨素老贼讨账的时候了！"
+00a8cc    5       50 unit_status 4 0 0 0
+00a8de    6       09 delay 5
+00a8e6    7       24 play_sound 25
+00a8ec    8       69 popup "胜利条件变更"
+00a8fd    9       09 delay 5
+00a905   10       19 victory_cond_text "胜利条件\n★·击退杨素\n\n失败条件\n☆·管毅败退\n☆·回合数超过30"
+00a947   11       1a battle_goal_text "击退杨素！"
+00a956   12       5c op_5c 100
+00a95c   13       }
+00a95e   14     IF 05 test_flags [] [13]   {len=14, skip->#17}
+00a96e   15       0b set_flag 13 1
+00a97a   16       }
+00a97c   17     0b set_flag 28 1
+00a988   18     }
+
+-- section 1.50 @a98a
+  WHEN 02 comment "新文礼伏兵等场"
+  WHEN 40 test_side 2
+  WHEN 05 test_flags [30] [32]
+  DO:
+00a9b7    0     24 play_sound 255
+00a9bd    1     09 delay 5
+00a9c5    2     24 play_sound 38
+00a9cb    3     IF 02 comment "新文礼出现"   {len=82, skip->#10}
+00a9de    4       4c unit_op_4c 0 44 0
+00a9ee    5       4c unit_op_4c 0 280 0
+00a9fe    6       4c unit_op_4c 0 281 0
+00aa0e    7       4c unit_op_4c 0 340 0
+00aa1e    8       4c unit_op_4c 0 341 0
+00aa2e    9       }
+00aa30   10     4f unit_op_4f 44 100 -1 0 0 0
+00aa4a   11     4f unit_op_4f 100 44 -1 0 0 0
+00aa64   12     50 unit_status 44 1 0 0
+00aa76   13     14 dialog "&新文礼\n虹霓关总兵新文礼奉越王千岁旨意，\n领兵前来助阵！"
+00aab2   14     50 unit_status 44 0 0 0
+00aac4   15     14 dialog "&杨素\n来得正好！助老夫剿灭响马之后，\n老夫保你加官晋爵！\n&新文礼\n谢千岁隆恩，末将敢不竭诚效命！"
+00ab27   16     4f unit_op_4f 44 0 -1 0 0 0
+00ab41   17     50 unit_status 44 7 0 0
+00ab53   18     50 unit_status 44 0 0 0
+00ab65   19     14 dialog "&新文礼\n响马，你家新老爷到了！\n统统给我纳头来！"
+00ab99   20     0b set_flag 32 1
+00aba5   21     24 play_sound 255
+00abab   22     09 delay 5
+00abb3   23     24 play_sound 25
+00abb9   24     }
+
+-- section 1.51 @abbb
+  WHEN 02 comment "新文礼伏兵等场后"
+  WHEN 40 test_side 1
+  WHEN 05 test_flags [32] [33]
+  DO:
+00abea    0     0b set_flag 33 1
+00abf6    1     }
+
+-- section 1.52 @abf8
+  WHEN 02 comment "尚师徒伏兵等场"
+  WHEN 40 test_side 2
+  WHEN 05 test_flags [33] [34]
+  DO:
+00ac25    0     24 play_sound 255
+00ac2b    1     09 delay 5
+00ac33    2     24 play_sound 38
+00ac39    3     IF 02 comment "尚师徒出现"   {len=82, skip->#10}
+00ac4c    4       4c unit_op_4c 0 42 0
+00ac5c    5       4c unit_op_4c 0 278 0
+00ac6c    6       4c unit_op_4c 0 279 0
+00ac7c    7       4c unit_op_4c 0 338 0
+00ac8c    8       4c unit_op_4c 0 339 0
+00ac9c    9       }
+00ac9e   10     4f unit_op_4f 42 100 -1 0 0 0
+00acb8   11     4f unit_op_4f 100 42 -1 0 0 0
+00acd2   12     50 unit_status 42 1 0 0
+00ace4   13     14 dialog "&尚师徒\n虎牢关总兵尚师徒助阵来迟，\n请王爷恕罪！"
+00ad18   14     50 unit_status 42 0 0 0
+00ad2a   15     14 dialog "&杨素\n嗯！不迟不迟！\n快快随本王诛杀响马！\n&尚师徒\n遵命！"
+00ad67   16     4f unit_op_4f 42 0 -1 0 0 0
+00ad81   17     50 unit_status 42 7 0 0
+00ad93   18     50 unit_status 42 0 0 0
+00ada5   19     14 dialog "&尚师徒\n响马休得猖狂，本镇到了！"
+00adca   20     0b set_flag 34 1
+00add6   21     24 play_sound 255
+00addc   22     09 delay 5
+00ade4   23     24 play_sound 25
+00adea   24     }
+
+-- section 1.53 @adec
+  WHEN 02 comment "尚师徒伏兵等场后"
+  WHEN 40 test_side 1
+  WHEN 05 test_flags [34] [35]
+  DO:
+00ae1b    0     0b set_flag 35 1
+00ae27    1     }
+
+-- section 1.54 @ae29
+  WHEN 02 comment "新文礼撤军"
+  WHEN 40 test_side 0
+  WHEN 05 test_flags [35] [36]
+  DO:
+00ae52    0     24 play_sound 255
+00ae58    1     09 delay 5
+00ae60    2     24 play_sound 4
+00ae66    3     55 unit_move 0 327 0 0 1 1
+00ae86    4     09 delay 7
+00ae8e    5     4f unit_op_4f 44 327 -1 0 0 0
+00aea8    6     4f unit_op_4f 340 327 -1 0 0 0
+00aec2    7     4f unit_op_4f 341 327 -1 0 0 0
+00aedc    8     4f unit_op_4f 280 327 -1 0 0 0
+00aef6    9     4f unit_op_4f 281 327 -1 0 0 0
+00af10   10     14 dialog "&重骑兵10\n朝廷紧急公文！\n急召新文礼返回虹霓关听命！"
+00af48   11     50 unit_status 44 2 0 0
+00af5a   12     14 dialog "&新文礼\n末将遵旨！"
+00af71   13     50 unit_status 44 0 0 0
+00af83   14     4f unit_op_4f 44 100 -1 0 0 0
+00af9d   15     4f unit_op_4f 100 44 -1 0 0 0
+00afb7   16     14 dialog "&新文礼\n圣命难违，实非末将临阵退缩，\n请越王千岁恕罪。"
+00aff1   17     53 unit_op_53 0 44 0 0 0 0 6 0
+00b01b   18     53 unit_op_53 0 340 0 0 0 0 6 0
+00b045   19     53 unit_op_53 0 341 0 0 0 0 6 0
+00b06f   20     53 unit_op_53 0 280 0 0 0 0 6 0
+00b099   21     53 unit_op_53 0 281 0 0 0 0 6 0
+00b0c3   22     53 unit_op_53 0 327 0 0 0 0 6 0
+00b0ed   23     IF 02 comment "杨素疑惑"   {len=154, skip->#29}
+00b0fe   24       50 unit_status 100 2 0 0
+00b110   25       14 dialog "&杨素\n唔、唔……"
+00b125   26       50 unit_status 100 0 0 0
+00b137   27       14 dialog "&杨素\n（响马凶悍，老夫特意调新将军\n前来助阵。广儿明知此事，为何\n还要召他回京！？莫非……）"
+00b196   28       }
+00b198   29     09 delay 7
+00b1a0   30     0b set_flag 36 1
+00b1ac   31     24 play_sound 255
+00b1b2   32     09 delay 5
+00b1ba   33     24 play_sound 25
+00b1c0   34     }
+
+-- section 1.55 @b1c2
+  WHEN 02 comment "新文礼撤军后"
+  WHEN 40 test_side 1
+  WHEN 05 test_flags [36] [37]
+  DO:
+00b1ed    0     0b set_flag 37 1
+00b1f9    1     }
+
+-- section 1.56 @b1fb
+  WHEN 02 comment "尚师徒撤军"
+  WHEN 40 test_side 0
+  WHEN 05 test_flags [37] [38]
+  DO:
+00b224    0     24 play_sound 255
+00b22a    1     09 delay 5
+00b232    2     24 play_sound 4
+00b238    3     55 unit_move 0 327 0 0 31 1
+00b258    4     09 delay 7
+00b260    5     4f unit_op_4f 42 327 -1 0 0 0
+00b27a    6     4f unit_op_4f 338 327 -1 0 0 0
+00b294    7     4f unit_op_4f 339 327 -1 0 0 0
+00b2ae    8     4f unit_op_4f 278 327 -1 0 0 0
+00b2c8    9     4f unit_op_4f 279 327 -1 0 0 0
+00b2e2   10     14 dialog "&重骑兵10\n朝廷紧急公文！\n急召尚师徒返回虎牢关听命！"
+00b31a   11     50 unit_status 42 2 0 0
+00b32c   12     14 dialog "&尚师徒\n末将领旨！"
+00b343   13     50 unit_status 42 0 0 0
+00b355   14     4f unit_op_4f 42 100 -1 0 0 0
+00b36f   15     4f unit_op_4f 100 42 -1 0 0 0
+00b389   16     14 dialog "&尚师徒\n圣旨召我回关，末将不敢不从。\n王爷请多多保重！"
+00b3c3   17     53 unit_op_53 0 42 0 0 0 0 6 0
+00b3ed   18     53 unit_op_53 0 338 0 0 0 0 6 0
+00b417   19     53 unit_op_53 0 339 0 0 0 0 6 0
+00b441   20     53 unit_op_53 0 278 0 0 0 0 6 0
+00b46b   21     53 unit_op_53 0 279 0 0 0 0 6 0
+00b495   22     53 unit_op_53 0 327 0 0 0 0 6 0
+00b4bf   23     IF 02 comment "杨素疑惑"   {len=614, skip->#40}
+00b4d0   24       50 unit_status 100 2 0 0
+00b4e2   25       14 dialog "&杨素\n这、这……"
+00b4f7   26       50 unit_status 100 9 1 1
+00b509   27       50 unit_status 100 0 0 0
+00b51b   28       14 dialog "&杨素\n老夫请旨调兵合围响马，\n怎么转眼间却成了孤家寡人！……"
+00b55b   29       4f unit_op_4f 100 -1 3 0 0 0
+00b575   30       50 unit_status 100 6 0 0
+00b587   31       14 dialog "&杨素\n宇文化及！一定是广儿听信宇文化及\n之言，畏我位高权重，这才有意置我\n于绝境，加害老夫！"
+00b5e6   32       50 unit_status 100 0 0 0
+00b5f8   33       14 dialog "&杨素\n哈哈哈哈哈！广儿，忘了是谁把你\n扶上天子的宝座了么！？早知如此，\n不如当初废此竖子，自立为帝！"
+00b65f   34       4f unit_op_4f 100 0 -1 0 0 0
+00b679   35       50 unit_status 100 6 0 0
+00b68b   36       14 dialog "&杨素\n不！今天也不晚！\n杨广！待老夫平定了响马，\n再向你这小昏君讨要大隋的江山！"
+00b6de   37       50 unit_status 100 0 0 0
+00b6f0   38       4d unit_op_4d 0 100 0 0 0 0 0 6 0 2 -1 0 0
+00b734   39       }
+00b736   40     09 delay 7
+00b73e   41     0b set_flag 38 1
+00b74a   42     24 play_sound 255
+00b750   43     09 delay 5
+00b758   44     24 play_sound 25
+00b75e   45     }
+
+-- section 1.57 @b760
+  WHEN 02 comment "徐茂功登场"
+  WHEN 40 test_side 0
+  WHEN 3f test_turn 10 0
+  WHEN 05 test_flags [29] [30]
+  DO:
+00b795    0     24 play_sound 255
+00b79b    1     09 delay 5
+00b7a3    2     24 play_sound 0
+00b7a9    3     IF 05 test_flags [776] []   {len=731, skip->#25}
+00b7b9    4       4c unit_op_4c 0 0 0
+00b7c9    5       4c unit_op_4c 0 22 0
+00b7d9    6       4c unit_op_4c 0 1 0
+00b7e9    7       4c unit_op_4c 0 9 0
+00b7f9    8       14 dialog "&管毅\n本想散播登州被海贼攻陷的假消息，\n骗杨林退兵。没成想单二哥他们\n这么能干，已经把杨林杀退了……"
+00b860    9       50 unit_status 1 2 0 0
+00b872   10       50 unit_status 1 0 0 0
+00b884   11       IF 02 comment "表情变化（徐茂功轻笑）"   {len=48, skip->#15}
+00b8a3   12         77 int_var_op 2 0 2 0 237
+00b8bd   13         78 data_transfer 0 1 22 1
+00b8d1   14         }
+00b8d3   15       14 dialog "&程咬金\n吽吽！大概杨林听说俺老程来了，\n自己吓跑了吧？\n&徐茂功\n呵呵呵，大概天意如此。"
+00b92c   16       IF 02 comment "表情变化（徐茂功正常）"   {len=48, skip->#20}
+00b94b   17         77 int_var_op 2 0 2 0 22
+00b965   18         78 data_transfer 0 1 22 1
+00b979   19         }
+00b97b   20       14 dialog "&徐茂功\n无论如何，登州兵马既已撤退，\n杨素便成了孤军奋战，\n这正是狙杀老贼的好时机！"
+00b9d2   21       50 unit_status 9 6 0 0
+00b9e4   22       50 unit_status 9 0 0 0
+00b9f6   23       14 dialog "&尤俊达\n大难不死，必有后福。承蒙\n徐三哥和管兄弟相救，今天请你们\n看尤某如何取杨素老儿的人头！\n&管毅\n（杨素……\n越王千岁，你我之间\n决一死战的时刻到了！）"
+00ba92   24       }
+00ba94   25     IF 05 test_flags [] [776]   {len=829, skip->#50}
+00baa4   26       4c unit_op_4c 0 22 0
+00bab4   27       4c unit_op_4c 0 1 0
+00bac4   28       4c unit_op_4c 0 9 0
+00bad4   29       14 dialog "&尤俊达\n本想散播登州被海贼攻陷的假消息，骗\n登州兵马退兵。没成想管贤弟他们这么\n能干，已经把那帮小太保解决了……"
+00bb47   30       50 unit_status 1 2 0 0
+00bb59   31       50 unit_status 1 0 0 0
+00bb6b   32       IF 02 comment "表情变化（徐茂功轻笑）"   {len=48, skip->#36}
+00bb8a   33         77 int_var_op 2 0 2 0 237
+00bba4   34         78 data_transfer 0 1 22 1
+00bbb8   35         }
+00bbba   36       14 dialog "&程咬金\n吽吽！大概他们听说俺老程来了，\n自己吓跑了吧？\n&徐茂功\n呵呵呵，大概天意如此。"
+00bc13   37       IF 02 comment "表情变化（徐茂功正常）"   {len=48, skip->#41}
+00bc32   38         77 int_var_op 2 0 2 0 22
+00bc4c   39         78 data_transfer 0 1 22 1
+00bc60   40         }
+00bc62   41       14 dialog "&徐茂功\n无论如何，登州兵马既已撤退，\n杨素便成了孤军奋战，\n这正是狙杀老贼的好时机！"
+00bcb9   42       4f unit_op_4f 0 22 -1 0 1 1
+00bcd3   43       14 dialog "&管毅\n徐三哥！你已平安把\n四哥和六哥救出来了么！"
+00bd07   44       50 unit_status 9 6 0 0
+00bd19   45       50 unit_status 9 0 0 0
+00bd2b   46       14 dialog "&尤俊达\n大难不死，必有后福。\n承蒙徐三哥相救，今天请你看\n尤某如何取杨素老儿的人头！"
+00bd82   47       4f unit_op_4f 0 100 -1 0 1 1
+00bd9c   48       14 dialog "&管毅\n（杨素……\n越王千岁，你我之间\n决一死战的时刻终于到了！）"
+00bddf   49       }
+00bde1   50     0b set_flag 30 1
+00bded   51     24 play_sound 255
+00bdf3   52     09 delay 5
+00bdfb   53     24 play_sound 25
+00be01   54     }
+
+-- section 1.58 @be03
+  WHEN 02 comment "杨林撤军"
+  WHEN 40 test_side 0
+  WHEN 3f test_turn 10 0
+  WHEN 05 test_flags [] [29,30]
+  DO:
+00be36    0     24 play_sound 255
+00be3c    1     09 delay 5
+00be44    2     24 play_sound 4
+00be4a    3     55 unit_move 0 327 0 41 2 2
+00be6a    4     09 delay 7
+00be72    5     4f unit_op_4f 32 327 -1 0 0 0
+00be8c    6     4f unit_op_4f 115 327 -1 0 0 0
+00bea6    7     4f unit_op_4f 105 327 -1 0 0 0
+00bec0    8     4f unit_op_4f 109 327 -1 0 0 0
+00beda    9     4f unit_op_4f 110 327 -1 0 0 0
+00bef4   10     4f unit_op_4f 111 327 -1 0 0 0
+00bf0e   11     4f unit_op_4f 112 327 -1 0 0 0
+00bf28   12     4f unit_op_4f 336 327 -1 0 0 0
+00bf42   13     4f unit_op_4f 337 327 -1 0 0 0
+00bf5c   14     4f unit_op_4f 276 327 -1 0 0 0
+00bf76   15     4f unit_op_4f 277 327 -1 0 0 0
+00bf90   16     IF 05 test_flags [776] []   {len=315, skip->#24}
+00bfa0   17       14 dialog "&重骑兵10\n朝廷紧急公文！\n急召靠山王上京议事！"
+00bfd2   18       50 unit_status 32 2 0 0
+00bfe4   19       50 unit_status 32 0 0 0
+00bff6   20       14 dialog "&杨林\n急召……？\n&杨林\n（先皇晏驾不久，新帝刚刚登基，此\n时急召本王进京，莫非朝廷又发生了\n什么变故？我须马上动身才好！）"
+00c072   21       50 unit_status 32 1 0 0
+00c084   22       14 dialog "&杨林\n收兵！全军开赴京城！\n&杨林\n快马传旨秦叔宝，\n暂停回援登州，立即随孤王进京！"
+00c0d9   23       }
+00c0db   24     IF 05 test_flags [] [776]   {len=204, skip->#32}
+00c0eb   25       14 dialog "&重骑兵10\n传靠山王旨意！\n&重骑兵10\n朝廷急召靠山王上京议事，\n所有登州人马撤回登州守城！"
+00c146   26       50 unit_status 115 2 0 0
+00c158   27       50 unit_status 115 0 0 0
+00c16a   28       14 dialog "&苏凤\n唔……\n的确是义父大人的手谕！"
+00c192   29       50 unit_status 115 1 0 0
+00c1a4   30       14 dialog "&苏凤\n收兵！"
+00c1b5   31       }
+00c1b7   32     53 unit_op_53 0 32 0 0 0 0 6 0
+00c1e1   33     53 unit_op_53 0 105 0 0 0 0 6 0
+00c20b   34     53 unit_op_53 0 115 0 0 0 0 6 0
+00c235   35     53 unit_op_53 0 111 0 0 0 0 6 0
+00c25f   36     53 unit_op_53 0 112 0 0 0 0 6 0
+00c289   37     53 unit_op_53 0 109 0 0 0 0 6 0
+00c2b3   38     53 unit_op_53 0 110 0 0 0 0 6 0
+00c2dd   39     53 unit_op_53 0 336 0 0 0 0 6 0
+00c307   40     53 unit_op_53 0 337 0 0 0 0 6 0
+00c331   41     53 unit_op_53 0 276 0 0 0 0 6 0
+00c35b   42     53 unit_op_53 0 277 0 0 0 0 6 0
+00c385   43     53 unit_op_53 0 327 0 0 0 0 6 0
+00c3af   44     IF 02 comment "杨素疑惑"   {len=84, skip->#49}
+00c3c0   45       50 unit_status 100 2 0 0
+00c3d2   46       14 dialog "&杨素\n什、什么？……\n登州的人马撤退了！？"
+00c400   47       50 unit_status 100 0 0 0
+00c412   48       }
+00c414   49     09 delay 7
+00c41c   50     IF 05 test_flags [776] []   {len=774, skip->#72}
+00c42c   51       4c unit_op_4c 0 0 0
+00c43c   52       4c unit_op_4c 0 22 0
+00c44c   53       4c unit_op_4c 0 1 0
+00c45c   54       4c unit_op_4c 0 9 0
+00c46c   55       14 dialog "&管毅\n本想在登州兵的阵营里散播登州被海\n贼攻陷的假消息，骗他们退兵，没成\n想他们自己先撤退了，真是奇怪……"
+00c4d9   56       50 unit_status 1 2 0 0
+00c4eb   57       50 unit_status 1 0 0 0
+00c4fd   58       IF 02 comment "表情变化（徐茂功轻笑）"   {len=48, skip->#62}
+00c51c   59         77 int_var_op 2 0 2 0 237
+00c536   60         78 data_transfer 0 1 22 1
+00c54a   61         }
+00c54c   62       14 dialog "&程咬金\n吽吽！大概他们听说俺老程来了，\n自己吓跑了吧？\n&徐茂功\n呵呵呵，人算不如天算。或许\n朝廷真的有急事传召杨林也未可知。"
+00c5ca   63       IF 02 comment "表情变化（徐茂功正常）"   {len=48, skip->#67}
+00c5e9   64         77 int_var_op 2 0 2 0 22
+00c603   65         78 data_transfer 0 1 22 1
+00c617   66         }
+00c619   67       14 dialog "&徐茂功\n无论如何，登州兵马既已撤退，\n杨素便成了孤军奋战，这正是\n狙杀老贼的好时机！"
+00c670   68       50 unit_status 9 6 0 0
+00c682   69       50 unit_status 9 0 0 0
+00c694   70       14 dialog "&尤俊达\n大难不死，必有后福。承蒙\n徐三哥和管兄弟相救，今天请你们\n看尤某如何取杨素老儿的人头！\n&管毅\n（杨素……\n越王千岁，你我之间\n决一死战的时刻到了！）"
+00c730   71       }
+00c732   72     IF 05 test_flags [] [776]   {len=975, skip->#103}
+00c742   73       4c unit_op_4c 0 22 0
+00c752   74       4c unit_op_4c 0 1 0
+00c762   75       4c unit_op_4c 0 9 0
+00c772   76       14 dialog "&尤俊达\n本想在登州兵的阵营里散播登州被海\n贼攻陷的假消息，骗他们退兵，没成\n想他们自己先撤退了，真是奇怪……"
+00c7e1   77       50 unit_status 1 2 0 0
+00c7f3   78       50 unit_status 1 0 0 0
+00c805   79       IF 02 comment "表情变化（徐茂功轻笑）"   {len=48, skip->#83}
+00c824   80         77 int_var_op 2 0 2 0 237
+00c83e   81         78 data_transfer 0 1 22 1
+00c852   82         }
+00c854   83       14 dialog "&程咬金\n吽吽！大概他们听说俺老程来了，\n自己吓跑了吧？\n&徐茂功\n呵呵呵，人算不如天算。或许\n朝廷真的有急事传召杨林也未可知。"
+00c8d2   84       IF 02 comment "表情变化（徐茂功正常）"   {len=48, skip->#88}
+00c8f1   85         77 int_var_op 2 0 2 0 22
+00c90b   86         78 data_transfer 0 1 22 1
+00c91f   87         }
+00c921   88       14 dialog "&徐茂功\n无论如何，登州兵马既已撤退，\n杨素便成了孤军奋战，这正是\n狙杀老贼的好时机！"
+00c978   89       4f unit_op_4f 0 22 -1 0 1 1
+00c992   90       14 dialog "&管毅\n徐三哥！你已平安把\n四哥和六哥救出来了么！"
+00c9c6   91       50 unit_status 9 6 0 0
+00c9d8   92       50 unit_status 9 0 0 0
+00c9ea   93       14 dialog "&尤俊达\n大难不死，必有后福。\n承蒙徐三哥相救，今天请你看\n尤某如何取杨素老儿的人头！"
+00ca41   94       IF 05 test_flags [] [56]   {len=97, skip->#100}
+00ca51   95         0b set_flag 56 1
+00ca5d   96         14 dialog "&管毅\n（我也没必要再装下去了！）"
+00ca82   97         77 int_var_op 2 0 2 0 7
+00ca9c   98         78 data_transfer 0 1 0 32
+00cab0   99         }
+00cab2  100       4f unit_op_4f 0 100 -1 0 1 1
+00cacc  101       14 dialog "&管毅\n（杨素……\n越王千岁，你我之间\n决一死战的时刻终于到了！）"
+00cb0f  102       }
+00cb11  103     24 play_sound 255
+00cb17  104     09 delay 5
+00cb1f  105     24 play_sound 25
+00cb25  106     0b set_flag 30 1
+00cb31  107     0b set_flag 29 1
+00cb3d  108     0b set_flag 13 1
+00cb49  109     0b set_flag 79 1
+00cb55  110     }
+
+-- section 1.59 @cb57
+  WHEN 02 comment "登州兵耗尽（苏凤版）"
+  WHEN 05 test_flags [66,67,68,69,85,86,87,88] [29,776]
+  DO:
+00cb94    0     0b set_flag 29 1
+00cba0    1     0b set_flag 13 1
+00cbac    2     }
+
+-- section 1.60 @cbae
+  WHEN 02 comment "登州兵耗尽（杨林版）"
+  WHEN 05 test_flags [66,67,68,69,81,82,83,85,86,87,88,776] [29]
+  DO:
+00cbf1    0     0b set_flag 29 1
+00cbfd    1     0b set_flag 13 1
+00cc09    2     }
+
+-- section 1.61 @cc0b
+  WHEN 02 comment "唐璧军方针变化"
+  WHEN 40 test_side 2
+  WHEN 26 test_unit_in_area 1025 14 18 30 28
+  WHEN 05 test_flags [11] [62,78]
+  DO:
+00cc58    0     50 unit_status 80 6 0 0
+00cc6a    1     14 dialog "&唐璧\n出击！一个响马都不能放出城去！"
+00cc93    2     50 unit_status 80 0 0 0
+00cca5    3     4e unit_op_4e 1 -1 18 16 25 25 5 1 -1 0 0
+00ccdf    4     4e unit_op_4e 0 80 0 0 0 0 0 2 -1 0 0
+00cd19    5     4e unit_op_4e 0 350 0 0 0 0 0 2 -1 0 0
+00cd53    6     4e unit_op_4e 0 492 0 0 0 0 0 2 -1 0 0
+00cd8d    7     0b set_flag 78 1
+00cd99    8     }
+
+-- section 1.62 @cd9b
+  WHEN 02 comment "侯君集登场"
+  WHEN 40 test_side 0
+  WHEN 05 test_flags [78] [31]
+  DO:
+00cdc4    0     24 play_sound 255
+00cdca    1     09 delay 5
+00cdd2    2     24 play_sound 57
+00cdd8    3     4c unit_op_4c 0 84 0
+00cde8    4     09 delay 7
+00cdf0    5     14 dialog "&来护儿\n末将来护儿拜见唐大帅！"
+00ce13    6     4f unit_op_4f 80 84 -1 0 1 1
+00ce2d    7     50 unit_status 80 2 0 0
+00ce3f    8     14 dialog "&唐璧\n咦？来中军！\n你不是去东阿县捉拿响马\n尤俊达了么？何时回来的？"
+00ce86    9     50 unit_status 80 0 0 0
+00ce98   10     14 dialog "&来护儿\n末将已将尤俊达人头斩下，\n特来交令！大帅请看。"
+00ced2   11     24 play_sound 255
+00ced8   12     50 unit_status 84 6 1 0
+00ceea   13     50 unit_status 84 0 0 0
+00cefc   14     09 delay 5
+00cf04   15     50 unit_status 80 3 0 0
+00cf16   16     24 play_sound 61
+00cf1c   17     14 dialog "&唐璧\n哇啊啊！！"
+00cf31   18     50 unit_status 80 0 0 0
+00cf43   19     50 unit_status 80 2 0 0
+00cf55   20     14 dialog "&唐璧\n来中军！你疯了么？"
+00cf72   21     50 unit_status 80 0 0 0
+00cf84   22     31 actor_select 0 84 0 0 0 0 6
+00cfaa   23     4c unit_op_4c 0 18 0
+00cfba   24     IF 02 comment "表情变化"   {len=68, skip->#29}
+00cfcb   25       78 data_transfer 0 0 18 1
+00cfdf   26       77 int_var_op 2 0 2 0 231
+00cff9   27       78 data_transfer 0 1 18 1
+00d00d   28       }
+00d00f   29     14 dialog "&侯君集\n嘻哈哈哈哈哈！！"
+00d02c   30     31 actor_select 0 18 0 0 0 0 6
+00d052   31     09 delay 7
+00d05a   32     55 unit_move 0 18 0 20 21 1
+00d07a   33     IF 02 comment "表情变化"   {len=68, skip->#38}
+00d08b   34       78 data_transfer 0 0 18 1
+00d09f   35       77 int_var_op 2 0 2 0 18
+00d0b9   36       78 data_transfer 0 1 18 1
+00d0cd   37       }
+00d0cf   38     50 unit_status 18 6 0 0
+00d0e1   39     50 unit_status 18 0 0 0
+00d0f3   40     14 dialog "&侯君集\n唐老官儿！哪个是你的来中军？"
+00d11c   41     50 unit_status 80 2 0 0
+00d12e   42     14 dialog "&唐璧\n你、你是何人！？"
+00d149   43     50 unit_status 80 0 0 0
+00d15b   44     14 dialog "&侯君集\n「赛白猿」侯君集便是！牛鼻子徐老道\n叫俺潜入济南府，埋伏在你的身边，伺\n机行刺。你看这招可还管用么？\n&唐璧\n呃、呃……痛杀我也！"
+00d1e5   45     4d unit_op_4d 0 80 0 0 0 0 0 6 -1 -1 -1 60 0
+00d229   46     4d unit_op_4d 2 -1 0 18 16 25 25 5 4 0 -1 0 0
+00d26d   47     IF 05 test_flags [276] []   {len=3810, skip->#231}
+00d27d   48       IF 02 comment "显秘"   {len=3795, skip->#230}
+00d28a   49         IF 05 test_flags [] [57]   {len=743, skip->#85}
+00d29a   50           IF 02 comment "16,12"   {len=727, skip->#84}
+00d2a8   51             77 int_var_op 2 2 2 0 16
+00d2c2   52             77 int_var_op 2 3 2 0 12
+00d2dc   53             IF 02 comment ""   {len=578, skip->#80}
+00d2e5   54               77 int_var_op 1 0 2 0 4909892
+00d2ff   55               77 int_var_op 2 0 2 1 0
+00d319   56               77 int_var_op 2 0 0 0 1600
+00d333   57               77 int_var_op 1 9 2 0 4932140
+00d34d   58               IF 02 comment "byte"   {len=132, skip->#65}
+00d35a   59                 77 int_var_op 2 9 2 1 9
+00d374   60                 77 int_var_op 2 8 2 4 9
+00d38e   61                 77 int_var_op 2 8 4 0 256
+00d3a8   62                 77 int_var_op 2 8 3 0 256
+00d3c2   63                 77 int_var_op 2 9 1 4 8
+00d3dc   64                 }
+00d3de   65               77 int_var_op 2 9 3 4 3
+00d3f8   66               77 int_var_op 2 0 0 4 9
+00d412   67               77 int_var_op 2 0 0 4 2
+00d42c   68               77 int_var_op 1 0 2 0 0
+00d446   69               77 int_var_op 1 0 0 4 0
+00d460   70               77 int_var_op 1 9 2 2 0
+00d47a   71               IF 02 comment "byte"   {len=132, skip->#78}
+00d487   72                 77 int_var_op 2 9 2 1 9
+00d4a1   73                 77 int_var_op 2 8 2 4 9
+00d4bb   74                 77 int_var_op 2 8 4 0 256
+00d4d5   75                 77 int_var_op 2 8 3 0 256
+00d4ef   76                 77 int_var_op 2 9 1 4 8
+00d509   77                 }
+00d50b   78               77 int_var_op 2 8 2 4 9
+00d525   79               }
+00d527   80             77 int_var_op 1 1 2 0 4506334
+00d541   81             77 int_var_op 0 1 2 4 8
+00d55b   82             58 op_58 2 0 0 16 12 1 1
+00d57d   83             }
+00d57f   84           }
+00d581   85         IF 05 test_flags [] [58]   {len=743, skip->#121}
+00d591   86           IF 02 comment "28,17"   {len=727, skip->#120}
+00d59f   87             77 int_var_op 2 2 2 0 28
+00d5b9   88             77 int_var_op 2 3 2 0 17
+00d5d3   89             IF 02 comment ""   {len=578, skip->#116}
+00d5dc   90               77 int_var_op 1 0 2 0 4909892
+00d5f6   91               77 int_var_op 2 0 2 1 0
+00d610   92               77 int_var_op 2 0 0 0 1600
+00d62a   93               77 int_var_op 1 9 2 0 4932140
+00d644   94               IF 02 comment "byte"   {len=132, skip->#101}
+00d651   95                 77 int_var_op 2 9 2 1 9
+00d66b   96                 77 int_var_op 2 8 2 4 9
+00d685   97                 77 int_var_op 2 8 4 0 256
+00d69f   98                 77 int_var_op 2 8 3 0 256
+00d6b9   99                 77 int_var_op 2 9 1 4 8
+00d6d3  100                 }
+00d6d5  101               77 int_var_op 2 9 3 4 3
+00d6ef  102               77 int_var_op 2 0 0 4 9
+00d709  103               77 int_var_op 2 0 0 4 2
+00d723  104               77 int_var_op 1 0 2 0 0
+00d73d  105               77 int_var_op 1 0 0 4 0
+00d757  106               77 int_var_op 1 9 2 2 0
+00d771  107               IF 02 comment "byte"   {len=132, skip->#114}
+00d77e  108                 77 int_var_op 2 9 2 1 9
+00d798  109                 77 int_var_op 2 8 2 4 9
+00d7b2  110                 77 int_var_op 2 8 4 0 256
+00d7cc  111                 77 int_var_op 2 8 3 0 256
+00d7e6  112                 77 int_var_op 2 9 1 4 8
+00d800  113                 }
+00d802  114               77 int_var_op 2 8 2 4 9
+00d81c  115               }
+00d81e  116             77 int_var_op 1 1 2 0 4506334
+00d838  117             77 int_var_op 0 1 2 4 8
+00d852  118             58 op_58 2 0 0 28 17 1 1
+00d874  119             }
+00d876  120           }
+00d878  121         IF 05 test_flags [] [59]   {len=743, skip->#157}
+00d888  122           IF 02 comment "31,27"   {len=727, skip->#156}
+00d896  123             77 int_var_op 2 2 2 0 31
+00d8b0  124             77 int_var_op 2 3 2 0 27
+00d8ca  125             IF 02 comment ""   {len=578, skip->#152}
+00d8d3  126               77 int_var_op 1 0 2 0 4909892
+00d8ed  127               77 int_var_op 2 0 2 1 0
+00d907  128               77 int_var_op 2 0 0 0 1600
+00d921  129               77 int_var_op 1 9 2 0 4932140
+00d93b  130               IF 02 comment "byte"   {len=132, skip->#137}
+00d948  131                 77 int_var_op 2 9 2 1 9
+00d962  132                 77 int_var_op 2 8 2 4 9
+00d97c  133                 77 int_var_op 2 8 4 0 256
+00d996  134                 77 int_var_op 2 8 3 0 256
+00d9b0  135                 77 int_var_op 2 9 1 4 8
+00d9ca  136                 }
+00d9cc  137               77 int_var_op 2 9 3 4 3
+00d9e6  138               77 int_var_op 2 0 0 4 9
+00da00  139               77 int_var_op 2 0 0 4 2
+00da1a  140               77 int_var_op 1 0 2 0 0
+00da34  141               77 int_var_op 1 0 0 4 0
+00da4e  142               77 int_var_op 1 9 2 2 0
+00da68  143               IF 02 comment "byte"   {len=132, skip->#150}
+00da75  144                 77 int_var_op 2 9 2 1 9
+00da8f  145                 77 int_var_op 2 8 2 4 9
+00daa9  146                 77 int_var_op 2 8 4 0 256
+00dac3  147                 77 int_var_op 2 8 3 0 256
+00dadd  148                 77 int_var_op 2 9 1 4 8
+00daf7  149                 }
+00daf9  150               77 int_var_op 2 8 2 4 9
+00db13  151               }
+00db15  152             77 int_var_op 1 1 2 0 4506334
+00db2f  153             77 int_var_op 0 1 2 4 8
+00db49  154             58 op_58 2 0 0 31 27 1 1
+00db6b  155             }
+00db6d  156           }
+00db6f  157         IF 05 test_flags [] [91]   {len=741, skip->#193}
+00db7f  158           IF 02 comment "8,7"   {len=727, skip->#192}
+00db8b  159             77 int_var_op 2 2 2 0 8
+00dba5  160             77 int_var_op 2 3 2 0 7
+00dbbf  161             IF 02 comment ""   {len=578, skip->#188}
+00dbc8  162               77 int_var_op 1 0 2 0 4909892
+00dbe2  163               77 int_var_op 2 0 2 1 0
+00dbfc  164               77 int_var_op 2 0 0 0 1600
+00dc16  165               77 int_var_op 1 9 2 0 4932140
+00dc30  166               IF 02 comment "byte"   {len=132, skip->#173}
+00dc3d  167                 77 int_var_op 2 9 2 1 9
+00dc57  168                 77 int_var_op 2 8 2 4 9
+00dc71  169                 77 int_var_op 2 8 4 0 256
+00dc8b  170                 77 int_var_op 2 8 3 0 256
+00dca5  171                 77 int_var_op 2 9 1 4 8
+00dcbf  172                 }
+00dcc1  173               77 int_var_op 2 9 3 4 3
+00dcdb  174               77 int_var_op 2 0 0 4 9
+00dcf5  175               77 int_var_op 2 0 0 4 2
+00dd0f  176               77 int_var_op 1 0 2 0 0
+00dd29  177               77 int_var_op 1 0 0 4 0
+00dd43  178               77 int_var_op 1 9 2 2 0
+00dd5d  179               IF 02 comment "byte"   {len=132, skip->#186}
+00dd6a  180                 77 int_var_op 2 9 2 1 9
+00dd84  181                 77 int_var_op 2 8 2 4 9
+00dd9e  182                 77 int_var_op 2 8 4 0 256
+00ddb8  183                 77 int_var_op 2 8 3 0 256
+00ddd2  184                 77 int_var_op 2 9 1 4 8
+00ddec  185                 }
+00ddee  186               77 int_var_op 2 8 2 4 9
+00de08  187               }
+00de0a  188             77 int_var_op 1 1 2 0 4506334
+00de24  189             77 int_var_op 0 1 2 4 8
+00de3e  190             58 op_58 2 0 0 8 7 1 1
+00de60  191             }
+00de62  192           }
+00de64  193         IF 05 test_flags [] [92]   {len=743, skip->#229}
+00de74  194           IF 02 comment "14,20"   {len=727, skip->#228}
+00de82  195             77 int_var_op 2 2 2 0 14
+00de9c  196             77 int_var_op 2 3 2 0 20
+00deb6  197             IF 02 comment ""   {len=578, skip->#224}
+00debf  198               77 int_var_op 1 0 2 0 4909892
+00ded9  199               77 int_var_op 2 0 2 1 0
+00def3  200               77 int_var_op 2 0 0 0 1600
+00df0d  201               77 int_var_op 1 9 2 0 4932140
+00df27  202               IF 02 comment "byte"   {len=132, skip->#209}
+00df34  203                 77 int_var_op 2 9 2 1 9
+00df4e  204                 77 int_var_op 2 8 2 4 9
+00df68  205                 77 int_var_op 2 8 4 0 256
+00df82  206                 77 int_var_op 2 8 3 0 256
+00df9c  207                 77 int_var_op 2 9 1 4 8
+00dfb6  208                 }
+00dfb8  209               77 int_var_op 2 9 3 4 3
+00dfd2  210               77 int_var_op 2 0 0 4 9
+00dfec  211               77 int_var_op 2 0 0 4 2
+00e006  212               77 int_var_op 1 0 2 0 0
+00e020  213               77 int_var_op 1 0 0 4 0
+00e03a  214               77 int_var_op 1 9 2 2 0
+00e054  215               IF 02 comment "byte"   {len=132, skip->#222}
+00e061  216                 77 int_var_op 2 9 2 1 9
+00e07b  217                 77 int_var_op 2 8 2 4 9
+00e095  218                 77 int_var_op 2 8 4 0 256
+00e0af  219                 77 int_var_op 2 8 3 0 256
+00e0c9  220                 77 int_var_op 2 9 1 4 8
+00e0e3  221                 }
+00e0e5  222               77 int_var_op 2 8 2 4 9
+00e0ff  223               }
+00e101  224             77 int_var_op 1 1 2 0 4506334
+00e11b  225             77 int_var_op 0 1 2 4 8
+00e135  226             58 op_58 2 0 0 14 20 1 1
+00e157  227             }
+00e159  228           }
+00e15b  229         }
+00e15d  230       }
+00e15f  231     0b set_flag 31 1
+00e16b  232     24 play_sound 255
+00e171  233     09 delay 5
+00e179  234     24 play_sound 25
+00e17f  235     }
+
+-- section 1.63 @e181
+  WHEN 02 comment "管毅VS杨素"
+  WHEN 2e test_adjacent 0 100 1
+  WHEN 05 test_flags [] [40]
+  DO:
+00e1b0    0     4f unit_op_4f 0 100 -1 -1 1 0
+00e1ca    1     4f unit_op_4f 100 0 -1 -1 0 1
+00e1e4    2     14 dialog "&杨素\n李靖……\n&杨素\n老夫向日以国士待你，而你却不知自\n爱，委身于贼。如今你末日已到，难\n道不想在临死之前对老夫有个交待么！\n&管毅\n话不投机，何须多言？\n我这掌中枪便是对越王千岁的交待！"
+00e29e    3     50 unit_status 0 6 0 0
+00e2b0    4     50 unit_status 0 0 0 0
+00e2c2    5     50 unit_status 100 2 0 0
+00e2d4    6     23 play_music 31 1
+00e2e0    7     09 delay 3
+00e2e8    8     50 unit_status 100 0 0 0
+00e2fa    9     14 dialog "&杨素\n李靖！主仆一场，\n你何苦非要与老夫以死相拼？\n&管毅\n不瞒千岁，李靖并非在下本名。其实我\n与千岁本是不共戴天的仇敌，虽得千岁\n恩宠，充其量也只是恩怨相抵罢了。\n&杨素\n仇敌……？天下能与老夫\n结仇的人多已不在人世了。\n看来老夫当初倒真是小看了你！"
+00e3f0   10     50 unit_status 100 6 0 0
+00e402   11     50 unit_status 100 0 0 0
+00e414   12     50 unit_status 0 2 0 0
+00e426   13     23 play_music 31 1
+00e432   14     09 delay 3
+00e43a   15     50 unit_status 0 0 0 0
+00e44c   16     0b set_flag 40 1
+00e458   17     }
+
+-- section 1.64 @e45a
+  WHEN 02 comment "单雄信VS杨素"
+  WHEN 2e test_adjacent 4 100 1
+  WHEN 05 test_flags [] [41]
+  DO:
+00e48b    0     4f unit_op_4f 4 100 -1 -1 1 0
+00e4a5    1     4f unit_op_4f 100 4 -1 -1 0 1
+00e4bf    2     IF 02 comment "表情变化（单二狂怒）"   {len=68, skip->#7}
+00e4dc    3       78 data_transfer 0 0 4 1
+00e4f0    4       77 int_var_op 2 0 2 0 264
+00e50a    5       78 data_transfer 0 1 4 1
+00e51e    6       }
+00e520    7     14 dialog "&单雄信\n老贼，吃我一槊！"
+00e53d    8     50 unit_status 4 6 0 0
+00e54f    9     50 unit_status 4 0 0 0
+00e561   10     50 unit_status 100 2 0 0
+00e573   11     23 play_music 31 1
+00e57f   12     09 delay 3
+00e587   13     50 unit_status 100 0 0 0
+00e599   14     14 dialog "&杨素\n好膂力！你便是那天下绿林总瓢\n把子单雄信？你只是一介莽夫，\n为何不自量力，与朝廷对抗？\n&单雄信\n为了我大哥复兴绿林道的梦想！\n&杨素\n绿林是乱世的产物，\n大隋治世早就不需要绿林！"
+00e64f   15     50 unit_status 4 5 0 0
+00e661   16     14 dialog "&单雄信\n你们的天下是治世还是乱世……"
+00e68a   17     50 unit_status 4 6 0 0
+00e69c   18     50 unit_status 4 0 0 0
+00e6ae   19     50 unit_status 100 2 0 0
+00e6c0   20     23 play_music 31 1
+00e6cc   21     14 dialog "&单雄信\n去问老百姓吧！"
+00e6e7   22     09 delay 3
+00e6ef   23     IF 02 comment "表情变化（单二正常）"   {len=68, skip->#28}
+00e70c   24       78 data_transfer 0 0 4 1
+00e720   25       77 int_var_op 2 0 2 0 5
+00e73a   26       78 data_transfer 0 1 4 1
+00e74e   27       }
+00e750   28     50 unit_status 100 0 0 0
+00e762   29     0b set_flag 41 1
+00e76e   30     }
+
+-- section 1.65 @e770
+  WHEN 02 comment "贾润甫VS徐世芳"
+  WHEN 2e test_adjacent 20 99 1
+  WHEN 05 test_flags [] [42]
+  DO:
+00e7a3    0     4f unit_op_4f 20 99 -1 -1 1 0
+00e7bd    1     4f unit_op_4f 99 20 -1 -1 0 1
+00e7d7    2     77 int_var_op 2 0 2 0 394
+00e7f1    3     78 data_transfer 0 1 20 1
+00e805    4     14 dialog "&徐世芳\n贾润甫，还不快快束手就擒！你我同窗\n一场，有徐某在，保你性命无忧。\n&贾润甫\n嘿嘿，要不是有你在，\n贾某人还不造反呢！"
+00e883    5     77 int_var_op 2 0 2 0 20
+00e89d    6     78 data_transfer 0 1 20 1
+00e8b1    7     50 unit_status 20 6 0 0
+00e8c3    8     50 unit_status 20 0 0 0
+00e8d5    9     50 unit_status 99 2 0 0
+00e8e7   10     23 play_music 31 1
+00e8f3   11     09 delay 3
+00e8fb   12     50 unit_status 99 0 0 0
+00e90d   13     0b set_flag 42 1
+00e919   14     }
+
+-- section 1.66 @e91b
+  WHEN 02 comment "樊虎VS刀兵1"
+  WHEN 2e test_adjacent 11 358 1
+  WHEN 05 test_flags [] [43]
+  DO:
+00e94b    0     4f unit_op_4f 11 358 -1 -1 1 0
+00e965    1     4f unit_op_4f 358 11 -1 -1 0 1
+00e97f    2     14 dialog "&刀兵1\n樊、樊捕头！\n&樊虎\n嗯？这不是县衙的小范么？"
+00e9b6    3     50 unit_status 11 6 0 0
+00e9c8    4     50 unit_status 11 0 0 0
+00e9da    5     09 delay 3
+00e9e2    6     50 unit_status 11 6 0 0
+00e9f4    7     50 unit_status 11 0 0 0
+00ea06    8     14 dialog "&樊虎\n老樊今天反了，是兄弟的就给俺\n让路！如若不然，一律砍翻！"
+00ea48    9     50 unit_status 358 8 1 1
+00ea5a   10     14 dialog "&刀兵1\n哇咧咧！樊爷铙命！"
+00ea78   11     53 unit_op_53 0 358 0 0 0 0 6 0
+00eaa2   12     0b set_flag 43 1
+00eaae   13     IF 02 comment "单挑退敌"   {len=56, skip->#18}
+00eabf   14       77 int_var_op 2 0 2 0 0
+00ead9   15       78 data_transfer 0 1 358 33
+00eaed   16       76 goto -43090   -> 1.0 #0 (@42a3)
+00eaf5   17       }
+00eaf7   18     }
+
+-- section 1.67 @eaf9
+  WHEN 02 comment "樊虎VS刀兵2"
+  WHEN 2e test_adjacent 11 359 1
+  WHEN 05 test_flags [] [44]
+  DO:
+00eb29    0     4f unit_op_4f 11 359 -1 -1 1 0
+00eb43    1     4f unit_op_4f 359 11 -1 -1 0 1
+00eb5d    2     14 dialog "&刀兵2\n樊虎！你身为捕头，拿衙门的\n钱，吃朝廷的饷，竟然还要造\n反！吃里扒外的东西，看刀！"
+00ebb9    3     50 unit_status 359 6 0 0
+00ebcb    4     50 unit_status 359 0 0 0
+00ebdd    5     50 unit_status 11 2 0 0
+00ebef    6     23 play_music 31 1
+00ebfb    7     09 delay 3
+00ec03    8     50 unit_status 11 0 0 0
+00ec15    9     14 dialog "&樊虎\n原来是看牢房的李大！\n吃软饭的鼠辈，\n轮得到你来教训俺老樊！"
+00ec5a   10     50 unit_status 11 6 0 0
+00ec6c   11     50 unit_status 11 0 0 0
+00ec7e   12     50 unit_status 359 3 0 0
+00ec90   13     23 play_music 36 1
+00ec9c   14     50 unit_status 359 9 1 0
+00ecae   15     14 dialog "&刀兵2\n哎呀呀！疼死啦！"
+00ecca   16     09 delay 3
+00ecd2   17     4d unit_op_4d 0 359 0 0 0 0 0 6 3 0 -1 50 0
+00ed16   18     0b set_flag 44 1
+00ed22   19     }
+
+-- section 1.68 @ed24
+  WHEN 02 comment "单雄信VS魏刁儿"
+  WHEN 2e test_adjacent 4 124 1
+  WHEN 05 test_flags [] [46]
+  DO:
+00ed57    0     4f unit_op_4f 4 124 -1 -1 1 0
+00ed71    1     4f unit_op_4f 124 4 -1 -1 0 1
+00ed8b    2     50 unit_status 4 6 0 0
+00ed9d    3     50 unit_status 4 0 0 0
+00edaf    4     14 dialog "&单雄信\n兀那使刀的汉子！\n来与你家二员外走上几个回合！"
+00ede9    5     IF 02 comment "单挑处置"   {len=804, skip->#62}
+00edfa    6       68 duel_setup 4 124 5
+00ee08    7       60 duel_say 1 "来啦！来啦！" 9
+00ee21    8       60 duel_say 0 "来就来！" 9
+00ee36    9       61 duel_end 
+00ee38   10       64 duel_action 1 0
+00ee42   11       64 duel_action 0 2
+00ee4c   12       63 duel_say2 0 "我乃易州大侠魏刁儿！来将通名！" 1
+00ee77   13       63 duel_say2 1 "绿林道总瓢把子单通便是！撒马过来吧！" 1
+00eea8   14       65 duel_action2 1 2 0
+00eeb6   15       64 duel_action 1 0
+00eec0   16       64 duel_action 0 2
+00eeca   17       65 duel_action2 0 1 0
+00eed8   18       65 duel_action2 1 2 0
+00eee6   19       64 duel_action 1 0
+00eef0   20       64 duel_action 0 2
+00eefa   21       65 duel_action2 0 1 0
+00ef08   22       65 duel_action2 1 2 0
+00ef16   23       64 duel_action 1 0
+00ef20   24       64 duel_action 0 2
+00ef2a   25       65 duel_action2 0 1 1
+00ef38   26       65 duel_action2 1 2 0
+00ef46   27       64 duel_action 1 0
+00ef50   28       64 duel_action 0 6
+00ef5a   29       63 duel_say2 0 "（竟、竟然一步都前进不得！）" 1
+00ef83   30       64 duel_action 0 2
+00ef8d   31       64 duel_action 0 8
+00ef97   32       63 duel_say2 0 "我就不信那邪！" 0
+00efb2   33       65 duel_action2 0 1 1
+00efc0   34       65 duel_action2 1 2 0
+00efce   35       64 duel_action 1 0
+00efd8   36       64 duel_action 0 2
+00efe2   37       65 duel_action2 0 1 1
+00eff0   38       65 duel_action2 1 2 0
+00effe   39       64 duel_action 1 0
+00f008   40       64 duel_action 0 2
+00f012   41       65 duel_action2 0 1 0
+00f020   42       65 duel_action2 1 2 0
+00f02e   43       64 duel_action 0 2
+00f038   44       65 duel_action2 0 1 0
+00f046   45       65 duel_action2 1 2 0
+00f054   46       64 duel_action 1 0
+00f05e   47       64 duel_action 0 12
+00f068   48       63 duel_say2 0 "（崩、崩溃！……）" 1
+00f087   49       64 duel_action 0 6
+00f091   50       63 duel_say2 0 "算你狠！！" 1
+00f0a8   51       64 duel_action 0 1
+00f0b2   52       64 duel_action 0 2
+00f0bc   53       64 duel_action 0 3
+00f0c6   54       64 duel_action 0 13
+00f0d0   55       63 duel_say2 1 "……" 1
+00f0e1   56       09 delay 5
+00f0e9   57       64 duel_action 1 10
+00f0f3   58       63 duel_say2 1 "喂！我还没进攻呢！" 1
+00f112   59       09 delay 5
+00f11a   60       5f duel_start 
+00f11c   61       }
+00f11e   62     77 int_var_op 2 1007 0 0 1
+00f138   63     4d unit_op_4d 0 124 0 0 0 0 0 6 4 0 2 50 0
+00f17c   64     0b set_flag 46 1
+00f188   65     }
+
+-- section 1.69 @f18a
+  WHEN 02 comment "王伯当VS宋金刚"
+  WHEN 2e test_adjacent 13 125 1
+  WHEN 05 test_flags [] [47]
+  DO:
+00f1bd    0     4f unit_op_4f 13 125 -1 -1 1 0
+00f1d7    1     4f unit_op_4f 125 13 -1 -1 0 1
+00f1f1    2     50 unit_status 125 6 0 0
+00f203    3     50 unit_status 125 0 0 0
+00f215    4     14 dialog "&宋金刚\n众响马！哪个来与你家\n宋老爷大战五百回合？"
+00f24b    5     50 unit_status 13 6 0 0
+00f25d    6     50 unit_status 13 0 0 0
+00f26f    7     14 dialog "&王伯当\n哼，口气倒不小！\n五个回合就解决你！"
+00f29f    8     IF 02 comment "单挑处置"   {len=782, skip->#60}
+00f2b0    9       68 duel_setup 13 125 5
+00f2be   10       60 duel_say 0 "易州宋金刚，天下更无双！" 9
+00f2e3   11       60 duel_say 1 "呵呵，道白念得不错，不知功夫如何。" 0
+00f312   12       61 duel_end 
+00f314   13       64 duel_action 1 2
+00f31e   14       64 duel_action 1 8
+00f328   15       63 duel_say2 1 "看招！" 1
+00f33b   16       64 duel_action 0 8
+00f345   17       63 duel_say2 0 "高手对阵，谁先出手谁吃亏。\n你已输了三成啦！" 1
+00f37d   18       65 duel_action2 0 3 0
+00f38b   19       63 duel_say2 1 "呵呵，现在是谁先出手？" 0
+00f3ae   20       64 duel_action 1 2
+00f3b8   21       65 duel_action2 1 1 0
+00f3c6   22       65 duel_action2 1 1 0
+00f3d4   23       65 duel_action2 1 2 1
+00f3e2   24       64 duel_action 0 6
+00f3ec   25       63 duel_say2 0 "唔！唔！可恶！" 0
+00f407   26       64 duel_action 0 2
+00f411   27       65 duel_action2 0 1 0
+00f41f   28       65 duel_action2 0 1 0
+00f42d   29       66 duel_action3 0 1 1
+00f43b   30       64 duel_action 1 1
+00f445   31       64 duel_action 0 1
+00f44f   32       66 duel_action3 1 0 1
+00f45d   33       66 duel_action3 0 0 1
+00f46b   34       66 duel_action3 1 0 1
+00f479   35       66 duel_action3 0 0 1
+00f487   36       65 duel_action2 1 1 0
+00f495   37       65 duel_action2 0 4 1
+00f4a3   38       64 duel_action 1 8
+00f4ad   39       63 duel_say2 1 "心浮气躁，你已经输了！" 1
+00f4d0   40       64 duel_action 0 1
+00f4da   41       64 duel_action 0 8
+00f4e4   42       63 duel_say2 0 "还没输！" 0
+00f4f9   43       65 duel_action2 0 4 1
+00f507   44       64 duel_action 1 8
+00f511   45       63 duel_say2 1 "输了！" 1
+00f524   46       66 duel_action3 1 1 0
+00f532   47       63 duel_say2 0 "呃呀呀！……" 1
+00f54b   48       64 duel_action 1 1
+00f555   49       64 duel_action 0 12
+00f55f   50       64 duel_action 0 1
+00f569   51       64 duel_action 0 2
+00f573   52       64 duel_action 0 2
+00f57d   53       64 duel_action 0 2
+00f587   54       64 duel_action 0 3
+00f591   55       64 duel_action 0 13
+00f59b   56       63 duel_say2 1 "哈哈哈哈！" 1
+00f5b2   57       09 delay 5
+00f5ba   58       5f duel_start 
+00f5bc   59       }
+00f5be   60     77 int_var_op 2 1013 0 0 1
+00f5d8   61     50 unit_status 125 4 0 0
+00f5ea   62     14 dialog "&宋金刚\n唔……"
+00f5fd   63     53 unit_op_53 0 125 0 0 0 0 -1 0
+00f627   64     3d get_item 87 -1 1 13
+00f639   65     0b set_flag 47 1
+00f645   66     IF 02 comment "单挑退敌"   {len=68, skip->#72}
+00f656   67       0b set_flag 63 1
+00f662   68       77 int_var_op 2 0 2 0 0
+00f67c   69       78 data_transfer 0 1 125 33
+00f690   70       76 goto -46069   -> 1.0 #0 (@42a3)
+00f698   71       }
+00f69a   72     }
+
+-- section 1.70 @f69c
+  WHEN 02 comment "罗士信VS刘黑闼"
+  WHEN 2e test_adjacent 15 36 1
+  WHEN 05 test_flags [] [48]
+  DO:
+00f6cf    0     4f unit_op_4f 15 36 -1 -1 1 0
+00f6e9    1     4f unit_op_4f 36 15 -1 -1 0 1
+00f703    2     14 dialog "&刘黑闼\n嗷呜——！"
+00f71a    3     IF 02 comment "单挑处置"   {len=1044, skip->#72}
+00f72b    4       68 duel_setup 15 36 5
+00f739    5       60 duel_say 0 "嗷呜呜——！" 10
+00f752    6       60 duel_say 1 "谁把龙王祠的夜叉搬这儿来了？" 0
+00f77b    7       61 duel_end 
+00f77d    8       64 duel_action 1 2
+00f787    9       63 duel_say2 1 "我给你搬回庙里去！" 1
+00f7a6   10       64 duel_action 0 8
+00f7b0   11       63 duel_say2 0 "嗷——！" 1
+00f7c5   12       65 duel_action2 0 1 0
+00f7d3   13       65 duel_action2 0 1 0
+00f7e1   14       64 duel_action 1 6
+00f7eb   15       63 duel_say2 1 "哎嗨哟！这个是活的！" 1
+00f80c   16       65 duel_action2 0 3 0
+00f81a   17       64 duel_action 0 2
+00f824   18       65 duel_action2 0 1 1
+00f832   19       65 duel_action2 0 1 1
+00f840   20       63 duel_say2 0 "嗷呜呜——！" 1
+00f859   21       63 duel_say2 1 "好个夜叉！\n不在海里呆着，跑地上来闹事！" 1
+00f88d   22       64 duel_action 1 8
+00f897   23       63 duel_say2 1 "超渡了算了！" 0
+00f8b0   24       66 duel_action3 1 0 1
+00f8be   25       66 duel_action3 1 0 1
+00f8cc   26       65 duel_action2 1 0 1
+00f8da   27       63 duel_say2 0 "呜嗷嗷……！" 1
+00f8f3   28       64 duel_action 0 12
+00f8fd   29       64 duel_action 0 11
+00f907   30       64 duel_action 1 0
+00f911   31       63 duel_say2 1 "呼……\n陀佛陀佛！往生去吧！" 1
+00f939   32       64 duel_action 1 1
+00f943   33       64 duel_action 1 2
+00f94d   34       64 duel_action 1 2
+00f957   35       64 duel_action 0 2
+00f961   36       64 duel_action 0 2
+00f96b   37       64 duel_action 0 8
+00f975   38       63 duel_say2 0 "呜嗷！" 1
+00f988   39       65 duel_action2 0 0 1
+00f996   40       63 duel_say2 1 "啊唷唷……！" 1
+00f9af   41       64 duel_action 1 12
+00f9b9   42       64 duel_action 0 0
+00f9c3   43       63 duel_say2 0 "呜嗷嗷嗷——！" 1
+00f9de   44       64 duel_action 1 1
+00f9e8   45       63 duel_say2 1 "竟然没给你渡走！" 1
+00fa05   46       66 duel_action3 1 1 0
+00fa13   47       64 duel_action 0 1
+00fa1d   48       66 duel_action3 0 1 0
+00fa2b   49       64 duel_action 0 1
+00fa35   50       66 duel_action3 1 0 1
+00fa43   51       66 duel_action3 0 0 1
+00fa51   52       66 duel_action3 1 0 0
+00fa5f   53       66 duel_action3 0 0 1
+00fa6d   54       66 duel_action3 1 0 0
+00fa7b   55       66 duel_action3 1 0 0
+00fa89   56       65 duel_action2 1 0 1
+00fa97   57       66 duel_action3 1 1 0
+00faa5   58       64 duel_action 0 12
+00faaf   59       63 duel_say2 0 "嗷呜……" 1
+00fac4   60       64 duel_action 1 1
+00face   61       64 duel_action 0 2
+00fad8   62       64 duel_action 0 2
+00fae2   63       64 duel_action 0 2
+00faec   64       64 duel_action 0 2
+00faf6   65       64 duel_action 0 13
+00fb00   66       09 delay 5
+00fb08   67       64 duel_action 1 12
+00fb12   68       63 duel_say2 1 "到底还是没超渡成……" 1
+00fb33   69       09 delay 5
+00fb3b   70       5f duel_start 
+00fb3d   71       }
+00fb3f   72     4d unit_op_4d 0 15 0 0 0 0 0 6 0 0 -1 100 0
+00fb83   73     4d unit_op_4d 0 36 0 0 0 0 0 6 0 0 -1 0 0
+00fbc7   74     4d unit_op_4d 0 36 0 0 0 0 0 6 1 0 8 100 0
+00fc0b   75     IF 02 comment "史录·条件"   {len=54, skip->#79}
+00fc1e   76       77 int_var_op 2 4095 2 0 4
+00fc38   77       16 info "145罗士信一斗刘黑闼！"
+00fc52   78       }
+00fc54   79     0b set_flag 815 1
+00fc60   80     0b set_flag 48 1
+00fc6c   81     }
+
+-- section 1.71 @fc6e
+  WHEN 02 comment "杨素第一次死"
+  WHEN 36 test_attr 100 7 0 2
+  WHEN 05 test_flags [] [39]
+  DO:
+00fca5    0     24 play_sound 255
+00fcab    1     50 unit_status 100 9 1 1
+00fcbd    2     50 unit_status 100 0 0 0
+00fccf    3     4f unit_op_4f 0 100 -1 0 0 0
+00fce9    4     4f unit_op_4f 100 0 -1 0 0 0
+00fd03    5     50 unit_status 0 6 0 0
+00fd15    6     50 unit_status 0 0 0 0
+00fd27    7     IF 02 comment "头像变化（管毅怒·新）"   {len=48, skip->#11}
+00fd46    8       77 int_var_op 2 0 2 0 2
+00fd60    9       78 data_transfer 0 1 0 1
+00fd74   10       }
+00fd76   11     14 dialog "&管毅\n认输吧，杨素！你气数已尽！"
+00fd9b   12     IF 02 comment "头像变化（杨素痛）"   {len=68, skip->#17}
+00fdb6   13       78 data_transfer 0 0 100 1
+00fdca   14       77 int_var_op 2 0 2 0 287
+00fde4   15       78 data_transfer 0 1 100 1
+00fdf8   16       }
+00fdfa   17     14 dialog "&杨素\n哼……哼哼哼哼哼！\n就凭你们这些人，\n要降伏老夫还早了十年！"
+00fe3f   18     50 unit_status 100 2 0 0
+00fe51   19     IF 02 comment "头像变化（杨素正常）"   {len=68, skip->#24}
+00fe6e   20       78 data_transfer 0 0 100 1
+00fe82   21       77 int_var_op 2 0 2 0 100
+00fe9c   22       78 data_transfer 0 1 100 1
+00feb0   23       }
+00feb2   24     14 dialog "&杨素\n今天让你们开开眼界！\n赤炼魔功，复我真元！"
+00fee6   25     24 play_sound 61
+00feec   26     78 data_transfer 0 0 100 7
+00ff00   27     78 data_transfer 0 1 100 33
+00ff14   28     IF 02 comment "暗中解除状态"   {len=48, skip->#32}
+00ff29   29       77 int_var_op 2 0 2 0 0
+00ff43   30       78 data_transfer 0 1 100 41
+00ff57   31       }
+00ff59   32     4d unit_op_4d 0 100 0 0 0 0 0 6 0 2 -1 0 0
+00ff9d   33     4d unit_op_4d 0 100 0 0 0 0 0 6 1 2 -1 0 0
+00ffe1   34     4d unit_op_4d 0 100 0 0 0 0 0 6 2 2 -1 0 0
+010025   35     4d unit_op_4d 0 100 0 0 0 0 0 6 3 2 -1 0 0
+010069   36     4d unit_op_4d 0 100 0 0 0 0 0 6 4 2 -1 0 0
+0100ad   37     IF 02 comment "头像变化（杨素魔化阶段一）"   {len=68, skip->#42}
+0100d0   38       78 data_transfer 0 0 100 1
+0100e4   39       77 int_var_op 2 0 2 0 288
+0100fe   40       78 data_transfer 0 1 100 1
+010112   41       }
+010114   42     14 dialog "&杨素\n哈哈哈哈哈哈哈！\n呼哈哈哈哈哈哈哈！"
+010142   43     50 unit_status 100 7 0 0
+010154   44     IF 02 comment "头像变化（杨素魔化阶段二）"   {len=68, skip->#49}
+010177   45       78 data_transfer 0 0 100 1
+01018b   46       77 int_var_op 2 0 2 0 289
+0101a5   47       78 data_transfer 0 1 100 1
+0101b9   48       }
+0101bb   49     14 dialog "&杨素\n来吧！小子们！让你们\n见识见识兴隋九老真正的实力！"
+0101f7   50     50 unit_status 100 0 0 0
+010209   51     50 unit_status 0 2 0 0
+01021b   52     14 dialog "&管毅\n大家小心！"
+010230   53     50 unit_status 0 0 0 0
+010242   54     IF 02 comment "头像变化（管毅正常·新）"   {len=48, skip->#58}
+010263   55       77 int_var_op 2 0 2 0 0
+01027d   56       78 data_transfer 0 1 0 1
+010291   57       }
+010293   58     14 dialog "&管毅\n（看来杨素已将魔功\n修炼到最高境界……）"
+0102c5   59     24 play_sound 255
+0102cb   60     09 delay 5
+0102d3   61     24 play_sound 25
+0102d9   62     0b set_flag 39 1
+0102e5   63     }
+
+-- section 1.72 @102e7
+  WHEN 02 comment "杨素不该死"
+  WHEN 36 test_attr 100 7 0 2
+  WHEN 05 test_flags [39] [53]
+  DO:
+01031e    0     50 unit_status 100 2 0 0
+010330    1     24 play_sound 255
+010336    2     14 dialog "&杨素\n赤炼魔功，复我真元！"
+010355    3     78 data_transfer 0 0 100 7
+010369    4     78 data_transfer 0 1 100 33
+01037d    5     50 unit_status 100 0 0 0
+01038f    6     IF 02 comment "暗中解除状态"   {len=48, skip->#10}
+0103a4    7       77 int_var_op 2 0 2 0 0
+0103be    8       78 data_transfer 0 1 100 41
+0103d2    9       }
+0103d4   10     4d unit_op_4d 0 100 0 0 0 0 0 6 0 2 -1 0 0
+010418   11     09 delay 1
+010420   12     4d unit_op_4d 0 100 0 0 0 0 0 6 1 2 -1 0 0
+010464   13     09 delay 1
+01046c   14     4d unit_op_4d 0 100 0 0 0 0 0 6 2 2 -1 0 0
+0104b0   15     09 delay 1
+0104b8   16     4d unit_op_4d 0 100 0 0 0 0 0 6 3 2 -1 0 0
+0104fc   17     09 delay 1
+010504   18     4d unit_op_4d 0 100 0 0 0 0 0 6 4 2 -1 0 0
+010548   19     09 delay 1
+010550   20     50 unit_status 100 0 0 0
+010562   21     14 dialog "&杨素\n哈哈哈哈哈哈哈！\n呼哈哈哈哈哈哈哈！"
+010590   22     09 delay 5
+010598   23     24 play_sound 25
+01059e   24     }
+
+-- section 1.73 @105a0
+  WHEN 02 comment "魔功副作用条件"
+  WHEN 05 test_flags [38,36,30,39] [49]
+  WHEN 40 test_side 0
+  DO:
+0105d3    0     0b set_flag 49 1
+0105df    1     }
+
+-- section 1.74 @105e1
+  WHEN 02 comment "魔功副作用条件"
+  WHEN 05 test_flags [49] [50]
+  WHEN 40 test_side 2
+  DO:
+01060e    0     0b set_flag 50 1
+01061a    1     }
+
+-- section 1.75 @1061c
+  WHEN 02 comment "魔功副作用发作"
+  WHEN 05 test_flags [50] [53]
+  WHEN 40 test_side 0
+  DO:
+010649    0     24 play_sound 255
+01064f    1     50 unit_status 100 6 0 0
+010661    2     50 unit_status 100 0 0 0
+010673    3     14 dialog "&杨素\n哼哼哼！怎么样？\n你们一起来吧！"
+01069d    4     IF 02 comment "犯病"   {len=298, skip->#18}
+0106aa    5       14 dialog "&杨素\n唔嗑……！"
+0106bf    6       24 play_sound 32
+0106c5    7       50 unit_status 100 3 1 0
+0106d7    8       14 dialog "&杨素\n唔、唔、咕啊啊——！！"
+0106f8    9       50 unit_status 100 9 1 1
+01070a   10       IF 02 comment "头像变化（杨素痛）"   {len=68, skip->#15}
+010725   11         78 data_transfer 0 0 100 1
+010739   12         77 int_var_op 2 0 2 0 287
+010753   13         78 data_transfer 0 1 100 1
+010767   14         }
+010769   15       14 dialog "&杨素\n可、可恶！又在这个时候……"
+01078e   16       4d unit_op_4d 0 100 0 0 0 0 0 6 3 0 -1 0 0
+0107d2   17       }
+0107d4   18     4f unit_op_4f 1 100 -1 0 0 0
+0107ee   19     4f unit_op_4f 0 100 -1 0 0 0
+010808   20     14 dialog "&程咬金\n吽？杨素老头儿想拉稀？"
+01082b   21     50 unit_status 0 2 0 0
+01083d   22     14 dialog "&管毅\n我明白了，杨素！你练功走火入魔，\n今日又是你魔障发作的日子！\n你的魔功离最高境界还远着呢！"
+0108a0   23     50 unit_status 0 0 0 0
+0108b2   24     14 dialog "&杨素\n呼……呼……"
+0108c9   25     IF 02 comment "头像变化（杨素正常）"   {len=68, skip->#30}
+0108e6   26       78 data_transfer 0 0 100 1
+0108fa   27       77 int_var_op 2 0 2 0 100
+010914   28       78 data_transfer 0 1 100 1
+010928   29       }
+01092a   30     24 play_sound 255
+010930   31     09 delay 5
+010938   32     24 play_sound 25
+01093e   33     0b set_flag 53 1
+01094a   34     }
+
+-- section 1.76 @1094c
+  WHEN 02 comment "魔功副作用后过渡"
+  WHEN 05 test_flags [53] [54]
+  WHEN 40 test_side 2
+  DO:
+01097b    0     0b set_flag 54 1
+010987    1     0b set_flag 55 0
+010993    2     }
+
+-- section 1.77 @10995
+  WHEN 02 comment "魔功副作用发作"
+  WHEN 05 test_flags [54] [55]
+  WHEN 40 test_side 0
+  DO:
+0109c2    0     IF 02 comment "犯病"   {len=419, skip->#21}
+0109cf    1       50 unit_status 100 3 1 0
+0109e1    2       IF 02 comment "头像变化（杨素痛）"   {len=68, skip->#7}
+0109fc    3         78 data_transfer 0 0 100 1
+010a10    4         77 int_var_op 2 0 2 0 287
+010a2a    5         78 data_transfer 0 1 100 1
+010a3e    6         }
+010a40    7       14 dialog "&杨素\n唔、唔啊——！！"
+010a5b    8       50 unit_status 100 9 1 1
+010a6d    9       IF 02 comment "头像变化（杨素正常）"   {len=68, skip->#14}
+010a8a   10         78 data_transfer 0 0 100 1
+010a9e   11         77 int_var_op 2 0 2 0 100
+010ab8   12         78 data_transfer 0 1 100 1
+010acc   13         }
+010ace   14       IF 05 test_flags [50] []   {len=70, skip->#17}
+010ade   15         4d unit_op_4d 0 100 0 0 0 0 0 6 4 0 -1 0 0
+010b22   16         }
+010b24   17       IF 03 else    {len=70, skip->#20}
+010b2a   18         4d unit_op_4d 0 100 0 0 0 0 0 6 3 0 -1 0 0
+010b6e   19         }
+010b70   20       }
+010b72   21     0b set_flag 55 1
+010b7e   22     0b set_flag 54 0
+010b8a   23     }
+
+-- section 1.78 @10b8c
+  WHEN 02 comment "杨素撤退"
+  WHEN 36 test_attr 100 7 0 2
+  WHEN 05 test_flags [53] [60]
+  DO:
+010bc1    0     24 play_sound 255
+010bc7    1     IF 02 comment "hpcur"   {len=3308, skip->#191}
+010bd5    2       77 int_var_op 1 0 2 0 4926544
+010bef    3       77 int_var_op 1 1 2 5 2001
+010c09    4       77 int_var_op 1 2 2 5 2116
+010c23    5       77 int_var_op 2 0 2 0 0
+010c3d    6       02 comment "标记5"
+010c47    7       IF 79 test_int_var 4 0 2 0 115   {len=3162, skip->#190}
+010c65    8         77 int_var_op 2 1 2 1 0
+010c7f    9         IF 79 test_int_var 4 0 1 0 35   {len=2880, skip->#177}
+010c9d   10           IF 79 test_int_var 4 1 0 0 -1   {len=28, skip->#13}
+010cbb   11             77 int_var_op 0 2 2 0 255
+010cd5   12             }
+010cd7   13           IF 03 else    {len=2814, skip->#176}
+010cdd   14             78 data_transfer 2 0 EV[1] 33
+010cf1   15             77 int_var_op 0 1 2 4 2
+010d0b   16             IF 79 test_int_var 4 2 0 0 0   {len=2644, skip->#169}
+010d29   17               77 int_var_op 2 3 2 1 2
+010d43   18               IF 79 test_int_var 4 3 0 0 0   {len=2586, skip->#168}
+010d61   19                 77 int_var_op 0 2 2 0 1
+010d7b   20                 IF 02 comment "获得"   {len=2545, skip->#167}
+010d88   21                   77 int_var_op 2 7 2 0 0
+010da2   22                   IF 02 comment "超强"   {len=408, skip->#45}
+010daf   23                     IF 79 test_int_var 4 1 0 0 15   {len=28, skip->#26}
+010dcd   24                       77 int_var_op 2 7 2 0 10
+010de7   25                       }
+010de9   26                     IF 79 test_int_var 4 1 0 0 32   {len=28, skip->#29}
+010e07   27                       77 int_var_op 2 7 2 0 10
+010e21   28                       }
+010e23   29                     IF 79 test_int_var 4 1 0 0 33   {len=28, skip->#32}
+010e41   30                       77 int_var_op 2 7 2 0 10
+010e5b   31                       }
+010e5d   32                     IF 79 test_int_var 4 1 0 0 34   {len=28, skip->#35}
+010e7b   33                       77 int_var_op 2 7 2 0 10
+010e95   34                       }
+010e97   35                     IF 79 test_int_var 4 1 0 0 100   {len=28, skip->#38}
+010eb5   36                       77 int_var_op 2 7 2 0 10
+010ecf   37                       }
+010ed1   38                     IF 79 test_int_var 4 1 0 0 101   {len=28, skip->#41}
+010eef   39                       77 int_var_op 2 7 2 0 10
+010f09   40                       }
+010f0b   41                     IF 79 test_int_var 4 1 0 0 204   {len=28, skip->#44}
+010f29   42                       77 int_var_op 2 7 2 0 10
+010f43   43                       }
+010f45   44                     }
+010f47   45                   IF 02 comment "强"   {len=756, skip->#86}
+010f52   46                     IF 79 test_int_var 4 1 0 0 19   {len=28, skip->#49}
+010f70   47                       77 int_var_op 2 7 2 0 8
+010f8a   48                       }
+010f8c   49                     IF 79 test_int_var 4 1 0 0 35   {len=28, skip->#52}
+010faa   50                       77 int_var_op 2 7 2 0 8
+010fc4   51                       }
+010fc6   52                     IF 79 test_int_var 4 1 0 0 41   {len=28, skip->#55}
+010fe4   53                       77 int_var_op 2 7 2 0 8
+010ffe   54                       }
+011000   55                     IF 79 test_int_var 4 1 0 0 42   {len=28, skip->#58}
+01101e   56                       77 int_var_op 2 7 2 0 8
+011038   57                       }
+01103a   58                     IF 79 test_int_var 4 1 0 0 43   {len=28, skip->#61}
+011058   59                       77 int_var_op 2 7 2 0 8
+011072   60                       }
+011074   61                     IF 79 test_int_var 4 1 0 0 44   {len=28, skip->#64}
+011092   62                       77 int_var_op 2 7 2 0 8
+0110ac   63                       }
+0110ae   64                     IF 79 test_int_var 4 1 0 0 46   {len=28, skip->#67}
+0110cc   65                       77 int_var_op 2 7 2 0 8
+0110e6   66                       }
+0110e8   67                     IF 79 test_int_var 4 1 0 0 48   {len=28, skip->#70}
+011106   68                       77 int_var_op 2 7 2 0 8
+011120   69                       }
+011122   70                     IF 79 test_int_var 4 1 0 0 54   {len=28, skip->#73}
+011140   71                       77 int_var_op 2 7 2 0 8
+01115a   72                       }
+01115c   73                     IF 79 test_int_var 4 1 0 0 107   {len=28, skip->#76}
+01117a   74                       77 int_var_op 2 7 2 0 8
+011194   75                       }
+011196   76                     IF 79 test_int_var 4 1 0 0 136   {len=28, skip->#79}
+0111b4   77                       77 int_var_op 2 7 2 0 8
+0111ce   78                       }
+0111d0   79                     IF 79 test_int_var 4 1 0 0 142   {len=28, skip->#82}
+0111ee   80                       77 int_var_op 2 7 2 0 8
+011208   81                       }
+01120a   82                     IF 79 test_int_var 4 1 0 0 178   {len=28, skip->#85}
+011228   83                       77 int_var_op 2 7 2 0 8
+011242   84                       }
+011244   85                     }
+011246   86                   IF 02 comment "较强"   {len=930, skip->#136}
+011253   87                     IF 79 test_int_var 4 1 0 0 40   {len=28, skip->#90}
+011271   88                       77 int_var_op 2 7 2 0 6
+01128b   89                       }
+01128d   90                     IF 79 test_int_var 4 1 0 0 50   {len=28, skip->#93}
+0112ab   91                       77 int_var_op 2 7 2 0 6
+0112c5   92                       }
+0112c7   93                     IF 79 test_int_var 4 1 0 0 57   {len=28, skip->#96}
+0112e5   94                       77 int_var_op 2 7 2 0 6
+0112ff   95                       }
+011301   96                     IF 79 test_int_var 4 1 0 0 58   {len=28, skip->#99}
+01131f   97                       77 int_var_op 2 7 2 0 6
+011339   98                       }
+01133b   99                     IF 79 test_int_var 4 1 0 0 68   {len=28, skip->#102}
+011359  100                       77 int_var_op 2 7 2 0 6
+011373  101                       }
+011375  102                     IF 79 test_int_var 4 1 0 0 78   {len=28, skip->#105}
+011393  103                       77 int_var_op 2 7 2 0 6
+0113ad  104                       }
+0113af  105                     IF 79 test_int_var 4 1 0 0 84   {len=28, skip->#108}
+0113cd  106                       77 int_var_op 2 7 2 0 6
+0113e7  107                       }
+0113e9  108                     IF 79 test_int_var 4 1 0 0 86   {len=28, skip->#111}
+011407  109                       77 int_var_op 2 7 2 0 6
+011421  110                       }
+011423  111                     IF 79 test_int_var 4 1 0 0 91   {len=28, skip->#114}
+011441  112                       77 int_var_op 2 7 2 0 6
+01145b  113                       }
+01145d  114                     IF 79 test_int_var 4 1 0 0 108   {len=28, skip->#117}
+01147b  115                       77 int_var_op 2 7 2 0 6
+011495  116                       }
+011497  117                     IF 79 test_int_var 4 1 0 0 122   {len=28, skip->#120}
+0114b5  118                       77 int_var_op 2 7 2 0 6
+0114cf  119                       }
+0114d1  120                     IF 79 test_int_var 4 1 0 0 187   {len=28, skip->#123}
+0114ef  121                       77 int_var_op 2 7 2 0 6
+011509  122                       }
+01150b  123                     IF 79 test_int_var 4 1 0 0 188   {len=28, skip->#126}
+011529  124                       77 int_var_op 2 7 2 0 6
+011543  125                       }
+011545  126                     IF 79 test_int_var 4 1 0 0 189   {len=28, skip->#129}
+011563  127                       77 int_var_op 2 7 2 0 6
+01157d  128                       }
+01157f  129                     IF 79 test_int_var 4 1 0 0 205   {len=28, skip->#132}
+01159d  130                       77 int_var_op 2 7 2 0 6
+0115b7  131                       }
+0115b9  132                     IF 79 test_int_var 4 1 0 0 207   {len=28, skip->#135}
+0115d7  133                       77 int_var_op 2 7 2 0 6
+0115f1  134                       }
+0115f3  135                     }
+0115f5  136                   IF 02 comment "其他"   {len=126, skip->#146}
+011602  137                     IF 79 test_int_var 4 7 0 0 0   {len=94, skip->#145}
+011620  138                       IF 79 test_int_var 4 1 2 0 210   {len=28, skip->#141}
+01163e  139                         77 int_var_op 2 7 2 0 3
+011658  140                         }
+01165a  141                       IF 03 else    {len=28, skip->#144}
+011660  142                         77 int_var_op 2 7 2 0 1
+01167a  143                         }
+01167c  144                       }
+01167e  145                     }
+011680  146                   IF 02 comment "结算奖励"   {len=230, skip->#166}
+011691  147                     77 int_var_op 2 8 2 0 0
+0116ab  148                     IF 79 test_int_var 4 8 2 4 7   {len=172, skip->#165}
+0116c9  149                       IF 6e test_random 30   {len=124, skip->#162}
+0116d5  150                         IF 6e test_random 50   {len=28, skip->#153}
+0116e1  151                           77 int_var_op 2 3007 0 0 1
+0116fb  152                           }
+0116fd  153                         IF 03 else    {len=76, skip->#161}
+011703  154                           IF 6e test_random 50   {len=28, skip->#157}
+01170f  155                             77 int_var_op 2 3008 0 0 1
+011729  156                             }
+01172b  157                           IF 03 else    {len=28, skip->#160}
+011731  158                             77 int_var_op 2 3009 0 0 1
+01174b  159                             }
+01174d  160                           }
+01174f  161                         }
+011751  162                       77 int_var_op 2 8 0 0 1
+01176b  163                       76 goto -200   -> 1.78 #148 (@116ab)
+011773  164                       }
+011775  165                     }
+011777  166                   }
+011779  167                 }
+01177b  168               }
+01177d  169             IF 03 else    {len=86, skip->#175}
+011783  170               77 int_var_op 2 3 2 1 2
+01179d  171               IF 79 test_int_var 4 3 0 0 1   {len=28, skip->#174}
+0117bb  172                 77 int_var_op 0 2 2 0 0
+0117d5  173                 }
+0117d7  174               }
+0117d9  175             }
+0117db  176           }
+0117dd  177         IF 79 test_int_var 4 1 0 0 -1   {len=28, skip->#180}
+0117fb  178           77 int_var_op 0 2 2 0 255
+011815  179           }
+011817  180         IF 03 else    {len=48, skip->#184}
+01181d  181           78 data_transfer 2 0 EV[1] 33
+011831  182           77 int_var_op 0 1 2 4 2
+01184b  183           }
+01184d  184         77 int_var_op 1 0 0 0 36
+011867  185         77 int_var_op 1 2 0 0 4
+011881  186         77 int_var_op 1 1 0 0 4
+01189b  187         77 int_var_op 2 0 0 0 1
+0118b5  188         76 goto -3190   -> 1.78 #7 (@10c47)
+0118bd  189         }
+0118bf  190       }
+0118c1  191     50 unit_status 100 9 1 1
+0118d3  192     14 dialog "&杨素\n到底输给了这帮响马……\n天绝我杨素！天绝我杨素！"
+01190d  193     53 unit_op_53 0 100 0 0 0 0 -1 0
+011937  194     53 unit_op_53 1 -1 0 0 43 31 5 0
+011961  195     0b set_flag 60 1
+01196d  196     24 play_sound 25
+011973  197     IF 05 test_flags [] [84]   {len=77, skip->#203}
+011983  198       IF 02 comment "史录·条件"   {len=56, skip->#202}
+011996  199         77 int_var_op 2 4095 2 0 4
+0119b0  200         16 info "130柳周臣安全脱出济南！"
+0119cc  201         }
+0119ce  202       }
+0119d0  203     69 popup "参战武将能力提升！"
+0119e7  204     IF 02 comment "奖能力"   {len=2554, skip->#361}
+0119f6  205       IF 02 comment "选取"   {len=1253, skip->#273}
+011a03  206         77 int_var_op 2 0 2 0 0
+011a1d  207         77 int_var_op 2 1 2 0 0
+011a37  208         77 int_var_op 1 0 2 0 4926544
+011a51  209         77 int_var_op 1 1 2 5 2001
+011a6b  210         IF 79 test_int_var 4 0 2 0 15   {len=232, skip->#225}
+011a89  211           77 int_var_op 2 2 2 1 0
+011aa3  212           IF 79 test_int_var 4 2 0 0 -1   {len=2, skip->#214}
+011ac1  213             }
+011ac3  214           IF 03 else    {len=106, skip->#221}
+011ac9  215             IF 36 test_attr EV[2] 7 1 0   {len=80, skip->#220}
+011ae1  216               77 int_var_op 0 1 2 4 2
+011afb  217               77 int_var_op 1 1 0 0 4
+011b15  218               77 int_var_op 2 1 0 0 1
+011b2f  219               }
+011b31  220             }
+011b33  221           77 int_var_op 2 0 0 0 1
+011b4d  222           77 int_var_op 1 0 0 0 36
+011b67  223           76 goto -260   -> 1.78 #210 (@11a6b)
+011b6f  224           }
+011b71  225         IF 79 test_int_var 4 1 0 0 0   {len=28, skip->#228}
+011b8f  226           77 int_var_op 2 4 2 0 0
+011ba9  227           }
+011bab  228         IF 03 else    {len=821, skip->#272}
+011bb1  229           77 int_var_op 2 5 2 4 4003
+011bcb  230           77 int_var_op 2 5 0 0 1
+011be5  231           IF 79 test_int_var 4 5 1 4 1   {len=28, skip->#234}
+011c03  232             77 int_var_op 2 4 2 4 1
+011c1d  233             }
+011c1f  234           IF 03 else    {len=28, skip->#237}
+011c25  235             77 int_var_op 2 4 2 4 5
+011c3f  236             }
+011c41  237           77 int_var_op 2 5 2 4 4
+011c5b  238           77 int_var_op 1 1 2 5 2001
+011c75  239           IF 79 test_int_var 4 5 1 0 1   {len=593, skip->#271}
+011c93  240             IF 79 test_int_var 0 0 0 0 0   {len=475, skip->#266}
+011cb1  241               IF 02 comment "均匀"   {len=304, skip->#259}
+011cbe  242                 77 int_var_op 2 112 2 4 1
+011cd8  243                 77 int_var_op 2 110 2 0 0
+011cf2  244                 77 int_var_op 2 111 2 0 1
+011d0c  245                 IF 79 test_int_var 4 111 2 4 112   {len=154, skip->#255}
+011d2a  246                   77 int_var_op 2 113 2 0 0
+011d44  247                   IF 6e test_random 50   {len=28, skip->#250}
+011d50  248                     77 int_var_op 2 113 2 0 1
+011d6a  249                     }
+011d6c  250                   77 int_var_op 2 113 3 4 111
+011d86  251                   77 int_var_op 2 110 0 4 113
+011da0  252                   77 int_var_op 2 111 3 0 2
+011dba  253                   76 goto -182   -> 1.78 #245 (@11d0c)
+011dc2  254                   }
+011dc4  255                 IF 79 test_int_var 4 110 1 4 112   {len=10, skip->#258}
+011de2  256                   76 goto -274   -> 1.78 #243 (@11cd8)
+011dea  257                   }
+011dec  258                 }
+011dee  259               77 int_var_op 2 110 3 0 4
+011e08  260               77 int_var_op 1 2 2 2 1
+011e22  261               77 int_var_op 1 2 0 4 110
+011e3c  262               77 int_var_op 2 0 2 1 2
+011e56  263               77 int_var_op 0 2 2 1 1
+011e70  264               77 int_var_op 0 1 2 4 0
+011e8a  265               }
+011e8c  266             77 int_var_op 2 1 1 0 1
+011ea6  267             77 int_var_op 2 5 1 0 1
+011ec0  268             77 int_var_op 1 1 0 0 4
+011eda  269             76 goto -621   -> 1.78 #239 (@11c75)
+011ee2  270             }
+011ee4  271           }
+011ee6  272         }
+011ee8  273       77 int_var_op 2 0 2 0 0
+011f02  274       77 int_var_op 1 1 2 5 2001
+011f1c  275       IF 79 test_int_var 4 0 2 4 4   {len=1204, skip->#360}
+011f3a  276         77 int_var_op 2 100 2 1 1
+011f54  277         IF 02 comment "能力"   {len=804, skip->#339}
+011f61  278           77 int_var_op 2 2 2 0 0
+011f7b  279           78 data_transfer 1 0 EV[100] 17
+011f8f  280           IF 79 test_int_var 4 1 0 0 44   {len=28, skip->#283}
+011fad  281             77 int_var_op 2 2 2 0 1
+011fc7  282             }
+011fc9  283           IF 79 test_int_var 4 1 1 0 27   {len=60, skip->#288}
+011fe7  284             IF 79 test_int_var 0 32 1 4 1   {len=28, skip->#287}
+012005  285               77 int_var_op 2 2 2 0 1
+01201f  286               }
+012021  287             }
+012023  288           IF 79 test_int_var 4 2 0 0 0   {len=320, skip->#316}
+012041  289             IF 6e test_random 20   {len=48, skip->#293}
+01204d  290               77 int_var_op 2 3 2 0 0
+012067  291               38 set_attr EV[100] 0 1 3
+01207b  292               }
+01207d  293             IF 03 else    {len=252, skip->#315}
+012083  294               IF 6e test_random 25   {len=48, skip->#298}
+01208f  295                 77 int_var_op 2 3 2 0 1
+0120a9  296                 38 set_attr EV[100] 1 1 3
+0120bd  297                 }
+0120bf  298               IF 03 else    {len=184, skip->#314}
+0120c5  299                 IF 6e test_random 33   {len=48, skip->#303}
+0120d1  300                   77 int_var_op 2 3 2 0 2
+0120eb  301                   38 set_attr EV[100] 2 1 3
+0120ff  302                   }
+012101  303                 IF 03 else    {len=116, skip->#313}
+012107  304                   IF 6e test_random 50   {len=48, skip->#308}
+012113  305                     77 int_var_op 2 3 2 0 3
+01212d  306                     38 set_attr EV[100] 3 1 3
+012141  307                     }
+012143  308                   IF 03 else    {len=48, skip->#312}
+012149  309                     77 int_var_op 2 3 2 0 4
+012163  310                     38 set_attr EV[100] 4 1 3
+012177  311                     }
+012179  312                   }
+01217b  313                 }
+01217d  314               }
+01217f  315             }
+012181  316           IF 03 else    {len=252, skip->#338}
+012187  317             IF 6e test_random 25   {len=48, skip->#321}
+012193  318               77 int_var_op 2 3 2 0 1
+0121ad  319               38 set_attr EV[100] 1 1 3
+0121c1  320               }
+0121c3  321             IF 03 else    {len=184, skip->#337}
+0121c9  322               IF 6e test_random 33   {len=48, skip->#326}
+0121d5  323                 77 int_var_op 2 3 2 0 2
+0121ef  324                 38 set_attr EV[100] 2 1 3
+012203  325                 }
+012205  326               IF 03 else    {len=116, skip->#336}
+01220b  327                 IF 6e test_random 50   {len=48, skip->#331}
+012217  328                   77 int_var_op 2 3 2 0 3
+012231  329                   38 set_attr EV[100] 3 1 3
+012245  330                   }
+012247  331                 IF 03 else    {len=48, skip->#335}
+01224d  332                   77 int_var_op 2 3 2 0 4
+012267  333                   38 set_attr EV[100] 4 1 3
+01227b  334                   }
+01227d  335                 }
+01227f  336               }
+012281  337             }
+012283  338           }
+012285  339         IF 02 comment "对话显示"   {len=282, skip->#356}
+012296  340           IF 79 test_int_var 4 3 0 0 0   {len=26, skip->#343}
+0122b4  341             15 unit_say EV[100] EV[100] "攻击提升3！"
+0122cc  342             }
+0122ce  343           IF 79 test_int_var 4 3 0 0 1   {len=26, skip->#346}
+0122ec  344             15 unit_say EV[100] EV[100] "防御提升3！"
+012304  345             }
+012306  346           IF 79 test_int_var 4 3 0 0 2   {len=26, skip->#349}
+012324  347             15 unit_say EV[100] EV[100] "精神提升3！"
+01233c  348             }
+01233e  349           IF 79 test_int_var 4 3 0 0 3   {len=26, skip->#352}
+01235c  350             15 unit_say EV[100] EV[100] "反应提升3！"
+012374  351             }
+012376  352           IF 79 test_int_var 4 3 0 0 4   {len=26, skip->#355}
+012394  353             15 unit_say EV[100] EV[100] "士气提升3！"
+0123ac  354             }
+0123ae  355           }
+0123b0  356         77 int_var_op 1 1 0 0 4
+0123ca  357         77 int_var_op 2 0 0 0 1
+0123e4  358         76 goto -1232   -> 1.78 #275 (@11f1c)
+0123ec  359         }
+0123ee  360       }
+0123f0  361     69 popup "获得辰屑若干！"
+012403  362     59 op_59 2000 80 0 97 -1 -1 -1 -1
+012427  363     49 ui_49 
+012429  364     0b set_flag 0 1
+012435  365     0b set_flag 613 1
+012441  366     0d next_scene 
+012443  367     }
+
+-- section 1.79 @12445
+  WHEN 02 comment "徐世芳撤退"
+  WHEN 36 test_attr 99 7 0 2
+  WHEN 05 test_flags [] [61]
+  DO:
+01247a    0     IF 05 test_flags [16] []   {len=44, skip->#3}
+01248a    1       14 dialog "&徐世芳\n不要管我！\n快去禀报越王千岁！"
+0124b4    2       }
+0124b6    3     IF 05 test_flags [] [16]   {len=44, skip->#6}
+0124c6    4       14 dialog "&徐世芳\n不要管我！\n快去保护越王千岁！"
+0124f0    5       }
+0124f2    6     IF 05 test_flags [65] [13]   {len=14, skip->#9}
+012504    7       0b set_flag 13 1
+012510    8       }
+012512    9     53 unit_op_53 0 99 0 0 0 0 -1 0
+01253c   10     3d get_item 90 -1 1 1027
+01254e   11     0b set_flag 61 1
+01255a   12     76 goto -58047   -> 1.0 #0 (@42a3)
+012562   13     }
+
+-- section 1.80 @12564
+  WHEN 02 comment "唐璧撤退"
+  WHEN 36 test_attr 80 7 0 2
+  WHEN 05 test_flags [] [62]
+  DO:
+012597    0     14 dialog "&唐璧\n本帅体力不支！\n众将士快掩护我撤退！"
+0125c5    1     53 unit_op_53 0 80 0 0 0 0 -1 0
+0125ef    2     3d get_item 88 -1 1 1027
+012601    3     IF 05 test_flags [] [13]   {len=14, skip->#6}
+012611    4       0b set_flag 13 1
+01261d    5       }
+01261f    6     0b set_flag 62 1
+01262b    7     76 goto -58256   -> 1.0 #0 (@42a3)
+012633    8     }
+
+-- section 1.81 @12635
+  WHEN 02 comment "宋金刚撤退"
+  WHEN 36 test_attr 125 7 0 2
+  WHEN 05 test_flags [] [63]
+  DO:
+01266a    0     14 dialog "&宋金刚\n可恼啊！"
+01267f    1     53 unit_op_53 0 125 0 0 0 0 -1 0
+0126a9    2     3d get_item 87 -1 1 1027
+0126bb    3     0b set_flag 63 1
+0126c7    4     76 goto -58412   -> 1.0 #0 (@42a3)
+0126cf    5     }
+
+-- section 1.82 @126d1
+  WHEN 02 comment "魏刁儿撤退"
+  WHEN 36 test_attr 124 7 0 2
+  WHEN 05 test_flags [] [64]
+  DO:
+012706    0     14 dialog "&魏刁儿\n完了完了！顶不住了！"
+012727    1     53 unit_op_53 0 124 0 0 0 0 -1 0
+012751    2     3d get_item 87 -1 1 1027
+012763    3     0b set_flag 64 1
+01276f    4     76 goto -58580   -> 1.0 #0 (@42a3)
+012777    5     }
+
+-- section 1.83 @12779
+  WHEN 02 comment "刘黑闼撤退"
+  WHEN 36 test_attr 36 7 0 2
+  WHEN 05 test_flags [] [65]
+  DO:
+0127ae    0     14 dialog "&刘黑闼\n呜嗷嗷……！"
+0127c7    1     53 unit_op_53 0 36 0 0 0 0 -1 0
+0127f1    2     3d get_item 88 -1 1 1027
+012803    3     IF 05 test_flags [61] [13]   {len=14, skip->#6}
+012815    4       0b set_flag 13 1
+012821    5       }
+012823    6     0b set_flag 65 1
+01282f    7     76 goto -58772   -> 1.0 #0 (@42a3)
+012837    8     }
+
+-- section 1.84 @12839
+  WHEN 02 comment "苏凤撤退"
+  WHEN 36 test_attr 115 7 0 2
+  WHEN 05 test_flags [] [66]
+  DO:
+01286c    0     14 dialog "&苏凤\n啊！！\n义父大人！孩儿再也不能……"
+012898    1     53 unit_op_53 0 115 0 0 0 0 -1 1
+0128c2    2     3d get_item 96 -1 1 1027
+0128d4    3     0b set_flag 66 1
+0128e0    4     0b set_flag 779 1
+0128ec    5     76 goto -58961   -> 1.0 #0 (@42a3)
+0128f4    6     }
+
+-- section 1.85 @128f6
+  WHEN 02 comment "曹林撤退"
+  WHEN 36 test_attr 105 7 0 2
+  WHEN 05 test_flags [] [67]
+  DO:
+012929    0     14 dialog "&曹林\n要不是早上喝多了，才不会输给你！"
+012954    1     53 unit_op_53 0 105 0 0 0 0 -1 0
+01297e    2     3d get_item 87 -1 1 1027
+012990    3     0b set_flag 67 1
+01299c    4     76 goto -59137   -> 1.0 #0 (@42a3)
+0129a4    5     }
+
+-- section 1.86 @129a6
+  WHEN 02 comment "高明撤退"
+  WHEN 36 test_attr 109 7 0 2
+  WHEN 05 test_flags [] [68]
+  DO:
+0129d9    0     14 dialog "&高明\n义父大人快救我！……"
+0129f8    1     53 unit_op_53 0 109 0 0 0 0 -1 0
+012a22    2     3d get_item 90 -1 1 1027
+012a34    3     0b set_flag 68 1
+012a40    4     76 goto -59301   -> 1.0 #0 (@42a3)
+012a48    5     }
+
+-- section 1.87 @12a4a
+  WHEN 02 comment "高亮撤退"
+  WHEN 36 test_attr 110 7 0 2
+  WHEN 05 test_flags [] [69]
+  DO:
+012a7d    0     14 dialog "&高亮\n救命啊！……"
+012a94    1     53 unit_op_53 0 110 0 0 0 0 -1 0
+012abe    2     3d get_item 90 -1 1 1027
+012ad0    3     0b set_flag 69 1
+012adc    4     76 goto -59457   -> 1.0 #0 (@42a3)
+012ae4    5     }
+
+-- section 1.88 @12ae6
+  WHEN 02 comment "杨林撤退"
+  WHEN 36 test_attr 32 7 0 2
+  WHEN 05 test_flags [] [81]
+  DO:
+012b19    0     IF 02 comment "hpcur"   {len=3308, skip->#190}
+012b27    1       77 int_var_op 1 0 2 0 4926544
+012b41    2       77 int_var_op 1 1 2 5 2001
+012b5b    3       77 int_var_op 1 2 2 5 2116
+012b75    4       77 int_var_op 2 0 2 0 0
+012b8f    5       02 comment "标记5"
+012b99    6       IF 79 test_int_var 4 0 2 0 115   {len=3162, skip->#189}
+012bb7    7         77 int_var_op 2 1 2 1 0
+012bd1    8         IF 79 test_int_var 4 0 1 0 35   {len=2880, skip->#176}
+012bef    9           IF 79 test_int_var 4 1 0 0 -1   {len=28, skip->#12}
+012c0d   10             77 int_var_op 0 2 2 0 255
+012c27   11             }
+012c29   12           IF 03 else    {len=2814, skip->#175}
+012c2f   13             78 data_transfer 2 0 EV[1] 33
+012c43   14             77 int_var_op 0 1 2 4 2
+012c5d   15             IF 79 test_int_var 4 2 0 0 0   {len=2644, skip->#168}
+012c7b   16               77 int_var_op 2 3 2 1 2
+012c95   17               IF 79 test_int_var 4 3 0 0 0   {len=2586, skip->#167}
+012cb3   18                 77 int_var_op 0 2 2 0 1
+012ccd   19                 IF 02 comment "获得"   {len=2545, skip->#166}
+012cda   20                   77 int_var_op 2 7 2 0 0
+012cf4   21                   IF 02 comment "超强"   {len=408, skip->#44}
+012d01   22                     IF 79 test_int_var 4 1 0 0 15   {len=28, skip->#25}
+012d1f   23                       77 int_var_op 2 7 2 0 10
+012d39   24                       }
+012d3b   25                     IF 79 test_int_var 4 1 0 0 32   {len=28, skip->#28}
+012d59   26                       77 int_var_op 2 7 2 0 10
+012d73   27                       }
+012d75   28                     IF 79 test_int_var 4 1 0 0 33   {len=28, skip->#31}
+012d93   29                       77 int_var_op 2 7 2 0 10
+012dad   30                       }
+012daf   31                     IF 79 test_int_var 4 1 0 0 34   {len=28, skip->#34}
+012dcd   32                       77 int_var_op 2 7 2 0 10
+012de7   33                       }
+012de9   34                     IF 79 test_int_var 4 1 0 0 100   {len=28, skip->#37}
+012e07   35                       77 int_var_op 2 7 2 0 10
+012e21   36                       }
+012e23   37                     IF 79 test_int_var 4 1 0 0 101   {len=28, skip->#40}
+012e41   38                       77 int_var_op 2 7 2 0 10
+012e5b   39                       }
+012e5d   40                     IF 79 test_int_var 4 1 0 0 204   {len=28, skip->#43}
+012e7b   41                       77 int_var_op 2 7 2 0 10
+012e95   42                       }
+012e97   43                     }
+012e99   44                   IF 02 comment "强"   {len=756, skip->#85}
+012ea4   45                     IF 79 test_int_var 4 1 0 0 19   {len=28, skip->#48}
+012ec2   46                       77 int_var_op 2 7 2 0 8
+012edc   47                       }
+012ede   48                     IF 79 test_int_var 4 1 0 0 35   {len=28, skip->#51}
+012efc   49                       77 int_var_op 2 7 2 0 8
+012f16   50                       }
+012f18   51                     IF 79 test_int_var 4 1 0 0 41   {len=28, skip->#54}
+012f36   52                       77 int_var_op 2 7 2 0 8
+012f50   53                       }
+012f52   54                     IF 79 test_int_var 4 1 0 0 42   {len=28, skip->#57}
+012f70   55                       77 int_var_op 2 7 2 0 8
+012f8a   56                       }
+012f8c   57                     IF 79 test_int_var 4 1 0 0 43   {len=28, skip->#60}
+012faa   58                       77 int_var_op 2 7 2 0 8
+012fc4   59                       }
+012fc6   60                     IF 79 test_int_var 4 1 0 0 44   {len=28, skip->#63}
+012fe4   61                       77 int_var_op 2 7 2 0 8
+012ffe   62                       }
+013000   63                     IF 79 test_int_var 4 1 0 0 46   {len=28, skip->#66}
+01301e   64                       77 int_var_op 2 7 2 0 8
+013038   65                       }
+01303a   66                     IF 79 test_int_var 4 1 0 0 48   {len=28, skip->#69}
+013058   67                       77 int_var_op 2 7 2 0 8
+013072   68                       }
+013074   69                     IF 79 test_int_var 4 1 0 0 54   {len=28, skip->#72}
+013092   70                       77 int_var_op 2 7 2 0 8
+0130ac   71                       }
+0130ae   72                     IF 79 test_int_var 4 1 0 0 107   {len=28, skip->#75}
+0130cc   73                       77 int_var_op 2 7 2 0 8
+0130e6   74                       }
+0130e8   75                     IF 79 test_int_var 4 1 0 0 136   {len=28, skip->#78}
+013106   76                       77 int_var_op 2 7 2 0 8
+013120   77                       }
+013122   78                     IF 79 test_int_var 4 1 0 0 142   {len=28, skip->#81}
+013140   79                       77 int_var_op 2 7 2 0 8
+01315a   80                       }
+01315c   81                     IF 79 test_int_var 4 1 0 0 178   {len=28, skip->#84}
+01317a   82                       77 int_var_op 2 7 2 0 8
+013194   83                       }
+013196   84                     }
+013198   85                   IF 02 comment "较强"   {len=930, skip->#135}
+0131a5   86                     IF 79 test_int_var 4 1 0 0 40   {len=28, skip->#89}
+0131c3   87                       77 int_var_op 2 7 2 0 6
+0131dd   88                       }
+0131df   89                     IF 79 test_int_var 4 1 0 0 50   {len=28, skip->#92}
+0131fd   90                       77 int_var_op 2 7 2 0 6
+013217   91                       }
+013219   92                     IF 79 test_int_var 4 1 0 0 57   {len=28, skip->#95}
+013237   93                       77 int_var_op 2 7 2 0 6
+013251   94                       }
+013253   95                     IF 79 test_int_var 4 1 0 0 58   {len=28, skip->#98}
+013271   96                       77 int_var_op 2 7 2 0 6
+01328b   97                       }
+01328d   98                     IF 79 test_int_var 4 1 0 0 68   {len=28, skip->#101}
+0132ab   99                       77 int_var_op 2 7 2 0 6
+0132c5  100                       }
+0132c7  101                     IF 79 test_int_var 4 1 0 0 78   {len=28, skip->#104}
+0132e5  102                       77 int_var_op 2 7 2 0 6
+0132ff  103                       }
+013301  104                     IF 79 test_int_var 4 1 0 0 84   {len=28, skip->#107}
+01331f  105                       77 int_var_op 2 7 2 0 6
+013339  106                       }
+01333b  107                     IF 79 test_int_var 4 1 0 0 86   {len=28, skip->#110}
+013359  108                       77 int_var_op 2 7 2 0 6
+013373  109                       }
+013375  110                     IF 79 test_int_var 4 1 0 0 91   {len=28, skip->#113}
+013393  111                       77 int_var_op 2 7 2 0 6
+0133ad  112                       }
+0133af  113                     IF 79 test_int_var 4 1 0 0 108   {len=28, skip->#116}
+0133cd  114                       77 int_var_op 2 7 2 0 6
+0133e7  115                       }
+0133e9  116                     IF 79 test_int_var 4 1 0 0 122   {len=28, skip->#119}
+013407  117                       77 int_var_op 2 7 2 0 6
+013421  118                       }
+013423  119                     IF 79 test_int_var 4 1 0 0 187   {len=28, skip->#122}
+013441  120                       77 int_var_op 2 7 2 0 6
+01345b  121                       }
+01345d  122                     IF 79 test_int_var 4 1 0 0 188   {len=28, skip->#125}
+01347b  123                       77 int_var_op 2 7 2 0 6
+013495  124                       }
+013497  125                     IF 79 test_int_var 4 1 0 0 189   {len=28, skip->#128}
+0134b5  126                       77 int_var_op 2 7 2 0 6
+0134cf  127                       }
+0134d1  128                     IF 79 test_int_var 4 1 0 0 205   {len=28, skip->#131}
+0134ef  129                       77 int_var_op 2 7 2 0 6
+013509  130                       }
+01350b  131                     IF 79 test_int_var 4 1 0 0 207   {len=28, skip->#134}
+013529  132                       77 int_var_op 2 7 2 0 6
+013543  133                       }
+013545  134                     }
+013547  135                   IF 02 comment "其他"   {len=126, skip->#145}
+013554  136                     IF 79 test_int_var 4 7 0 0 0   {len=94, skip->#144}
+013572  137                       IF 79 test_int_var 4 1 2 0 210   {len=28, skip->#140}
+013590  138                         77 int_var_op 2 7 2 0 3
+0135aa  139                         }
+0135ac  140                       IF 03 else    {len=28, skip->#143}
+0135b2  141                         77 int_var_op 2 7 2 0 1
+0135cc  142                         }
+0135ce  143                       }
+0135d0  144                     }
+0135d2  145                   IF 02 comment "结算奖励"   {len=230, skip->#165}
+0135e3  146                     77 int_var_op 2 8 2 0 0
+0135fd  147                     IF 79 test_int_var 4 8 2 4 7   {len=172, skip->#164}
+01361b  148                       IF 6e test_random 30   {len=124, skip->#161}
+013627  149                         IF 6e test_random 50   {len=28, skip->#152}
+013633  150                           77 int_var_op 2 3007 0 0 1
+01364d  151                           }
+01364f  152                         IF 03 else    {len=76, skip->#160}
+013655  153                           IF 6e test_random 50   {len=28, skip->#156}
+013661  154                             77 int_var_op 2 3008 0 0 1
+01367b  155                             }
+01367d  156                           IF 03 else    {len=28, skip->#159}
+013683  157                             77 int_var_op 2 3009 0 0 1
+01369d  158                             }
+01369f  159                           }
+0136a1  160                         }
+0136a3  161                       77 int_var_op 2 8 0 0 1
+0136bd  162                       76 goto -200   -> 1.88 #147 (@135fd)
+0136c5  163                       }
+0136c7  164                     }
+0136c9  165                   }
+0136cb  166                 }
+0136cd  167               }
+0136cf  168             IF 03 else    {len=86, skip->#174}
+0136d5  169               77 int_var_op 2 3 2 1 2
+0136ef  170               IF 79 test_int_var 4 3 0 0 1   {len=28, skip->#173}
+01370d  171                 77 int_var_op 0 2 2 0 0
+013727  172                 }
+013729  173               }
+01372b  174             }
+01372d  175           }
+01372f  176         IF 79 test_int_var 4 1 0 0 -1   {len=28, skip->#179}
+01374d  177           77 int_var_op 0 2 2 0 255
+013767  178           }
+013769  179         IF 03 else    {len=48, skip->#183}
+01376f  180           78 data_transfer 2 0 EV[1] 33
+013783  181           77 int_var_op 0 1 2 4 2
+01379d  182           }
+01379f  183         77 int_var_op 1 0 0 0 36
+0137b9  184         77 int_var_op 1 2 0 0 4
+0137d3  185         77 int_var_op 1 1 0 0 4
+0137ed  186         77 int_var_op 2 0 0 0 1
+013807  187         76 goto -3190   -> 1.88 #6 (@12b99)
+01380f  188         }
+013811  189       }
+013813  190     14 dialog "&杨林\n马失前蹄，可恼可恨！"
+013832  191     53 unit_op_53 0 32 0 0 0 0 -1 0
+01385c  192     0b set_flag 81 1
+013868  193     76 goto -31290   -> 1.58 #0 (@be36)
+013870  194     }
+
+-- section 1.89 @13872
+  WHEN 02 comment "卢方撤退"
+  WHEN 36 test_attr 111 7 0 2
+  WHEN 05 test_flags [] [82]
+  DO:
+0138a5    0     14 dialog "&卢方\n哎哟哟！"
+0138b8    1     53 unit_op_53 0 111 0 0 0 0 -1 0
+0138e2    2     3d get_item 87 -1 1 1027
+0138f4    3     0b set_flag 82 1
+013900    4     76 goto -63077   -> 1.0 #0 (@42a3)
+013908    5     }
+
+-- section 1.90 @1390a
+  WHEN 02 comment "薛亮撤退"
+  WHEN 36 test_attr 112 7 0 2
+  WHEN 05 test_flags [] [83]
+  DO:
+01393d    0     14 dialog "&薛亮\n哎呀！快逃！"
+013954    1     53 unit_op_53 0 112 0 0 0 0 -1 0
+01397e    2     3d get_item 87 -1 1 1027
+013990    3     0b set_flag 83 1
+01399c    4     76 goto -63233   -> 1.0 #0 (@42a3)
+0139a4    5     }
+
+-- section 1.91 @139a6
+  WHEN 02 comment "柳周臣撤退"
+  WHEN 36 test_attr 31 7 0 2
+  WHEN 05 test_flags [] [84]
+  DO:
+0139db    0     14 dialog "&柳周臣\n哎哟哟！二员外救我！"
+0139fc    1     53 unit_op_53 0 31 0 0 0 0 -1 0
+013a26    2     0b set_flag 780 1
+013a32    3     0b set_flag 84 1
+013a3e    4     }
+
+-- section 1.92 @13a40
+  WHEN 02 comment "登州兵撤退01"
+  WHEN 36 test_attr 276 7 0 2
+  WHEN 05 test_flags [] [85]
+  DO:
+013a77    0     53 unit_op_53 0 276 0 0 0 0 -1 0
+013aa1    1     0b set_flag 85 1
+013aad    2     76 goto -63506   -> 1.0 #0 (@42a3)
+013ab5    3     }
+
+-- section 1.93 @13ab7
+  WHEN 02 comment "登州兵撤退02"
+  WHEN 36 test_attr 277 7 0 2
+  WHEN 05 test_flags [] [86]
+  DO:
+013aee    0     53 unit_op_53 0 277 0 0 0 0 -1 0
+013b18    1     0b set_flag 86 1
+013b24    2     76 goto -63625   -> 1.0 #0 (@42a3)
+013b2c    3     }
+
+-- section 1.94 @13b2e
+  WHEN 02 comment "登州兵撤退03"
+  WHEN 36 test_attr 336 7 0 2
+  WHEN 05 test_flags [] [87]
+  DO:
+013b65    0     53 unit_op_53 0 336 0 0 0 0 -1 0
+013b8f    1     0b set_flag 87 1
+013b9b    2     76 goto -63744   -> 1.0 #0 (@42a3)
+013ba3    3     }
+
+-- section 1.95 @13ba5
+  WHEN 02 comment "登州兵撤退04"
+  WHEN 36 test_attr 337 7 0 2
+  WHEN 05 test_flags [] [88]
+  DO:
+013bdc    0     53 unit_op_53 0 337 0 0 0 0 -1 0
+013c06    1     0b set_flag 88 1
+013c12    2     76 goto -63863   -> 1.0 #0 (@42a3)
+013c1a    3     }
+
+-- section 1.96 @13c1c
+  WHEN 02 comment "百姓1撤退"
+  WHEN 05 test_flags [] [1]
+  WHEN 36 test_attr 504 7 0 2
+  DO:
+013c50    0     4f unit_op_4f 4 504 -1 0 1 1
+013c6a    1     14 dialog "&单雄信\n糟了！秦二哥的家眷……"
+013c8d    2     16 info "秦琼家眷被隋军杀害，战斗失败了。"
+013cb2    3     49 ui_49 
+013cb4    4     0e ui_0e 
+013cb6    5     0b set_flag 1 1
+013cc2    6     0d next_scene 
+013cc4    7     }
+
+-- section 1.97 @13cc6
+  WHEN 02 comment "百姓2撤退"
+  WHEN 05 test_flags [] [1]
+  WHEN 36 test_attr 505 7 0 2
+  DO:
+013cfa    0     4f unit_op_4f 4 505 -1 0 1 1
+013d14    1     14 dialog "&单雄信\n糟了！秦二哥的家眷……"
+013d37    2     16 info "秦琼家眷被隋军杀害，战斗失败了。"
+013d5c    3     49 ui_49 
+013d5e    4     0e ui_0e 
+013d60    5     0b set_flag 1 1
+013d6c    6     0d next_scene 
+013d6e    7     }
+
+-- section 1.98 @13d70
+  WHEN 02 comment "贾浦撤退"
+  WHEN 05 test_flags [] [45]
+  WHEN 36 test_attr 20 7 0 2
+  DO:
+013da3    0     0b set_flag 709 0
+013daf    1     0b set_flag 45 1
+013dbb    2     }
+
+-- section 1.99 @13dbd
+  WHEN 02 comment "单雄信撤退"
+  WHEN 05 test_flags [] [1,28]
+  WHEN 36 test_attr 4 7 0 2
+  DO:
+013df4    0     14 dialog "&单雄信\n我对不起秦二哥！！……"
+013e17    1     16 info "单雄信被隋军杀害，战斗失败了。"
+013e3a    2     49 ui_49 
+013e3c    3     0e ui_0e 
+013e3e    4     0b set_flag 1 1
+013e4a    5     0d next_scene 
+013e4c    6     }
+
+-- section 1.100 @13e4e
+  WHEN 02 comment "王君珂撤退确认"
+  WHEN 36 test_attr 2 7 0 2
+  WHEN 05 test_flags [] [70]
+  DO:
+013e87    0     0b set_flag 70 1
+013e93    1     77 int_var_op 2 1002 1 0 10
+013ead    2     }
+
+-- section 1.101 @13eaf
+  WHEN 02 comment "单雄信撤退确认"
+  WHEN 36 test_attr 4 7 0 2
+  WHEN 05 test_flags [28] [71]
+  DO:
+013eea    0     77 int_var_op 2 1007 1 0 10
+013f04    1     0b set_flag 71 1
+013f10    2     }
+
+-- section 1.102 @13f12
+  WHEN 02 comment "鲁明星撤退确认"
+  WHEN 36 test_attr 12 7 0 2
+  WHEN 05 test_flags [] [72]
+  DO:
+013f4b    0     0b set_flag 72 1
+013f57    1     77 int_var_op 2 1001 1 0 10
+013f71    2     }
+
+-- section 1.103 @13f73
+  WHEN 02 comment "王伯当撤退确认"
+  WHEN 36 test_attr 13 7 0 2
+  WHEN 05 test_flags [] [73]
+  DO:
+013fac    0     0b set_flag 73 1
+013fb8    1     77 int_var_op 2 1013 1 0 10
+013fd2    2     }
+
+-- section 1.104 @13fd4
+  WHEN 02 comment "魏征撤退确认"
+  WHEN 36 test_attr 23 7 0 2
+  WHEN 05 test_flags [] [74]
+  DO:
+01400b    0     0b set_flag 74 1
+014017    1     77 int_var_op 2 1014 1 0 10
+014031    2     }
+
+-- section 1.105 @14033
+  WHEN 02 comment "谢映登撤退确认"
+  WHEN 36 test_attr 24 7 0 2
+  WHEN 05 test_flags [] [75]
+  DO:
+01406c    0     0b set_flag 75 1
+014078    1     77 int_var_op 2 1008 1 0 10
+014092    2     }
+
+-- section 1.106 @14094
+  WHEN 02 comment "尚师徒撤退确认"
+  WHEN 36 test_attr 42 7 0 2
+  WHEN 05 test_flags [] [89]
+  DO:
+0140cd    0     IF 02 comment "hpcur"   {len=3308, skip->#190}
+0140db    1       77 int_var_op 1 0 2 0 4926544
+0140f5    2       77 int_var_op 1 1 2 5 2001
+01410f    3       77 int_var_op 1 2 2 5 2116
+014129    4       77 int_var_op 2 0 2 0 0
+014143    5       02 comment "标记5"
+01414d    6       IF 79 test_int_var 4 0 2 0 115   {len=3162, skip->#189}
+01416b    7         77 int_var_op 2 1 2 1 0
+014185    8         IF 79 test_int_var 4 0 1 0 35   {len=2880, skip->#176}
+0141a3    9           IF 79 test_int_var 4 1 0 0 -1   {len=28, skip->#12}
+0141c1   10             77 int_var_op 0 2 2 0 255
+0141db   11             }
+0141dd   12           IF 03 else    {len=2814, skip->#175}
+0141e3   13             78 data_transfer 2 0 EV[1] 33
+0141f7   14             77 int_var_op 0 1 2 4 2
+014211   15             IF 79 test_int_var 4 2 0 0 0   {len=2644, skip->#168}
+01422f   16               77 int_var_op 2 3 2 1 2
+014249   17               IF 79 test_int_var 4 3 0 0 0   {len=2586, skip->#167}
+014267   18                 77 int_var_op 0 2 2 0 1
+014281   19                 IF 02 comment "获得"   {len=2545, skip->#166}
+01428e   20                   77 int_var_op 2 7 2 0 0
+0142a8   21                   IF 02 comment "超强"   {len=408, skip->#44}
+0142b5   22                     IF 79 test_int_var 4 1 0 0 15   {len=28, skip->#25}
+0142d3   23                       77 int_var_op 2 7 2 0 10
+0142ed   24                       }
+0142ef   25                     IF 79 test_int_var 4 1 0 0 32   {len=28, skip->#28}
+01430d   26                       77 int_var_op 2 7 2 0 10
+014327   27                       }
+014329   28                     IF 79 test_int_var 4 1 0 0 33   {len=28, skip->#31}
+014347   29                       77 int_var_op 2 7 2 0 10
+014361   30                       }
+014363   31                     IF 79 test_int_var 4 1 0 0 34   {len=28, skip->#34}
+014381   32                       77 int_var_op 2 7 2 0 10
+01439b   33                       }
+01439d   34                     IF 79 test_int_var 4 1 0 0 100   {len=28, skip->#37}
+0143bb   35                       77 int_var_op 2 7 2 0 10
+0143d5   36                       }
+0143d7   37                     IF 79 test_int_var 4 1 0 0 101   {len=28, skip->#40}
+0143f5   38                       77 int_var_op 2 7 2 0 10
+01440f   39                       }
+014411   40                     IF 79 test_int_var 4 1 0 0 204   {len=28, skip->#43}
+01442f   41                       77 int_var_op 2 7 2 0 10
+014449   42                       }
+01444b   43                     }
+01444d   44                   IF 02 comment "强"   {len=756, skip->#85}
+014458   45                     IF 79 test_int_var 4 1 0 0 19   {len=28, skip->#48}
+014476   46                       77 int_var_op 2 7 2 0 8
+014490   47                       }
+014492   48                     IF 79 test_int_var 4 1 0 0 35   {len=28, skip->#51}
+0144b0   49                       77 int_var_op 2 7 2 0 8
+0144ca   50                       }
+0144cc   51                     IF 79 test_int_var 4 1 0 0 41   {len=28, skip->#54}
+0144ea   52                       77 int_var_op 2 7 2 0 8
+014504   53                       }
+014506   54                     IF 79 test_int_var 4 1 0 0 42   {len=28, skip->#57}
+014524   55                       77 int_var_op 2 7 2 0 8
+01453e   56                       }
+014540   57                     IF 79 test_int_var 4 1 0 0 43   {len=28, skip->#60}
+01455e   58                       77 int_var_op 2 7 2 0 8
+014578   59                       }
+01457a   60                     IF 79 test_int_var 4 1 0 0 44   {len=28, skip->#63}
+014598   61                       77 int_var_op 2 7 2 0 8
+0145b2   62                       }
+0145b4   63                     IF 79 test_int_var 4 1 0 0 46   {len=28, skip->#66}
+0145d2   64                       77 int_var_op 2 7 2 0 8
+0145ec   65                       }
+0145ee   66                     IF 79 test_int_var 4 1 0 0 48   {len=28, skip->#69}
+01460c   67                       77 int_var_op 2 7 2 0 8
+014626   68                       }
+014628   69                     IF 79 test_int_var 4 1 0 0 54   {len=28, skip->#72}
+014646   70                       77 int_var_op 2 7 2 0 8
+014660   71                       }
+014662   72                     IF 79 test_int_var 4 1 0 0 107   {len=28, skip->#75}
+014680   73                       77 int_var_op 2 7 2 0 8
+01469a   74                       }
+01469c   75                     IF 79 test_int_var 4 1 0 0 136   {len=28, skip->#78}
+0146ba   76                       77 int_var_op 2 7 2 0 8
+0146d4   77                       }
+0146d6   78                     IF 79 test_int_var 4 1 0 0 142   {len=28, skip->#81}
+0146f4   79                       77 int_var_op 2 7 2 0 8
+01470e   80                       }
+014710   81                     IF 79 test_int_var 4 1 0 0 178   {len=28, skip->#84}
+01472e   82                       77 int_var_op 2 7 2 0 8
+014748   83                       }
+01474a   84                     }
+01474c   85                   IF 02 comment "较强"   {len=930, skip->#135}
+014759   86                     IF 79 test_int_var 4 1 0 0 40   {len=28, skip->#89}
+014777   87                       77 int_var_op 2 7 2 0 6
+014791   88                       }
+014793   89                     IF 79 test_int_var 4 1 0 0 50   {len=28, skip->#92}
+0147b1   90                       77 int_var_op 2 7 2 0 6
+0147cb   91                       }
+0147cd   92                     IF 79 test_int_var 4 1 0 0 57   {len=28, skip->#95}
+0147eb   93                       77 int_var_op 2 7 2 0 6
+014805   94                       }
+014807   95                     IF 79 test_int_var 4 1 0 0 58   {len=28, skip->#98}
+014825   96                       77 int_var_op 2 7 2 0 6
+01483f   97                       }
+014841   98                     IF 79 test_int_var 4 1 0 0 68   {len=28, skip->#101}
+01485f   99                       77 int_var_op 2 7 2 0 6
+014879  100                       }
+01487b  101                     IF 79 test_int_var 4 1 0 0 78   {len=28, skip->#104}
+014899  102                       77 int_var_op 2 7 2 0 6
+0148b3  103                       }
+0148b5  104                     IF 79 test_int_var 4 1 0 0 84   {len=28, skip->#107}
+0148d3  105                       77 int_var_op 2 7 2 0 6
+0148ed  106                       }
+0148ef  107                     IF 79 test_int_var 4 1 0 0 86   {len=28, skip->#110}
+01490d  108                       77 int_var_op 2 7 2 0 6
+014927  109                       }
+014929  110                     IF 79 test_int_var 4 1 0 0 91   {len=28, skip->#113}
+014947  111                       77 int_var_op 2 7 2 0 6
+014961  112                       }
+014963  113                     IF 79 test_int_var 4 1 0 0 108   {len=28, skip->#116}
+014981  114                       77 int_var_op 2 7 2 0 6
+01499b  115                       }
+01499d  116                     IF 79 test_int_var 4 1 0 0 122   {len=28, skip->#119}
+0149bb  117                       77 int_var_op 2 7 2 0 6
+0149d5  118                       }
+0149d7  119                     IF 79 test_int_var 4 1 0 0 187   {len=28, skip->#122}
+0149f5  120                       77 int_var_op 2 7 2 0 6
+014a0f  121                       }
+014a11  122                     IF 79 test_int_var 4 1 0 0 188   {len=28, skip->#125}
+014a2f  123                       77 int_var_op 2 7 2 0 6
+014a49  124                       }
+014a4b  125                     IF 79 test_int_var 4 1 0 0 189   {len=28, skip->#128}
+014a69  126                       77 int_var_op 2 7 2 0 6
+014a83  127                       }
+014a85  128                     IF 79 test_int_var 4 1 0 0 205   {len=28, skip->#131}
+014aa3  129                       77 int_var_op 2 7 2 0 6
+014abd  130                       }
+014abf  131                     IF 79 test_int_var 4 1 0 0 207   {len=28, skip->#134}
+014add  132                       77 int_var_op 2 7 2 0 6
+014af7  133                       }
+014af9  134                     }
+014afb  135                   IF 02 comment "其他"   {len=126, skip->#145}
+014b08  136                     IF 79 test_int_var 4 7 0 0 0   {len=94, skip->#144}
+014b26  137                       IF 79 test_int_var 4 1 2 0 210   {len=28, skip->#140}
+014b44  138                         77 int_var_op 2 7 2 0 3
+014b5e  139                         }
+014b60  140                       IF 03 else    {len=28, skip->#143}
+014b66  141                         77 int_var_op 2 7 2 0 1
+014b80  142                         }
+014b82  143                       }
+014b84  144                     }
+014b86  145                   IF 02 comment "结算奖励"   {len=230, skip->#165}
+014b97  146                     77 int_var_op 2 8 2 0 0
+014bb1  147                     IF 79 test_int_var 4 8 2 4 7   {len=172, skip->#164}
+014bcf  148                       IF 6e test_random 30   {len=124, skip->#161}
+014bdb  149                         IF 6e test_random 50   {len=28, skip->#152}
+014be7  150                           77 int_var_op 2 3007 0 0 1
+014c01  151                           }
+014c03  152                         IF 03 else    {len=76, skip->#160}
+014c09  153                           IF 6e test_random 50   {len=28, skip->#156}
+014c15  154                             77 int_var_op 2 3008 0 0 1
+014c2f  155                             }
+014c31  156                           IF 03 else    {len=28, skip->#159}
+014c37  157                             77 int_var_op 2 3009 0 0 1
+014c51  158                             }
+014c53  159                           }
+014c55  160                         }
+014c57  161                       77 int_var_op 2 8 0 0 1
+014c71  162                       76 goto -200   -> 1.106 #147 (@14bb1)
+014c79  163                       }
+014c7b  164                     }
+014c7d  165                   }
+014c7f  166                 }
+014c81  167               }
+014c83  168             IF 03 else    {len=86, skip->#174}
+014c89  169               77 int_var_op 2 3 2 1 2
+014ca3  170               IF 79 test_int_var 4 3 0 0 1   {len=28, skip->#173}
+014cc1  171                 77 int_var_op 0 2 2 0 0
+014cdb  172                 }
+014cdd  173               }
+014cdf  174             }
+014ce1  175           }
+014ce3  176         IF 79 test_int_var 4 1 0 0 -1   {len=28, skip->#179}
+014d01  177           77 int_var_op 0 2 2 0 255
+014d1b  178           }
+014d1d  179         IF 03 else    {len=48, skip->#183}
+014d23  180           78 data_transfer 2 0 EV[1] 33
+014d37  181           77 int_var_op 0 1 2 4 2
+014d51  182           }
+014d53  183         77 int_var_op 1 0 0 0 36
+014d6d  184         77 int_var_op 1 2 0 0 4
+014d87  185         77 int_var_op 1 1 0 0 4
+014da1  186         77 int_var_op 2 0 0 0 1
+014dbb  187         76 goto -3190   -> 1.106 #6 (@1414d)
+014dc3  188         }
+014dc5  189       }
+014dc7  190     IF 02 comment "史录·条件"   {len=52, skip->#194}
+014dda  191       77 int_var_op 2 4095 2 0 4
+014df4  192       16 info "128济南击退尚师徒！"
+014e0c  193       }
+014e0e  194     0b set_flag 89 1
+014e1a  195     76 goto -39934   -> 1.56 #0 (@b224)
+014e22  196     }
+
+-- section 1.107 @14e24
+  WHEN 02 comment "新文礼撤退确认"
+  WHEN 36 test_attr 44 7 0 2
+  WHEN 05 test_flags [] [90]
+  DO:
+014e5d    0     IF 02 comment "hpcur"   {len=3308, skip->#190}
+014e6b    1       77 int_var_op 1 0 2 0 4926544
+014e85    2       77 int_var_op 1 1 2 5 2001
+014e9f    3       77 int_var_op 1 2 2 5 2116
+014eb9    4       77 int_var_op 2 0 2 0 0
+014ed3    5       02 comment "标记5"
+014edd    6       IF 79 test_int_var 4 0 2 0 115   {len=3162, skip->#189}
+014efb    7         77 int_var_op 2 1 2 1 0
+014f15    8         IF 79 test_int_var 4 0 1 0 35   {len=2880, skip->#176}
+014f33    9           IF 79 test_int_var 4 1 0 0 -1   {len=28, skip->#12}
+014f51   10             77 int_var_op 0 2 2 0 255
+014f6b   11             }
+014f6d   12           IF 03 else    {len=2814, skip->#175}
+014f73   13             78 data_transfer 2 0 EV[1] 33
+014f87   14             77 int_var_op 0 1 2 4 2
+014fa1   15             IF 79 test_int_var 4 2 0 0 0   {len=2644, skip->#168}
+014fbf   16               77 int_var_op 2 3 2 1 2
+014fd9   17               IF 79 test_int_var 4 3 0 0 0   {len=2586, skip->#167}
+014ff7   18                 77 int_var_op 0 2 2 0 1
+015011   19                 IF 02 comment "获得"   {len=2545, skip->#166}
+01501e   20                   77 int_var_op 2 7 2 0 0
+015038   21                   IF 02 comment "超强"   {len=408, skip->#44}
+015045   22                     IF 79 test_int_var 4 1 0 0 15   {len=28, skip->#25}
+015063   23                       77 int_var_op 2 7 2 0 10
+01507d   24                       }
+01507f   25                     IF 79 test_int_var 4 1 0 0 32   {len=28, skip->#28}
+01509d   26                       77 int_var_op 2 7 2 0 10
+0150b7   27                       }
+0150b9   28                     IF 79 test_int_var 4 1 0 0 33   {len=28, skip->#31}
+0150d7   29                       77 int_var_op 2 7 2 0 10
+0150f1   30                       }
+0150f3   31                     IF 79 test_int_var 4 1 0 0 34   {len=28, skip->#34}
+015111   32                       77 int_var_op 2 7 2 0 10
+01512b   33                       }
+01512d   34                     IF 79 test_int_var 4 1 0 0 100   {len=28, skip->#37}
+01514b   35                       77 int_var_op 2 7 2 0 10
+015165   36                       }
+015167   37                     IF 79 test_int_var 4 1 0 0 101   {len=28, skip->#40}
+015185   38                       77 int_var_op 2 7 2 0 10
+01519f   39                       }
+0151a1   40                     IF 79 test_int_var 4 1 0 0 204   {len=28, skip->#43}
+0151bf   41                       77 int_var_op 2 7 2 0 10
+0151d9   42                       }
+0151db   43                     }
+0151dd   44                   IF 02 comment "强"   {len=756, skip->#85}
+0151e8   45                     IF 79 test_int_var 4 1 0 0 19   {len=28, skip->#48}
+015206   46                       77 int_var_op 2 7 2 0 8
+015220   47                       }
+015222   48                     IF 79 test_int_var 4 1 0 0 35   {len=28, skip->#51}
+015240   49                       77 int_var_op 2 7 2 0 8
+01525a   50                       }
+01525c   51                     IF 79 test_int_var 4 1 0 0 41   {len=28, skip->#54}
+01527a   52                       77 int_var_op 2 7 2 0 8
+015294   53                       }
+015296   54                     IF 79 test_int_var 4 1 0 0 42   {len=28, skip->#57}
+0152b4   55                       77 int_var_op 2 7 2 0 8
+0152ce   56                       }
+0152d0   57                     IF 79 test_int_var 4 1 0 0 43   {len=28, skip->#60}
+0152ee   58                       77 int_var_op 2 7 2 0 8
+015308   59                       }
+01530a   60                     IF 79 test_int_var 4 1 0 0 44   {len=28, skip->#63}
+015328   61                       77 int_var_op 2 7 2 0 8
+015342   62                       }
+015344   63                     IF 79 test_int_var 4 1 0 0 46   {len=28, skip->#66}
+015362   64                       77 int_var_op 2 7 2 0 8
+01537c   65                       }
+01537e   66                     IF 79 test_int_var 4 1 0 0 48   {len=28, skip->#69}
+01539c   67                       77 int_var_op 2 7 2 0 8
+0153b6   68                       }
+0153b8   69                     IF 79 test_int_var 4 1 0 0 54   {len=28, skip->#72}
+0153d6   70                       77 int_var_op 2 7 2 0 8
+0153f0   71                       }
+0153f2   72                     IF 79 test_int_var 4 1 0 0 107   {len=28, skip->#75}
+015410   73                       77 int_var_op 2 7 2 0 8
+01542a   74                       }
+01542c   75                     IF 79 test_int_var 4 1 0 0 136   {len=28, skip->#78}
+01544a   76                       77 int_var_op 2 7 2 0 8
+015464   77                       }
+015466   78                     IF 79 test_int_var 4 1 0 0 142   {len=28, skip->#81}
+015484   79                       77 int_var_op 2 7 2 0 8
+01549e   80                       }
+0154a0   81                     IF 79 test_int_var 4 1 0 0 178   {len=28, skip->#84}
+0154be   82                       77 int_var_op 2 7 2 0 8
+0154d8   83                       }
+0154da   84                     }
+0154dc   85                   IF 02 comment "较强"   {len=930, skip->#135}
+0154e9   86                     IF 79 test_int_var 4 1 0 0 40   {len=28, skip->#89}
+015507   87                       77 int_var_op 2 7 2 0 6
+015521   88                       }
+015523   89                     IF 79 test_int_var 4 1 0 0 50   {len=28, skip->#92}
+015541   90                       77 int_var_op 2 7 2 0 6
+01555b   91                       }
+01555d   92                     IF 79 test_int_var 4 1 0 0 57   {len=28, skip->#95}
+01557b   93                       77 int_var_op 2 7 2 0 6
+015595   94                       }
+015597   95                     IF 79 test_int_var 4 1 0 0 58   {len=28, skip->#98}
+0155b5   96                       77 int_var_op 2 7 2 0 6
+0155cf   97                       }
+0155d1   98                     IF 79 test_int_var 4 1 0 0 68   {len=28, skip->#101}
+0155ef   99                       77 int_var_op 2 7 2 0 6
+015609  100                       }
+01560b  101                     IF 79 test_int_var 4 1 0 0 78   {len=28, skip->#104}
+015629  102                       77 int_var_op 2 7 2 0 6
+015643  103                       }
+015645  104                     IF 79 test_int_var 4 1 0 0 84   {len=28, skip->#107}
+015663  105                       77 int_var_op 2 7 2 0 6
+01567d  106                       }
+01567f  107                     IF 79 test_int_var 4 1 0 0 86   {len=28, skip->#110}
+01569d  108                       77 int_var_op 2 7 2 0 6
+0156b7  109                       }
+0156b9  110                     IF 79 test_int_var 4 1 0 0 91   {len=28, skip->#113}
+0156d7  111                       77 int_var_op 2 7 2 0 6
+0156f1  112                       }
+0156f3  113                     IF 79 test_int_var 4 1 0 0 108   {len=28, skip->#116}
+015711  114                       77 int_var_op 2 7 2 0 6
+01572b  115                       }
+01572d  116                     IF 79 test_int_var 4 1 0 0 122   {len=28, skip->#119}
+01574b  117                       77 int_var_op 2 7 2 0 6
+015765  118                       }
+015767  119                     IF 79 test_int_var 4 1 0 0 187   {len=28, skip->#122}
+015785  120                       77 int_var_op 2 7 2 0 6
+01579f  121                       }
+0157a1  122                     IF 79 test_int_var 4 1 0 0 188   {len=28, skip->#125}
+0157bf  123                       77 int_var_op 2 7 2 0 6
+0157d9  124                       }
+0157db  125                     IF 79 test_int_var 4 1 0 0 189   {len=28, skip->#128}
+0157f9  126                       77 int_var_op 2 7 2 0 6
+015813  127                       }
+015815  128                     IF 79 test_int_var 4 1 0 0 205   {len=28, skip->#131}
+015833  129                       77 int_var_op 2 7 2 0 6
+01584d  130                       }
+01584f  131                     IF 79 test_int_var 4 1 0 0 207   {len=28, skip->#134}
+01586d  132                       77 int_var_op 2 7 2 0 6
+015887  133                       }
+015889  134                     }
+01588b  135                   IF 02 comment "其他"   {len=126, skip->#145}
+015898  136                     IF 79 test_int_var 4 7 0 0 0   {len=94, skip->#144}
+0158b6  137                       IF 79 test_int_var 4 1 2 0 210   {len=28, skip->#140}
+0158d4  138                         77 int_var_op 2 7 2 0 3
+0158ee  139                         }
+0158f0  140                       IF 03 else    {len=28, skip->#143}
+0158f6  141                         77 int_var_op 2 7 2 0 1
+015910  142                         }
+015912  143                       }
+015914  144                     }
+015916  145                   IF 02 comment "结算奖励"   {len=230, skip->#165}
+015927  146                     77 int_var_op 2 8 2 0 0
+015941  147                     IF 79 test_int_var 4 8 2 4 7   {len=172, skip->#164}
+01595f  148                       IF 6e test_random 30   {len=124, skip->#161}
+01596b  149                         IF 6e test_random 50   {len=28, skip->#152}
+015977  150                           77 int_var_op 2 3007 0 0 1
+015991  151                           }
+015993  152                         IF 03 else    {len=76, skip->#160}
+015999  153                           IF 6e test_random 50   {len=28, skip->#156}
+0159a5  154                             77 int_var_op 2 3008 0 0 1
+0159bf  155                             }
+0159c1  156                           IF 03 else    {len=28, skip->#159}
+0159c7  157                             77 int_var_op 2 3009 0 0 1
+0159e1  158                             }
+0159e3  159                           }
+0159e5  160                         }
+0159e7  161                       77 int_var_op 2 8 0 0 1
+015a01  162                       76 goto -200   -> 1.107 #147 (@15941)
+015a09  163                       }
+015a0b  164                     }
+015a0d  165                   }
+015a0f  166                 }
+015a11  167               }
+015a13  168             IF 03 else    {len=86, skip->#174}
+015a19  169               77 int_var_op 2 3 2 1 2
+015a33  170               IF 79 test_int_var 4 3 0 0 1   {len=28, skip->#173}
+015a51  171                 77 int_var_op 0 2 2 0 0
+015a6b  172                 }
+015a6d  173               }
+015a6f  174             }
+015a71  175           }
+015a73  176         IF 79 test_int_var 4 1 0 0 -1   {len=28, skip->#179}
+015a91  177           77 int_var_op 0 2 2 0 255
+015aab  178           }
+015aad  179         IF 03 else    {len=48, skip->#183}
+015ab3  180           78 data_transfer 2 0 EV[1] 33
+015ac7  181           77 int_var_op 0 1 2 4 2
+015ae1  182           }
+015ae3  183         77 int_var_op 1 0 0 0 36
+015afd  184         77 int_var_op 1 2 0 0 4
+015b17  185         77 int_var_op 1 1 0 0 4
+015b31  186         77 int_var_op 2 0 0 0 1
+015b4b  187         76 goto -3190   -> 1.107 #6 (@14edd)
+015b53  188         }
+015b55  189       }
+015b57  190     IF 02 comment "史录·条件"   {len=52, skip->#194}
+015b6a  191       77 int_var_op 2 4095 2 0 4
+015b84  192       16 info "129济南击退新文礼！"
+015b9c  193       }
+015b9e  194     0b set_flag 90 1
+015baa  195     76 goto -44384   -> 1.54 #0 (@ae52)
+015bb2  196     }
+
+-- section 1.108 @15bb4
+  WHEN 02 comment "战斗失败"
+  WHEN 43 test_event6 
+  WHEN 05 test_flags [] [1]
+  DO:
+015bd5    0     16 info "管毅败给了官兵，惨遭杀害……"
+015bf6    1     49 ui_49 
+015bf8    2     0e ui_0e 
+015bfa    3     0b set_flag 1 1
+015c06    4     0d next_scene 
+015c08    5     }
+
+==============================================================================
+SCENE 2  @15c0a  sections=1
+
+-- section 2.0 @15c0c
+  WHEN 02 comment ""
+  DO:
+015c17    0     24 play_sound 255
+015c1d    1     08 set_result 0
+015c23    2     1d fade_in 
+015c25    3     }

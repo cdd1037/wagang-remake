@@ -1,0 +1,15 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+
+script R_44 scene=0 section=0 off=0x49e3 op=3e args=[3, 7, 0, 4, 0, 1]
+script R_44 scene=0 section=0 off=0x49b5 op=3e args=[3, 7, 0, 4, 0, 24]
+script R_00 scene=1 section=0 off=0x2216 op=3e args=[0, 25, 0, 0, 0, 0]
+script S_52 scene=0 section=0 off=0x1dc6 op=48 args=[3, 7, 0, 4, 0, 1]
+script S_00 scene=1 section=14 off=0x9256 op=3d args=[98, 65535, 1, 1027]
+script S_16 scene=1 section=47 off=0x1b6f9 op=3d args=[34, 0, 1, 1027]
+R_44 code 1: Godot accessory=-1; mapped native code 1 item 52 category=armor; fixture before=75
+R_44 after authored join, code 24: Godot accessory=75 record[78]=0
+R_00 equip: weapon=23 level=3 xp=0 member=0 record[26]=0
+S_52 deployment stored codes [7, 0, 4, 0, 1] and kept existing equipment before start
+S_00 0x403: 9 icon holds at (3, 7); second unit at (4, 7); stack=1 and message=["得到了精强果！"]
+S_16 automatic treasure received at party level 63 with XP=255 and record[37]=1
+equipment_probe: PASS

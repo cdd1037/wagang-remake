@@ -1,0 +1,46 @@
+0103b1 2453           IF 02 comment "进入范围候选名单"   {len=1014, skip->#2506}
+0103ca 2454             77 int_var_op 1 0 2 0 4926544
+0103e4 2455             77 int_var_op 1 1 2 5 2001
+0103fe 2456             02 comment "1036开始记录进入人员"
+010417 2457             77 int_var_op 1 2 2 5 2036
+010431 2458             02 comment "99代表进入人数"
+010444 2459             77 int_var_op 2 99 2 0 0
+01045e 2460             77 int_var_op 2 0 2 0 0
+010478 2461             IF 79 test_int_var 4 0 2 0 35   {len=808, skip->#2505}
+010496 2462               77 int_var_op 2 100 2 1 0
+0104b0 2463               IF 79 test_int_var 4 100 0 0 -1   {len=2, skip->#2465}
+0104ce 2464                 }
+0104d0 2465               IF 03 else    {len=682, skip->#2501}
+0104d6 2466                 78 data_transfer 10 0 EV[100] 33
+0104ea 2467                 77 int_var_op 2 1 2 1 1
+010504 2468                 IF 79 test_int_var 4 10 2 4 1   {len=2, skip->#2470}
+010522 2469                   }
+010524 2470                 IF 03 else    {len=570, skip->#2499}
+01052a 2471                   IF 02 comment "距离判定，整型2最终运算结果为步数距离，贴身四格为一步，没羽箭为两步，以此类推。"   {len=370, skip->#2493}
+010582 2472                     78 data_transfer 101 0 EV[100] 29
+010e2c 2586               78 data_transfer 1 0 EV[100] 33
+010e40 2587               50 unit_status EV[100] 3 0 1
+010e52 2588               IF 79 test_int_var 4 1000 2 4 1   {len=48, skip->#2592}
+010e70 2589                 77 int_var_op 2 1 1 4 1000
+010e8a 2590                 78 data_transfer 1 1 EV[100] 33
+010e9e 2591                 }
+010ea0 2592               IF 03 else    {len=22, skip->#2595}
+010ea6 2593                 38 set_attr EV[100] 7 0 0
+010eba 2594                 }
+010ebc 2595               }
+010ebe 2596             77 int_var_op 2 0 0 0 1
+010ed8 2597             77 int_var_op 1 0 0 0 4
+-- section 1.44 @242e0
+  WHEN 02 comment "合并所有HP0撤退"
+  WHEN 79 test_int_var 4 10 1 0 1
+  DO:
+024314    0     IF 02 comment ""   {len=5240, skip->#212}
+02431d    1       IF 36 test_attr 81 7 0 2   {len=175, skip->#10}
+024335    2         IF 05 test_flags [] [60]   {len=157, skip->#9}
+024345    3           14 dialog "&段达\n别得意太早！！"
+02435e    4           53 unit_op_53 0 81 0 0 0 0 -1 0
+024388    5           3d get_item 89 -1 1 1027
+02439a    6           4e unit_op_4e 1 -1 30 2 33 2 5 1 -1 0 0
+0243d4    7           0b set_flag 60 1
+0243e0    8           }
+0243e2    9         }

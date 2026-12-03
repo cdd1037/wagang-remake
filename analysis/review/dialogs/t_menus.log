@@ -1,0 +1,6 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Unknown encoding errors: 45
+t_menus: FAIL family headers from 0x558100 ( )
+t_menus: FAIL panes: a town save puts both up again
+t_menus: FAIL panes: a scene save only the title
+t_menus: FAILED

@@ -1,0 +1,145 @@
+S_44 scene 1 section 2 血手飞钹（6回合）
+  body[84] offset=0x13693 args=[2, 65535, 0, 14, 16, 22, 14, 4, 0, 0, 65535, 0, 0]
+  body[85] offset=0x136d7 args=[2, 65535, 0, 14, 16, 22, 14, 4, 1, 0, 65535, 0, 0]
+  body[86] offset=0x1371b args=[2, 65535, 0, 14, 16, 22, 14, 4, 2, 0, 65535, 0, 0]
+  body[87] offset=0x1375f args=[2, 65535, 0, 14, 16, 22, 14, 4, 3, 0, 65535, 0, 0]
+  body[88] offset=0x137a3 args=[2, 65535, 0, 14, 16, 22, 14, 4, 4, 0, 65535, 0, 0]
+S_44 scene 1 section 3 血手飞钹（9回合）
+  body[80] offset=0x14911 args=[2, 65535, 0, 14, 16, 22, 14, 4, 0, 0, 65535, 0, 0]
+  body[81] offset=0x14955 args=[2, 65535, 0, 14, 16, 22, 14, 4, 1, 0, 65535, 0, 0]
+  body[82] offset=0x14999 args=[2, 65535, 0, 14, 16, 22, 14, 4, 2, 0, 65535, 0, 0]
+  body[83] offset=0x149dd args=[2, 65535, 0, 14, 16, 22, 14, 4, 3, 0, 65535, 0, 0]
+  body[84] offset=0x14a21 args=[2, 65535, 0, 14, 16, 22, 14, 4, 4, 0, 65535, 0, 0]
+  body[198] offset=0x156c5 args=[2, 65535, 0, 14, 16, 22, 14, 4, 0, 0, 65535, 0, 0]
+  body[199] offset=0x15709 args=[2, 65535, 0, 14, 16, 22, 14, 4, 1, 0, 65535, 0, 0]
+  body[200] offset=0x1574d args=[2, 65535, 0, 14, 16, 22, 14, 4, 2, 0, 65535, 0, 0]
+  body[201] offset=0x15791 args=[2, 65535, 0, 14, 16, 22, 14, 4, 3, 0, 65535, 0, 0]
+  body[202] offset=0x157d5 args=[2, 65535, 0, 14, 16, 22, 14, 4, 4, 0, 65535, 0, 0]
+S_44 scene 1 section 4 血手飞钹（12回合）
+  body[110] offset=0x16268 args=[2, 65535, 0, 14, 16, 22, 14, 4, 0, 0, 65535, 0, 0]
+  body[111] offset=0x162ac args=[2, 65535, 0, 14, 16, 22, 14, 4, 1, 0, 65535, 0, 0]
+  body[112] offset=0x162f0 args=[2, 65535, 0, 14, 16, 22, 14, 4, 2, 0, 65535, 0, 0]
+  body[113] offset=0x16334 args=[2, 65535, 0, 14, 16, 22, 14, 4, 3, 0, 65535, 0, 0]
+  body[114] offset=0x16378 args=[2, 65535, 0, 14, 16, 22, 14, 4, 4, 0, 65535, 0, 0]
+S_44 scene 1 section 5 血手飞钹（15回合）
+  body[136] offset=0x1798f args=[2, 65535, 0, 14, 16, 22, 14, 4, 0, 0, 65535, 0, 0]
+  body[137] offset=0x179d3 args=[2, 65535, 0, 14, 16, 22, 14, 4, 1, 0, 65535, 0, 0]
+  body[138] offset=0x17a17 args=[2, 65535, 0, 14, 16, 22, 14, 4, 2, 0, 65535, 0, 0]
+  body[139] offset=0x17a5b args=[2, 65535, 0, 14, 16, 22, 14, 4, 3, 0, 65535, 0, 0]
+  body[140] offset=0x17a9f args=[2, 65535, 0, 14, 16, 22, 14, 4, 4, 0, 65535, 0, 0]
+S_44 scene 1 section 7 血手飞钹（18回合）
+  body[88] offset=0x194b1 args=[2, 65535, 0, 14, 16, 22, 14, 4, 0, 0, 65535, 0, 0]
+  body[89] offset=0x194f5 args=[2, 65535, 0, 14, 16, 22, 14, 4, 1, 0, 65535, 0, 0]
+  body[90] offset=0x19539 args=[2, 65535, 0, 14, 16, 22, 14, 4, 2, 0, 65535, 0, 0]
+  body[91] offset=0x1957d args=[2, 65535, 0, 14, 16, 22, 14, 4, 3, 0, 65535, 0, 0]
+  body[92] offset=0x195c1 args=[2, 65535, 0, 14, 16, 22, 14, 4, 4, 0, 65535, 0, 0]
+S_44 scene 1 section 8 血手飞钹（21回合）
+  body[105] offset=0x1a754 args=[2, 65535, 0, 14, 16, 22, 14, 4, 0, 0, 65535, 0, 0]
+  body[106] offset=0x1a798 args=[2, 65535, 0, 14, 16, 22, 14, 4, 1, 0, 65535, 0, 0]
+  body[107] offset=0x1a7dc args=[2, 65535, 0, 14, 16, 22, 14, 4, 2, 0, 65535, 0, 0]
+  body[108] offset=0x1a820 args=[2, 65535, 0, 14, 16, 22, 14, 4, 3, 0, 65535, 0, 0]
+  body[109] offset=0x1a864 args=[2, 65535, 0, 14, 16, 22, 14, 4, 4, 0, 65535, 0, 0]
+S_44 scene 1 section 9 血手飞钹（24回合）
+  body[122] offset=0x1b9f7 args=[2, 65535, 0, 14, 16, 22, 14, 4, 0, 0, 65535, 0, 0]
+  body[123] offset=0x1ba3b args=[2, 65535, 0, 14, 16, 22, 14, 4, 1, 0, 65535, 0, 0]
+  body[124] offset=0x1ba7f args=[2, 65535, 0, 14, 16, 22, 14, 4, 2, 0, 65535, 0, 0]
+  body[125] offset=0x1bac3 args=[2, 65535, 0, 14, 16, 22, 14, 4, 3, 0, 65535, 0, 0]
+  body[126] offset=0x1bb07 args=[2, 65535, 0, 14, 16, 22, 14, 4, 4, 0, 65535, 0, 0]
+S_44 scene 1 section 10 血手飞钹（27回合）
+  body[54] offset=0x1c2ae args=[2, 65535, 0, 14, 16, 22, 14, 4, 0, 0, 65535, 0, 0]
+  body[55] offset=0x1c2f2 args=[2, 65535, 0, 14, 16, 22, 14, 4, 1, 0, 65535, 0, 0]
+  body[56] offset=0x1c336 args=[2, 65535, 0, 14, 16, 22, 14, 4, 2, 0, 65535, 0, 0]
+  body[57] offset=0x1c37a args=[2, 65535, 0, 14, 16, 22, 14, 4, 3, 0, 65535, 0, 0]
+  body[58] offset=0x1c3be args=[2, 65535, 0, 14, 16, 22, 14, 4, 4, 0, 65535, 0, 0]
+S_44 scene 1 section 11 血手飞钹（30回合）
+  body[20] offset=0x1cf5d args=[2, 65535, 0, 14, 16, 22, 14, 4, 0, 0, 65535, 0, 0]
+  body[21] offset=0x1cfa1 args=[2, 65535, 0, 14, 16, 22, 14, 4, 1, 0, 65535, 0, 0]
+  body[22] offset=0x1cfe5 args=[2, 65535, 0, 14, 16, 22, 14, 4, 2, 0, 65535, 0, 0]
+  body[23] offset=0x1d029 args=[2, 65535, 0, 14, 16, 22, 14, 4, 3, 0, 65535, 0, 0]
+  body[24] offset=0x1d06d args=[2, 65535, 0, 14, 16, 22, 14, 4, 4, 0, 65535, 0, 0]
+  body[138] offset=0x1dd11 args=[2, 65535, 0, 14, 16, 22, 14, 4, 0, 0, 65535, 0, 0]
+  body[139] offset=0x1dd55 args=[2, 65535, 0, 14, 16, 22, 14, 4, 1, 0, 65535, 0, 0]
+  body[140] offset=0x1dd99 args=[2, 65535, 0, 14, 16, 22, 14, 4, 2, 0, 65535, 0, 0]
+  body[141] offset=0x1dddd args=[2, 65535, 0, 14, 16, 22, 14, 4, 3, 0, 65535, 0, 0]
+  body[142] offset=0x1de21 args=[2, 65535, 0, 14, 16, 22, 14, 4, 4, 0, 65535, 0, 0]
+S_44 scene 1 section 12 血手飞钹（33回合）
+  body[71] offset=0x1e5f8 args=[2, 65535, 0, 14, 16, 22, 14, 4, 0, 0, 65535, 0, 0]
+  body[72] offset=0x1e63c args=[2, 65535, 0, 14, 16, 22, 14, 4, 1, 0, 65535, 0, 0]
+  body[73] offset=0x1e680 args=[2, 65535, 0, 14, 16, 22, 14, 4, 2, 0, 65535, 0, 0]
+  body[74] offset=0x1e6c4 args=[2, 65535, 0, 14, 16, 22, 14, 4, 3, 0, 65535, 0, 0]
+  body[75] offset=0x1e708 args=[2, 65535, 0, 14, 16, 22, 14, 4, 4, 0, 65535, 0, 0]
+S_44 scene 1 section 13 血手飞钹（36回合）
+  body[71] offset=0x1f69f args=[2, 65535, 0, 14, 16, 22, 14, 4, 0, 0, 65535, 0, 0]
+  body[72] offset=0x1f6e3 args=[2, 65535, 0, 14, 16, 22, 14, 4, 1, 0, 65535, 0, 0]
+  body[73] offset=0x1f727 args=[2, 65535, 0, 14, 16, 22, 14, 4, 2, 0, 65535, 0, 0]
+  body[74] offset=0x1f76b args=[2, 65535, 0, 14, 16, 22, 14, 4, 3, 0, 65535, 0, 0]
+  body[75] offset=0x1f7af args=[2, 65535, 0, 14, 16, 22, 14, 4, 4, 0, 65535, 0, 0]
+S_44 scene 1 section 14 血手飞钹（39回合）
+  body[88] offset=0x20942 args=[2, 65535, 0, 14, 16, 22, 14, 4, 0, 0, 65535, 0, 0]
+  body[89] offset=0x20986 args=[2, 65535, 0, 14, 16, 22, 14, 4, 1, 0, 65535, 0, 0]
+  body[90] offset=0x209ca args=[2, 65535, 0, 14, 16, 22, 14, 4, 2, 0, 65535, 0, 0]
+  body[91] offset=0x20a0e args=[2, 65535, 0, 14, 16, 22, 14, 4, 3, 0, 65535, 0, 0]
+  body[92] offset=0x20a52 args=[2, 65535, 0, 14, 16, 22, 14, 4, 4, 0, 65535, 0, 0]
+reversed op 0x4d count: {'S_44': 70}
+wagan.wa sha256 d1c1a69c3feec6b32a753fce81701abfc33672a503e896e20dc2b861f46f3520
+
+0041540c  mov      cl, byte ptr [ebp - 0x2c]
+0041540f  push     ecx
+00415410  mov      dl, byte ptr [ebp - 0x1c]
+00415413  push     edx
+00415414  mov      al, byte ptr [ebp - 0x20]
+00415417  push     eax
+00415418  mov      cl, byte ptr [ebp - 0x14]
+0041541b  push     ecx
+0041541c  mov      dl, byte ptr [ebp - 0x10]
+0041541f  push     edx
+00415420  mov      al, byte ptr [ebp - 0x34]
+00415423  push     eax
+00415424  mov      cl, byte ptr [ebp - 0x30]
+00415427  push     ecx
+00415428  mov      ecx, 0x4b5df0
+
+0045adf6  mov      al, byte ptr [ebp + 0xc]
+0045adf9  mov      byte ptr [ebp - 0xc], al
+0045adfc  jmp      0x45ae07
+0045adfe  mov      cl, byte ptr [ebp - 0xc]
+0045ae01  add      cl, 1
+0045ae04  mov      byte ptr [ebp - 0xc], cl
+0045ae07  mov      edx, dword ptr [ebp - 0xc]
+0045ae0a  and      edx, 0xff
+0045ae10  mov      eax, dword ptr [ebp + 0x14]
+0045ae13  and      eax, 0xff
+0045ae18  cmp      edx, eax
+0045ae1a  jg       0x45afa8
+0045ae20  mov      cl, byte ptr [ebp + 8]
+0045ae23  mov      byte ptr [ebp - 8], cl
+0045ae26  jmp      0x45ae31
+0045ae28  mov      dl, byte ptr [ebp - 8]
+0045ae2b  add      dl, 1
+0045ae2e  mov      byte ptr [ebp - 8], dl
+0045ae31  mov      eax, dword ptr [ebp - 8]
+0045ae34  and      eax, 0xff
+0045ae39  mov      ecx, dword ptr [ebp + 0x10]
+0045ae3c  and      ecx, 0xff
+0045ae42  cmp      eax, ecx
+0045ae44  jg       0x45afa3
+0045ae4a  mov      dl, byte ptr [ebp - 8]
+0045ae4d  mov      byte ptr [ebp - 0x10], dl
+0045ae50  mov      al, byte ptr [ebp - 0xc]
+0045ae53  mov      byte ptr [ebp - 0xf], al
+0045ae56  lea      ecx, [ebp - 0x10]
+0045ae59  push     ecx
+0045ae5a  call     0x435884
+
+0045af88  push     1
+0045af8a  mov      edx, dword ptr [ebp + 0x20]
+0045af8d  push     edx
+0045af8e  mov      al, byte ptr [ebp + 0x1c]
+0045af91  push     eax
+0045af92  mov      ecx, dword ptr [ebp - 0x1c]
+0045af95  push     ecx
+0045af96  mov      ecx, dword ptr [ebp - 0x20]
+0045af99  call     0x45aa5c
+0045af9e  jmp      0x45ae28
+0045afa3  jmp      0x45adfe
+0045afa8  mov      esp, ebp

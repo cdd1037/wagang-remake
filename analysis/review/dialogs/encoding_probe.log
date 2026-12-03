@@ -1,0 +1,31 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Conversion failed: Unknown encoding
+   at: multibyte_to_string (platform/windows/os_windows.cpp:1211)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (C:/home/game/wagang/analysis/review/dialogs/encoding_probe.gd:6)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (C:/home/game/wagang/analysis/review/dialogs/encoding_probe.gd:6)
+GBK decode="" encode=
+ERROR: Conversion failed: Unknown encoding
+   at: multibyte_to_string (platform/windows/os_windows.cpp:1211)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (C:/home/game/wagang/analysis/review/dialogs/encoding_probe.gd:6)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (C:/home/game/wagang/analysis/review/dialogs/encoding_probe.gd:6)
+CP936 decode="" encode=
+ERROR: Conversion failed: Unknown encoding
+   at: multibyte_to_string (platform/windows/os_windows.cpp:1211)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (C:/home/game/wagang/analysis/review/dialogs/encoding_probe.gd:6)
+ERROR: Conversion failed: Unknown encoding
+   at: string_to_multibyte (platform/windows/os_windows.cpp:1230)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (C:/home/game/wagang/analysis/review/dialogs/encoding_probe.gd:6)
+936 decode="" encode=
+GB2312 decode="无丂 " encode=cede814000
+UTF-8 decode="�ށ@ " encode=e697a0e4b88200

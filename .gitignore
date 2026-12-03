@@ -1,6 +1,9 @@
-.godot/
-.vs/
-.idea/
-bin/
-obj/
-*.user
+/wagang-godot/
+/game/
+
+# 本机存档、探针运行目录和 Python 依赖
+/analysis/save-backups/
+/analysis/**/__pycache__/
+/analysis/**/Godot/app_userdata/
+/analysis/review/toolbar/vendor/
+/analysis/review/issue-3/axe/work/

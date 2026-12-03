@@ -1,0 +1,5 @@
+Person 管毅 member, class, level, weapon, armour = 0xff 0x0 0x1 0xff 0xff
+Class 0 permitted equipment types: [2, 3, 14, 15]
+Item 3 (0x3), 亮银枪 type 2
+Item 23 (0x17), 轩辕神枪 type 3
+Item 38 (0x26), 乌油甲 type 14

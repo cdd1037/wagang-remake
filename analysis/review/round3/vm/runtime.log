@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+
+S_11 1.9 #300-302: ["data_transfer", "unit_status", "dialog"]; state after section slice=2; HP=0; EV[10]=1
+following status saw unit on map=true; following dialogue found its speaker=true
+state after animation resumed=3
+data_transfer_race=true
+test_resource(1,6,2) with GS+6=3 and GS+7=12: Godot=0; PE-derived=1

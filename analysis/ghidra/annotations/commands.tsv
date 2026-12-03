@@ -1,0 +1,163 @@
+program	va	kind	name	comment	source
+wagan.wa	0x406690	function	ClearBattleActionFlags	按传入的掩码清除单位行动标志。撤回临时移动时传 4，再移动开始前传 6。 清位落在单位 +0x0D，掩码取反后与现值相与。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x406710	function	IsPlayerSideBattleSlot	以单位槽号小于 35 区分玩家侧。选取敌我目标和协攻者时使用这一槽位边界。 单位 +4 的槽号先零扩展，再与 0x23 比较；0–34 返回 1，35 起返回 0。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x406b4f	comment		连续攻击开启下一次选点前将 0x4D0D5D 清零，调用 0x4D2AB2 处理战场事件和退场。 清零后依次到 0x4D2AB2 和 0x43DC00；事件与退场两个调用见 0x4D2AB2。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x409120	comment		走到终点后将步数的低字节写入 0x4CFBFC，在 0x4CFC00+(步数+1)×2 写 FFFF。0x442ABB 将当前格登记回占格表，然后跳到 0x43DAAB 置移动位 4。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x40934d	function	CheckBattleFruitAbilityCap	战斗果实入口的实用检查。0x41C4E9 对类型 0x46–0x4A 从默认分支返回，EDX 保留 type−0x3F（7–11）；本函数用机器指令的基址 0x409373 取映射，实际访问 0x40937A–0x40937E 的 00 02 01 03 04，读取行动上下文 +0x10 所指人物的 +0x21+映射值。原始能力 ≥100 时以类型 2 调用 0x42F699 显示 0x48C9A0「该项能力已经达到100，不能再提升了。」并返回 0，否则返回 1。	wagang-godot/docs/rules.md
+wagan.wa	0x40937a	label	FruitRawAbilityIndexByType	五项果实原始能力偏移表，按精强果、神机果、勇壮果、奋迅果、燃魂果顺序为 0、2、1、3、4。本地 data.wa e1 的 ID 98–102 正好连续对应类型 0x46–0x4A，名称与 Godot items.json 相符。表结束后 0x40937F 才是下一函数入口。	wagang-godot/docs/rules.md
+wagan.wa	0x41c4e9	function	CheckBattleItemTarget	按道具类型和模式检查目标。仙人果和印绶在预览中静默检查，实用模式失败会提示。预览对类型 0x41–0x44 分别检查单个异常位，0x45 太保令直接成功。	wagang-godot/docs/rules.md
+wagan.wa	0x41c5d2	comment		这里有 mode 非零且 unit+0x1E 为零则返回失败的代码，但 0x41C72A 的 14 个地址中没有此块，前一分支 0x41C5CD 也直接跳 0x41C722。data.wa 的 ID 96 太保令类型 0x45 预览仍成功，实用经 0x41CF61、0x41D063 进 0x4D2D5A；本地 R_13.wagan 文件偏移 0x04C3C3 的 op 0x3D 实际授予该 ID。	wagang-godot/docs/rules.md
+wagan.wa	0x41c617	comment		仙人果在人物等级 ≥70 时返回 0，仅 mode=0 调用 0x42F699 显示「不能再升级了。」；预览同样失败但不显示消息。0x41D43E 明确传入 mode=0，失败会跳过物品动画、经验和 HP／MP 恢复。data.wa ID 103 类型 0x4B。	wagang-godot/docs/rules.md
+wagan.wa	0x41c638	comment		印绶按顺序检查人物兵种和等级。兵种 >38 对应「这是不能提升兵种的部队。」，兵种 %3=2 对应「不能再提升兵种了。」，等级 <20×(兵种 %3+1) 对应「下一个兵种需要等级%u以上。」；三种失败在预览均静默，实用 mode=0 才出框。data.wa ID 97 类型 0x4C；本地 S_26.wagan 文件偏移 0x0113FC 的「得印绶」段在条件分支中以 op 0x3D 授予该 ID。人物原始数据中管毅兵种 0／等级 1 走等级门槛 20，兵种 42 的尉迟恭若以该兵种受选则优先命中 >38；Godot _item_check 次序一致。	wagang-godot/docs/rules.md
+wagan.wa	0x41c72a	label	BattleItemTargetCheckJumpTable	14 项目标检查跳转表。实用 mode=0 时 0x3F–0x4A 均通过此检查，果实另经 0x40934D。预览 mode 非零时 0x41、42、43、44 分别要求 unit+0x1E 的 0x08、0x10、0x02、0x04 位；0x45 表项直接指向成功出口 0x41C722。仅有麻痹位时，活血解毒膏的预览不通过，实用则清除该位（掩码 0x12）；本地 R_06 偏移 0x7E17B 授予该道具。	wagang-godot/docs/rules.md
+wagan.wa	0x41c762	function	AnimateBattleItemUse	依次绘制使用者持物、举物及目标上方的图标，按参数播放 Xben 特效（0xFF 跳过），最后将使用结果置为成功。	wagang-godot/docs/rules.md
+wagan.wa	0x41ccdf	function	UseBattleHpRecoveryItem	选择同侧目标，或按入口参数令使用者直接服用。用 0x43C42E 计算回复量，播放无 Xben 的用物动画，再演出并写入 HP 回复。	wagang-godot/docs/rules.md
+wagan.wa	0x41ce3d	function	UseBattleMpRecoveryItem	选择同侧目标，用 0x43C42E 计算回复量，播放无 Xben 的用物动画，再演出并写入 MP 回复。	wagang-godot/docs/rules.md
+wagan.wa	0x41cf61	function	UseBattleStatusOrAllAbilityItem	0x41–0x45 共用同侧选人和 Xben 0x2C；前四类依次清除异常位掩码 0x48、0x12、0x7E、0x24，0x45 调用 0x4D2D5A 提升全部能力。	wagang-godot/docs/rules.md
+wagan.wa	0x41d080	function	UseBattleAbilityFruit	0x46–0x4A 在选人后检查对应能力上限，播放各自特效，将道具基础值加至对应属性字和能力字节，并升一档该项战场修正。	wagang-godot/docs/rules.md
+wagan.wa	0x41d128	comment		果实处理器从 [EBP+0xC] 恢复行动上下文指针。0x41DC43 将此指针保存在自己的 [EBP−4]，从 0x41DCAD 无额外压参调用 0x41D080，使该保存槽在子帧恰落于 [EBP+0xC]。0x41D12B 检查失败即跳至 0x41D3AD，在动画和数值写入之前返回。	wagang-godot/docs/rules.md
+wagan.wa	0x41d3d9	function	UseBattleLevelFruit	仙人果在目标等级低于 70 时可用。人物服用计数加一，成长奖励计数设为 5，将道具基础值加入经验，再补满 HP 和 MP。	wagang-godot/docs/rules.md
+wagan.wa	0x41d4db	function	UseBattleClassPromotionSeal	印绶经当前兵种与等级校验后，按旧兵种 HP、MP 成长值的两倍提升基础值并补满，推进兵种，演出并提示新习得的策略。	wagang-godot/docs/rules.md
+wagan.wa	0x41dbbc	function	InitBattleItemUseContext	按道具编号取 25 字节记录和类型，按出手槽位绑定战场部队及人物，初始化范围码为 1、成功标志为 0。	wagang-godot/docs/rules.md
+wagan.wa	0x41dc43	function	DispatchBattleItemUse	按 0x3F–0x4C 的道具类型分派处理。仅成功时更新出手者和目标，且仅在第四个参数为零时从堆叠库存扣除一个；返回成功标志。	wagang-godot/docs/rules.md
+wagan.wa	0x41dcc6	comment		共用道具收尾按行动上下文 +0x1C 成功字段决定扣库存和后处理。0x41DC36 初始化该字段为 0，共享动画 0x41CCB6 置为 1；果实、仙人果、印绶的实用检查失败先于共享动画直接返回，故跳过扣除，返回失败状态。	wagang-godot/docs/rules.md
+wagan.wa	0x4335a0	function	ResolveSinglePhysicalStrike	依次计算一击结果、播放出手、施加命中效果并结算。绝招调用此入口执行一次击打。 入口中依次调用 0x405E03、0x405744、0x405889、0x405C6C；绝招包装处调用它。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43d538	function	RunPlayerMoveSelection	0x4D2865 记录受令人物，回 0x43D544 初始化，0x43D5F8 搜索移动范围。取消返回 EAX=0。点击本单位所在格返回 1，不记录路径或置移动位。实际移动逐格调整朝向并更新坐标，终点登记路径及 +0x0D 的位 4，再返回 1。再移动也借此入口。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43d544	comment		记录受令人物的补丁跳回此处，初始化选点用坐标，接着检查单位所属槽和行动状态。 此处及下一次调用均进入 0x45F710 初始化坐标；上游补丁 0x4D2875 直接跳回这里。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43d5f8	comment		恢复移动范围计算，使用刚得到的移动力和单位当前坐标调用 0x438308。 调用 0x438308 前压入单位 +6 的坐标指针。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43d6aa	comment		移动选点的坐标低字节为 FF 时记结果码 2，经跳表到 0x43D8CD 请求 SE1。0x43D982 清范围并重绘，0x43D9F1 返回 0。0x43DE55 立即退回玩家回合，不打开命令窗或提交步数。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43d9c6	comment		结果码 3（常规流程点击本单位所在格）请求 SE0 并直接返回 1，跳过走格和置位。结果码 4 才从 0x43D9F8 生成路径并执行，其他结果清 EAX 后返回。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43daab	comment		实际走完后传掩码 4 给 0x442718，在单位 +0x0D 提交移动位。此时坐标、朝向已经在走格过程中修改，行动位 2 仍由命令收尾另行处理。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43db16	comment		选敌 AL 为 FF 时检查连续攻击本地计数 [EBP-0x10]。首次选敌取消直返 0x43DC1F，不转向也不撤回走路；第二次取消转 0x43DC08，0x4D0D62 清相关标志并以掩码 6 结束行动。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43db4e	comment		攻击目标兵力归零时检查效果 46 引导攻击，再从射程内搜索可继续打击的单位。 HP 非零直接跳 0x43DBD4，归零分支才向 0x407A09 传装备效果号 0x2E。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43dc4e	comment		每次回到策略列表前检查行动结束标志。取消单次策略的地图选人可重新选策略。 标志 2 未置位时打开列表；0x43DC7D 区分连续施策取消，0x43DC99 执行选中的策略。	wagang-godot/game/src/battle/battle_input.gd
+wagan.wa	0x43dc7d	comment		此处取消的是 0x4664CB 的策略列表（AL=FF），与处理函数内取消地图目标不同。没有连续标志时只返回外层命令循环；连续标志为 1 时清零并执行 0x442718(6)，保留首法已扣的 MP，第二法未扣费。即使已取消过第二次地图选人，只有随后取消列表才走这个收尾。	wagang-godot/game/src/battle/battle_input.gd
+wagan.wa	0x43dc99	function	ExecuteSelectedStrategyCommand	向 0x425627 提交选中的策略号与单位槽。返回零时跳过 0x4D0D71 和行动置位，保留连续标志；非零才检查连续策略。无后续机会则在 0x43DCC5 调 0x442718(6)。玩家列表随后在 0x43DC4E 复查行动位 2；AI 也调用本函数。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43dcdc	function	RunPlayerItemCommand	打开战场物品列表。用物失败或取消地图选人后回到该列表，取消列表才返回单位命令窗。 反复调用 0x43DD2B 与 0x43DDA8；取消物品列表的返回码为 0xFF。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43dce9	comment		未结束行动时重新打开战场物品列表。取消友军目标既不扣物，也不退出至单位命令窗。 此段先查行动位，再由 0x43DD2B 重开列表。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43dd2b	function	ChooseBattleInventoryItem	打开战斗道具选择框并返回所选条目，樊虎的交给命令也通过这里选择行囊物品。 本地构建选择框对象、传入当前部队，并返回 0x46EBA9 的结果；0x4D2AD1 复用同一选择入口。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43dda8	function	UseChosenItemAndFinishAction	将所选物品和受令单位传入物品处理器。仅在使用成功时以标志 6 结束行动。 物品处理 0x41DC43 成功后才调用 0x442718。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43dde3	function	RunPlayerUnitCommandLoop	存起点 +6 和朝向 +0x0F，调用 0x43D538。移动取消立即返回 0。选敌首次取消后经 0x43E1B3、0x4DCB09 复查行动位，仍在临时落点重开命令窗。命令窗 FF 经击破奖励尾后恢复起点、朝向，清移动位和路径长度并返回 0。行动位 2 已提交且命令非 FF 时返回 1，保留最终位置。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43e116	comment		击破奖励的末端 0x4DCC1D 跳回此处。按单位 +0x0D 的位 2 及命令结果 FF 退出循环，两者均不成立便在 0x43E139 重开 279 命令窗。攻击首次取消时命令结果仍为攻击且位 2 未置，因此重开。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43e1b3	comment		各个命令处理返回后的汇合点，包括首次攻击选敌取消。先让 0x4D27A0 自行检查行动位 4、2 和再移动效果 82，再经 0x43E1BE 进入击破奖励扫描。直接关闭命令窗则从 0x43E164 跳过再移动检查。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43e21c	comment		命令循环退出时只清 0x4CFBFC 的步数低字节，然后刷新单位和缩小图。0x43E237 再按命令非 FF 且行动位 2 已置的条件返回 1，否则返回 0。移动选点取消的早退绕过此处。	analysis/original-ui/battle-commands.md
+wagan.wa	0x43e237	comment		策略入口 0x43E198 返回后沿命令通用收尾。外层通过 0x43E242 检查单位行动位 2（且菜单未取消），最终 EAX 才作为已行动结果；列表取消处未设置行动位时，外层不会把 0x43DC99 的寄存器值当已行动。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43e263	label	BattleCommandResultCases	玩家命令处理的原四项 DWORD 跳表，目标 0x43E18B／0x43E195／0x43E19F／0x43E1A9。0x4D2819 先在表外处理结果索引 4–6（绝招、交给、围攻），再保留四项原分派。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43e69f	function	AnimateBattleUnitConditionChange	上游释义：按属性变化方向、异常附加或解除选择战场特效。绝招增减能力及回马枪解除异常时也调用。 本地已核到的范围：从该入口的控制流可追到0x479A01。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43ee03	comment		迷失部队的范围显示支路在这里等候点击。取消播放 SE 1，点地图则走拒绝操作的提示。 取消坐标检测和提示分支同属这段选点代码，提示串 0x5556E0 为“正处于迷失状态。”。	wagang-godot/game/src/battle/battle_input.gd
+wagan.wa	0x43ef91	function	SetBattleActionFlagBits	直接将掩码 OR 入单位 +0x0D。围攻中每名协攻者出手后传 6，跳过常规行动结束技能。 指令将传入的字节掩码 OR 入 +0x0D。另一条 0x442718 路径才检查掩码 6。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4401a8	function	CanBattleUnitStandOnCell	检查候选格对指定部队可站立，包括占用和地形。横扫千军推挤与回马枪诱敌均使用。 格内值是 0xFF 或占位单位状态为 1 时才查地形；0x43F7CF 返回 0xFF 拒绝站立。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x44096c	comment		道具悬停预览调用 0x41C4E9，第三个参数为 1；随后的 NEG、SBB、AND 将检查结果换成内部值 100 或 0。	wagang-godot/docs/rules.md
+wagan.wa	0x442718	function	UpdateBattleActionFlags	把传入掩码经 0x43EF91 置入单位 +0x0D。常规走格成功传 4，普通攻击完成或取消第二次连续选敌传 6，故行动位 2 在该路径收尾提交。仅低字节恰为 6 时先调用 0x4D90BF 处理路径技能。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x443070	function	ReadFamilyTerrainMoveCost	从兵种家族记录 +0x1E 和地形索引取一字节移动消耗。踏破连营寻找可落脚空格时沿用此表。 以地形编号的低字节索引兵种家族记录 +0x1E。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x44e465	comment		0x44E418 的选中单位命令流程返回后，此处把玩家回合局部的选择槽重置为 FF。返回值为 0 时，阶段常态通过 0x44E5E3 → 0x44E6E4 回到 0x44E1E1 自由选人。移动取消和命令窗撤回共用这条外层回路。	analysis/original-ui/battle-commands.md
+wagan.wa	0x44e4fc	comment		自由选人时右键按当前格分流：有部队打开武将情报，空地设置命令 6 以询问结束回合。 模式值 2 时用 0x435884 查部队；空地结束回合的提示串 0x48E120 为“结束所有部队的命令吗？”。	analysis/original-ui/battle-commands.md
+wagan.wa	0x4553be	comment		选号模式 3（同组策略）或 4 令同组标志为 1，0x455431 将它作为旗标传给射程遍历 0x436586，后者在 0x4365F5 测试最低位并先收集原点。模式 2 不加原点。组别按单位槽是否小于 35 判定。	wagang-godot/docs/rules.md
+wagan.wa	0x455479	comment		搜索范围内找不到要求阵营的部队时显示相应提示并结束本轮选点。 目标码 0xFF 时使用 0x48E2FC 或 0x48E314，原文分别说范围内没有我军或敌军部队。	wagang-godot/game/src/battle/battle_input.gd
+wagan.wa	0x45547f	comment		射程扫描返回 FF 时提示「范围内没有我军部队。」或「范围内没有敌军部队。」，清选点循环标志并走公共清理，返回 FF。通过扫描才等待实际地图点击。	wagang-godot/docs/rules.md
+wagan.wa	0x45554b	comment		选敌收到取消坐标时结束本轮输入、把目标号设为 FF 并转入公共清理。合法目标也过同一清理段，仅返回 FF 时在 0x4556E7 请求 SE1。	analysis/original-ui/battle-commands.md
+wagan.wa	0x455597	comment		选中格先测射程掩码。格值 FF 时播 SE2、提示「不在范围之内。」并留在选号器；范围内空格不提示也不结束；点错阵营播 SE2 并提示后继续。只有正确阵营的占格者使循环退出并返回槽号。	wagang-godot/docs/rules.md
+wagan.wa	0x4555f9	comment		选择友军目标时拒绝敌方部队，播放 SE 2 并显示部队阵营提示。 此错误分支请求声音 2，并显示 0x48E32C“这是敌军部队。”，随后将返回槽写 0xFF。	wagang-godot/game/src/battle/battle_input.gd
+wagan.wa	0x455659	comment		选择敌方目标时拒绝我军部队，播放 SE 2 并提示不能攻击我军。 此错误分支请求声音 2，并显示 0x48E33C“不能攻击我军部队。”，随后将返回槽写 0xFF。	wagang-godot/game/src/battle/battle_input.gd
+wagan.wa	0x456079	function	FindBattleUnitByPersonId	上游释义：按战场槽顺序寻找持有指定人物编号的部队。绝招启用条件用它读取伍云召的麻痹状态。 本地已核到的范围：可直接定位到0x456081 的 JMP 0x45608b，随后是0x456094 的 CMP ecx, 0x73。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x459487	function	MoveBattleUnitForScript	上游释义：执行剧本式战场移动。踏破连营推进、横扫千军击退以及回马枪回走时复用。 本地已核到的范围：从该入口的控制流可追到0x456079、0x442B03、0x406690。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x45aa5c	function	ApplyBattleUnitConditionChange	上游释义：按人物寻找在场部队，类别 0–5 改能力状态，6 按掩码修改异常状态。显示参数控制变更前的特效。 本地已核到的范围：从该入口的控制流可追到0x43E69F、0x479A01。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x45badb	function	InitializeBattleCommandButtons	初始化命令框 279 的按钮。补丁还按受令单位状态设置绝招、交给与围攻按钮的启用状态。 处理控件 0x507 时使用 GetDlgItem/EnableWindow；继续跳往 0x4D022B 处理扩展按钮。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x45bc23	function	HandleBattleCommandDialogMessage	处理命令框 WM_COMMAND，通过按钮 ID 结束对话框并向调用方返回编号。 消息码须等于 0x111；扩展控件返回值另由 0x4D029B 和 0x4D6CBC 分派。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x45bcbc	label	BattleCommandDialogCases	命令对话框 279 的 WM_COMMAND 跳表，0x45BC5E 以控件偏移索引。五项指针依次为 0x45BC65、0x45BC74、0x45BC83、0x4D2800、0x45BC92。索引 3 的表槽 0x45BCC8 指向 0x4D2800，由后者产生绝招结果 5；表外索引 5、6 分别经 0x4D029B、0x4D6CBC 产生交给结果 6、围攻结果 7。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x45bd05	function	DrawBattleCommandButton	上游释义：根据控件 ID 选择 CmdIcon 图标，交给按钮绘制例程。攻击、绝招与围攻共用剑图标。 本地已核到的范围：可直接定位到0x45BD12 的 CALL dword ptr [0x486394]，随后是0x45BD1B 的 CMP dword ptr [ebp - 0x14], 0x507。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4657ed	comment		在 0x4657F0 直接调用 0x425AD0 显示基础 MP（连策第二次翻倍）。0x4657D4 的虚调用仅判颜色。例：补给原价 12、房谋生效且有 8 MP 时可选，原版列显示 12、预测余额为 2；Godot 菜单列标为 6。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4659f9	function	CanSelectBattleStrategyRow	负行号失败。正常行用 0x466446 算折后费用，与 0x472840 当前 MP 比较。此检查同时决定确认及 MP 列颜色，天气、目标地形、战备已用等限制留给之后的检查。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x465a40	function	FillBattleStrategyList	建立策略名、效果、MP 三列，用 68 项标志合并自身与邻格模仿来源。按策略号升序各插入一次；MP 不足仍列出，只禁用确认。	wagang-godot/docs/rules.md
+wagan.wa	0x465b26	comment		策略模仿（效果 51）遍历四个正交邻格，0x435884 只取地图占用槽，没有阵营过滤；按邻人自己的兵种和等级置 68 项标志。该分支的两次 0x409580 都不经秦琼换表钩子。data.wa e5 中补给 0x29 对统军 43 为 0，对凤凰骑 35 为 28，故靠邻接统军秦琼不能复制他由换表取得的补给；Godot learned_strategies 与此一致。	wagang-godot/docs/rules.md
+wagan.wa	0x466388	function	RefreshBattleStrategyRemainingMpGauge	高亮行变化时计算预测余额，负索引或不可用行的预计损耗取零。有效行从当前 MP 扣除 0x466446 的折后值，写入列表 +0x54 并刷新控件 0x564。Godot 策略菜单只有当前余额和行费用。	wagang-godot/docs/rules.md
+wagan.wa	0x466446	function	ComputeBattleStrategyRowPayableMp	从行数据取得策略号，取 0x425AD0 返回值的低字节，减去 floor(cost×节约MP值／100)，最后 0x4D4A2B 有房谋时右移一位、零抬为一。用于额度校验和预测余额；0x4657ED 的 MP 列另走基础费用。data.wa e5 已加载项基础 MP 最大 84，第二次翻倍在低字节截断范围内。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4664cb	function	OpenBattleStrategyDialog	构造策略对话框并通过 0x472A10 绑定当前单位，0x46EAFC 以资源 282 启动模态框。返回低字节策略号或 0xFF。0x43DC5F 调用处在取消第二次连策时清标志并将单位命令状态设为 6，确认后才进 0x43DC99 的实用处理。	wagang-godot/docs/rules.md
+wagan.wa	0x466a73	function	FillStackConsumableRows	从 0x57 馒头至 0x67 仙人果逐项调用 0x40DB3E；仅有库存的 ID 入表，每 ID 一行，备份行对象宽 8 字节且 +4=1。此标志使 0x467146 无条件放行正常消耗品行，目标限制留到后续流程。本地 R_06.wagan 0x07E17B 授予活血解毒膏 92 后即可按正常库存进入此列表。Godot usable_items 同样以库存得行。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x467e57	function	FillBattleConsumableList	道具对话框 242 的列表填表。按列类型 0、4、11 初始化「名称／功效／库存」三列，重填则先清除旧行；0x467EB8 通过 0x4D9A65 根据 0x55AC5C 分派普通库存或樊虎交给仓库列，沿用列表类的可选与详情回调。Godot _do_item 使用一列名称加数量；原版另列功效。data.wa 中樊虎分支的首个特列 ID 0x2F 为板角墨麒麟，连续区间的首个 ID 0x35 为犀皮盾。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x467ef5	function	AcceptBattleConsumableRow	负行号返回；有效选择经 0x463F9C 读出 8 字节行指针，将首字节道具 ID 交给对话框结束函数。0x43DCE9 循环消费返回值，列表取消为 0xFF；选中道具后目标取消或实用失败时可重开列表。列表右键另由 vtable 0x486740 的 +0x38 调 0x467721 开道具详情。	wagang-godot/docs/rules.md
+wagan.wa	0x486738	label	BattleConsumableListVtable	0x43E422 安装此虚表，实例由模板 242 的道具选择使用。+8 即 0x486740，存所属方法 0x4651F7；0x486740 并非第二个表首。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x487038	label	BattleStrategyListVtable	0x472AF1 附近的构造指令安装此表，供策略命令模板 282。+0x20 指向检查该行能否选择的 0x4659F9，+0x28 指向填表的 0x465A40。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x48dff8	label	ConfusedUnitRefusalText	GBK「正处于混乱状态。」。0x43D920 在选中混乱而不能下令的单位时取该提示，迷失另走补丁文本。	wagang-godot/docs/rules.md
+wagan.wa	0x497750	label	BattleItemActionObject	全局战斗用物对象。0x41C4DD 交给 0x41DD50；攻击目标吃馒头路径例如 0x405C44 调 0x41DC43 并传物品 0x57。Data.wa 第 87 项为馒头。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cf310	label	CommandedBattlePersonId	当前受令人物编号。命令可用性判定、围攻、绝招及路径技能都会读取。 0x4D286D 写入受令人物，0x4D53D7、0x4D719C 用于启用判定，0x4D90CA 用于路径技能比较。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cf314	label	SpecialMoveInProgress	绝招执行标志。贯穿选目标与击打，影响射程、命中、致命、防御及攻击段数。 0x4D307A、0x4D3092 在绝招分派前后写 1、0。射程 0x4D342C、命中 0x4D2F97 和防御 0x4D3508 均读取同一字段。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cf318	label	SiegeHelperSlots	围攻的八个协攻候选槽号，按正交再对角格顺序填充。 0x4D69E0 等按字节写候选者，0x4D6DE6 等读取相同槽位数组。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cf320	label	SiegeAttackInProgress	围攻开始提示后，0x4D73BC 把此字段置 1；协攻循环末尾 0x4D6E21 清零。当前原版可执行段对该地址的直接引用均为写入，尚未定位到消费该标志的分支。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cf330	label	SiegeHelperAttackContext	协攻者每次出手的独立战斗上下文，发起者另外使用 0x4927F0。 0x4D6DF3 将该地址装入 ECX 作为协攻战斗对象，发起者调用路径使用 0x4927F0。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cfbfc	label	RecordedPlayerPathLength	当前受令部队的移动步数。撤回或命令流程收尾清零。 0x409120、0x43E21C 均写低字节；如 0x4D9100 的路径读取则取四字节值。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4cfc00	label	RecordedPlayerPathCells	每格两个字节，起点保存在下标 0，终点位于下标步数，最后再写 0xFFFF。 0x4D8F1F 按两字节步长写入坐标，0x409126 在终点之后一项写入 0xFFFF，回马枪 0x4D9E8F 将表首用作起点。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d002c	label	SuppressFinalSiegeCounter	守方通过抢攻检查时置一，围攻结算尾部读取以决定是否跳过最终反击。 0x4D7217 置 1，最终反击前 0x4D6E2B 比较 1，0x4D6E3E 清零。另一路 0x4D6EA8 也写 1，其可达性应与当前补丁入口分别看待。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d022b	comment		命令框初始化补丁依次设置 0x50A 绝招、0x50C 交给，再跳到 0x4D6C72 处理 0x50D 围攻。 查 0x50A 时调用 0x4D53D4；0x50C 对应 0x4D9CC9，第三项跳往 0x4D6C72。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d029b	comment		处理命令窗按钮返回值：交给为 6，围攻转 0x4D6CBC，其余回到原分派。 对索引 5 交给和 6 围攻分别处理，返回值从 1 开始；其余有效索引回原表。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d034d	comment		把绝招和围攻映射到图标 0，交给映射到 4，策略映射到 1，再回按钮绘制路径。 控件 ID 0x50A、0x50C、0x508 分别转到 0x4D0376、0x4D0382、0x4D038E。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d0d61	label	ConsecutiveStrategyPending	全局连续策略第二次施策标志。第二次策略增加消耗，取消第二次列表也会清除此位并结束行动。 0x425AD7 检查此字节以翻倍费用，0x43DC87 在取消第二次列表后清零。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d0d62	comment		在普通攻击命令收尾清零 0x4D0D5D，以参数 6 返回行动结束路径。 先清 [0x4D0D5D]，再压入 6 并跳回 0x43DC0D。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d0d71	function	AdvanceConsecutiveStrategyState	只在策略 +0x4AC 非零且扣 MP 之后调用。全局字节原为 0 且装备效果 83 时置 1 并返回 1，令列表重开，0x425AD0 从此翻倍基础 MP；已有标志或无效果时清零并返回 0，令单位结束行动。第二次尝试失败不会进入本函数。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d23a8	comment		交给预览按道具效果类型选择名称表，超过 0x51 的类型进入扩展效果名称路径。 CMP DL,0x51 之后的无符号 JBE 走普通表；大于该值转入扩展路径。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d27a0	function	OfferPostActionMovement	命令处理返回后，单位掩码 4、2 均已置位并持有效果 82 才可再移动。0x4D27E3 清两位后以当前位置重新选点，0x4D27EB 的返回值未参与分支；无论取消还是确认都以 6 调 0x442718，然后才进入击破奖励扫描。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2800	comment		命令窗的绝招按钮结束对话框并返回 5。 绝招按钮的扩展处理压入 5 调用 0x45BAB4 结束对话框，再跳回 0x45BC9F。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2819	comment		按命令结果减一分派。索引 4、5、6 分别调用绝招、交给、围攻，其余有效索引沿原命令表分派。 上限检查为索引 6；索引 4 是绝招，索引 5、6 另行检查进入交给和围攻。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2865	comment		移动选点入口从单位读取人物编号写入 0x4CF310，供后续按钮启用检查使用。 0x4D286D 写 [0x4CF310]，接着在 0x4D2875 跳回 0x43D544。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d287e	function	RunHandOverCommand	交给命令分流：普通人物交出身上辅助，樊虎临时置位行囊模式，从仓库选择交出物品。 人物号 0x0B 转入 0x4D2AD1，其前后写 [0x55AC5C] 分别为 1、0。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d28f0	function	SelectRecipientAndGiveAccessory	上游释义：在周围八格选择同侧接收者，排除自己。检查辅助槽和装备资格；交给樊虎走入仓路径，成功后处理交接演出与行动结束。 本地已核到的范围：从该入口的控制流可追到0x407BB3、0x407907、0x407DEC。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2a47	function	CanUnitContinuePhysicalAttack	连续攻击前检查兵力非零并依次排除状态位 0x08、0x20、0x40。支持继续时，0x4D2A87 取回调用 0x472C90 时保存的兵力作为返回值；否决时返回零。装备和追加次数在调用方处理。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2ab2	function	ProcessBattleEventsBeforeExtraAttack	效果 90 允许第二次手选目标时，0x406B5B 调此助手。先 0x44C601 轮询战场事件，再 0x44CC03 清退在场且兵力已归零者，二者返回后才重开目标选择。此处发生在本条攻击命令置位和命令尾奖励扫描之前。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2ad1	function	ChooseFanHuBagItemToGive	樊虎未行动时循环显示行囊列表，取消退出，交出成功才从仓库清除首个匹配编号。 行动位 2 未置位时进入选物循环。取消值为 0xFF，交出路径返回成功才调用 0x4D9D4B。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2b66	function	AnimateItemAboveBattleUnit	上游释义：在单位位置播放道具图标的纵向移动。交接时分两次调用，在交出者上方升起，在接收者位置落下并播放 SE 14。 本地已核到的范围：从该入口的控制流可追到0x477ADC、0x41FB35、0x41FC89。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2d5a	function	ApplyBattleAllAbilityItem	太保令将目标五项属性字和五项原始能力各加 2，分别限制为 9999 和 100。随后为目标播放单位动作 11 和 7。	wagang-godot/docs/rules.md
+wagan.wa	0x4d2e58	comment		三板斧分支。攻击者面向所选目标，按三句招式提示分次击打，后一击以目标仍有兵力为条件。 原版字符串依次是 0x555550“劈脑袋！”、0x55555C“掏耳朵！”和 0x555568“小鬼剔牙！”，入口技名为 0x555706。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d2f90	comment		命中率路径检查绝招标志。除程咬金外取 100，程咬金另按目标混乱、武器和剧本开关计算。 绝招标志未置位就返回 0x43B599；标志为真再单列人物号 1 的条件，其余进 100 命中分支。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3007	function	RunSpecialMoveCommand	先核对绝招资格，再检查满 MP、效果 58 或最大 MP 为 1 的豁免。置位 0x4CF314 后调用分派器，返回时清零。 0x4D307A 与 0x4D3092 在分派调用两侧置位和复位。无效果 58 且最大 MP 不为 1 时才要求当前 MP 等于最大 MP。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d30a5	function	DispatchPersonSpecialMove	人物 7 直接扫描周围敌人。其他人进入模式 1 的选敌器，返回 0xFF 就结束，不花 MP。确认目标才在 0x4D310E 清行动单位 +0x14 的 MP 字节。0x526000 先查人物 0，再查动态槽 4，然后按人物分派。发行 R_44.wagan 在 0x6BC89 将槽 4 赋给尉迟恭，他不与固定绝招持有者重合。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3197	function	GetBattleUnitFromSlotByte	取入参槽号的低字节，以 0x4B2C50 加槽号乘 0x24 取得部队记录地址。 低字节零扩展后乘 0x24，加固定基址 0x4B2C50；记录指针经 ECX 传递。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d31c0	comment		上游释义：杀手锏分支。根据动态技能槽 11 选择普通或回旋版本，再处理击打和攻防状态降低。 本地已核到的范围：可直接定位到0x4D31C0 的 CALL 0x4d64ea，随后是0x4D31CA 的 JMP 0x4d5609。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d324e	comment		回马枪分支。先让双方相向，再检查已记录路径和诱敌格，决定普通一击或回马诱敌。 0x4D9E00 后检查 0x4D9E68 的诱敌落点，返回零时分流到 0x4D336D。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3417	comment		怯力先返回射程码 11；普通攻击另查张善相和张公瑾，绝招按人物覆盖射程，其余回装备及兵种路径。 怯力状态检查成功即以码 11 返回；未命中走 0x4D342C 的范围选择。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d34c9	comment		绝招中的致命分支排除伍天锡和雄阔海，其他绝招进入强制致命路径。普通攻击返回常规致命率计算。 绝招分支具体排除人物编号 7 和 0x1A；普通攻击调用常规致命率 0x405D69。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3501	comment		先计算组阵防御；绝招标志开启且攻击人物为 17 时将本次防御值清零，供尽命三锤使用。 先调用 0x4D98A2 获取防守数值，再依据绝招标志和人物号 0x11 决定是否清零。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d352e	label	TripleHammerAnimationActive	尽命三锤设置的攻击动画表选择标志，供攻击动作分派读取。 0x4D355E 置位、0x4D3575 复位，0x42BED6 的动画分支比较该字节。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d352f	comment		尽命三锤分支。显示名称并置位 0x4D352E 切换攻击演出；其忽视防御规则在 0x4D3501。 原版技名串为 0x555746“尽命三锤”，0x4D355E 和 0x4D3575 在演出两侧置位及复位。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3581	function	PerformSpecialMoveStrike	压暗战场后，以全局攻击上下文调用 0x4D2F1E。在绝招标志下选用单击入口 0x4335A0。 击打包装调用 0x4D2F1E，其内部检查 [0x4CF314]，等于 1 时调用 0x4335A0。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d35d9	comment		上游释义：威震八荒分支。根据攻击者射程扫描周围敌军，无目标时提示；有目标才消耗 MP 并逐人攻击。 本地已核到的范围：可直接定位到0x4D35F4 的 CALL 0x43f8be，随后是0x4D361C 的 CALL 0x435884。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3945	comment		踏破连营分支。将人物、攻击者、目标以及起始坐标传给 0x4D4BA0。 此处以五个栈参数调用 0x4D4BA0，再跳回 0x4D3189。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3a2d	comment		踏破连营推进时按已记录的朝向和步数改写脚本移动路径，使部队沿直线穿过连续敌军。 先调用 0x437E2E 取得普通路径，再检查 [0x55A6D0] 决定是否调用 0x4D396A 修改。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3a89	comment		苍龙过阵枪分支。显示技名、攻击后提升自身攻击并降低目标攻击，按学习开关追加成对能力变化。 先显示技名，调用 0x4D3581 击打，再经 0x45AA5C 变更能力；额外分支检查 [0x55AC08]。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4ba0	function	RunChargeThroughEnemyLine	上游释义：踏破连营按攻守坐标定直线方向，执行贯穿打击，再按阻挡、可进入地形与麻痹状态处理推进及增益。 本地已核到的范围：从该入口的控制流可追到0x4D64EA、0x4D6366、0x4D3581。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4d5e	function	CheckChargeCoordinateBounds	踏破连营边界检查读取 X 和 [ebp+7]，后者取到返回地址高字节。超过宽度才拒绝 X，等于宽度会继续后续占用及地形判断。 0x4D4D6B 取 [EBP+7]，而入参自 [EBP+8] 开始。宽和高均用 JA，等于边界仍返回 0。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d53d4	function	CanCommandedPersonUseSpecialMove	取 0x4CF310 中当前受令人物的编号，交给 0x4D5444 筛选以控制绝招按钮。 0x4D53D7 直接压入 [0x4CF310]，并原样带回 0x4D5444 的结果。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d5444	function	DoesPersonQualifyForSpecialMove	绝招资格按人物号依次检查：0 直接允许；1 须 0x55AC04 非零且后两字节均为零；5 须场上单位未麻痹；7、8 直接允许。再查动态槽 4，未命中才查 17、19、26。无 MP 检查。R_11.wagan 在 0x39C90 设置指针，并于 0x39CAA 写双字 1 教会三板斧。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d5530	comment		绝招按钮在人物 0、1、5、7、8 的专门判断之后到此。把人物编号乘 0x48 加人物表基址，向 0x4DC761 传槽号 4，对应 EV[3974]。命中跳至 0x4D5435 允许，未命中恢复人物号再检查 17、19、26。	wagang-godot/docs/CONTENT_TABLES.md
+wagan.wa	0x4d6268	function	IsValidCommandableBattleSlot	将槽号与 0x73 比较，放宽可接受的槽范围至 0–114。调用方还须检查行动代码及禁用标志。 用零扩展的单位 +4 比较 0x73，再以 SETL 产生 0 或 1。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d67b8	function	WriteBattleActionDefeatEvent	把入参的低字节写入四字节剧本变量 EV[10]。命令分派前清零，兵力归零路径写入 1。 0x4D67BB 零扩展参数的低字节，0x4D67BF 对 [0x55B028] 作四字节写入。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d68a6	function	FindSiegeHelperInCell	按槽号 35 划分阵营，排除发起者、已行动与混乱者，再按射程码和正交或对角位置决定可否协攻。 剔除已用行动位 2 和异常位 8 的部队；射程码 0、5 只用于正交位，1、6、10、12、13 也可以用于斜邻位。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d698e	function	CollectSiegeHelpers	按目标的四正邻格再四对角格搜集协攻者，将符合条件的槽号写到 0x4CF318，并返回个数。 分别检查四个正邻和四个斜邻；0x4D69E0 起逐项按字节写入 0x4CF318。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d6b80	comment		上游释义：AI 物理攻击进此补丁。根据协攻人数、攻守相邻及攻击者射程决定调用与玩家共用的围攻，或普通攻击技包装函数。 本地已核到的范围：可直接定位到0x4D6B80 的 CALL 0x4d698e，随后是0x4D6B9B 的 CALL 0x4d7808。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d6c72	comment		根据 0x4D7196 的返回值决定围攻控件 0x50D 可否点击。 0x4D7196 返回值传给 0x50D 对应窗体控件的启用操作。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d6cbc	comment		围攻按钮返回命令结果 7，其他按钮回原命令窗跳转表。 传入索引为 6 时走 0x4D6CC7 并以 7 结束对话框；其余返回 0x45BC5B。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d6d00	function	RunPlayerSiegeCommand	按攻击模式选择敌人，目标无协攻者则提示并重选，取消则退出。成功后调用玩家与 AI 共用的围攻结算。 选人返回 0xFF 时退出；0x4D698E 返回零时提示并循环，成功则调用 0x4D6D87。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d6d87	function	ResolveSiegeAttack	播放 SE 5 并检查破围。普通围攻由发起者先打，再用单独上下文逐人协攻、置行动标志，末尾有条件地对发起者反击。 破围检查 0x4D7200 在协攻循环之前；协攻者出手后走 0x43EF91，末尾依据标志决定是否调用 0x40639A。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d7196	function	CanCommandedUnitSiege	按受令人物的实际射程码启用围攻。0、5 只查四正邻；1、6、10、12、13 先查斜邻，未命中再查正邻；候选敌人周围须有协攻者，其他射程码返回零。判断依据是 0x4D71C1–0x4D71F6 的分支，没有单独按“远程兵种”禁用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d7200	function	TryDefenderSiegeBreak	守方满足抢攻条件便置 0x4D002C。只有破围技码非零才对发起者抢攻并阻止协攻；技码为零时围攻继续但末尾反击被抑制。 0x4D7217 的置位先于 0x4D721E 的第二次判定；0x4D7225 跳至返回零，绕过 0x4D7239 的抢攻调用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d73aa	function	AnnounceAndFlagSiege	显示围攻提示并置位 0x4CF320，供围攻中的攻击流程读取。 0x4D73BC 写 [0x4CF320]=1。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d8e67	function	PushSweptEnemiesOneCell	横扫千军完成击打后遍历五个格，敌军前方可站立时清除乱、麻、迷并沿攻击方向推一格。 选中格上存在敌军且能站立时，以掩码 0x4A 清相应状态，再由 0x459487 移格。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d8f1f	function	RecordPlayerMovementStep	记录受令单位沿途经过的格坐标，同时进行原有的终点比较。冲锋、回马枪及沿途技能读取这一路径。 保存坐标时将步号乘 2 加到 0x4CFC00，0x4D8F49 写入坐标字节。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d8f68	comment		上游释义：横扫千军分支。按攻守方坐标排布与攻击方向垂直的五格，再逐人打击和推挤。 本地已核到的范围：可直接定位到0x4D8F9F 的 JMP 0x4d8fc5。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9a65	comment		道具列表按 0x55AC5C 分流。樊虎行囊模式调用 0x4D9AD3 使用仓库生成条目。 [0x55AC5C] 等于 1 时调用 0x4D9AD3；否则转去 0x467EBF。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9ad3	function	PopulateFanHuBagChoiceList	按物品编号依次列出仓库中存在的 0x2F、0x35–0x56，每个编号仅一行。 35 轮循环中第 0 项为 0x2F，其余为索引+0x34，每项至多向列表提交一次。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9b87	function	BagContainsItemId	检查指定仓库表中 200 个三字节条目，只匹配编号，供樊虎行囊生成去重列表。 循环下标 0 至 199、步长三字节，仅比较首字节，首个相等即返回 1。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9bfd	function	ShowAccessoryHandover	让交出方摆姿势，分别在双方位置播放物品图标，接收段播放 SE 14，再显示交出的物品名。 在双方位置分别调用 0x4D2B66；接收一段传入声音编号 0x0E。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9c85	function	PutGivenItemInFirstBagSlot	检查 200 个仓库格，在第一个编号为 0xFF 的槽写入道具编号，仓满返回零。 循环检查 0 至 199，以 0xFF 判断空槽，只写编号字节，找到返回 1。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9cc9	function	CanCommandedPersonGiveAccessory	樊虎检查仓库是否存在编号至少 0x35 且非空的物品；其他受令者检查其辅助槽是否已装备物品。 在 0x4D9CD6 只比较人物号低字节与 0x0B；普通分支取装备槽 2 并与 0xFF 比较。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9d0d	function	BagHasItemEnablingFanHuCommand	扫描 200 项，遇见介于 0x35 和 0xFE 的物品即成功。行囊按钮的这个条件与实际列表的候选编号有所不同。 循环上限 199，先排除 0xFF 再判断编号下限 0x35；与 0x4D9AD3 实际可选编号范围不同。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9d4b	function	RemoveFirstGivenItemFromBag	按仓库顺序找到第一个对应编号，将编号字节设为 0xFF；仅在樊虎交出成功后调用。 至多遍历 200 个三字节槽，遇到首个相同编号便将首字节改为 0xFF 并退出。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9e68	function	FindLureCellAlongRecordedPath	回马枪临时还原起点，沿已有路径为目标检查可站立格，转向处还考虑相邻候选格，以确定诱敌落点。 初始比较记录的路径长度是否为零，逐个候选调用 0x4401A8；在变向点还会尝试其他格。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4da000	function	MoveLuredEnemyAlongReversePath	令目标从记录路径的末端逆向移动，按能否站立逐步走向回马枪的诱敌落点。 候选坐标先传给 0x4401A8，可站立才调用 0x459487；命中诱敌目标坐标时跳出，未命中则递减索引。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4da280	comment		0x465A40 策略列表的共栈查表改写。仅当前局部兵种为 43、编号 0x29／0x2B、人物低字节为 8 时存入兵种 35；正常升序循环在 0x29 已成功改写，此后所有项继续使用 35。data.wa e5 中补给 0x29、救护 0x2B 在 43 表均为 0，在 35 表分别为 28、40；Godot known_strategies 等价。普通学会策略通知 0x40755C 和模仿邻人查表均不经过此钩。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dbebb	comment		物理波及范围受技能标志覆盖。横推八马倒取码 10，踏破连营取码 12。 优先比较 [0x55AC2C]，命中即写范围 0x0A；否则再看 [0x55AC64] 选择 0x0C。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dc7dd	label	RangeSelectedBattleUnit	保存选择移动范围时的单位指针，供并蒂等行为判断本次是谁受令。 0x4DC7E1 写入 ECX；0x4DC81D 在致命分支读出该指针。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dc7e1	comment		记下当前受令部队指针，求出移动力并转入后续路径。并蒂的致命判定读取这名受令部队。 直接写 [0x4DC7DD] 后调用 0x43F74F，随后跳到 0x4DC87D。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dc7fd	comment		效果 41 命中时直接将 AL 置 100。并蒂的补充分支 0x4DC803 只排除反击深度低字节恰等于 1；它还检查动态技能槽 2 和当前受令单位的人物号为 0。满足时自增 [0x4DC7F1] 并回到必致命分支。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x526011	comment		动态技能槽 4 的夺面鞭分支。显示名称，依次提升自身攻击、防御，再执行一击并恢复画面。 本地提示串 0x555A2F 为“夺面鞭”。此分支在改变能力、调用击打例程之前显示该串。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x55ac5c	label	FanHuBagChoiceMode	樊虎行囊模式。开启时战场物品对话框依据仓库库存生成可交出的物品。 0x4D289F 写 1，0x4D28B2 写 0，生成列表时 0x4D9A6E 与 1 比较。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x55ac64	label	ChargeLineAttackActive	踏破连营的一击使用此标志启用直线贯穿范围码 12。 0x4D4C07 写 1，0x4D4DAA 清零；0x4DBECD 在范围选择中读取低字节。	wagang-godot/docs/mod_patches.md

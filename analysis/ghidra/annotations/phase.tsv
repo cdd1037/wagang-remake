@@ -1,0 +1,85 @@
+program	va	kind	name	comment	source
+wagan.wa	0x401118	function	DispatchPhaseStartSkills	逐单位设置策略上下文，依次独立判断云袖、仙乐、天魔、魔功、神将和雄师；执行完毕后才进入该单位的自然恢复。 六项判断依次比较人物 0x1D、0x1F、两个全局人物号、0x2A 和家族 0x10，中间成功不会跳过后续判断。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4011a9	function	CollectPhaseAuraTargets	上游释义：按先行后列遍历持有者周围八格，收集在场单位。按阵营颜色分为 0/1 和 2/3 两组；魔功选择异组。 本地已核到的范围：可直接定位到0x4011C8 的 JMP 0x4d4e1c，随后是0x4011DE 的 CMP byte ptr [0x4cfbec], 1。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4012f7	comment		云袖按持有者等级加 50 求每名目标的回复量，以负的伤害数暂存，稍后统一加兵。 从此处跳往 0x4D4B2C，持有者等级加 50 后交给 0x4D4966 限幅。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x401300	comment		仙乐按持有者等级除以 4 取整再加 1 求回复量，收集目标时就加到目标策略值。 从此处跳往 0x4D4B41，等级无符号右移 2 位再加 1。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x405cd4	comment		攻击收尾结算武器经验后，将吸血伤害暂存 0x4ABFB2 清零。这个地址同时落在游侠兵种记录的装备许可字节内，发行 data.wa 中对应四个字节原本都为零。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x40937f	function	TickAssassinationMark	倒数非零时减一，归零且施术者标记有效则将目标 HP 置 1，设置 EV[10]、显示暗杀提示并清除施术者关联。 倒数减到零且施术者槽非 0xFF 时对目标 +0x10 写四字节 1，再调用 0x4D67B8(1)；最后把关联槽写 0xFF。	wagang-godot/docs/rules.md
+wagan.wa	0x4260b2	function	RecordMainWindowPointerMessage	从主窗口鼠标消息写入 HWND 和客户区坐标。左/右键按下记为 1/2，双击记为 5/6，释放记为 3/4；0x42C56B 将前两组分别合成左/右指令而忽略释放，因此 0x44E42F 和 0x44E479 补发的 WM_LBUTTONUP 不会触发下一次地图选人。	wagang-godot/docs/rules.md
+wagan.wa	0x4364b6	function	TickAssassinationForPlayerGroup	遍历槽 0 至 34 的在场单位；由敌军阶段开始时调用。 调用 0x4364D6 的区间为 [0,35)，0x44E92E 从敌军阶段调用它。	wagang-godot/docs/rules.md
+wagan.wa	0x4364c6	function	TickAssassinationForEnemyGroup	遍历槽 35 至 114 的在场单位；由我军阶段开始时调用。 调用 0x4364D6 的区间为 [35,115)，0x44EE2C 从我军阶段调用它。	wagang-godot/docs/rules.md
+wagan.wa	0x4364d6	function	TickAssassinationInSlotRange	遍历给定的半开槽位区间，仅对状态 2 的单位推进暗杀倒数。 逐槽查 0x418C90，返回状态 2 才调用 0x40937F。	wagang-godot/docs/rules.md
+wagan.wa	0x43c738	function	GetPhaseRecoveryChance	异常恢复与负面能力变化使用胆魄或装备效果 20 的 100；正面能力变化衰退率为胆魄超过 50 时 10，否则 60 减胆魄。 正面衰退分支把胆魄与 0x33 比较，低于该值取 60 减胆魄，否则取 10；另一分支转至 0x4D1E21。	wagang-godot/docs/rules.md
+wagan.wa	0x43c7d6	function	RecoverPhaseStatusAilments	在场单位先执行自身阶段技能，随后处理明镜和自然恢复。自然判定顺序为麻、穷、怯、迷、乱、毒。 本机普通恢复按 0x43C83E 麻痹、0x43C87B 穷计、0x43EEDA 怯力、0x43EF2F 迷失、0x43C8B8 混乱、0x43C934 中毒依次判断；0x43C80A 命中明镜会绕过这六项。	analysis/ghidra/README.md#异常恢复的随机判定顺序
+wagan.wa	0x43c80a	comment		有异常且同侧存活的魏征在相邻八格时，清除异常并跳过通常的逐项判定。 邻接判定成功后，0x45AA5C 收到类别 6 与掩码 0xFE；随后跳到 0x43C971，绕过逐项抽数。	wagang-godot/docs/rules.md
+wagan.wa	0x43c8b3	comment		从穷计分支转入独立代码段，依次检查怯力、迷失，最后从 0x43EF85 返回混乱判定。 JMP 0x43EEDA，再由 0x43EF85 返回 0x43C8B8。	wagang-godot/docs/rules.md
+wagan.wa	0x43c8b8	comment		混乱按恢复率减 15 且至少 10 判定；恢复率为 100 直接解除。之后 0x43C934 才检查中毒。 状态码 8 的概率分支先比 100，再减 15 并以 10 保底，结束后到 0x43C934。	wagang-godot/docs/rules.md
+wagan.wa	0x43c975	function	DecayPhaseStatModifiers	在场单位的六项能力修正向中性值 3 衰减。等级 5 以上或 1 以下靠拢一级，4 或 2 需通过各自概率判定。 状态 2 才处理。六个修正字节为 +0x18 至 +0x1D；5 以上直接减一、1 以下直接加一，4 和 2 各自抽取概率。	wagang-godot/docs/rules.md
+wagan.wa	0x43cddd	function	ApplyUnitPhaseRegeneration	上游释义：对当前单位结算地形、装备的 HP 或 MP 回复及我军装备经验效果；先显示数值变化，再写回单位和装备。 本地已核到的范围：从该入口的控制流可追到0x4351C0、0x40721B、0x43D0B1。	wagang-godot/docs/rules.md
+wagan.wa	0x43cf06	comment		从 0x4D4AF6 的补丁回到阶段回复，EAX 是邻敌吸 MP 分支的实际合计。将其加到 [EBP-0x14] 的本单位待回复 MP，再进入上限计算。发行道具 85 六军镜·阴阳的效果 82 数值为 0。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43cf11	comment		仅在 0x4D7EE7 算出的 MP 合计超过人物 MaxMP 时，把待回复值改为 MaxMP 减当前 MP。随后 0x43FF54 以单位颜色 0 判断是否继续发放阶段经验。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x43cf7a	comment		阶段经验路径中，0x4D1DFF 清并蒂计数，0x4D1DF5 压入 0x16 并装入人物指针后跳到此处检查效果。命中时武器经验为效果值乘经验倍率低字节再除以 100。S_08 文件 0x3220 发放的轩辕宝鉴原值为 3。	wagang-godot/docs/rules.md
+wagan.wa	0x43d0b1	function	GetTerrainHealingPercent	地形号 18 至 22 对应城池、关隘、鹿砦、村庄、兵营，回复比例依次为 25、20、20、15、20，其余为 0。 直接跳表地形 18–22 返回 25、20、20、15、20，超出范围走异或清零分支。	wagang-godot/docs/rules.md
+wagan.wa	0x43d0f4	label	TerrainHealingPercentCases	地形号减 18 后用于索引的五项跳转表，目标返回对应的兵力回复百分比。 五个表项分别为 0x43D0D9、0x43D0E0、0x43D0E0、0x43D0E7、0x43D0E0。	wagang-godot/docs/rules.md
+wagan.wa	0x43d108	function	PlayYunxiuOwnerAnimations	云袖命中持有者时先后播放鲁明月的动作 12 和 1，即使周围无目标也会执行。 两次调用 0x45778F，对人物 0x1D 依次传动作 12 和 1。	wagang-godot/docs/rules.md
+wagan.wa	0x43eeda	comment		怯力为自然恢复的第三个检查项。恢复率为 100 时直接解除，否则使用恢复率减其十分之一。 状态码 0x20 的百分概率在非 100 时减去原值整除 10 的结果；下一项在 0x43EF2F。	wagang-godot/docs/rules.md
+wagan.wa	0x43ef2f	comment		迷失接在怯力之后，以相同衰减概率判定，再跳回混乱分支。 0x43EF85 回到 0x43C8B8，混乱判定在迷失之后。	wagang-godot/docs/rules.md
+wagan.wa	0x43fcc9	function	RedrawActiveBattleUnitCell	只在单位状态为 2 时，用格坐标减镜头像素偏移除以 48 的商，再以宽高 1×1 调 0x45218F 重绘。此调用读取镜头位置，不改变位置。AI 行动结束后可在剧本轮询前到达。	wagang-godot/docs/rules.md
+wagan.wa	0x449de6	function	SetBattleInputCommandSurfacesEnabled	统一调整工具栏和菜单入口。参数 0 传零给 0x47BC88、0x4759BC、0x44F960；非零改用战斗上下文 +0x520。顶层 0x44EE76 置该字段，0x44EE95 清零；单位命令前暂关，命令结果汇合和后续结算尾部按各自边界恢复。关闭入口时仍持续泵消息供动画及界面刷新。	wagang-godot/docs/rules.md
+wagan.wa	0x44ac28	function	ShowBattlePhaseBanner	上游释义：显示我军或敌军阶段提示。我军带回合数，到达回合上限时显示最终回合。 本地已核到的范围：从该入口的控制流可追到0x406690、0x44A88A。	wagang-godot/docs/rules.md
+wagan.wa	0x44c601	function	PollBattleScenarioEvents	入口从 0x410990 缓存读取器的节数 [R+0x24] 作为本次轮询上限。每次以参数 0 调用 0x4180C1，再经 0x47EAC4 处理一条待处理窗口消息。0x44F7B0 读到 [R+8] 为零时立刻返回，否则继续至次数上限。	wagang-godot/docs/eex.md
+wagan.wa	0x44c638	comment		常规战场检查点的剧本调用点。0x44C601 用入口缓存的节数限制迭代；此处忽略 0x4180C1 的返回码，窗口消息处理后才用读取器偏移决定是否继续。	wagang-godot/docs/eex.md
+wagan.wa	0x44c658	function	LatchDefaultBattleVictory	战斗状态为零时，在槽 35 至 115（含）找状态 3 或 4 的指定主将。未找到便以 0x44C8E6 的筛选值 5 检查是否还有颜色 2 或 3 的在场单位。任一胜利条件成立时，0x44F840 将事件槽 5 置 1；战斗状态已非零时直接返回 1。剧本 0x42 再读取事件槽 5 作测试。	wagang-godot/docs/eex.md
+wagan.wa	0x44c74d	function	LatchDefaultBattleDefeat	战斗状态为零时，在槽 0 至 35（含）找状态 3 或 4 的指定保护人物。若槽 0 人物号为零，检查槽 0 至 15 是否还存在状态 1 或 2 的单位；否则以筛选值 0 检查是否还有颜色 0 的在场单位。触发败北时由 0x44F880 将事件槽 6 置 1；状态已非零时直接返回 1。剧本 0x43 再读取事件槽 6 作测试。	wagang-godot/docs/eex.md
+wagan.wa	0x44cc03	function	RemoveOnMapUnitsAtZeroHp	顺序扫描 115 个槽，对仍在场且 HP 为零的单位调用撤退流程。 上界为 0x73，先查在场状态再查兵力，归零才进入撤退路径。	wagang-godot/docs/rules.md
+wagan.wa	0x44df61	function	ApplyPhasePoisonDamage	遍历指定阵营的中毒单位，按最大 HP 计算毒伤，扣除后至少保留 1 HP。 中毒伤害先按最大 HP 整除并保底为 1，再比较当前 HP；致死的扣减改为保留 1 HP。	wagang-godot/docs/rules.md
+wagan.wa	0x44dff1	comment		敌方槽且人物编号小于 210 时毒伤按最大 HP 除以 10；其他单位除以 5。 0x4E0077 对槽号 ≥35 且人物号 <210 选择除数 10，其余分支选 5；商为零时紧接着取最低伤害 1。	wagang-godot/docs/rules.md
+wagan.wa	0x44e0d9	function	RunPlayerBattleInputLoop	我军阶段由 0x44EE8D CALL。顶层循环泵 Windows 消息、移动光标并按格更新悬停单位；左键经 0x44E418 同步调用单位命令，右键经 0x44E4FC 进入情报或回合结束确认，窗口菜单也可写战斗控制状态。命令回返后的事件与清退收尾完毕，才重新接受下一单位。	wagang-godot/docs/rules.md
+wagan.wa	0x44e1f4	comment		等待玩家命令的一次轮询先调用 0x47EAC4，再更新战场指针和地图滚屏；0x44E251 读取光标格，0x44E263 求该格单位。0x44E3A9 又泵消息，0x44E3AE 经 0x42C56B 归一化左/右按钮读数；内部经 0x4263C5 要求战场主 HWND 活动且鼠标在客户区。Win32 菜单命令在消息分派时另进 0x47502F → 0x474C59。	wagang-godot/docs/rules.md
+wagan.wa	0x44e418	comment		0x43DDE3 的唯一直接 CALL。左键归一化值 1 且 0x4B4234 为零才进入这条路径；悬停缓存必须不是 FF、槽小于 0x73。ECX 为 0x4B2C50+槽×0x24，单位是否可实际受控由内层 0x43D538 判断。EAX 存到 [EBP−0x1C] 供外层区分命令是否执行。	wagang-godot/docs/rules.md
+wagan.wa	0x44e41d	comment		命令同步返回后，不论结果，先以 SendMessageA 向主 HWND 补发 WM_LBUTTONUP(0,0)。0x44E452 设当前事件人物，0x44E460 对该槽做在场事件轮询，随后将本地选中槽置 FF 并再送一次 WM_LBUTTONUP。因这一段同步完成，暂不能接受下一单位。	wagang-godot/docs/rules.md
+wagan.wa	0x44e4b8	comment		左键分支汇合（0x44E4B0 恢复指令入口）之后读战斗状态。菜单的检索未执行部队 0x449CD2 请求状态 7；此处先清请求，再经 0x44E706 找部队，若没有候选则改为状态 6，复用同轮结束回合确认。	wagang-godot/docs/rules.md
+wagan.wa	0x44e55f	comment		顶层在此处理战斗控制状态 6。右键空格由 0x44E55A 写 6，菜单命令也可经 0x449CAE 写同值。先清目标提示并关菜单，再询问「结束所有部队的命令吗？」；是停止等待，否回循环。0x44E5C8 对状态 5 则直接退出本输入循环。	wagang-godot/docs/rules.md
+wagan.wa	0x44e5df	comment		只在单位命令结果非零时执行在场且 HP 为零的单位清退 0x44CC03；战斗状态仍为 0 才经 0x44E60A 再跑事件检查。任一步使战斗状态非零便退出当前输入循环。结果为零则跳 0x44E6E4，不走这第二轮清退及事件检查。	wagang-godot/docs/rules.md
+wagan.wa	0x44e6d3	comment		成功命令结束时仅扫描 0..34 的我方候选槽，筛掉已行动标志 2、混乱位 0x08，要求在场状态 2 和控制码 7；没有任何候选才询问结束回合。随后清局部命令结果，0x449DE6(1) 恢复菜单/工具栏体系，跳回下一轮，直至再次满足左键选人条件。	wagang-godot/docs/rules.md
+wagan.wa	0x44e8d1	comment		敌军阶段起始。阶段字段 +0x10 已写 2；轮询后检查战斗状态字节 +1，状态仍为零才清退 HP 为零单位并结算阶段效果。	wagang-godot/docs/rules.md
+wagan.wa	0x44e903	comment		敌军阶段按槽 35 至 114 逐个调用异常恢复，再处理同一单位的六项能力变化。 0x43C7D6 后调用 0x43C975，然后才循环到下一个槽。	wagang-godot/docs/rules.md
+wagan.wa	0x44e914	comment		敌军阶段开始清除槽 0 至 34 的怀恨攻击计数，随后重置槽 35 至 114 的战备使用标志。 前段调用 0x4D0D0E；后段从 EDX=0x23 遍历至 0x73 之前，对 [0x55AF00+EDX] 写零。	wagang-godot/docs/rules.md
+wagan.wa	0x44e92e	comment		对我方组推进暗杀倒数，随后处理敌军毒伤并逐槽结算回复。 先调用 0x4364B6，再调用 0x44DF61；其后从槽 0x23 开始循环。	wagang-godot/docs/rules.md
+wagan.wa	0x44e98b	comment		友军阶段起始。阶段字段 +0x10 写 1 后立即轮询，随后先检查战斗状态，才进入该阶段的行动调度。	wagang-godot/docs/rules.md
+wagan.wa	0x44ebfd	function	FinalizeBattleTurnLoop	离开回合循环后收起战斗界面。仅战斗状态 +1 等于 2 时进入剧本收尾分支：先循环调用 0x4180C1 至返回 2 或 4，再处理槽 0 至 34、调用 0x44ED5B，最后单次轮询剧本。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x44ec60	comment		战后状态 2 的收尾循环内，以参数 0 调用 0x4180C1。保存返回码并调用 0x47EAC4，然后回到 0x44EC4D；仅返回码 2 或 4 结束此循环。	wagang-godot/docs/eex.md
+wagan.wa	0x44ed52	comment		战后状态 2 的收尾路径在 0x44ED5B 返回后单次调用 0x4180C1，参数为 0，本函数随即返回。	wagang-godot/docs/eex.md
+wagan.wa	0x44ed93	function	RunPlayerBattlePhase	上游释义：常规我军阶段先轮询事件、清理 HP 为零单位并处理阶段效果，之后接受玩家输入。战斗继续时转入友军与敌军阶段。 本地已核到的范围：从该入口的控制流可追到0x44AC28、0x44C601、0x44CC03。	wagang-godot/docs/rules.md
+wagan.wa	0x44edc2	comment		入口参数非零直接转至输入处理，跳过常规我军阶段开始的事件与状态结算。 参数非零时 JNE 0x44EE73，直接绕过此段的阶段起始处理。	wagang-godot/docs/rules.md
+wagan.wa	0x44edd2	comment		常规我军阶段起始。阶段字段 +0x10 已写 0；轮询后检查战斗状态字节 +1，状态仍为零才清退 HP 为零单位并结算阶段效果。	wagang-godot/docs/rules.md
+wagan.wa	0x44ee04	comment		我军阶段按槽 0 至 34，逐个调用状态恢复及能力衰减；友军槽也在该轮处理。 连续调用 0x43C7D6 和 0x43C975，再跳回槽位循环。	wagang-godot/docs/rules.md
+wagan.wa	0x44ee15	comment		我军阶段开始清除敌人槽 35 至 114 的怀恨攻击计数，随后重置槽 0 至 34 的战备使用标志。 0x4D0D0E 返回后从 EDX=0 到 0x23 之前，逐字节清 [0x55AF00+EDX]。	wagang-godot/docs/rules.md
+wagan.wa	0x44ee2c	comment		对敌方组推进暗杀倒数，再处理我军组毒伤，最后逐个结算其地形和装备回复。 先调用 0x4364C6，再调用 0x44DF61，后续回复循环从槽零开始。	wagang-godot/docs/rules.md
+wagan.wa	0x44f0c7	comment		战斗初始化路径中的剧本轮询。仅当战斗状态字节 +1 与入口保存的 [0x497738] 值均为零时进入循环；每次调用前要求 [R+8] 非零，调用后处理一条待处理窗口消息，无节数上限。	wagang-godot/docs/eex.md
+wagan.wa	0x44f7b0	function	GetScenarioReaderByteOffset	返回读取器 +8 的四字节偏移。常规战场检查点在每次调用后读取此值；战斗初始化的轮询在每次调用前读取。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x45b5fe	function	PollScenarioAfterUnitCommand	顶层 0x44E460 在单位命令成功和取消后都调用。战场状态为 0 且该单位仍为状态 2 时，0x45B6BB 将人物号及当前 X/Y 写入剧本寄存器 3，再于 0x45B6C5 轮询事件。两项门槛均不涉及本次命令的成功位；取消命令窗已还原坐标，此处读还原后的格。	wagang-godot/docs/rules.md
+wagan.wa	0x4750ca	comment		主窗口过程把消息 0x200..0x206 经 0x4260B2 送入 0x497FB0 供战场指针轮询；0x111 另走 0x47502F 的菜单分派。WM_KEYDOWN 0x100 在该过程落入默认消息路径，顶层选人未见直接键盘分支。	wagang-godot/docs/rules.md
+wagan.wa	0x4abfb2	label	PrimaryTargetDamageAccumulator	吸血前汇总所用的首目标伤害双字。与 0x4ABFA0 处游侠兵种记录 +0x12..+0x15 重叠，亦即装备类型 9–12 的许可位。0x4093EF 从发行 e3 装入的四字节为零，攻击内部会累加并在 0x405CD4 清零。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d0d0e	function	ClearGrudgeCountersInRange	按传入的起止范围清零各槽的怀恨攻击计数。双方阶段开始分别清除对侧槽。 起点含、终点不含；0x4D0D26 将 [0x55A500+槽号] 写零。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3dc5	function	ApplyYunxiuHealingAura	上游释义：鲁明月为八邻格同组单位回复兵力，回复量以其等级加 50 为限，并在第一名目标处显示相应特效。 本地已核到的范围：从该入口的控制流可追到0x4011A9、0x43D108、0x4D47AF。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3f88	function	ApplyXiongshiMoraleAura	兵种家族 16 的雄师把邻接同组单位的士气修正设为 6，依次播放特效 0x10、0x25。 将效果参数 0x25、0x10、0x506 交给 0x4D47AF；来源在 0x401118 的家族 0x10 分支。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4398	function	ApplyTianmoPhaseAura	天魔持有者使八邻格同组单位获得效果码 0xAF。触发者由全局人物编号决定。 收集目标后对对应条目写 0xAF，再调用 0x4224A8 统一施加。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d47af	function	ApplyPhaseAuraTargetChanges	上游释义：顺序读取目标列表，云袖按缓存回复量加 HP，能力增益模式将指定的修正字节置 6，随后交给特效绘制。 本地已核到的范围：从该入口的控制流可追到0x4D3197、0x4D485D。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d485d	function	PlayPhaseAuraTargetEffects	上游释义：为阶段技能的目标列表布置 Xben 演出，支持一组或两组特效。 本地已核到的范围：可直接定位到0x4D4865 的 JMP 0x4d4fd1，随后是0x4D4884 的 CALL 0x47fa40。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4928	function	RestoreUnitMpUpToMaximum	将目标实际缺少的 MP 与传入量取小，立刻加到单位策略值并返回实际增加量。 0x4D495D 把截断后的增加量加到单位 +0x14；此值保留在 EAX。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4966	function	ClampUnitHpRestoration	将输入回复量限制为最大 HP 与当前 HP 的差额，用于云袖的逐目标数值。 0x4D4978 取当前 HP，若合计达到上限便返回上限减现值；本函数没有写回。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4992	function	ApplyMogongPoisonAura	魔功持有者选取八邻格异组单位，逐个提交中毒效果码 0x70。 0x4D4992 收集目标后设置效果码 0x70，再交给 0x4224A8 应用。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4a60	function	IsLivingAlliedPersonAdjacent	按人物号查在场单位，要求双方存活、同属槽 0 至 34 或 35 至 114，且处于相邻八格。 状态和阵营检查后调用 0x45AFCA(...,1)。该子程序的人物对人物路径核对双方槽位、在场状态、当前 HP 和邻格。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4dba	function	ApplyXianyueMpAura	柳周臣为邻接同组单位恢复策略值。每个目标最多获得持有者等级除以 4 取整加 1，随后播放特效 11。 收集目标后用特效参数 0x0B 调用 0x4D47AF；实际增加 MP 走 0x4D4928。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4e38	function	ApplyShenjiangAttackAura	尚师徒将邻接同组单位的攻击修正置为 6，依次播放特效 0x11、0x22。 确认 0x401118 中的人物编号 0x2A 分支与 0x4D47AF 的特效参数 0x22、0x11、0x106。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d7e61	comment		沿用 0x405889 的扣血栈帧。从攻击上下文 +0x84 以本目标索引取伤害，仅索引 0 加到 [0x4ABFB2]，再返回 0x405AE9 扣血。转物魔锋的吸血由累积伤害求一半，不取道具效果原值。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d7eb1	function	GetPhaseEquipmentMpDrain	检查装备效果 0x52；无此效果返回零。有此效果先取装备效果值作为每目标上限，再在 0x4D7EDC 调用 0x4D7EFA 实际扣除邻敌 MP，返回共吸取的数值。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d7ee7	comment		阶段回复的上限计算。ESI 取单位 +0x14 的 32 位当前 MP，再加 [EBP-0x14] 的待回复量；EAX 从人物求 MaxMP，跳回 0x43CF11 比较。易筋经的效果 0x13 提供这次计算的 12 点回复。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d7efa	function	DrainMpFromAdjacentEnemies	逐个从周围异组在场单位取走其剩余 MP 与效果值的较小者，把总量返回给回复流程。 比较槽位侧别与在场状态；每个邻敌当前 MP 与单次上限取小，逐个扣除后返回累加值。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d7fc5	comment		沿用 0x405C6C 的攻击收尾栈帧。若 [0x4D0D5D] 非零，就把它加到 HP 变化显示值，并从攻击者的预定 HP 扣掉，随后恢复通用结算的参数。该双字文件初值为零，已找到的两处写入 0x406B51 和 0x4D0D64 也都是清零。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dbff3	function	ClearAssassinationsOnUnitExit	退场时先清除其他槽对该施术者的关联，保留那些目标的倒数。0x4DC010 只把施术者字节写 0xFF。循环上界是 0x74（含索引 0x73）；随后才将退场者自身的倒数清零、施术者槽置 0xFF。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x55ac40	label	TianmoPhaseSkillPerson	天魔持有者的人物编号，用于每单位的阶段技能分派比较。 0x401157 将当前人物号与此四字节字段比较。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x55ac44	label	MogongPhaseSkillPerson	魔功持有者的人物编号，用于每单位的阶段技能分派比较。 0x401176 将当前人物号与此四字节字段比较。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x569f00	label	AssassinationTurnsByTarget	按目标槽号索引的单字节暗杀倒数，命中置 2，结算目标组时递减。 0x43C065 在命中路径写入 2，0x40937F 减倒数；0x4DC022 在退场路径写 0。	wagang-godot/docs/rules.md
+wagan.wa	0x569f73	label	AssassinationCasterByTarget	与暗杀倒数配套的施术者槽号数组，0xFF 表示没有有效关联。 0x43C07C 写入施术者槽，0x4DC010、0x4DC028 均在退场清理中写 0xFF。	wagang-godot/docs/rules.md

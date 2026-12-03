@@ -1,0 +1,25 @@
+extends Node
+
+func run() -> void:
+	var r00: Dictionary = Assets.json("scripts/R_00.json")
+	var join: Array = r00.scenes[0].sections[0].body.filter(func(i): return i.op == 0x3b)
+	var equip: Array = r00.scenes[1].sections[0].body.filter(func(i): return i.op == 0x3e)
+	var host := ScriptHost.new()
+	Game.new_game_state()
+	var p: Person = Game.person(0)
+	print("new game: member=%s level=%d weapon=%d armor=%d" % [Game.is_member(0), p.level, p.weapon, p.armor])
+	host.op_join(join[0])
+	print("R_00 join %s: member=%s level=%d weapon=%d armor=%d" % [join[0].args, Game.is_member(0), p.level, p.weapon, p.armor])
+	host.op_set_equipment(equip[0])
+	print("R_00 equip %s: weapon=%d armor=%d" % [equip[0].args, p.weapon, p.armor])
+	var reproduced := Game.is_member(0) and p.level == 3 and p.weapon == 23 and p.armor == -1
+	Game.new_game_state()
+	p = Game.person(0)
+	host.op_join(join[0])
+	p.default_equip(0)
+	p.default_equip(1)
+	print("With original default-equipment calls at join: weapon=%d armor=%d Lv%d (%s)" % [p.weapon, p.armor, p.armor_lvl, Game.item(p.armor).name])
+	host.op_set_equipment(equip[0])
+	print("With original default-equipment calls after R_00 equip: weapon=%d armor=%d Lv%d" % [p.weapon, p.armor, p.armor_lvl])
+	host.free()
+	print("armor_probe: PASS" if reproduced and p.weapon == 23 and p.armor == 38 and p.armor_lvl == 1 else "armor_probe: FAILED")

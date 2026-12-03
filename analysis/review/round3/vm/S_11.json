@@ -1,0 +1,34 @@
+{
+  "sequence": [
+    {
+      "op": 120,
+      "name": "data_transfer",
+      "args": [
+        6,
+        1,
+        111,
+        33
+      ],
+      "off": 27339
+    },
+    {
+      "op": 80,
+      "name": "unit_status",
+      "args": [
+        111,
+        4,
+        0,
+        0
+      ],
+      "off": 27359
+    },
+    {
+      "op": 20,
+      "name": "dialog",
+      "args": [
+        "&卢方\n唔……"
+      ],
+      "off": 27377
+    }
+  ]
+}

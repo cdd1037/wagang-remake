@@ -1,0 +1,444 @@
+program	va	kind	name	comment	source
+wagan.wa	0x5a526c	label	UiMenu_AppMenu	RT_MENU APPMENU。文件〔读取(102)、保存(101)、结束游戏(112)〕；功能〔环境设定(107)、检索未执行部队(110)、结束回合(109)〕；情报〔武将一览(105)、持有道具一览(40147)、地形情报一览(40150)、历史情报(40151)、胜利条件(106)、战场缩小图(108)、版本情报(40073)〕。终止标记之后的字节不计入可见菜单。	game/wagan.wa#RT_MENU/APPMENU
+wagan.wa	0x5a5360	label	UiDlgKANKYOU_Settings	RT_DIALOG KANKYOU，扩展模板。标题「环境设定」。初始 (x,y,w,h) = (0,0,163,232) DLU，20 个控件。字体 宋体 9 pt。style=0x80c808c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a5394	label	UiDlgKANKYOU_ID1	模板 KANKYOU 第 1 项，Button，ID 1。初始 (x,y,w,h) = (22,208,50,14) DLU。标题「确定」。style=0x50010001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a53b8	label	UiDlgKANKYOU_ID2	模板 KANKYOU 第 2 项，Button，ID 2。初始 (x,y,w,h) = (91,208,50,14) DLU。标题「取消」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a53dc	comment		模板 KANKYOU 第 3 项，Static，ID 65535。初始 (x,y,w,h) = (9,6,144,10) DLU。标题「请点击项目以设定。」。style=0x50020000，exStyle=0x20。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a5410	comment		模板 KANKYOU 第 4 项，Static，ID 65535。初始 (x,y,w,h) = (9,20,144,10) DLU。标题「设定结束后请选择[确定]。」。style=0x50020000，exStyle=0x20。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a544c	label	UiDlgKANKYOU_ID1036	模板 KANKYOU 第 5 项，Button，ID 1036。初始 (x,y,w,h) = (9,34,144,14) DLU。标题「听背景音乐」。style=0x50010003，exStyle=0x20。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a5478	label	UiDlgKANKYOU_ID1037	模板 KANKYOU 第 6 项，Button，ID 1037。初始 (x,y,w,h) = (9,49,144,14) DLU。标题「听音效」。style=0x50010003，exStyle=0x20。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a54a0	label	UiDlgKANKYOU_ID1038	模板 KANKYOU 第 7 项，Button，ID 1038。初始 (x,y,w,h) = (9,64,144,15) DLU。标题「战斗时，窗口自动最大化」。style=0x50010003，exStyle=0x20。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a54d8	label	UiDlgKANKYOU_ID1034	模板 KANKYOU 第 8 项，Button，ID 1034。初始 (x,y,w,h) = (29,167,32,8) DLU。标题「快」。style=0x50030009，exStyle=0x20。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a54fc	label	UiDlgKANKYOU_ID1044	模板 KANKYOU 第 9 项，Button，ID 1044。初始 (x,y,w,h) = (69,167,31,8) DLU。标题「普通」。style=0x50010009，exStyle=0x20。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a5520	label	UiDlgKANKYOU_ID1040	模板 KANKYOU 第 10 项，Button，ID 1040。初始 (x,y,w,h) = (109,167,32,8) DLU。标题「慢」。style=0x50010009，exStyle=0x20。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a5544	label	UiDlgKANKYOU_ID1016	模板 KANKYOU 第 11 项，Button，ID 1016。初始 (x,y,w,h) = (9,155,144,24) DLU。标题「武将移动速度」。style=0x50020007，exStyle=0x20。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a5570	label	UiDlgKANKYOU_ID1033	模板 KANKYOU 第 12 项，Button，ID 1033。初始 (x,y,w,h) = (29,138,32,8) DLU。标题「慢」。style=0x50030009，exStyle=0x20。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a5594	label	UiDlgKANKYOU_ID1043	模板 KANKYOU 第 13 项，Button，ID 1043。初始 (x,y,w,h) = (69,138,31,8) DLU。标题「普通」。style=0x50010009，exStyle=0x20。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a55b8	label	UiDlgKANKYOU_ID1035	模板 KANKYOU 第 14 项，Button，ID 1035。初始 (x,y,w,h) = (109,138,32,8) DLU。标题「快」。style=0x50010009，exStyle=0x20。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a55dc	comment		模板 KANKYOU 第 15 项，Button，ID 65535。初始 (x,y,w,h) = (9,125,144,25) DLU。标题「讯息显示速度」。style=0x50020007，exStyle=0x20。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a5608	label	UiDlgKANKYOU_ID1005	模板 KANKYOU 第 16 项，Button，ID 1005。初始 (x,y,w,h) = (9,79,144,15) DLU。标题「战斗时，自动显示战场缩小图」。style=0x50010003，exStyle=0x20。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a5644	label	UiDlgKANKYOU_ID1006	模板 KANKYOU 第 17 项，Button，ID 1006。初始 (x,y,w,h) = (9,94,144,15) DLU。标题「会话窗口不自动关闭」。style=0x50010003，exStyle=0x0。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a5678	label	UiDlgKANKYOU_ID1008	模板 KANKYOU 第 18 项，Button，ID 1008。初始 (x,y,w,h) = (9,109,144,15) DLU。标题「升级显示能力成长」。style=0x50010003，exStyle=0x0。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a56a8	comment		模板 KANKYOU 第 19 项，Static，ID 65535。初始 (x,y,w,h) = (10,187,48,10) DLU。标题「对话框花色」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a56d4	label	UiDlgKANKYOU_ID1488	模板 KANKYOU 第 20 项，ComboBox，ID 1488。初始 (x,y,w,h) = (61,185,61,63) DLU。style=0x50210003，exStyle=0x0。	game/wagan.wa#RT_DIALOG/KANKYOU
+wagan.wa	0x5a56f4	label	UiDlg166_OfficerInfo	RT_DIALOG 166，扩展模板。标题「武将情报」。初始 (x,y,w,h) = (360,10,313,256) DLU，38 个控件。字体 微软雅黑 9 pt。style=0x80c800c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a572c	label	UiDlg166_ID2	模板 166 第 1 项，Button，ID 2。初始 (x,y,w,h) = (140,240,45,13) DLU。标题「确定」。style=0x50010000，exStyle=0x20。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5750	label	UiDlg166_ID1027	模板 166 第 2 项，Button，ID 1027。初始 (x,y,w,h) = (45,240,40,13) DLU。标题「上一武将」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5778	label	UiDlg166_ID1028	模板 166 第 3 项，Button，ID 1028。初始 (x,y,w,h) = (90,240,40,13) DLU。标题「下一武将」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a57a0	label	UiDlg166_ID1029	模板 166 第 4 项，SysTabControl32，ID 1029。初始 (x,y,w,h) = (91,3,100,191) DLU。标题「Tab1」。style=0x5000a200，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a57e4	label	UiDlg166_ID1002	模板 166 第 5 项，Static，ID 1002。初始 (x,y,w,h) = (3,85,40,8) DLU。标题「N」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5808	label	UiDlg166_ID1015	模板 166 第 6 项，Static，ID 1015。初始 (x,y,w,h) = (47,85,36,8) DLU。标题「B」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a582c	label	UiDlg166_ID1076	模板 166 第 7 项，Static，ID 1076。初始 (x,y,w,h) = (3,3,80,80) DLU。style=0x5000100f，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a584c	label	UiDlg166_ID1016	模板 166 第 8 项，Static，ID 1016。初始 (x,y,w,h) = (6,108,32,8) DLU。标题「Att」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5874	label	UiDlg166_ID1017	模板 166 第 9 项，Static，ID 1017。初始 (x,y,w,h) = (15,122,13,8) DLU。标题「9」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5898	comment		模板 166 第 10 项，Static，ID 65535。初始 (x,y,w,h) = (6,122,8,8) DLU。标题「Lv」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a58bc	label	UiDlg166_ID1381	模板 166 第 11 项，Static，ID 1381。初始 (x,y,w,h) = (45,122,34,8) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a58dc	comment		模板 166 第 12 项，Static，ID 65535。初始 (x,y,w,h) = (31,122,12,8) DLU。标题「Exp」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5904	comment		模板 166 第 13 项，Button，ID 65535。初始 (x,y,w,h) = (3,96,80,41) DLU。标题「部队属性」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a592c	label	UiDlg166_ID1376	模板 166 第 14 项，Static，ID 1376。初始 (x,y,w,h) = (22,153,57,8) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a594c	comment		模板 166 第 15 项，Static，ID 65535。初始 (x,y,w,h) = (7,153,10,8) DLU。标题「HP」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5970	label	UiDlg166_ID1380	模板 166 第 16 项，Static，ID 1380。初始 (x,y,w,h) = (22,166,57,8) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5990	comment		模板 166 第 17 项，Static，ID 65535。初始 (x,y,w,h) = (7,166,10,8) DLU。标题「MP」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a59b4	label	UiDlg166_ID1443	模板 166 第 18 项，Static，ID 1443。初始 (x,y,w,h) = (3,199,187,28) DLU。标题「S」。style=0x50001000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a59d8	comment		模板 166 第 19 项，Button，ID 65535。初始 (x,y,w,h) = (3,139,80,55) DLU。标题「状态」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a59fc	label	UiDlg166_ID1323	模板 166 第 20 项，Button，ID 1323。初始 (x,y,w,h) = (3,233,34,22) DLU。标题「现金」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5a20	label	UiDlg166_ID1074	模板 166 第 21 项，Static，ID 1074。初始 (x,y,w,h) = (7,241,27,8) DLU。标题「1」。style=0x50020002，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5a44	label	UiDlg166_ID1003	模板 166 第 22 项，Static，ID 1003。初始 (x,y,w,h) = (122,282,35,8) DLU。标题「Rubi」。style=0x40020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5a6c	comment		模板 166 第 23 项，Button，ID 65535。初始 (x,y,w,h) = (200,1,110,45) DLU。标题「基本能力」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5a94	label	UiDlg166_ID1018	模板 166 第 24 项，Static，ID 1018。初始 (x,y,w,h) = (235,12,12,8) DLU。标题「0」。style=0x50020000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5ab8	comment		模板 166 第 25 项，Static，ID 65535。初始 (x,y,w,h) = (215,12,17,8) DLU。标题「武艺」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5adc	label	UiDlg166_ID1009	模板 166 第 26 项，Static，ID 1009。初始 (x,y,w,h) = (235,23,12,8) DLU。标题「0」。style=0x50020000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5b00	comment		模板 166 第 27 项，Static，ID 65535。初始 (x,y,w,h) = (215,23,17,8) DLU。标题「统制」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5b24	label	UiDlg166_ID1377	模板 166 第 28 项，Static，ID 1377。初始 (x,y,w,h) = (235,34,12,8) DLU。标题「0」。style=0x50020000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5b48	comment		模板 166 第 29 项，Static，ID 65535。初始 (x,y,w,h) = (215,34,17,8) DLU。标题「智谋」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5b6c	label	UiDlg166_ID1378	模板 166 第 30 项，Static，ID 1378。初始 (x,y,w,h) = (285,12,12,8) DLU。标题「0」。style=0x50020000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5b90	comment		模板 166 第 31 项，Static，ID 65535。初始 (x,y,w,h) = (265,12,17,8) DLU。标题「感知」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5bb4	label	UiDlg166_ID1379	模板 166 第 32 项，Static，ID 1379。初始 (x,y,w,h) = (285,23,12,8) DLU。标题「0」。style=0x50020000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5bd8	comment		模板 166 第 33 项，Static，ID 65535。初始 (x,y,w,h) = (265,23,17,8) DLU。标题「胆魄」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5bfc	label	UiDlg166_ID1446	模板 166 第 34 项，Static，ID 1446。初始 (x,y,w,h) = (200,49,110,68) DLU。style=0x50001000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5c1c	label	UiDlg166_ID1486	模板 166 第 35 项，Static，ID 1486。初始 (x,y,w,h) = (202,241,106,9) DLU。标题「??战 ??胜 ??败」。style=0x50020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5c54	label	UiDlg166_ID1444	模板 166 第 36 项，Button，ID 1444。初始 (x,y,w,h) = (200,121,111,107) DLU。标题「技能」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5c78	label	UiDlg166_ID1445	模板 166 第 37 项，Static，ID 1445。初始 (x,y,w,h) = (207,133,99,89) DLU。标题「无」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5c9c	label	UiDlg166_ID100	模板 166 第 38 项，Button，ID 100。初始 (x,y,w,h) = (300,252,54,10) DLU。标题「技能说明」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/166
+wagan.wa	0x5a5cc4	label	UiDlg167_ItemDetail	RT_DIALOG 167，扩展模板。标题「」。初始 (x,y,w,h) = (270,400,251,145) DLU，44 个控件。字体 微软雅黑 9 pt。style=0x800002c1，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5cf4	label	UiDlg167_ID1016	模板 167 第 1 项，Static，ID 1016。初始 (x,y,w,h) = (40,5,64,8) DLU。标题「Item Name」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5d28	label	UiDlg167_ID1452	模板 167 第 2 项，Static，ID 1452。初始 (x,y,w,h) = (57,17,8,8) DLU。标题「99」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5d4c	label	UiDlg167_ID1451	模板 167 第 3 项，Static，ID 1451。初始 (x,y,w,h) = (46,17,8,8) DLU。标题「Lv」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5d70	label	UiDlg167_ID1381	模板 167 第 4 项，Static，ID 1381。初始 (x,y,w,h) = (87,17,40,8) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5d90	label	UiDlg167_ID1453	模板 167 第 5 项，Static，ID 1453。初始 (x,y,w,h) = (73,17,12,8) DLU。标题「Exp」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5db8	label	UiDlg167_ID1045	模板 167 第 6 项，Static，ID 1045。初始 (x,y,w,h) = (10,5,20,20) DLU。style=0x50001803，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5dd8	label	UiDlg167_ID1023	模板 167 第 7 项，Static，ID 1023。初始 (x,y,w,h) = (31,38,24,8) DLU。标题「近战系」。style=0x50020000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5e00	comment		模板 167 第 8 项，Static，ID 65535。初始 (x,y,w,h) = (11,38,20,8) DLU。标题「属性∶」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5e28	label	UiDlg167_ID1018	模板 167 第 9 项，Static，ID 1018。初始 (x,y,w,h) = (31,50,23,8) DLU。标题「9999」。style=0x50020002，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5e50	comment		模板 167 第 10 项，Static，ID 65535。初始 (x,y,w,h) = (11,50,25,8) DLU。标题「价格∶」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5e78	comment		模板 167 第 11 项，Static，ID 65535。初始 (x,y,w,h) = (8,32,50,31) DLU。style=0x50000012，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5e98	label	UiDlg167_ID1025	模板 167 第 12 项，Static，ID 1025。初始 (x,y,w,h) = (66,38,70,8) DLU。标题「E」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5ebc	label	UiDlg167_ID1455	模板 167 第 13 项，Static，ID 1455。初始 (x,y,w,h) = (66,50,70,8) DLU。标题「A」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5ee0	comment		模板 167 第 14 项，Button，ID 65535。初始 (x,y,w,h) = (62,28,76,35) DLU。标题「效果」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5f04	label	UiDlg167_ID1070	模板 167 第 15 项，Static，ID 1070。初始 (x,y,w,h) = (8,68,129,56) DLU。标题「D」。style=0x50001000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5f28	label	UiDlg167_ID1472	模板 167 第 16 项，Static，ID 1472。初始 (x,y,w,h) = (150,16,42,8) DLU。标题「英雄类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5f50	label	UiDlg167_ID1473	模板 167 第 17 项，Static，ID 1473。初始 (x,y,w,h) = (150,24,42,8) DLU。标题「刀兵类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5f78	label	UiDlg167_ID1474	模板 167 第 18 项，Static，ID 1474。初始 (x,y,w,h) = (150,32,42,8) DLU。标题「枪兵类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5fa0	label	UiDlg167_ID1475	模板 167 第 19 项，Static，ID 1475。初始 (x,y,w,h) = (150,40,42,8) DLU。标题「轻骑兵类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5fc8	label	UiDlg167_ID1476	模板 167 第 20 项，Static，ID 1476。初始 (x,y,w,h) = (150,48,42,8) DLU。标题「弓兵类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a5ff0	label	UiDlg167_ID1477	模板 167 第 21 项，Static，ID 1477。初始 (x,y,w,h) = (150,56,42,8) DLU。标题「间谍类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a6018	label	UiDlg167_ID1478	模板 167 第 22 项，Static，ID 1478。初始 (x,y,w,h) = (150,64,42,8) DLU。标题「格斗兵类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a6040	label	UiDlg167_ID1479	模板 167 第 23 项，Static，ID 1479。初始 (x,y,w,h) = (150,72,42,8) DLU。标题「重骑兵类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a6068	label	UiDlg167_ID1480	模板 167 第 24 项，Static，ID 1480。初始 (x,y,w,h) = (150,80,42,8) DLU。标题「僧兵类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a6090	label	UiDlg167_ID1481	模板 167 第 25 项，Static，ID 1481。初始 (x,y,w,h) = (150,88,42,8) DLU。标题「谋士类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a60b8	label	UiDlg167_ID1482	模板 167 第 26 项，Static，ID 1482。初始 (x,y,w,h) = (150,96,42,8) DLU。标题「道士类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a60e0	label	UiDlg167_ID1483	模板 167 第 27 项，Static，ID 1483。初始 (x,y,w,h) = (150,104,42,8) DLU。标题「双刃骑兵类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a610c	label	UiDlg167_ID1484	模板 167 第 28 项，Static，ID 1484。初始 (x,y,w,h) = (150,112,42,8) DLU。标题「锤骑兵类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a6134	label	UiDlg167_ID1485	模板 167 第 29 项，Static，ID 1485。初始 (x,y,w,h) = (200,16,42,8) DLU。标题「燕山骑兵类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a6160	label	UiDlg167_ID1486	模板 167 第 30 项，Static，ID 1486。初始 (x,y,w,h) = (200,24,42,8) DLU。标题「贼兵类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a6188	label	UiDlg167_ID1487	模板 167 第 31 项，Static，ID 1487。初始 (x,y,w,h) = (200,32,42,8) DLU。标题「弓骑兵类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a61b0	label	UiDlg167_ID1488	模板 167 第 32 项，Static，ID 1488。初始 (x,y,w,h) = (200,40,42,8) DLU。标题「雄师类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a61d8	label	UiDlg167_ID1489	模板 167 第 33 项，Static，ID 1489。初始 (x,y,w,h) = (200,48,42,8) DLU。标题「统军类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a6200	label	UiDlg167_ID1490	模板 167 第 34 项，Static，ID 1490。初始 (x,y,w,h) = (200,56,42,8) DLU。标题「国师类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a6228	label	UiDlg167_ID1491	模板 167 第 35 项，Static，ID 1491。初始 (x,y,w,h) = (200,64,42,8) DLU。标题「力士类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a6250	label	UiDlg167_ID1492	模板 167 第 36 项，Static，ID 1492。初始 (x,y,w,h) = (200,72,42,8) DLU。标题「蛮骑兵类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a6278	label	UiDlg167_ID1493	模板 167 第 37 项，Static，ID 1493。初始 (x,y,w,h) = (200,80,42,8) DLU。标题「战车类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a62a0	label	UiDlg167_ID1494	模板 167 第 38 项，Static，ID 1494。初始 (x,y,w,h) = (200,88,42,8) DLU。标题「辎重兵类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a62c8	label	UiDlg167_ID1495	模板 167 第 39 项，Static，ID 1495。初始 (x,y,w,h) = (200,96,42,8) DLU。标题「箭车类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a62f0	label	UiDlg167_ID1496	模板 167 第 40 项，Static，ID 1496。初始 (x,y,w,h) = (200,104,42,8) DLU。标题「玄骑兵类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a6318	label	UiDlg167_ID1497	模板 167 第 41 项，Static，ID 1497。初始 (x,y,w,h) = (200,112,42,8) DLU。标题「倭兵类」。style=0x58020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a6340	comment		模板 167 第 42 项，Button，ID 65535。初始 (x,y,w,h) = (147,5,101,119) DLU。标题「可装备的部队」。style=0x50000307，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a636c	label	UiDlg167_ID2	模板 167 第 43 项，Button，ID 2。初始 (x,y,w,h) = (152,128,45,13) DLU。标题「确认」。style=0x50010000，exStyle=0x20。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a6390	label	UiDlg167_ID1017	模板 167 第 44 项，Static，ID 1017。初始 (x,y,w,h) = (40,4,64,8) DLU。标题「Rubi」。style=0x40020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/167
+wagan.wa	0x5a63b8	label	UiDlg178_OfficerAbilities	RT_DIALOG 178，标准模板。标题「」。初始 (x,y,w,h) = (1,25,96,154) DLU，12 个控件。字体 微软雅黑 9 pt。style=0x40000040，exStyle=0x0。	game/wagan.wa#RT_DIALOG/178
+wagan.wa	0x5a63dc	label	UiDlg178_ID1382	模板 178 第 1 项，Static，ID 1382。初始 (x,y,w,h) = (16,15,63,8) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/178
+wagan.wa	0x5a63f8	comment		模板 178 第 2 项，Button，ID 65535。初始 (x,y,w,h) = (8,5,79,22) DLU。标题「攻击」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/178
+wagan.wa	0x5a6418	label	UiDlg178_ID1384	模板 178 第 3 项，Static，ID 1384。初始 (x,y,w,h) = (16,39,63,8) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/178
+wagan.wa	0x5a6434	comment		模板 178 第 4 项，Button，ID 65535。初始 (x,y,w,h) = (8,29,79,22) DLU。标题「防御」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/178
+wagan.wa	0x5a6454	label	UiDlg178_ID1383	模板 178 第 5 项，Static，ID 1383。初始 (x,y,w,h) = (16,63,63,8) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/178
+wagan.wa	0x5a6470	comment		模板 178 第 6 项，Button，ID 65535。初始 (x,y,w,h) = (8,53,79,22) DLU。标题「精神」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/178
+wagan.wa	0x5a6490	label	UiDlg178_ID1385	模板 178 第 7 项，Static，ID 1385。初始 (x,y,w,h) = (16,87,63,8) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/178
+wagan.wa	0x5a64ac	comment		模板 178 第 8 项，Button，ID 65535。初始 (x,y,w,h) = (8,77,79,22) DLU。标题「反应」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/178
+wagan.wa	0x5a64cc	label	UiDlg178_ID1386	模板 178 第 9 项，Static，ID 1386。初始 (x,y,w,h) = (16,111,63,8) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/178
+wagan.wa	0x5a64e8	comment		模板 178 第 10 项，Button，ID 65535。初始 (x,y,w,h) = (8,101,79,22) DLU。标题「士气」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/178
+wagan.wa	0x5a6508	label	UiDlg178_ID1008	模板 178 第 11 项，Static，ID 1008。初始 (x,y,w,h) = (42,135,35,8) DLU。标题「99」。style=0x50000002，exStyle=0x0。	game/wagan.wa#RT_DIALOG/178
+wagan.wa	0x5a6528	comment		模板 178 第 12 项，Button，ID 65535。初始 (x,y,w,h) = (8,125,79,22) DLU。标题「机动」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/178
+wagan.wa	0x5a6548	label	UiDlg179_OfficerEquipment	RT_DIALOG 179，标准模板。标题「」。初始 (x,y,w,h) = (1,25,96,154) DLU，19 个控件。字体 微软雅黑 9 pt。style=0x40000040，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a656c	label	UiDlg179_ID1412	模板 179 第 1 项，Static，ID 1412。初始 (x,y,w,h) = (11,115,20,20) DLU。style=0x50001003，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a6588	label	UiDlg179_ID1411	模板 179 第 2 项，Static，ID 1411。初始 (x,y,w,h) = (11,65,20,20) DLU。style=0x50001003，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a65a4	label	UiDlg179_ID1410	模板 179 第 3 项，Static，ID 1410。初始 (x,y,w,h) = (11,15,20,20) DLU。style=0x50001003，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a65c0	label	UiDlg179_ID1391	模板 179 第 4 项，Static，ID 1391。初始 (x,y,w,h) = (11,4,73,8) DLU。标题「Wepon:」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a65e8	label	UiDlg179_ID1392	模板 179 第 5 项，Static，ID 1392。初始 (x,y,w,h) = (52,16,8,8) DLU。标题「99」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a6608	label	UiDlg179_ID1418	模板 179 第 6 项，Static，ID 1418。初始 (x,y,w,h) = (37,16,8,8) DLU。标题「Lv」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a6628	label	UiDlg179_ID1422	模板 179 第 7 项，Static，ID 1422。初始 (x,y,w,h) = (52,26,33,8) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a6644	label	UiDlg179_ID1419	模板 179 第 8 项，Static，ID 1419。初始 (x,y,w,h) = (37,26,12,8) DLU。标题「Exp」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a6664	label	UiDlg179_ID1401	模板 179 第 9 项，Static，ID 1401。初始 (x,y,w,h) = (13,39,72,8) DLU。标题「Effect」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a668c	label	UiDlg179_ID1394	模板 179 第 10 项，Static，ID 1394。初始 (x,y,w,h) = (11,54,73,8) DLU。标题「Armor:」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a66b4	label	UiDlg179_ID1395	模板 179 第 11 项，Static，ID 1395。初始 (x,y,w,h) = (52,66,8,8) DLU。标题「99」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a66d4	label	UiDlg179_ID1420	模板 179 第 12 项，Static，ID 1420。初始 (x,y,w,h) = (37,66,8,8) DLU。标题「Lv」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a66f4	label	UiDlg179_ID1423	模板 179 第 13 项，Static，ID 1423。初始 (x,y,w,h) = (52,76,33,8) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a6710	label	UiDlg179_ID1421	模板 179 第 14 项，Static，ID 1421。初始 (x,y,w,h) = (37,76,12,8) DLU。标题「Exp」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a6730	label	UiDlg179_ID1400	模板 179 第 15 项，Static，ID 1400。初始 (x,y,w,h) = (13,90,72,8) DLU。标题「Effect」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a6758	label	UiDlg179_ID1444	模板 179 第 16 项，Static，ID 1444。初始 (x,y,w,h) = (2,49,92,1) DLU。style=0x50001007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a6774	label	UiDlg179_ID1445	模板 179 第 17 项，Static，ID 1445。初始 (x,y,w,h) = (2,100,92,1) DLU。style=0x50001007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a6790	label	UiDlg179_ID1397	模板 179 第 18 项，Static，ID 1397。初始 (x,y,w,h) = (11,104,73,8) DLU。标题「Sub Item:」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a67bc	label	UiDlg179_ID1402	模板 179 第 19 项，Static，ID 1402。初始 (x,y,w,h) = (12,140,73,8) DLU。标题「Effect」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/179
+wagan.wa	0x5a67e4	label	UiDlg186_UnitList	RT_DIALOG 186，扩展模板。标题「部队情报一览」。初始 (x,y,w,h) = (0,0,387,177) DLU，4 个控件。字体 微软雅黑 9 pt。style=0x80c808c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/186
+wagan.wa	0x5a6820	label	UiDlg186_ID2	模板 186 第 1 项，Button，ID 2。初始 (x,y,w,h) = (338,160,45,13) DLU。标题「确定」。style=0x50010000，exStyle=0x20。	game/wagan.wa#RT_DIALOG/186
+wagan.wa	0x5a6844	label	UiDlg186_ID1026	模板 186 第 2 项，SysListView32，ID 1026。初始 (x,y,w,h) = (4,2,379,153) DLU。标题「List2」。style=0x50810405，exStyle=0x0。	game/wagan.wa#RT_DIALOG/186
+wagan.wa	0x5a6888	label	UiDlg186_ID1033	模板 186 第 3 项，Button，ID 1033。初始 (x,y,w,h) = (13,164,35,9) DLU。标题「我军」。style=0x50020009，exStyle=0x0。	game/wagan.wa#RT_DIALOG/186
+wagan.wa	0x5a68ac	label	UiDlg186_ID1043	模板 186 第 4 项，Button，ID 1043。初始 (x,y,w,h) = (53,164,30,9) DLU。标题「敌军」。style=0x50000009，exStyle=0x0。	game/wagan.wa#RT_DIALOG/186
+wagan.wa	0x5a68d0	label	UiDlg193_TitleMenu	RT_DIALOG 193，标准模板。标题「瓦岗山异闻录」。初始 (x,y,w,h) = (0,0,135,95) DLU，4 个控件。字体 微软雅黑 9 pt。style=0x80c008c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/193
+wagan.wa	0x5a6900	label	UiDlg193_ID1027	模板 193 第 1 项，Button，ID 1027。初始 (x,y,w,h) = (8,7,117,20) DLU。标题「新游戏」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/193
+wagan.wa	0x5a6920	label	UiDlg193_ID1028	模板 193 第 2 项，Button，ID 1028。初始 (x,y,w,h) = (8,27,117,20) DLU。标题「读取进度」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/193
+wagan.wa	0x5a6944	label	UiDlg193_ID1058	模板 193 第 3 项，Button，ID 1058。初始 (x,y,w,h) = (8,47,117,20) DLU。标题「环境设定」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/193
+wagan.wa	0x5a6968	label	UiDlg193_ID1059	模板 193 第 4 项，Button，ID 1059。初始 (x,y,w,h) = (8,67,117,20) DLU。标题「结束游戏」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/193
+wagan.wa	0x5a6990	label	UiDlg200_OfficerStrategies	RT_DIALOG 200，标准模板。标题「」。初始 (x,y,w,h) = (1,25,96,154) DLU，1 个控件。字体 微软雅黑 9 pt。style=0x40000040，exStyle=0x0。	game/wagan.wa#RT_DIALOG/200
+wagan.wa	0x5a69b4	label	UiDlg200_ID1313	模板 200 第 1 项，SysListView32，ID 1313。初始 (x,y,w,h) = (8,1,79,152) DLU。标题「List1」。style=0x50800445，exStyle=0x0。	game/wagan.wa#RT_DIALOG/200
+wagan.wa	0x5a69f0	label	UiDlg205_Child205	RT_DIALOG 205，扩展模板。标题「」。初始 (x,y,w,h) = (1,25,96,154) DLU，0 个控件。字体 微软雅黑 9 pt。style=0x40000040，exStyle=0x0。	game/wagan.wa#RT_DIALOG/205
+wagan.wa	0x5a6a20	label	UiDlg236_Sortie	RT_DIALOG 236，扩展模板。标题「选择武将」。初始 (x,y,w,h) = (0,0,419,366) DLU，48 个控件。字体 宋体 8 pt。style=0x80c800c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6a54	label	UiDlg236_ID1	模板 236 第 1 项，Button，ID 1。初始 (x,y,w,h) = (36,344,57,14) DLU。标题「决定」。style=0x58000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6a78	label	UiDlg236_ID2	模板 236 第 2 项，Button，ID 2。初始 (x,y,w,h) = (117,344,57,14) DLU。标题「取消」。style=0x50010001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6a9c	label	UiDlg236_ID1087	模板 236 第 3 项，Static，ID 1087。初始 (x,y,w,h) = (4,5,266,204) DLU。style=0x5000100f，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6abc	label	UiDlg236_ID1388	模板 236 第 4 项，Static，ID 1388。初始 (x,y,w,h) = (27,210,85,9) DLU。标题「Count   ( 99 / 99 )」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6b04	label	UiDlg236_ID1089	模板 236 第 5 项，Static，ID 1089。初始 (x,y,w,h) = (4,220,266,72) DLU。style=0x5000100f，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6b24	label	UiDlg236_ID1139	模板 236 第 6 项，Static，ID 1139。初始 (x,y,w,h) = (358,13,37,10) DLU。标题「Name」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6b4c	label	UiDlg236_ID1141	模板 236 第 7 项，Static，ID 1141。初始 (x,y,w,h) = (363,25,43,10) DLU。标题「Attribute」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6b80	label	UiDlg236_ID1017	模板 236 第 8 项，Static，ID 1017。初始 (x,y,w,h) = (387,37,12,10) DLU。标题「99」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6ba4	comment		模板 236 第 9 项，Static，ID 65535。初始 (x,y,w,h) = (365,37,10,10) DLU。标题「Lv」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6bc8	label	UiDlg236_ID1076	模板 236 第 10 项，Static，ID 1076。初始 (x,y,w,h) = (276,21,80,80) DLU。style=0x5000100f，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6be8	label	UiDlg236_ID1018	模板 236 第 11 项，Static，ID 1018。初始 (x,y,w,h) = (386,50,12,10) DLU。标题「100」。style=0x50020000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6c10	comment		模板 236 第 12 项，Static，ID 65535。初始 (x,y,w,h) = (362,50,18,10) DLU。标题「武艺」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6c34	label	UiDlg236_ID1009	模板 236 第 13 项，Static，ID 1009。初始 (x,y,w,h) = (386,63,12,10) DLU。标题「100」。style=0x50020000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6c5c	comment		模板 236 第 14 项，Static，ID 65535。初始 (x,y,w,h) = (362,63,18,10) DLU。标题「统制」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6c80	label	UiDlg236_ID1377	模板 236 第 15 项，Static，ID 1377。初始 (x,y,w,h) = (385,76,12,10) DLU。标题「100」。style=0x50020000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6ca8	comment		模板 236 第 16 项，Static，ID 65535。初始 (x,y,w,h) = (362,76,18,10) DLU。标题「智谋」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6ccc	label	UiDlg236_ID1378	模板 236 第 17 项，Static，ID 1378。初始 (x,y,w,h) = (386,89,12,10) DLU。标题「100」。style=0x50020000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6cf4	comment		模板 236 第 18 项，Static，ID 65535。初始 (x,y,w,h) = (362,89,18,10) DLU。标题「感知」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6d18	label	UiDlg236_ID1379	模板 236 第 19 项，Static，ID 1379。初始 (x,y,w,h) = (386,102,12,10) DLU。标题「100」。style=0x50020000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6d40	comment		模板 236 第 20 项，Static，ID 65535。初始 (x,y,w,h) = (362,102,18,10) DLU。标题「胆魄」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6d64	label	UiDlg236_ID1376	模板 236 第 21 项，Static，ID 1376。初始 (x,y,w,h) = (285,125,87,7) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6d84	label	UiDlg236_ID1022	模板 236 第 22 项，Static，ID 1022。初始 (x,y,w,h) = (382,124,18,10) DLU。标题「1」。style=0x50000002，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6da8	comment		模板 236 第 23 项，Button，ID 65535。初始 (x,y,w,h) = (281,111,125,24) DLU。标题「HP」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6dcc	label	UiDlg236_ID1380	模板 236 第 24 项，Static，ID 1380。初始 (x,y,w,h) = (285,152,87,7) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6dec	label	UiDlg236_ID1011	模板 236 第 25 项，Static，ID 1011。初始 (x,y,w,h) = (382,151,18,10) DLU。标题「1」。style=0x50000002，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6e10	comment		模板 236 第 26 项，Button，ID 65535。初始 (x,y,w,h) = (281,138,125,24) DLU。标题「MP」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6e34	label	UiDlg236_ID1381	模板 236 第 27 项，Static，ID 1381。初始 (x,y,w,h) = (285,179,87,7) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6e54	label	UiDlg236_ID1013	模板 236 第 28 项，Static，ID 1013。初始 (x,y,w,h) = (382,178,18,10) DLU。标题「1」。style=0x50000002，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6e78	comment		模板 236 第 29 项，Button，ID 65535。初始 (x,y,w,h) = (281,165,125,24) DLU。标题「Exp」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6ea0	label	UiDlg236_ID1382	模板 236 第 30 项，Static，ID 1382。初始 (x,y,w,h) = (285,206,87,7) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6ec0	label	UiDlg236_ID1006	模板 236 第 31 项，Static，ID 1006。初始 (x,y,w,h) = (382,205,18,10) DLU。标题「1」。style=0x50000002，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6ee4	comment		模板 236 第 32 项，Button，ID 65535。初始 (x,y,w,h) = (281,192,125,24) DLU。标题「攻击」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6f08	label	UiDlg236_ID1384	模板 236 第 33 项，Static，ID 1384。初始 (x,y,w,h) = (285,233,87,7) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6f28	label	UiDlg236_ID1024	模板 236 第 34 项，Static，ID 1024。初始 (x,y,w,h) = (382,232,18,10) DLU。标题「1」。style=0x50000002，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6f4c	comment		模板 236 第 35 项，Button，ID 65535。初始 (x,y,w,h) = (281,218,125,24) DLU。标题「防御」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6f70	label	UiDlg236_ID1383	模板 236 第 36 项，Static，ID 1383。初始 (x,y,w,h) = (285,260,87,7) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6f90	label	UiDlg236_ID1023	模板 236 第 37 项，Static，ID 1023。初始 (x,y,w,h) = (382,259,18,10) DLU。标题「1」。style=0x50020002，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6fb4	comment		模板 236 第 38 项，Button，ID 65535。初始 (x,y,w,h) = (281,246,125,24) DLU。标题「精神」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6fd8	label	UiDlg236_ID1385	模板 236 第 39 项，Static，ID 1385。初始 (x,y,w,h) = (285,287,87,7) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a6ff8	label	UiDlg236_ID1012	模板 236 第 40 项，Static，ID 1012。初始 (x,y,w,h) = (382,286,18,10) DLU。标题「1」。style=0x50000002，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a701c	comment		模板 236 第 41 项，Button，ID 65535。初始 (x,y,w,h) = (281,273,125,24) DLU。标题「反应」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a7040	label	UiDlg236_ID1386	模板 236 第 42 项，Static，ID 1386。初始 (x,y,w,h) = (285,314,87,7) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a7060	label	UiDlg236_ID1007	模板 236 第 43 项，Static，ID 1007。初始 (x,y,w,h) = (382,313,18,10) DLU。标题「1」。style=0x50000002，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a7084	comment		模板 236 第 44 项，Button，ID 65535。初始 (x,y,w,h) = (281,300,125,24) DLU。标题「士气」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a70a8	label	UiDlg236_ID1008	模板 236 第 45 项，Static，ID 1008。初始 (x,y,w,h) = (382,340,18,10) DLU。标题「99」。style=0x50000002，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a70cc	comment		模板 236 第 46 项，Button，ID 65535。初始 (x,y,w,h) = (281,330,125,23) DLU。标题「机动」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a70f0	comment		模板 236 第 47 项，Button，ID 65535。初始 (x,y,w,h) = (273,3,141,360) DLU。标题「武将情报」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a7118	label	UiDlg236_ID1001	模板 236 第 48 项，Button，ID 1001。初始 (x,y,w,h) = (207,344,60,14) DLU。标题「战场位置」。style=0x58010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/236
+wagan.wa	0x5a7154	label	UiDlg242_BattleItems	RT_DIALOG 242，标准模板。标题「」。初始 (x,y,w,h) = (0,0,170,181) DLU，2 个控件。字体 微软雅黑 9 pt。style=0x800000c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/242
+wagan.wa	0x5a7178	label	UiDlg242_ID2	模板 242 第 1 项，Button，ID 2。初始 (x,y,w,h) = (118,166,50,14) DLU。标题「取消」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/242
+wagan.wa	0x5a7198	label	UiDlg242_ID1313	模板 242 第 2 项，SysListView32，ID 1313。初始 (x,y,w,h) = (0,2,168,160) DLU。标题「List1」。style=0x50810445，exStyle=0x0。	game/wagan.wa#RT_DIALOG/242
+wagan.wa	0x5a71d4	label	UiDlg279_BattleCommands	RT_DIALOG 279，标准模板。标题「」。初始 (x,y,w,h) = (0,0,56,99) DLU，8 个控件。字体 微软雅黑 9 pt。style=0x800000c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/279
+wagan.wa	0x5a71f8	label	UiDlg279_ID2	模板 279 第 1 项，Button，ID 2。初始 (x,y,w,h) = (0,102,55,14) DLU。标题「取消」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/279
+wagan.wa	0x5a7218	label	UiDlg279_ID1287	模板 279 第 2 项，Button，ID 1287。初始 (x,y,w,h) = (0,1,55,14) DLU。标题「攻击」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/279
+wagan.wa	0x5a7238	label	UiDlg279_ID1290	模板 279 第 3 项，Button，ID 1290。初始 (x,y,w,h) = (0,15,55,14) DLU。标题「绝招」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/279
+wagan.wa	0x5a7258	label	UiDlg279_ID1293	模板 279 第 4 项，Button，ID 1293。初始 (x,y,w,h) = (0,29,55,14) DLU。标题「围攻」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/279
+wagan.wa	0x5a7278	label	UiDlg279_ID1288	模板 279 第 5 项，Button，ID 1288。初始 (x,y,w,h) = (0,43,55,14) DLU。标题「策略」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/279
+wagan.wa	0x5a7298	label	UiDlg279_ID1292	模板 279 第 6 项，Button，ID 1292。初始 (x,y,w,h) = (0,57,55,14) DLU。标题「交给」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/279
+wagan.wa	0x5a72b8	label	UiDlg279_ID1289	模板 279 第 7 项，Button，ID 1289。初始 (x,y,w,h) = (0,71,55,14) DLU。标题「道具」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/279
+wagan.wa	0x5a72d8	label	UiDlg279_ID1291	模板 279 第 8 项，Button，ID 1291。初始 (x,y,w,h) = (0,85,55,14) DLU。标题「待命」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/279
+wagan.wa	0x5a72f8	label	UiDlg282_BattleStrategies	RT_DIALOG 282，标准模板。标题「」。初始 (x,y,w,h) = (0,0,161,191) DLU，5 个控件。字体 微软雅黑 9 pt。style=0x800000c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/282
+wagan.wa	0x5a731c	label	UiDlg282_ID2	模板 282 第 1 项，Button，ID 2。初始 (x,y,w,h) = (110,176,50,14) DLU。标题「取消」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/282
+wagan.wa	0x5a733c	label	UiDlg282_ID1380	模板 282 第 2 项，Static，ID 1380。初始 (x,y,w,h) = (50,2,57,8) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/282
+wagan.wa	0x5a7358	label	UiDlg282_ID1485	模板 282 第 3 项，Static，ID 1485。初始 (x,y,w,h) = (38,2,10,8) DLU。标题「MP」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/282
+wagan.wa	0x5a7378	label	UiDlg282_ID1002	模板 282 第 4 项，Static，ID 1002。初始 (x,y,w,h) = (3,2,28,8) DLU。标题「Name」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/282
+wagan.wa	0x5a739c	label	UiDlg282_ID1313	模板 282 第 5 项，SysListView32，ID 1313。初始 (x,y,w,h) = (1,13,159,160) DLU。标题「List1」。style=0x50810445，exStyle=0x0。	game/wagan.wa#RT_DIALOG/282
+wagan.wa	0x5a73d8	label	UiDlg284_OfficerClass	RT_DIALOG 284，标准模板。标题「」。初始 (x,y,w,h) = (1,25,96,154) DLU，21 个控件。字体 微软雅黑 9 pt。style=0x40000040，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a73fc	label	UiDlg284_ID1018	模板 284 第 1 项，Static，ID 1018。初始 (x,y,w,h) = (8,1,28,36) DLU。style=0x5000100f，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a7418	label	UiDlg284_ID1016	模板 284 第 2 项，Static，ID 1016。初始 (x,y,w,h) = (41,3,32,8) DLU。标题「Attribute」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a7444	label	UiDlg284_ID1448	模板 284 第 3 项，Static，ID 1448。初始 (x,y,w,h) = (63,15,24,8) DLU。标题「Sword」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a7468	comment		模板 284 第 4 项，Static，ID 65535。初始 (x,y,w,h) = (41,15,20,8) DLU。标题「武器:」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a7488	label	UiDlg284_ID1447	模板 284 第 5 项，Static，ID 1447。初始 (x,y,w,h) = (63,25,24,8) DLU。标题「Armor」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a74ac	comment		模板 284 第 6 项，Static，ID 65535。初始 (x,y,w,h) = (41,25,20,8) DLU。标题「护具:」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a74cc	label	UiDlg284_ID1140	模板 284 第 7 项，Static，ID 1140。初始 (x,y,w,h) = (34,40,8,8) DLU。标题「A」。style=0x50020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a74e8	comment		模板 284 第 8 项，Static，ID 65535。初始 (x,y,w,h) = (8,40,24,8) DLU。标题「攻击」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a7508	label	UiDlg284_ID1009	模板 284 第 9 项，Static，ID 1009。初始 (x,y,w,h) = (34,50,8,8) DLU。标题「A」。style=0x50020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a7524	comment		模板 284 第 10 项，Static，ID 65535。初始 (x,y,w,h) = (8,50,24,8) DLU。标题「防御」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a7544	label	UiDlg284_ID1377	模板 284 第 11 项，Static，ID 1377。初始 (x,y,w,h) = (34,60,8,8) DLU。标题「A」。style=0x50020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a7560	comment		模板 284 第 12 项，Static，ID 65535。初始 (x,y,w,h) = (8,60,24,8) DLU。标题「精神」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a7580	label	UiDlg284_ID1378	模板 284 第 13 项，Static，ID 1378。初始 (x,y,w,h) = (34,70,8,8) DLU。标题「A」。style=0x50020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a759c	comment		模板 284 第 14 项，Static，ID 65535。初始 (x,y,w,h) = (8,70,22,8) DLU。标题「反应」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a75bc	label	UiDlg284_ID1379	模板 284 第 15 项，Static，ID 1379。初始 (x,y,w,h) = (34,80,8,8) DLU。标题「A」。style=0x50020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a75d8	comment		模板 284 第 16 项，Static，ID 65535。初始 (x,y,w,h) = (8,80,22,8) DLU。标题「士气」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a75f8	label	UiDlg284_ID1380	模板 284 第 17 项，Static，ID 1380。初始 (x,y,w,h) = (34,90,8,8) DLU。标题「A」。style=0x50020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a7614	comment		模板 284 第 18 项，Static，ID 65535。初始 (x,y,w,h) = (8,90,24,8) DLU。标题「机动」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a7634	label	UiDlg284_ID1449	模板 284 第 19 项，Static，ID 1449。初始 (x,y,w,h) = (50,51,39,45) DLU。style=0x5000180f，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a7650	comment		模板 284 第 20 项，Static，ID 65535。初始 (x,y,w,h) = (48,41,36,8) DLU。标题「攻击范围」。style=0x50000001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a7674	label	UiDlg284_ID1446	模板 284 第 21 项，Static，ID 1446。初始 (x,y,w,h) = (7,102,82,50) DLU。style=0x50001000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/284
+wagan.wa	0x5a7690	label	UiDlg285_StrategyDetail	RT_DIALOG 285，扩展模板。标题「」。初始 (x,y,w,h) = (270,400,175,144) DLU，16 个控件。字体 微软雅黑 9 pt。style=0x800000c1，exStyle=0x0。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a76c0	label	UiDlg285_ID1314	模板 285 第 1 项，Static，ID 1314。初始 (x,y,w,h) = (39,12,64,8) DLU。标题「Magic Name」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a76f4	label	UiDlg285_ID1318	模板 285 第 2 项，Static，ID 1318。初始 (x,y,w,h) = (12,6,20,20) DLU。style=0x50000003，exStyle=0x0。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a7714	label	UiDlg285_ID1023	模板 285 第 3 项，Static，ID 1023。初始 (x,y,w,h) = (48,38,35,8) DLU。标题「Effect」。style=0x50020000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a7740	comment		模板 285 第 4 项，Static，ID 65535。初始 (x,y,w,h) = (10,38,28,8) DLU。标题「效果」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a7764	comment		模板 285 第 5 项，Static，ID 65535。初始 (x,y,w,h) = (4,32,89,31) DLU。style=0x50000012，exStyle=0x0。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a7784	label	UiDlg285_ID1010	模板 285 第 6 项，Static，ID 1010。初始 (x,y,w,h) = (71,50,12,8) DLU。标题「99」。style=0x50020002，exStyle=0x0。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a77a8	comment		模板 285 第 7 项，Static，ID 65535。初始 (x,y,w,h) = (10,50,33,8) DLU。标题「消耗ＭＰ」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a77d0	label	UiDlg285_ID1319	模板 285 第 8 项，Static，ID 1319。初始 (x,y,w,h) = (131,14,36,43) DLU。style=0x5000180f，exStyle=0x0。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a77f0	comment		模板 285 第 9 项，Button，ID 65535。初始 (x,y,w,h) = (126,4,45,58) DLU。标题「可能范围」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a7818	label	UiDlg285_ID1320	模板 285 第 10 项，Static，ID 1320。初始 (x,y,w,h) = (131,76,36,43) DLU。style=0x5000180f，exStyle=0x0。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a7838	comment		模板 285 第 11 项，Button，ID 65535。初始 (x,y,w,h) = (126,66,45,58) DLU。标题「影响范围」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a7860	label	UiDlg285_ID1317	模板 285 第 12 项，Static，ID 1317。初始 (x,y,w,h) = (4,68,118,56) DLU。标题「D」。style=0x50001000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a7884	label	UiDlg285_ID2	模板 285 第 13 项，Button，ID 2。初始 (x,y,w,h) = (126,127,45,13) DLU。标题「确认」。style=0x50010000，exStyle=0x20。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a78a8	comment		模板 285 第 14 项，Static，ID 65535。初始 (x,y,w,h) = (41,49,8,8) DLU。标题「:」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a78cc	comment		模板 285 第 15 项，Static，ID 65535。初始 (x,y,w,h) = (41,38,8,8) DLU。标题「:」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a78f0	label	UiDlg285_ID1315	模板 285 第 16 项，Static，ID 1315。初始 (x,y,w,h) = (39,4,64,8) DLU。标题「Rubi」。style=0x40020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/285
+wagan.wa	0x5a7918	label	UiDlg297_TownAction	RT_DIALOG 297，标准模板。标题「」。初始 (x,y,w,h) = (0,0,75,64) DLU，1 个控件。字体 微软雅黑 9 pt。style=0x40800240，exStyle=0x0。	game/wagan.wa#RT_DIALOG/297
+wagan.wa	0x5a793c	label	UiDlg297_ID1387	模板 297 第 1 项，Button，ID 1387。初始 (x,y,w,h) = (0,0,53,66) DLU。style=0x50014080，exStyle=0x0。	game/wagan.wa#RT_DIALOG/297
+wagan.wa	0x5a7958	label	UiDlg320_Quantity	RT_DIALOG 320，扩展模板。标题「输入数值」。初始 (x,y,w,h) = (110,50,140,53) DLU，5 个控件。字体 微软雅黑 9 pt。style=0x80c000c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/320
+wagan.wa	0x5a7990	label	UiDlg320_ID1	模板 320 第 1 项，Button，ID 1。初始 (x,y,w,h) = (15,32,50,14) DLU。标题「OK」。style=0x50010001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/320
+wagan.wa	0x5a79b4	label	UiDlg320_ID2	模板 320 第 2 项，Button，ID 2。初始 (x,y,w,h) = (73,32,50,14) DLU。标题「取消」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/320
+wagan.wa	0x5a79d8	label	UiDlg320_ID1437	模板 320 第 3 项，Edit，ID 1437。初始 (x,y,w,h) = (82,7,29,16) DLU。style=0x50832006，exStyle=0x21201。	game/wagan.wa#RT_DIALOG/320
+wagan.wa	0x5a79f8	label	UiDlg320_ID1438	模板 320 第 4 项，msctls_updown32，ID 1438。初始 (x,y,w,h) = (112,7,14,16) DLU。标题「Spin1」。style=0x50000032，exStyle=0x0。	game/wagan.wa#RT_DIALOG/320
+wagan.wa	0x5a7a40	label	UiDlg320_ID1436	模板 320 第 5 项，Static，ID 1436。初始 (x,y,w,h) = (11,11,69,11) DLU。标题「Count ( 1- 99 )∶」。style=0x50020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/320
+wagan.wa	0x5a7a80	label	UiDlg325_Inventory	RT_DIALOG 325，标准模板。标题「道具一览」。初始 (x,y,w,h) = (0,0,318,209) DLU，6 个控件。字体 微软雅黑 9 pt。style=0x80c800c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/325
+wagan.wa	0x5a7aac	label	UiDlg325_ID2	模板 325 第 1 项，Button，ID 2。初始 (x,y,w,h) = (267,193,50,14) DLU。标题「确定」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/325
+wagan.wa	0x5a7acc	label	UiDlg325_ID1457	模板 325 第 2 项，SysListView32，ID 1457。初始 (x,y,w,h) = (2,15,307,173) DLU。标题「List1」。style=0x50810445，exStyle=0x0。	game/wagan.wa#RT_DIALOG/325
+wagan.wa	0x5a7b08	label	UiDlg325_ID1003	模板 325 第 3 项，SysListView32，ID 1003。初始 (x,y,w,h) = (2,15,253,173) DLU。标题「List1」。style=0x50810445，exStyle=0x0。	game/wagan.wa#RT_DIALOG/325
+wagan.wa	0x5a7b44	label	UiDlg325_ID1029	模板 325 第 4 项，SysTabControl32，ID 1029。初始 (x,y,w,h) = (1,1,316,190) DLU。标题「Tab1」。style=0x5001a000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/325
+wagan.wa	0x5a7b84	comment		模板 325 第 5 项，Static，ID 65535。初始 (x,y,w,h) = (5,198,58,8) DLU。标题「仓库装备现存量」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/325
+wagan.wa	0x5a7bac	label	UiDlg325_ID2000	模板 325 第 6 项，Static，ID 2000。初始 (x,y,w,h) = (62,197,32,10) DLU。标题「200/200」。style=0x50021001，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/325
+wagan.wa	0x5a7bd4	label	UiDlg327_Buy	RT_DIALOG 327，扩展模板。标题「买进」。初始 (x,y,w,h) = (0,0,404,227) DLU，60 个控件。字体 微软雅黑 9 pt。style=0x80c800c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7c08	label	UiDlg327_ID2	模板 327 第 1 项，Button，ID 2。初始 (x,y,w,h) = (191,210,41,15) DLU。标题「结束」。style=0x50030000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7c2c	label	UiDlg327_ID1141	模板 327 第 2 项，Static，ID 1141。初始 (x,y,w,h) = (155,213,27,10) DLU。标题「999999」。style=0x50021000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7c58	comment		模板 327 第 3 项，Static，ID 65535。初始 (x,y,w,h) = (129,214,24,8) DLU。标题「现金」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7c7c	label	UiDlg327_ID1457	模板 327 第 4 项，SysListView32，ID 1457。初始 (x,y,w,h) = (9,27,224,173) DLU。标题「List1」。style=0x50810445，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7cc0	label	UiDlg327_ID1003	模板 327 第 5 项，SysListView32，ID 1003。初始 (x,y,w,h) = (9,27,224,173) DLU。标题「List1」。style=0x50810445，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7d04	label	UiDlg327_ID1389	模板 327 第 6 项，SysTabControl32，ID 1389。初始 (x,y,w,h) = (6,12,226,192) DLU。标题「Tab1」。style=0x5001a000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7d48	comment		模板 327 第 7 项，Button，ID 65535。初始 (x,y,w,h) = (2,3,235,204) DLU。标题「商品列表」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7d70	label	UiDlg327_ID1098	模板 327 第 8 项，ComboBox，ID 1098。初始 (x,y,w,h) = (253,6,100,110) DLU。style=0x50210023，exStyle=0x200。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7d90	label	UiDlg327_ID1137	模板 327 第 9 项，Static，ID 1137。初始 (x,y,w,h) = (372,8,9,9) DLU。标题「99」。style=0x50000000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7db4	label	UiDlg327_ID1458	模板 327 第 10 项，Static，ID 1458。初始 (x,y,w,h) = (360,8,8,8) DLU。标题「Lv」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7dd8	label	UiDlg327_ID1173	模板 327 第 11 项，Static，ID 1173。初始 (x,y,w,h) = (279,114,18,10) DLU。标题「1000」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7e00	label	UiDlg327_ID1016	模板 327 第 12 项，Static，ID 1016。初始 (x,y,w,h) = (303,114,17,10) DLU。标题「+999」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7e28	label	UiDlg327_ID1459	模板 327 第 13 项，Static，ID 1459。初始 (x,y,w,h) = (248,114,24,8) DLU。标题「HP」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7e4c	label	UiDlg327_ID1174	模板 327 第 14 项，Static，ID 1174。初始 (x,y,w,h) = (279,128,18,10) DLU。标题「1000」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7e74	label	UiDlg327_ID1017	模板 327 第 15 项，Static，ID 1017。初始 (x,y,w,h) = (303,128,17,10) DLU。标题「+999」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7e9c	label	UiDlg327_ID1460	模板 327 第 16 项，Static，ID 1460。初始 (x,y,w,h) = (248,128,24,8) DLU。标题「MP」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7ec0	label	UiDlg327_ID1179	模板 327 第 17 项，Static，ID 1179。初始 (x,y,w,h) = (279,142,18,10) DLU。标题「1000」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7ee8	label	UiDlg327_ID1178	模板 327 第 18 项，Static，ID 1178。初始 (x,y,w,h) = (303,142,17,10) DLU。标题「+999」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7f10	label	UiDlg327_ID1461	模板 327 第 19 项，Static，ID 1461。初始 (x,y,w,h) = (248,142,25,8) DLU。标题「攻击」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7f34	label	UiDlg327_ID1180	模板 327 第 20 项，Static，ID 1180。初始 (x,y,w,h) = (279,156,18,10) DLU。标题「1000」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7f5c	label	UiDlg327_ID1177	模板 327 第 21 项，Static，ID 1177。初始 (x,y,w,h) = (303,156,17,10) DLU。标题「+999」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7f84	label	UiDlg327_ID1462	模板 327 第 22 项，Static，ID 1462。初始 (x,y,w,h) = (248,156,25,8) DLU。标题「防御」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7fa8	label	UiDlg327_ID1181	模板 327 第 23 项，Static，ID 1181。初始 (x,y,w,h) = (279,170,18,10) DLU。标题「1000」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7fd0	label	UiDlg327_ID1176	模板 327 第 24 项，Static，ID 1176。初始 (x,y,w,h) = (302,170,17,10) DLU。标题「+999」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a7ff8	label	UiDlg327_ID1463	模板 327 第 25 项，Static，ID 1463。初始 (x,y,w,h) = (248,170,25,8) DLU。标题「精神」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a801c	label	UiDlg327_ID1159	模板 327 第 26 项，Static，ID 1159。初始 (x,y,w,h) = (279,184,18,10) DLU。标题「1000」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8044	label	UiDlg327_ID1019	模板 327 第 27 项，Static，ID 1019。初始 (x,y,w,h) = (302,184,17,10) DLU。标题「+999」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a806c	label	UiDlg327_ID1464	模板 327 第 28 项，Static，ID 1464。初始 (x,y,w,h) = (248,184,25,8) DLU。标题「反应」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8090	label	UiDlg327_ID1182	模板 327 第 29 项，Static，ID 1182。初始 (x,y,w,h) = (279,198,18,10) DLU。标题「1000」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a80b8	label	UiDlg327_ID1015	模板 327 第 30 项，Static，ID 1015。初始 (x,y,w,h) = (302,198,17,10) DLU。标题「+999」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a80e0	label	UiDlg327_ID1465	模板 327 第 31 项，Static，ID 1465。初始 (x,y,w,h) = (248,198,24,8) DLU。标题「士气」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8104	label	UiDlg327_ID1183	模板 327 第 32 项，Static，ID 1183。初始 (x,y,w,h) = (279,212,18,10) DLU。标题「1000」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a812c	label	UiDlg327_ID1018	模板 327 第 33 项，Static，ID 1018。初始 (x,y,w,h) = (302,212,17,10) DLU。标题「+999」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8154	label	UiDlg327_ID1466	模板 327 第 34 项，Static，ID 1466。初始 (x,y,w,h) = (248,212,26,8) DLU。标题「机动」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8178	label	UiDlg327_ID1391	模板 327 第 35 项，Static，ID 1391。初始 (x,y,w,h) = (332,27,63,8) DLU。标题「Wepon:」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a81a4	label	UiDlg327_ID1410	模板 327 第 36 项，Static，ID 1410。初始 (x,y,w,h) = (332,39,23,23) DLU。style=0x50001003，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a81c4	label	UiDlg327_ID1392	模板 327 第 37 项，Static，ID 1392。初始 (x,y,w,h) = (370,41,8,8) DLU。标题「99」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a81e8	label	UiDlg327_ID1418	模板 327 第 38 项，Static，ID 1418。初始 (x,y,w,h) = (356,41,8,8) DLU。标题「Lv」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a820c	label	UiDlg327_ID1422	模板 327 第 39 项，Static，ID 1422。初始 (x,y,w,h) = (368,51,31,8) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a822c	label	UiDlg327_ID1419	模板 327 第 40 项，Static，ID 1419。初始 (x,y,w,h) = (355,51,12,8) DLU。标题「Exp」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8254	label	UiDlg327_ID1401	模板 327 第 41 项，Static，ID 1401。初始 (x,y,w,h) = (333,65,63,8) DLU。标题「Effect」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8280	label	UiDlg327_ID1416	模板 327 第 42 项，Static，ID 1416。初始 (x,y,w,h) = (333,75,63,8) DLU。标题「Additional Effect」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a82c4	label	UiDlg327_ID1424	模板 327 第 43 项，Static，ID 1424。初始 (x,y,w,h) = (326,24,75,63) DLU。style=0x50020012，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a82e4	label	UiDlg327_ID1394	模板 327 第 44 项，Static，ID 1394。初始 (x,y,w,h) = (332,91,63,8) DLU。标题「Armor:」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8310	label	UiDlg327_ID1411	模板 327 第 45 项，Static，ID 1411。初始 (x,y,w,h) = (332,103,23,23) DLU。style=0x50001003，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8330	label	UiDlg327_ID1395	模板 327 第 46 项，Static，ID 1395。初始 (x,y,w,h) = (369,105,8,8) DLU。标题「99」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8354	label	UiDlg327_ID1420	模板 327 第 47 项，Static，ID 1420。初始 (x,y,w,h) = (356,105,8,8) DLU。标题「Lv」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8378	label	UiDlg327_ID1423	模板 327 第 48 项，Static，ID 1423。初始 (x,y,w,h) = (368,115,31,8) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8398	label	UiDlg327_ID1421	模板 327 第 49 项，Static，ID 1421。初始 (x,y,w,h) = (354,115,12,8) DLU。标题「Exp」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a83c0	label	UiDlg327_ID1400	模板 327 第 50 项，Static，ID 1400。初始 (x,y,w,h) = (332,129,63,8) DLU。标题「Effect」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a83ec	label	UiDlg327_ID1417	模板 327 第 51 项，Static，ID 1417。初始 (x,y,w,h) = (332,139,63,8) DLU。标题「Additional Effect」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8430	label	UiDlg327_ID1425	模板 327 第 52 项，Static，ID 1425。初始 (x,y,w,h) = (326,88,75,63) DLU。style=0x50020012，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8450	label	UiDlg327_ID1397	模板 327 第 53 项，Static，ID 1397。初始 (x,y,w,h) = (332,155,63,8) DLU。标题「Sub Item:」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8484	label	UiDlg327_ID1412	模板 327 第 54 项，Static，ID 1412。初始 (x,y,w,h) = (332,167,23,23) DLU。style=0x50001003，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a84a4	label	UiDlg327_ID1402	模板 327 第 55 项，Static，ID 1402。初始 (x,y,w,h) = (332,191,63,8) DLU。标题「Effect」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a84d0	label	UiDlg327_ID1426	模板 327 第 56 项，Static，ID 1426。初始 (x,y,w,h) = (326,151,75,53) DLU。style=0x50020012，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a84f0	label	UiDlg327_ID1076	模板 327 第 57 项，Static，ID 1076。初始 (x,y,w,h) = (244,25,80,80) DLU。style=0x5000100f，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8510	comment		模板 327 第 58 项，Static，ID 65535。初始 (x,y,w,h) = (241,2,1,223) DLU。style=0x50000011，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8530	label	UiDlg327_ID1027	模板 327 第 59 项，Button，ID 1027。初始 (x,y,w,h) = (326,209,35,14) DLU。标题「上一武将」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8558	label	UiDlg327_ID1028	模板 327 第 60 项，Button，ID 1028。初始 (x,y,w,h) = (363,209,37,14) DLU。标题「下一武将」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/327
+wagan.wa	0x5a8594	label	UiDlg328_Equip	RT_DIALOG 328，扩展模板。标题「装备」。初始 (x,y,w,h) = (0,0,403,225) DLU，58 个控件。字体 微软雅黑 9 pt。style=0x80c800c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a85c8	label	UiDlg328_ID1098	模板 328 第 1 项，ComboBox，ID 1098。初始 (x,y,w,h) = (254,6,100,110) DLU。style=0x50210023，exStyle=0x200。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a85e8	label	UiDlg328_ID1137	模板 328 第 2 项，Static，ID 1137。初始 (x,y,w,h) = (372,8,9,9) DLU。标题「99」。style=0x50000000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a860c	label	UiDlg328_ID1458	模板 328 第 3 项，Static，ID 1458。初始 (x,y,w,h) = (360,8,8,8) DLU。标题「Lv」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8630	label	UiDlg328_ID1173	模板 328 第 4 项，Static，ID 1173。初始 (x,y,w,h) = (279,114,18,10) DLU。标题「1」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8654	label	UiDlg328_ID1016	模板 328 第 5 项，Static，ID 1016。初始 (x,y,w,h) = (303,114,17,10) DLU。标题「+」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8678	label	UiDlg328_ID1459	模板 328 第 6 项，Static，ID 1459。初始 (x,y,w,h) = (248,114,24,8) DLU。标题「HP」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a869c	label	UiDlg328_ID1174	模板 328 第 7 项，Static，ID 1174。初始 (x,y,w,h) = (279,128,18,10) DLU。标题「1」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a86c0	label	UiDlg328_ID1017	模板 328 第 8 项，Static，ID 1017。初始 (x,y,w,h) = (303,128,17,10) DLU。标题「+」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a86e4	label	UiDlg328_ID1460	模板 328 第 9 项，Static，ID 1460。初始 (x,y,w,h) = (248,128,24,8) DLU。标题「MP」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8708	label	UiDlg328_ID1179	模板 328 第 10 项，Static，ID 1179。初始 (x,y,w,h) = (279,142,18,10) DLU。标题「1」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a872c	label	UiDlg328_ID1178	模板 328 第 11 项，Static，ID 1178。初始 (x,y,w,h) = (303,142,17,10) DLU。标题「+」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8750	label	UiDlg328_ID1461	模板 328 第 12 项，Static，ID 1461。初始 (x,y,w,h) = (248,142,25,8) DLU。标题「攻击」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8774	label	UiDlg328_ID1180	模板 328 第 13 项，Static，ID 1180。初始 (x,y,w,h) = (279,156,18,10) DLU。标题「1」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8798	label	UiDlg328_ID1177	模板 328 第 14 项，Static，ID 1177。初始 (x,y,w,h) = (303,156,17,10) DLU。标题「+」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a87bc	label	UiDlg328_ID1462	模板 328 第 15 项，Static，ID 1462。初始 (x,y,w,h) = (248,156,25,8) DLU。标题「防御」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a87e0	label	UiDlg328_ID1181	模板 328 第 16 项，Static，ID 1181。初始 (x,y,w,h) = (279,170,18,10) DLU。标题「1」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8804	label	UiDlg328_ID1176	模板 328 第 17 项，Static，ID 1176。初始 (x,y,w,h) = (302,170,17,10) DLU。标题「+」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8828	label	UiDlg328_ID1463	模板 328 第 18 项，Static，ID 1463。初始 (x,y,w,h) = (248,170,25,8) DLU。标题「精神」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a884c	label	UiDlg328_ID1159	模板 328 第 19 项，Static，ID 1159。初始 (x,y,w,h) = (279,184,18,10) DLU。标题「1」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8870	label	UiDlg328_ID1019	模板 328 第 20 项，Static，ID 1019。初始 (x,y,w,h) = (302,184,17,10) DLU。标题「+」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8894	label	UiDlg328_ID1464	模板 328 第 21 项，Static，ID 1464。初始 (x,y,w,h) = (248,184,25,8) DLU。标题「反应」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a88b8	label	UiDlg328_ID1182	模板 328 第 22 项，Static，ID 1182。初始 (x,y,w,h) = (279,198,18,10) DLU。标题「1」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a88dc	label	UiDlg328_ID1015	模板 328 第 23 项，Static，ID 1015。初始 (x,y,w,h) = (302,198,17,10) DLU。标题「+」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8900	label	UiDlg328_ID1465	模板 328 第 24 项，Static，ID 1465。初始 (x,y,w,h) = (248,198,24,8) DLU。标题「士气」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8924	label	UiDlg328_ID1183	模板 328 第 25 项，Static，ID 1183。初始 (x,y,w,h) = (279,212,18,10) DLU。标题「1」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8948	label	UiDlg328_ID1018	模板 328 第 26 项，Static，ID 1018。初始 (x,y,w,h) = (302,212,17,10) DLU。标题「+」。style=0x50001000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a896c	label	UiDlg328_ID1466	模板 328 第 27 项，Static，ID 1466。初始 (x,y,w,h) = (248,212,26,8) DLU。标题「机动」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8990	label	UiDlg328_ID1391	模板 328 第 28 项，Static，ID 1391。初始 (x,y,w,h) = (332,27,63,8) DLU。标题「Wepon:」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a89bc	label	UiDlg328_ID1410	模板 328 第 29 项，Static，ID 1410。初始 (x,y,w,h) = (332,39,23,23) DLU。style=0x50001003，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a89dc	label	UiDlg328_ID1392	模板 328 第 30 项，Static，ID 1392。初始 (x,y,w,h) = (370,41,8,8) DLU。标题「99」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8a00	label	UiDlg328_ID1418	模板 328 第 31 项，Static，ID 1418。初始 (x,y,w,h) = (356,41,8,8) DLU。标题「Lv」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8a24	label	UiDlg328_ID1422	模板 328 第 32 项，Static，ID 1422。初始 (x,y,w,h) = (368,51,31,8) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8a44	label	UiDlg328_ID1419	模板 328 第 33 项，Static，ID 1419。初始 (x,y,w,h) = (355,51,12,8) DLU。标题「Exp」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8a6c	label	UiDlg328_ID1401	模板 328 第 34 项，Static，ID 1401。初始 (x,y,w,h) = (333,65,63,8) DLU。标题「E」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8a90	label	UiDlg328_ID1416	模板 328 第 35 项，Static，ID 1416。初始 (x,y,w,h) = (333,75,63,8) DLU。标题「A」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8ab4	label	UiDlg328_ID1424	模板 328 第 36 项，Static，ID 1424。初始 (x,y,w,h) = (326,24,75,63) DLU。style=0x50020012，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8ad4	label	UiDlg328_ID1394	模板 328 第 37 项，Static，ID 1394。初始 (x,y,w,h) = (332,91,63,8) DLU。标题「Armor:」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8b00	label	UiDlg328_ID1411	模板 328 第 38 项，Static，ID 1411。初始 (x,y,w,h) = (332,103,23,23) DLU。style=0x50001003，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8b20	label	UiDlg328_ID1395	模板 328 第 39 项，Static，ID 1395。初始 (x,y,w,h) = (369,105,8,8) DLU。标题「99」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8b44	label	UiDlg328_ID1420	模板 328 第 40 项，Static，ID 1420。初始 (x,y,w,h) = (356,105,8,8) DLU。标题「Lv」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8b68	label	UiDlg328_ID1423	模板 328 第 41 项，Static，ID 1423。初始 (x,y,w,h) = (368,115,31,8) DLU。style=0x50001006，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8b88	label	UiDlg328_ID1421	模板 328 第 42 项，Static，ID 1421。初始 (x,y,w,h) = (354,115,12,8) DLU。标题「Exp」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8bb0	label	UiDlg328_ID1400	模板 328 第 43 项，Static，ID 1400。初始 (x,y,w,h) = (332,129,63,8) DLU。标题「E」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8bd4	label	UiDlg328_ID1417	模板 328 第 44 项，Static，ID 1417。初始 (x,y,w,h) = (332,139,68,8) DLU。标题「A」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8bf8	label	UiDlg328_ID1425	模板 328 第 45 项，Static，ID 1425。初始 (x,y,w,h) = (326,88,75,63) DLU。style=0x50020012，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8c18	label	UiDlg328_ID1397	模板 328 第 46 项，Static，ID 1397。初始 (x,y,w,h) = (332,155,63,8) DLU。标题「Sub Item:」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8c4c	label	UiDlg328_ID1412	模板 328 第 47 项，Static，ID 1412。初始 (x,y,w,h) = (332,167,23,23) DLU。style=0x50001003，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8c6c	label	UiDlg328_ID1402	模板 328 第 48 项，Static，ID 1402。初始 (x,y,w,h) = (332,191,63,8) DLU。标题「E」。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8c90	label	UiDlg328_ID1426	模板 328 第 49 项，Static，ID 1426。初始 (x,y,w,h) = (326,151,75,53) DLU。style=0x50020012，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8cb0	label	UiDlg328_ID1076	模板 328 第 50 项，Static，ID 1076。初始 (x,y,w,h) = (244,25,80,80) DLU。style=0x5000100f，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8cd0	comment		模板 328 第 51 项，Static，ID 65535。初始 (x,y,w,h) = (238,2,1,222) DLU。style=0x50001011，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8cf0	label	UiDlg328_ID1027	模板 328 第 52 项，Button，ID 1027。初始 (x,y,w,h) = (326,209,35,14) DLU。标题「上一武将」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8d18	label	UiDlg328_ID1028	模板 328 第 53 项，Button，ID 1028。初始 (x,y,w,h) = (363,209,37,14) DLU。标题「下一武将」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8d40	label	UiDlg328_ID2	模板 328 第 54 项，Button，ID 2。初始 (x,y,w,h) = (187,208,41,15) DLU。标题「结束」。style=0x50030000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8d64	label	UiDlg328_ID1457	模板 328 第 55 项，SysListView32，ID 1457。初始 (x,y,w,h) = (10,13,221,187) DLU。标题「List1」。style=0x50810445，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8da8	comment		模板 328 第 56 项，Button，ID 65535。初始 (x,y,w,h) = (7,3,228,199) DLU。标题「仓库列表」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8dd0	label	UiDlg328_ID2000	模板 328 第 57 项，Static，ID 2000。初始 (x,y,w,h) = (74,211,32,10) DLU。标题「200/200」。style=0x50021001，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8e00	comment		模板 328 第 58 项，Static，ID 65535。初始 (x,y,w,h) = (16,211,57,8) DLU。标题「仓库装备现存量」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/328
+wagan.wa	0x5a8e44	label	UiDlg329_Sell	RT_DIALOG 329，扩展模板。标题「卖出」。初始 (x,y,w,h) = (0,0,317,227) DLU，9 个控件。字体 微软雅黑 9 pt。style=0x80c800c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/329
+wagan.wa	0x5a8e78	label	UiDlg329_ID2	模板 329 第 1 项，Button，ID 2。初始 (x,y,w,h) = (267,209,41,15) DLU。标题「结束」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/329
+wagan.wa	0x5a8e9c	label	UiDlg329_ID1141	模板 329 第 2 项，Static，ID 1141。初始 (x,y,w,h) = (135,212,28,10) DLU。标题「999999」。style=0x50021000，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/329
+wagan.wa	0x5a8ec8	comment		模板 329 第 3 项，Static，ID 65535。初始 (x,y,w,h) = (108,213,25,8) DLU。标题「现金」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/329
+wagan.wa	0x5a8eec	label	UiDlg329_ID1457	模板 329 第 4 项，SysListView32，ID 1457。初始 (x,y,w,h) = (7,26,302,175) DLU。标题「List1」。style=0x50830445，exStyle=0x0。	game/wagan.wa#RT_DIALOG/329
+wagan.wa	0x5a8f30	label	UiDlg329_ID1003	模板 329 第 5 项，SysListView32，ID 1003。初始 (x,y,w,h) = (7,26,287,175) DLU。标题「List1」。style=0x50830445，exStyle=0x0。	game/wagan.wa#RT_DIALOG/329
+wagan.wa	0x5a8f74	label	UiDlg329_ID1390	模板 329 第 6 项，SysTabControl32，ID 1390。初始 (x,y,w,h) = (6,11,304,192) DLU。标题「Tab1」。style=0x5001a000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/329
+wagan.wa	0x5a8fb8	comment		模板 329 第 7 项，Button，ID 65535。初始 (x,y,w,h) = (2,2,312,204) DLU。标题「仓库列表」。style=0x50000007，exStyle=0x0。	game/wagan.wa#RT_DIALOG/329
+wagan.wa	0x5a8fe0	comment		模板 329 第 8 项，Static，ID 65535。初始 (x,y,w,h) = (7,213,58,8) DLU。标题「仓库装备现存量」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/329
+wagan.wa	0x5a9010	label	UiDlg329_ID2000	模板 329 第 9 项，Static，ID 2000。初始 (x,y,w,h) = (68,212,32,10) DLU。标题「200/200」。style=0x50021001，exStyle=0x1000。	game/wagan.wa#RT_DIALOG/329
+wagan.wa	0x5a9040	label	UiDlg333_SortieMap	RT_DIALOG 333，标准模板。标题「出战位置」。初始 (x,y,w,h) = (0,0,136,108) DLU，1 个控件。字体 宋体 9 pt。style=0x80c800c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/333
+wagan.wa	0x5a9068	label	UiDlg333_ID1087	模板 333 第 1 项，Static，ID 1087。初始 (x,y,w,h) = (0,0,136,108) DLU。style=0x5000100f，exStyle=0x0。	game/wagan.wa#RT_DIALOG/333
+wagan.wa	0x5a9084	label	UiDlg334_Item334	RT_DIALOG 334，标准模板。标题「」。初始 (x,y,w,h) = (0,0,109,40) DLU，3 个控件。字体 微软雅黑 9 pt。style=0x500000c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/334
+wagan.wa	0x5a90a8	label	UiDlg334_ID1016	模板 334 第 1 项，Static，ID 1016。初始 (x,y,w,h) = (28,7,70,8) DLU。标题「No.99: Item Name」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/334
+wagan.wa	0x5a90e4	label	UiDlg334_ID1045	模板 334 第 2 项，Static，ID 1045。初始 (x,y,w,h) = (3,8,18,20) DLU。style=0x50001803，exStyle=0x0。	game/wagan.wa#RT_DIALOG/334
+wagan.wa	0x5a9100	label	UiDlg334_ID1455	模板 334 第 3 项，Static，ID 1455。初始 (x,y,w,h) = (28,25,80,8) DLU。style=0x50000000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/334
+wagan.wa	0x5a911c	label	UiDlg335_TerrainList	RT_DIALOG 335，标准模板。标题「地形情报一览」。初始 (x,y,w,h) = (0,0,393,253) DLU，4 个控件。字体 微软雅黑 9 pt。style=0x80c800c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/335
+wagan.wa	0x5a914c	label	UiDlg335_ID2	模板 335 第 1 项，Button，ID 2。初始 (x,y,w,h) = (345,237,44,14) DLU。标题「确定」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/335
+wagan.wa	0x5a916c	label	UiDlg335_ID1026	模板 335 第 2 项，SysListView32，ID 1026。初始 (x,y,w,h) = (8,17,380,216) DLU。标题「List1」。style=0x50800445，exStyle=0x0。	game/wagan.wa#RT_DIALOG/335
+wagan.wa	0x5a91a8	label	UiDlg335_ID1027	模板 335 第 3 项，SysListView32，ID 1027。初始 (x,y,w,h) = (8,17,380,216) DLU。标题「List1」。style=0x50800445，exStyle=0x0。	game/wagan.wa#RT_DIALOG/335
+wagan.wa	0x5a91e4	label	UiDlg335_ID1029	模板 335 第 4 项，SysTabControl32，ID 1029。初始 (x,y,w,h) = (4,2,387,233) DLU。标题「Tab1」。style=0x50002000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/335
+wagan.wa	0x5a9224	label	UiDlg337_Load	RT_DIALOG 337，标准模板。标题「读取进度」。初始 (x,y,w,h) = (0,0,237,139) DLU，3 个控件。字体 微软雅黑 9 pt。style=0x80c800c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/337
+wagan.wa	0x5a9250	label	UiDlg337_ID2	模板 337 第 1 项，Button，ID 2。初始 (x,y,w,h) = (183,121,50,14) DLU。标题「取消」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/337
+wagan.wa	0x5a9270	label	UiDlg337_ID1487	模板 337 第 2 项，SysListView32，ID 1487。初始 (x,y,w,h) = (4,15,229,102) DLU。标题「List1」。style=0x50814405，exStyle=0x0。	game/wagan.wa#RT_DIALOG/337
+wagan.wa	0x5a92ac	comment		模板 337 第 3 项，Static，ID 65535。初始 (x,y,w,h) = (4,4,229,8) DLU。标题「请选择读取哪个进度。」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/337
+wagan.wa	0x5a92dc	label	UiDlg338_Save	RT_DIALOG 338，标准模板。标题「保存进度」。初始 (x,y,w,h) = (0,0,237,139) DLU，3 个控件。字体 微软雅黑 9 pt。style=0x80c800c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/338
+wagan.wa	0x5a9308	label	UiDlg338_ID2	模板 338 第 1 项，Button，ID 2。初始 (x,y,w,h) = (183,121,50,14) DLU。标题「取消」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/338
+wagan.wa	0x5a9328	comment		模板 338 第 2 项，Static，ID 65535。初始 (x,y,w,h) = (4,4,229,8) DLU。标题「请选择保存哪个进度。」。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/338
+wagan.wa	0x5a9358	label	UiDlg338_ID1487	模板 338 第 3 项，SysListView32，ID 1487。初始 (x,y,w,h) = (4,15,229,102) DLU。标题「List1」。style=0x50814405，exStyle=0x0。	game/wagan.wa#RT_DIALOG/338
+wagan.wa	0x5a9394	label	UiDlg339_Message	RT_DIALOG 339，标准模板。标题「确认」。初始 (x,y,w,h) = (0,0,66,54) DLU，3 个控件。字体 宋体 9 pt。style=0x80c002c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/339
+wagan.wa	0x5a93b8	label	UiDlg339_ID1	模板 339 第 1 项，Button，ID 1。初始 (x,y,w,h) = (9,36,50,14) DLU。标题「OK」。style=0x50010001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/339
+wagan.wa	0x5a93d8	comment		模板 339 第 2 项，Static，ID 65535。初始 (x,y,w,h) = (7,7,18,20) DLU。标题「资源序号 #137」。style=0x50000003，exStyle=0x0。	game/wagan.wa#RT_DIALOG/339
+wagan.wa	0x5a93f4	label	UiDlg339_ID1332	模板 339 第 3 项，Static，ID 1332。初始 (x,y,w,h) = (32,7,25,25) DLU。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/339
+wagan.wa	0x5a9414	label	UiDlg340_YesNo	RT_DIALOG 340，标准模板。标题「瓦岗山异闻录」。初始 (x,y,w,h) = (0,0,121,57) DLU，4 个控件。字体 宋体 9 pt。style=0x80c002c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/340
+wagan.wa	0x5a9440	label	UiDlg340_ID6	模板 340 第 1 项，Button，ID 6。初始 (x,y,w,h) = (7,36,50,14) DLU。标题「是」。style=0x50010001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/340
+wagan.wa	0x5a945c	label	UiDlg340_ID7	模板 340 第 2 项，Button，ID 7。初始 (x,y,w,h) = (64,36,50,14) DLU。标题「否」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/340
+wagan.wa	0x5a9478	comment		模板 340 第 3 项，Static，ID 65535。初始 (x,y,w,h) = (7,7,18,20) DLU。标题「资源序号 #137」。style=0x50000003，exStyle=0x0。	game/wagan.wa#RT_DIALOG/340
+wagan.wa	0x5a9494	label	UiDlg340_ID1332	模板 340 第 4 项，Static，ID 1332。初始 (x,y,w,h) = (32,7,82,26) DLU。style=0x50020000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/340
+wagan.wa	0x5a94b4	label	UiDlg341_History	RT_DIALOG 341，标准模板。标题「历史情报」。初始 (x,y,w,h) = (0,0,201,216) DLU，1 个控件。字体 微软雅黑 9 pt。style=0x80c800c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/341
+wagan.wa	0x5a94e0	label	UiDlg341_ID1031	模板 341 第 1 项，Button，ID 1031。初始 (x,y,w,h) = (6,186,52,11) DLU。标题「按顺序显示」。style=0x50010003，exStyle=0x20。	game/wagan.wa#RT_DIALOG/341
+wagan.wa	0x5a9504	label	UiDlg345_MerchantPortrait	RT_DIALOG 345，标准模板。标题「」。初始 (x,y,w,h) = (0,0,187,89) DLU，0 个控件。字体 微软雅黑 9 pt。style=0x90000040，exStyle=0x0。	game/wagan.wa#RT_DIALOG/345
+wagan.wa	0x5a9528	label	UiDlg346_MerchantConfirmation	RT_DIALOG 346，标准模板。标题「确认」。初始 (x,y,w,h) = (0,0,122,28) DLU，2 个控件。字体 宋体 9 pt。style=0x80c002c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/346
+wagan.wa	0x5a954c	label	UiDlg346_ID1	模板 346 第 1 项，Button，ID 1。初始 (x,y,w,h) = (7,7,50,14) DLU。标题「是」。style=0x50010001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/346
+wagan.wa	0x5a9568	label	UiDlg346_ID2	模板 346 第 2 项，Button，ID 2。初始 (x,y,w,h) = (64,7,50,14) DLU。标题「否」。style=0x50010000，exStyle=0x0。	game/wagan.wa#RT_DIALOG/346
+wagan.wa	0x5a9588	label	UiDlg347_LegacyCataloguePage	RT_DIALOG 347，扩展模板。标题「」。初始 (x,y,w,h) = (0,0,187,94) DLU，0 个控件。字体 微软雅黑 9 pt。style=0x40200040，exStyle=0x20000。	game/wagan.wa#RT_DIALOG/347
+wagan.wa	0x5a95b8	label	UiDlg348_About	RT_DIALOG 348，标准模板。标题「版本情报」。初始 (x,y,w,h) = (25,20,199,71) DLU，4 个控件。字体 微软雅黑 9 pt。style=0x90c008c0，exStyle=0x0。	game/wagan.wa#RT_DIALOG/348
+wagan.wa	0x5a95e4	label	UiDlg348_ID2	模板 348 第 1 项，Button，ID 2。初始 (x,y,w,h) = (72,50,43,14) DLU。标题「确定」。style=0x50010001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/348
+wagan.wa	0x5a9604	comment		模板 348 第 2 项，Static，ID 65535。初始 (x,y,w,h) = (7,7,21,21) DLU。标题「资源序号 #137」。style=0x50000003，exStyle=0x0。	game/wagan.wa#RT_DIALOG/348
+wagan.wa	0x5a9620	comment		模板 348 第 3 项，Static，ID 65535。初始 (x,y,w,h) = (36,13,132,9) DLU。标题「兴唐传·瓦岗山异闻录【归唐之章完结篇】」。style=0x50000001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/348
+wagan.wa	0x5a9660	comment		模板 348 第 4 项，Static，ID 65535。初始 (x,y,w,h) = (16,34,167,8) DLU。标题「轩辕学院 2005,2024」。style=0x50020001，exStyle=0x0。	game/wagan.wa#RT_DIALOG/348

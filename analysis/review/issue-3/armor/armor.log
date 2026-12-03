@@ -1,0 +1,8 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+
+new game: member=false level=1 weapon=-1 armor=-1
+R_00 join [0.0, 0.0, 2.0]: member=true level=3 weapon=-1 armor=-1
+R_00 equip [0.0, 25.0, 0.0, 0.0, 0.0, 0.0]: weapon=23 armor=-1
+With original default-equipment calls at join: weapon=3 armor=38 Lv1 (乌油甲)
+With original default-equipment calls after R_00 equip: weapon=23 armor=38 Lv1
+armor_probe: PASS

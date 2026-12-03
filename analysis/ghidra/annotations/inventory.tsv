@@ -1,0 +1,86 @@
+program	va	kind	name	comment	source
+wagan.wa	0x406906	function	GetClassFamilyFromClassId	按兵种编号低字节求系列。0–38 除以 3，39–52 减 26，大于 52 返回 27。物品详情的系列循环调用此入口。	wagang-godot/docs/rules.md
+wagan.wa	0x40790d	comment		CanPersonEquipItem 的入口补丁跳往 0x4D9A91。该分支在通用资格判断前按人物号检查樊虎的辅助装备限制。	wagang-godot/docs/rules.md
+wagan.wa	0x407914	comment		0x407907 装备资格函数的共栈续段。0x4D9AA7 返回时 EAX 为原物品参数；低字节 FF 直接允许，其余按物品分类继续，类别 3 拒绝。樊虎的辅助装备拦截在来路单独返回。	wagang-godot/docs/rules.md
+wagan.wa	0x4079af	comment		辅助装备 +0x17 为 FF 时已直接放行；其余情况跳往 0x4DA23B 检查孙子兵法额外系列。	wagang-godot/docs/rules.md
+wagan.wa	0x4079ea	comment		武器、防具类别确认后跳往 0x4DC8FC 检查百宝持有者；通常在 0x4079EF 按人物当前兵种查询类别许可。	wagang-godot/docs/rules.md
+wagan.wa	0x407b62	comment		实际特效查询仅保存宝物乘算结果的低字节，并继续查下一槽。防具可覆盖武器，匹配的辅助又可在 0x407B99 覆盖防具，最后零扩展返回低字节。	wagang-godot/docs/rules.md
+wagan.wa	0x407cc2	comment		宝物的特殊效果已在 0x40678E 映射到所查能力。此处把 0x46938F 返回的完整 EAX 加入能力加成累计，与 0x407B62 的特效查询不同。	wagang-godot/docs/rules.md
+wagan.wa	0x407d78	function	WritePersonEquipmentSlot	角色装备槽从 +0x2E 开始，每槽 3 字节，依次写入编号、等级和经验。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x407dc4	function	ClearPersonEquipmentSlot	调用 0x407D78，将指定槽的编号、等级和经验同时设为 0xFF。离队在返仓前对三槽逐一调用。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x407dec	function	EquipPersonFromScriptCode	按目标槽把剧本装备码换算为物品编号，经物品类别与兵种可用性检查后写槽。我军成功装备带图鉴标记的物品时还登记图鉴。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x407fa6	comment		成功写装备后检查角色是否属于我军及物品 +0x18 标记，两项均满足才调用 0x41A1B0，把图鉴的物品编号加 3 对应字节写为 1。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x407fe7	function	EquipDefaultItemForSlot	按兵种和等级为指定槽配默认装备。模式 0 普通入队时武器、防具各调一次，传入的等级调整参数为 1。	analysis/review/issue-3/armor/findings.md
+wagan.wa	0x409520	function	ReadItemSpecialEffectId	取物品记录 +0x14 的字节并以 AL 返回。装备效果判断读取此字段，0xFF 表示没有对应的特殊效果。	wagang-godot/docs/rules.md
+wagan.wa	0x409600	function	ReadItemCollectionFlag	将物品 +0x18 的标志字节零扩展返回。0x3D 取得物品后检查它，非零就向图鉴文件的物品编号加 3 处写 1。	wagang-godot/docs/eex.md
+wagan.wa	0x409620	function	SetEquipmentSlotLevel	人物装备每槽 3 字节，按 ECX+0x2F+3×(slot & 0xFF) 写入等级。一处直调 0x408395 在每次进一级后写入，然后 0x4083A7 调 0x4083EF 单次提示。	wagang-godot/game/src/battle/battle_actions.gd
+wagan.wa	0x409650	function	SetEquipmentSlotExperience	将经验写入人物 +0x30+3×(slot & 0xFF)。0x4083D2 达上限时写 0xFF，0x4083E4 否则写扣除升级门槛后的余量。实际升级门槛按初始装备等级固定在本次调用的栈变量中，普通 100、宝物 150、初始 9 级宝物 250，吻合 bb4237d battle_actions.gd:1017–1044。	wagang-godot/game/src/battle/battle_actions.gd
+wagan.wa	0x409680	function	GetEquipmentSlotExperience	取人物 +0x30+3×(slot & 0xFF) 字节。0x40834B 用于累计实装经验，0x45019A→0x4D3D89 与 0x4501ED→0x4D3DA7 则分别从槽 0／1 读取武器／防具经验，显示上限普通 100、宝物 250。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x40c28c	function	ChangePartyMembership	处理普通入队和离队。我军离队时先复制三个装备槽、依次返仓，再写离队标志；普通入队按基础人物记录恢复兵种并生成默认装备。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x40c3a4	comment		写离队标志 0xFF 的尾部。若原先属于我军，抵达这里前已依武器、防具、辅助的顺序处理完返仓。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x40c424	comment		尚未入队且模式为 0 时跳到 0x410EE3，从 Data.wa 的基础人物记录重建。R_11 的程咬金按基础兵种骠骑重新判定装备资格。	analysis/review/issue-3/README.md
+wagan.wa	0x40c504	comment		普通入队在应用等级、兵种后生成默认武器。R_00 中管毅先获得亮银枪，之后剧情再把武器换为轩辕神枪。	analysis/review/issue-3/armor/findings.md
+wagan.wa	0x40c519	comment		普通入队在武器之后生成默认防具。R_00 中管毅取得 1 级乌油甲，后续换枪指令的防具码 0 会保留该防具。	analysis/review/issue-3/armor/findings.md
+wagan.wa	0x40c63a	function	GetItemDetailGroupIndex	取物品 +0x11 的类型。低于 0x12 时返回类型除以 2；0x3F–0x50 时 AL 返回 10，其余 AL 返回 9。详情以其低字节索引类别名表。	wagang-godot/docs/rules.md
+wagan.wa	0x40c6ea	function	ClassifyItemByType	物品 +0x11 是类型字节。0 至 13 返回武器类别 0，14 至 17 返回护具 1，18 至 62 及 81 以上返回辅助 2，63 至 80 返回消耗品 3。	wagang-godot/docs/rules.md
+wagan.wa	0x40c72a	function	IsNonConsumableItem	调用 0x40C6EA，类别不等于 3 返回 1。包括辅助装备。	wagang-godot/docs/rules.md
+wagan.wa	0x40c74c	function	IsWeaponOrArmorItem	物品类别为 0 或 1 时返回 1。销价与普通装备三级卖出赠果均先作此检查。	wagang-godot/docs/rules.md
+wagan.wa	0x40c76e	function	IsTreasureWeaponOrArmor	先经 0x40C74C 限定武器或护具，再测试类型字节为奇数。该判定决定装备最高等级，也排除卖出宝物时的赠果。	wagang-godot/docs/rules.md
+wagan.wa	0x40c812	function	GetItemEffectNameIndex	武器或护具取物品 +0x14 的特效号，其他物品取 +0x11 的类型号；零扩展后减 0x12，以 EAX 返回供 0x461FA3 查效果名称。	wagang-godot/docs/rules.md
+wagan.wa	0x40ca57	comment		详情窗口遍历兵种 0–51，每组只处理首次出现的兵种。武器、防具按该代表兵种的许可位设置对应系列控件；消耗品沿用模板的禁用状态。	wagang-godot/docs/rules.md
+wagan.wa	0x40cb10	comment		详情窗口的辅助装备系列判断在这里跳往 0x4DA200，由 0x40CB16 接回并设置控件。	wagang-godot/docs/rules.md
+wagan.wa	0x40cb16	comment		详情窗口的补丁续段。比较当前系列与 EDX 中的限制值；相同或物品原始 +0x17 为 FF 时启用对应系列控件。	wagang-godot/docs/rules.md
+wagan.wa	0x40d4a7	function	WriteWarehouseSlotRecord	在 GS+0x13+3×仓位依次写入物品、等级、经验三个字节；0x40D4F3 用此函数清空仓位。	wagang-godot/docs/rules.md
+wagan.wa	0x40d4f3	function	ClearWarehouseSlotRecord	以原仓位和三个 0xFF 调用 0x40D4A7。0x40D51B 卖出装备时走此路径。	wagang-godot/docs/rules.md
+wagan.wa	0x40d6e0	function	CountOccupiedWarehouseEquipmentSlots	遍历 GS+0x13 的 200 个三字节仓位，仅当物品编号不等于 0xFF 时计数。0 号装备占一格，消耗品堆叠另存。	wagang-godot/docs/rules.md
+wagan.wa	0x40d79c	function	StoreEquipmentOrOfferSale	向仓库写入装备的编号、等级和经验。200 个仓位已满且传入有效物品时提示仓满，进入卖出窗口处理。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x40d8b0	comment		仓满路径显示「仓库已满。请卖掉一个道具。」随后连同该物品的等级、经验调用卖出窗口。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x40d910	function	StoreEquipmentRecord	拆开传入的三字节装备记录，连同物品编号、等级和经验交给 0x40D79C；离队按槽逐件调用。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x40d955	function	RemoveOneStackedConsumable	由物品编号取得堆叠索引。索引为 0xFF 或堆叠为空即返回，其他情况在 GS+0x26B 对应的数量字节减 1。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x40d9c4	function	GetConsumableStackIndex	取编号低字节，小于 0x57 返回 AL=0xFF，否则减 0x57。正常消耗品编号的上界 0x67 由调用方保证。	wagang-godot/game/src/core/game.gd
+wagan.wa	0x40d9ee	function	HasAnyStackedConsumable	依次检查 GS+0x26B 的 17 个数量字节，发现首个非零即返回 1，否则返回 0。	wagang-godot/game/src/core/game.gd
+wagan.wa	0x40da45	function	AddConsumableOrCreditSalePrice	库存不足 255 时增加一份，AL 返回新数量。已满时 AL 返回 0；若第二参数低字节非零，先按 0x40C7A9 的等级 0 卖价增加现金。卖装备赠果传 1，剧本给物传 0。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x40dad3	function	CheckConsumableStackCapacity	用 0x40DB3E 读取数量，低于 255 时 ECX 返回 1，否则返回 0；0x40DA58 明确测试 ECX。	wagang-godot/docs/eex.md
+wagan.wa	0x40dafb	function	SetConsumableStackCount	将物品编号转为堆叠索引；索引不是 0xFF 时，将第二参数低字节直接写入 GS+0x26B 对应格。	wagang-godot/game/src/ui/shop_window.gd
+wagan.wa	0x40db3e	function	GetConsumableStackCount	按 0x40D9C4 的索引从 GS+0x26B 取一个数量字节；索引为 0xFF 时原样返回 0xFF。剧本 0x36 属性 15 的调用方只允许物品 0x57 至 0x67。	wagang-godot/docs/rules.md
+wagan.wa	0x40e030	function	CopyPersonEquipmentSlot	把指定槽的物品编号、等级、经验复制到调用方的三字节记录，返回目标记录地址。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x410f50	label	ExtraEquipmentEffectNamePointers	额外特效名称的 10 项 DWORD 指针表。0x4D2403 在交给预览以 type−0x51 取项，0x4072E5 的说明辅助则先将其内部代码减 0x3F 再索引，两个参数域不同。data.wa ID 47 板角墨麒麟类型 89，预览索引 8 指向「冲锋攻击」。Godot forecast_for 和 DetailPanel 分别实现对应索引。表首件吸血攻击，最后为连续攻击。	wagang-godot/docs/rules.md
+wagan.wa	0x411046	function	ScriptOp6FRemoveItem	剧本 0x6F 扣物。装备优先查仓库，再查我军装备；堆叠道具使用各自的数量字节。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x41107e	comment		找到第一个匹配的仓位时只把编号写为 0xFF，原等级、经验两个字节保留，随后返回成功。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x411095	comment		仓库未命中后检查人物成员标志 +0x2A 为 0 的记录；依次比较武器、防具、辅助编号，首个匹配只清编号。循环以 0x4110C6 的无符号大于 0x400 为退出条件。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x4110ca	comment		合法堆叠物编号 0x57 至 0x67 以编号减 0x57 定位数量。数量为零返回失败，否则减一并返回成功。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x412dd6	function	ScriptOp48SetDeploymentEquipment	剧本 0x48 把三槽装备码及等级存入部署记录，等战斗生成单位时再按槽解释。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x4143c2	function	ScriptOp3DGiveItem	读四个参数，按场景处理获得物品。战场奖励用角色选择器确定演出对象；物品仍按类型及等级规则入库。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x4144a3	comment		0x3D 将演出标志 0xFFFF 改为 0。Godot 的 arg16 将之转为 -1，非零检查会请求人物演出。本地 117 份剧本该参数均为显式 0 或 1。	wagang-godot/docs/eex.md
+wagan.wa	0x4148fe	function	ScriptOp3BChangeParty	0x3B 入队和离队处理器。战斗中走早退判断；城镇路径经 0x4D5000 分派普通入队、模式 1 和离队。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x416319	function	ScriptOp3ESetEquipment	剧情直接配装。城镇与战场各自解释卸装码；城镇辅助槽有实参时，以武器码控制是否卸下。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x41656d	comment		辅助码为 0 时跳过该槽；非零时用武器码判断是否卸装。R_44 的武器码 7、辅助码 1 进入类别校验，不会直接清空辅助槽。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x41a190	function	IsPersonInPlayerArmy	按人物编号检查角色记录的成员标志 +0x2A 是否为 0。离队返仓和直接装备后的图鉴登记均调用。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x41a1b0	function	WriteNiuniuByte	按偏移写 SAVEDATA 下的 Niuniu.wa 单字节。宝物图鉴调用时取偏移物品编号加 3，值为 1。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x41c592	comment		灵宝万能丹类型 0x43 的目标检查分支。0x41C72A 类型表第三个治病项跳到这里；mode=1 仅用 0x02 检查单位 +0x1E，只有中毒 0x10 时悬停结果为零。mode=0 直接成功。发行 data.wa e1 解包偏移 0x92E 为 ID 94 灵宝万能丹，R_12.wagan 0x04E842 的 op 0x3D 授予该道具。	wagang-godot/docs/CONTENT_TABLES.md
+wagan.wa	0x41d03d	comment		ID 94 灵宝万能丹实际使用分支传 0x7E 至 0x418DA0，清除 +0x1E 的全部六个异常位。即使无麻痹，原版也可点选范围内同侧目标，故中毒独有时亦能用药；无异常亦可消耗。Godot item_usable_on 使用同一个复合 mask 作点击条件，无异常不能确认。	wagang-godot/docs/CONTENT_TABLES.md
+wagan.wa	0x4429f9	function	ApplyBattleEquipmentCode	处理战场每槽装备码。码 0 按兵种生成默认装备，码 1 卸下当前槽，其余交给物品换算和资格校验。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x44f960	function	SetObjectDword04	将参数的 32 位值写入 this+4。战斗对象此处保存角色编号；买进窗 0x46AA75 则把嵌入面板对象作为 this。	game/wagan.wa
+wagan.wa	0x45561c	comment		包括战场道具 mode 4 的同侧选择器在对比双方阵营相等后结束选取循环，返回所点单位；此处不沿用悬停计算的 100/0。治病实际处理在 0x41CFE3 另以 mode=0 调用检查。	wagang-godot/docs/CONTENT_TABLES.md
+wagan.wa	0x45602b	function	GetActiveBattleActorPid	用战斗脚本对象 +0 的人物编号查单位。找到、状态为 2 且 HP 的 32 位值非零时返回该编号，否则返回 0xFFFF。0x456065 的 TEST/JBE 只排除零值。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x4560f0	function	GetRecordedCombatActorPid	用战斗脚本对象 +4 的人物编号查单位。找到、状态为 2 且 HP 的 32 位值非零时返回该编号，否则返回 0xFFFF。奖励选择器 0x403 使用该路径。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x45991b	function	GrantBattleItemReward	战场发放物品。按角色选择器及演出条件处理显示，再按类型、等级发放道具。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x459a3a	comment		选择器 0x403 走 +4 字段读取与在场状态检查；0x400 至 0x402 走 +0 字段。均要求 HP 非零，返回 0xFFFF 时跳过人物演出。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x4621ec	comment		保存 0x46938F 返回的完整 32 位宝物特效值，随后按效果编号选择文字后缀。显示路径保留此值的宽度，实际特效查询 0x407B62 只保存低字节。	wagang-godot/docs/rules.md
+wagan.wa	0x46235d	label	EquipmentStatConversionTable	从此处读取索引 0 至 9 的十个字节为 01 01 01 05 05 01 01 05 03 04。0x469341 仅在值等于 5 时换算百分比。常规人物能力及装备预览使用的百分比项为反应和士气。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x469341	function	ConvertEquipmentPercentToStatBonus	表项为 5 时先以未计装备的人物属性乘传入加成，再无符号除 100。正式反应和士气读取换算装备总贡献，0x4692FD 的换装预览分别换算所换槽位的新旧贡献再相减。	wagang-godot/docs/rules.md
+wagan.wa	0x46938f	function	ScaleTreasureEffectValue	EAX 指向道具记录 +0x16，读原始数值及该指针前两字节处的特效编号，DL 取装备等级。24、25、26 号乘等级加一，85 号乘等级加四，其他编号原值返回。返回的是完整 32 位数值。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x469439	comment		辅助栏标题钩子回跳点。以人物记录读取给定槽的道具编号，保留低字节，0xFF 表示空槽。武器、防具支路分别取等级和经验，辅助另走 0x46975C。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x469653	comment		装备面板的武器和防具支路以装备编号和该槽的实际等级调用 0x462174 生成宝物特效副行。本地主档 SV05D.WAS 的管毅装备轩辕神枪 Lv1，副行的 55 号特效原值为 15。	wagang-godot/docs/rules.md
+wagan.wa	0x46b289	comment		卖装备赠果的商人提示已返回，此处以 1 为溢出补偿参数调用 0x40DA45。返回 AL=1 表示该果原有零份，需要往列表增加一行。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x48b288	label	WarehouseFullSalePrompt	仓库装满有效装备时引用的「仓库已满。请卖掉一个道具。」提示字符串。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x4b0783	label	WarehouseEquipmentSlots	仓库装备首槽，200 槽，每槽 3 字节依次保存物品编号、等级、经验。剧情扣物按仓位顺序匹配编号。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x4b09db	label	StackableInventoryCounts	紧接 200 个装备槽的数量数组，合法堆叠物编号 0x57 至 0x67 各占一字节。	analysis/review/round2/inventory/findings.md
+wagan.wa	0x4b68e0	label	EquipmentDialogInstance	0x46CF45 保存装备对话框 WM_INITDIALOG 的 lParam 对象指针，0x46CF71 经该对象派送 WM_DESTROY，0x46CF89 清空。HWND 由对象保存。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3d08	comment		道具详情窗口 0x4701BE 跳入。经验条上限先设 100，宝物加 50，等级等于 9 再加 100，然后回到 0x4701C3 绘制。装备面板 0x4D3D5A 的九级增量只在宝物分支内。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d5000	function	DispatchPartyChangeMode	0x3B 的模式分派。模式 1 转入 0x4D501C 专用路径，其他模式进入 0x40C28C，包括管毅、程咬金的普通入队及剧情离队。	analysis/review/issue-3/README.md
+wagan.wa	0x4d7e77	comment		物理伤害计算命中固定伤害特效 85 时，由 0x407AF2 取得低字节伤害，绕过普通伤害公式并跳到 0x43BF75 的目标当前 HP 封顶。本地墨阳剑原值 12，正常等级 1 至 10 对应 60 至 168。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9303	comment		宝物乘算补丁。0x1A 直接回乘等级加一的共用尾；0x55 先给等级寄存器加 3 再回共用尾；其余编号回原值返回。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4da200	comment		详情窗口内嵌补丁。物品低字节为 0x4C 且当前系列为 8、9、18、24 时，将限制值改为当前系列，再跳回 0x40CB16。	wagang-godot/docs/rules.md
+wagan.wa	0x4da23b	comment		装备资格内嵌补丁。0x4C 孙子兵法允许系列 8、9、18、24 直接跳到成功分支，其余情况比较物品原始限制与人物系列。	wagang-godot/docs/rules.md
+wagan.wa	0x4dca83	comment		0x4224A8 策略伤害结算共栈块。到达前要求实际 HP 伤害 >0、对象存活、效果 62 笼屉及玩家色 0；此处从目标单位读取伤后 HP，加 100 后与该人物最大 HP 作无符号比较。等于上限也进入库存检查及扣一个馒头 0x57 的路径，低于 100 点缺口就跳过。非玩家色已经在 0x422D27 选择免费使用，不走此门槛；data.wa 笼屉 ID 81 类型为 62。Godot _strategy_bun／eat_bun 同样区分。	wagang-godot/docs/mod_patches.md

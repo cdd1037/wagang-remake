@@ -1,0 +1,12 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+
+script R_06 scene=0 section=0 op=3b args=[1, 255, 0]
+script R_13 scene=1 section=18 op=6f args=[63]
+script R_03 scene=3 section=12 op=6f args=[98]
+leave bags: [23, 3, 0] [38, 2, 0] [63, 255, 255]; equipment bytes: [255, 3, 47] [255, 2, 29] [255, 255, 255]
+full leave returned synchronously: member=255 warehouse=200 inventory first=[0, 0, 0] equip=-1/-1/-1
+lose item 63: bag bytes=[255, 255, 255]; outsider=-1 member=63
+lose item 63 with outsider as sole holder returned true
+lose invalid sentinel 255 returned true
+lose stack 98: returned true at count=1, false at count=0
+inventory_probe: PASS

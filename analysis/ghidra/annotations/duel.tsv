@@ -1,0 +1,80 @@
+program	va	kind	name	comment	source
+wagan.wa	0x406d52	comment		临时置位单挑结果标志，调用胜负结算后清零并返回剧本指令。	wagang-godot/docs/duel.md
+wagan.wa	0x417535	function	ScriptOp68SetupDuel	剧本 0x68 读取两个人物号和背景编号。人物号交 0x44999F 分配两侧，初始化成功才走开场；第三参经 0x4175AB 送至 0x4486F4 选择 GHAI 背景。	wagang-godot/docs/duel.md
+wagan.wa	0x4175ab	comment		沿用 0x44999F 的单挑初始化栈帧，从第三参数取得背景号，调用 0x4486F4 载入背景后回 0x449A5C。S_00 文件 0x2A18 的 op 0x68 为人物 0 对 133、背景 5。	wagang-godot/docs/duel.md
+wagan.wa	0x4175e8	function	ScriptOp5FCloseDuel	剧本 0x5F 调用单挑结束流程，回到战场并结算暂存经验。	wagang-godot/docs/duel.md
+wagan.wa	0x4175fc	function	ScriptOp60IntroduceDuelFighter	剧本 0x60 指定一侧出场。可在现身与台词之间插入一个单人动作。	wagang-godot/docs/duel.md
+wagan.wa	0x4176a8	function	ScriptOp61StartDuelFight	剧本 0x61 进入交手阶段，重画双方并显示「胜 负」字样。	wagang-godot/docs/duel.md
+wagan.wa	0x4176bc	function	ScriptOp62SetDuelWinner	剧本 0x62 把胜者侧交给 0x4490DA：0 为第 0 侧，非零为第 1 侧。胜负由剧本传入，只有特定侧别及阵营组合会计算经验。	wagang-godot/docs/duel.md
+wagan.wa	0x417701	function	ScriptOp63DuelSpeech	剧本 0x63 指定侧别、台词与停留模式。空字符串可清除该侧气泡。	wagang-godot/docs/duel.md
+wagan.wa	0x4177b6	function	ScriptOp64DuelAction	剧本 0x64 让所选一侧执行编号 0 至 15 的单人动作。	wagang-godot/docs/duel.md
+wagan.wa	0x417826	function	ScriptOp65DuelExchange	剧本 0x65 三参依次为攻击侧、普通交锋结果、蓄力开关。攻击侧 0 取侧 0，任何非零值取侧 1。蓄力开关只影响起手段。	wagang-godot/docs/duel.md
+wagan.wa	0x4178c6	function	ScriptOp66DuelSpecialAttack	剧本 0x66 三参为攻击侧、特殊动作号和结果参数。特殊动作 0、1 将末参交给受击/格挡分支，动作 2 不传末参。	wagang-godot/docs/duel.md
+wagan.wa	0x4303c0	function	BrightenIndexedImageRgb444	对非透明像素的 RGB444 三通道加上传入亮度，封顶 15。单挑用它绘制挨打闪白、蓄力和登场。	wagang-godot/docs/duel.md
+wagan.wa	0x43087a	function	GrayIndexedImageRgb444	对非透明像素取 RGB444 三通道均值并映射回调色板，单挑结算用于败者图像。	wagang-godot/docs/duel.md
+wagan.wa	0x430a76	function	ScaleIndexedImage2xRgb444	将索引图放大两倍，在不透明邻点间用 RGB444 平均值查色。第二遍根据相邻不透明像素处理透明边缘。	wagang-godot/docs/duel.md
+wagan.wa	0x4431af	function	DrawDuelSpeechBubble	每页三行，行距 20 像素。空文本恢复该侧背景，非空文本分行显示，停留时间随模式与文字速度变化。	wagang-godot/docs/duel.md
+wagan.wa	0x443534	function	DrawDuelIntroBanner	以错位的文字图层绘制开场「单挑」字样。	wagang-godot/docs/duel.md
+wagan.wa	0x443653	function	DrawDuelFightBanner	以 48×96 字格和多层阴影绘制开打时的「胜 负」字样。	wagang-godot/docs/duel.md
+wagan.wa	0x443773	function	DrawDuelFighterName	模式 0 绘制开场大字姓名，模式 1 在头像附近按姓名字节数居中绘制小字。	wagang-godot/docs/duel.md
+wagan.wa	0x443a0d	function	DrawDuelFighterPortrait	选取侧别并进入头像加载钩子。原来绘制 64×80 头像的调用位置 0x443A58 已用 NOP 填充。第二参非零时从引擎画面原坐标取 80×80，交 0x43087A 灰化并画回；此过程没有修改两侧的 GDI 位图。	wagang-godot/docs/duel.md
+wagan.wa	0x443a49	comment		0x4D4F10 跳回单挑头像绘制的共享栈帧。原头像贴图调用位置为 NOP，仍清理三个参数。若要求灰化，则读回头像位置下方的画面、将 80×80 区域灰化再贴回。sge.wa 小头像另由覆绘路径处理，本地 2301 是 80×80 的 24 位位图。	wagang-godot/docs/duel.md
+wagan.wa	0x443aed	function	DrawCachedDuelFighter	末参非零时先恢复 624×128 的人物条带，然后检查人物记录。记录为空或 +0x0C 为 0xFF 时跳过该人物；值 1 取缓存 +0x1C000，其他有效值取 +0x20000。	wagang-godot/docs/duel.md
+wagan.wa	0x443ce6	function	DuelActionStand	动作 0 按当前 X 取移动图第 8 帧放大绘制，保持位置，并以模式 1 请求音效 8。	wagang-godot/docs/duel.md
+wagan.wa	0x443d8d	function	DuelActionVanish	动作 13 清零 0x4000 字节工作缓冲，以空的 96×96 图重画所选人物。该动作未将可见槽改回 0xFF；重绘的空图可由后续动作替换。	wagang-godot/docs/duel.md
+wagan.wa	0x443dff	function	DuelActionCheer	动作 5 使用特殊图第 4 帧定格，播放音效 8。	wagang-godot/docs/duel.md
+wagan.wa	0x443f51	function	DuelActionGuardPose	动作 6 按朝向显示特殊图第 2 帧的格挡姿态。	wagang-godot/docs/duel.md
+wagan.wa	0x4440f1	function	DuelActionHurtPose	动作 7 定格在特殊图第 3 帧的受击姿态。	wagang-godot/docs/duel.md
+wagan.wa	0x444243	function	DuelActionKneel	动作 11 定格在移动图第 9 帧的虚弱姿态。	wagang-godot/docs/duel.md
+wagan.wa	0x4442ea	function	DuelActionReadyWeapon	动作 8 按朝向显示攻击图第 8 帧，放大后为 128×128。	wagang-godot/docs/duel.md
+wagan.wa	0x444496	function	DuelActionSwing	动作 9 挥击一次，依次显示攻击图第 8 至 11 帧，每帧 1 个计时单位（50 毫秒）。	wagang-godot/docs/duel.md
+wagan.wa	0x4446d1	function	DuelActionDoubleSwing	动作 10 挥击两次，每轮重播音效 7 并显示攻击图第 8 至 11 帧，每帧 2 个计时单位。	wagang-godot/docs/duel.md
+wagan.wa	0x444939	function	DuelActionShortAdvance	动作 3 按面向前移四次，每次 8 像素，起步时请求一次脚步声。	wagang-godot/docs/duel.md
+wagan.wa	0x444a7c	function	DuelActionAdvance	动作 2 按面向前移四次，每次 24 像素。每步请求脚步声，总位移 96 像素。	wagang-godot/docs/duel.md
+wagan.wa	0x444bbf	function	DuelActionPant	动作 12 交替显示移动图第 9、10 帧，共六帧，每帧 8 个计时单位。	wagang-godot/docs/duel.md
+wagan.wa	0x444ccf	function	DuelActionTurnAround	动作 1 把朝向 1 改为 3，其余改为 1。0x43FD34 按新朝向调整战场移动图缓存，再取站立第 8 帧显示，并请求音效 6。	wagang-godot/docs/duel.md
+wagan.wa	0x444dad	function	DuelActionStepBack	动作 4 保持朝向并请求一次音效 6。朝向 1 每拍把 X 减 8，其余加 8，四拍共退 32 像素。	wagang-godot/docs/duel.md
+wagan.wa	0x444eea	function	DuelActionWarDance	动作 14 请求曲目 21，轮换方向帧和特殊、攻击帧。各段直接增减屏幕 X，与当前面向无关。从全部循环的 +0x20 写入累加，人物净向右移 88 像素。“舞”是对画面的描述。	wagang-godot/docs/duel.md
+wagan.wa	0x445943	function	DuelActionLookAround	动作 15 请求曲目 20。两段分别切换移动图的方向帧，以 4、8 或 10 拍等间隔重画；演出未改变人物的 X 坐标。“张望”是对方向帧组合的描述。	wagang-godot/docs/duel.md
+wagan.wa	0x445c81	function	LoadDuelAttackFrames	将攻击方攻击图第 8 至 11 帧装入四个缓存槽，按面向决定镜像。	wagang-godot/docs/duel.md
+wagan.wa	0x445e14	function	AnimateDuelWindup	查 0x4400DF 的兵种系列表。有效系列 4、15、23 取零值分支：攻击帧 8 请求 SE37，蓄力在帧 9 处理。其余有效系列在帧 8 处理蓄力。末参非零时请求 SE33，按亮度 0～11 每拍重绘一次；零时只按帧等待。	wagang-godot/docs/duel.md
+wagan.wa	0x44620b	function	AnimateDuelHitOrParry	先走带蓄力参数的起手，再绘制六拍。结果 0 前两拍各请求 SE36，守方提亮；结果 1 各请求 SE31，显示格挡帧。前两拍沿攻方朝向临时偏移 32 像素，后四拍用原 X；未写回守方坐标。	wagang-godot/docs/duel.md
+wagan.wa	0x446613	function	AnimateDuelParryPushback	结果 2 的六拍按 0 起算。第 1、2 拍把守方 X 沿攻方朝向各加 32，第 3、4 拍各加 16，净移 96；第 0、1 拍请求 SE31 并提亮守方格挡帧。	wagang-godot/docs/duel.md
+wagan.wa	0x4469eb	function	AnimateDuelKnockback	结果 3 在第 0、1 拍把守方 X 沿攻方朝向各加 40，并各请求 SE7；第 2 拍再加 16，净移 96。其余拍继续绘制移动图。	wagang-godot/docs/duel.md
+wagan.wa	0x446db6	function	AnimateDuelDodgeBehind	结果 4 先将守方朝向设为与攻方一致，并同步其移动图镜像，再执行起手。随后六拍中守方前五拍不绘制，第 5 拍才将守方 X 沿攻方朝向的反向移 192 并重新绘制。	wagang-godot/docs/duel.md
+wagan.wa	0x44711f	function	AnimateDuelLunge	特殊攻击 0 先以蓄力参数 0 起手。第 0 拍将双方 X 沿攻方朝向各移 32，后续五拍不再写位置；末参 0 前两拍各请求 SE36 并用受击帧，非零各请求 SE31 并用格挡帧。	wagang-godot/docs/duel.md
+wagan.wa	0x4475be	function	AnimateDuelAfterimageDash	特殊攻击 1 直接进入八拍演出。第 0、1、2 拍沿攻方朝向各将攻方 X 改 64，净移 192；残影为额外绘制点，不写回守方位置。只在第 2 拍请求 SE36（末参 0）或 SE31（非零）。	wagang-godot/docs/duel.md
+wagan.wa	0x448004	function	AnimateDuelCrossCharge	特殊攻击 2 的方向由攻方朝向决定。前四拍攻、守双方沿相反方向各移 24，后四拍各移 48，净位移分别为 ±288。每拍更新后仅当两者 X 恰好相等才闪白并请求 SE31，收尾等 20 拍。此函数未写朝向。	wagang-godot/docs/duel.md
+wagan.wa	0x448394	function	PlayDuelExchange	根据攻击侧选取两条 0x2C 字节记录，先装攻方攻击帧，再按结果 0～4 分派。0 与 1 共用 0x44620B，以最后一个参数区别；其余三个各有独立例程。超出范围没有演出分支。	wagang-godot/docs/duel.md
+wagan.wa	0x44847b	function	PlayDuelSpecialAttack	攻击侧为 0 时使用对象 +4 的人物，非零使用 +0x30，另一条是守方。动作 0、1 先载攻击帧，动作 2 直接进入交错演出；其他动作号直接返回。	wagang-godot/docs/duel.md
+wagan.wa	0x448524	function	PlayDuelSoloAction	根据侧别取人物记录，再按 0 至 15 的动作号选择单人演出。	wagang-godot/docs/duel.md
+wagan.wa	0x4486f4	function	PlayDuelIntroduction	绘制开场边框、姓名与标题，切换到背景图后保存人物背后的重绘区域。	wagang-godot/docs/duel.md
+wagan.wa	0x448aa4	comment		从 0x4D421B 跳回单挑设置的共享栈帧。保存当前音乐号到单挑对象 +0x64，启动曲目 10，等待十刻度后绘制第 0 方头像和开场名，再交给 0x406D0C 续演。Godot DuelLayer 的开场顺序相同。	wagang-godot/docs/duel.md
+wagan.wa	0x448b4f	comment		单挑开场 0x4486F4 的共栈续段，现行路径从 0x406CD6 跳入，旧绘制续段 0x4D440A 也留下指向此处的跳转，继续延时、换绘单挑背景及边框并缓存表面。入口使用既有 EBP 局部和参数，最终走开场自身 0x448FF4 的 RET。	wagang-godot/docs/duel.md
+wagan.wa	0x448f8d	comment		调用 0x47E251 将引擎画面中 624×384 的开场背景存到 0x4AAB68 所管理的缓冲。此时姓名已画入；sge 头像经另一路径直接叠画到窗口 DC，不在这次备份内。	wagang-godot/docs/duel.md
+wagan.wa	0x448ff5	function	StartDuelFight	重绘单挑背景与双方缓存，短暂显示「胜 负」，恢复人物区域后进入后续剧本演出。	wagang-godot/docs/duel.md
+wagan.wa	0x44908e	comment		共享单挑开打函数栈帧。0x406CEB 在绘完「胜 负」并请求重画后跳回此处，等待 20 刻度，依次重绘第 1 方和第 0 方以盖去标题，再等 10 刻度。S_00.wagan 0x2A8C 是正常开打实例。	wagang-godot/docs/duel.md
+wagan.wa	0x4490da	function	ShowDuelResult	胜者参数为 0 时灰化侧 1 的兵像；非零时灰化侧 0。只有第 1 侧获胜且其战场单位 +5 的阵营字节为 0 时，本次结果才写待发经验。绘制前后各等 20 拍。	wagang-godot/docs/duel.md
+wagan.wa	0x449281	comment		仅在第 1 侧获胜且阵营字节为 0 的路径比较人物等级。胜者等级较低取 min(32+8×等级差,200)，否则取 max(32−4×等级差,10)。主将翻倍在此计算之后。	wagang-godot/docs/duel.md
+wagan.wa	0x449314	comment		用侧 0 的人物编号对照剧本读取器的主将编号。相等时将已写入 +0x84 的经验左移一位；此前的 200 上限不再重算，故翻倍后可达 400。	wagang-godot/docs/duel.md
+wagan.wa	0x449480	function	IntroduceDuelFighter	单挑激活时将该人物的可见槽置为侧号，用 2 倍站立帧按亮度 15 至 0 重画 16 拍；再等 5 拍。动作参数非零才执行单人动作，最后固定以模式 1 调用气泡例程。	wagang-godot/docs/duel.md
+wagan.wa	0x4495f8	function	InitDuelFighterRecords	初始将两侧可见槽置为 0xFF。任一人物查不到战场单位即返回 0。成功时记录镜像状态，设置 624×384 演出区域和相距 192 像素的两个 X，将 +0x84 待发经验清零并返回 1。	wagang-godot/docs/duel.md
+wagan.wa	0x4498e0	function	CloseDuelAndAwardExperience	恢复双方移动图的原镜像标志，清除单挑激活状态，经可跳过的等待回到战场并恢复曲目。独立检查第 1 侧战场单位 +5 是否为 0；是则显示经验提示并以原经验加 +0x84 调用经验函数。此处不再判断谁赢，待发值可为 0。	wagang-godot/docs/duel.md
+wagan.wa	0x44996c	comment		在第 1 侧阵营为 0 的路径，按侧 1、侧 0 的单位槽顺序送入地图经验提示。0x449996 的经验函数收到侧 1 人物的原经验加待发值，而非仅传增量。	wagang-godot/docs/duel.md
+wagan.wa	0x44999f	function	AssignDuelSides	先检查第一人是否在队，在队便放到侧 1（两人均在队时也选第一人）；否则第二人在队就将第二人放侧 1。均非队员时，第一人的战场槽号小于 35 则第一人在侧 1，否则第二人在侧 1。另一人在侧 0。	wagang-godot/docs/duel.md
+wagan.wa	0x4aab80	label	UnitMovieCacheObject	独立的图形缓存管理对象，0x40BC8B 以 ECX 传入访问器 0x47FA40，先取缓存区偏移 0x3E800；单挑的单位记录按槽号使用步长 0x6300 的块。数据位于管理对象所指内存。	wagang-godot/docs/duel.md
+wagan.wa	0x4b3c80	label	DuelState	单挑全局对象，+0 为激活状态，+4 和 +0x30 为双方记录，+0x64 保存曲号，+0x84 保存待发经验。	wagang-godot/docs/duel.md
+wagan.wa	0x4cf600	label	DuelPortraitBitmapHandles	连续两个 HBITMAP，侧 0 在 +0，侧 1 在 +4。0x4D4E8C 重新加载时替换该侧位图；地图重绘经 0x4D46E8 逐侧删除非零句柄、清空槽。	wagang-godot/docs/duel.md
+wagan.wa	0x4cf608	label	DuelPortraitOverlayEnabled	单挑入场时开启此标志，切回战场重绘时关闭。窗口绘制期间据此决定是否叠画头像。	wagang-godot/docs/duel.md
+wagan.wa	0x4cf60c	label	DuelPortraitOverlayPositions	四个 32 位窗口目标坐标依次为侧 0 的 X、Y 和侧 1 的 X、Y。加载函数将人物记录的头像 X 分别减 8、10，Y 原样保留。	wagang-godot/docs/duel.md
+wagan.wa	0x4cf61c	label	DuelResultInProgress	剧本 0x62 调用结果处理时临时写 1，返回后清零。	wagang-godot/docs/duel.md
+wagan.wa	0x4d420c	comment		单挑开场 0x4486F4 的跳转补丁。0x448A9F 跳入后先调用 0x41E5F6，置画像叠加状态 0x4CF608=1，再跳回 0x448AA4 保存音乐状态。相邻 0x4D4222 是独立的关叠加路径。	wagang-godot/docs/duel.md
+wagan.wa	0x4d4211	comment		启用单挑头像叠画，之后由窗口重绘路径将头像画在背景上。	wagang-godot/docs/duel.md
+wagan.wa	0x4d4222	comment		从地图重绘 0x452737 跳入，先调用 0x41E5F6，再将 0x4CF608 清零，跳往 0x4D46E8 清理两侧位图。	wagang-godot/docs/duel.md
+wagan.wa	0x4d4242	function	BlitBlackKeyedWindowBitmap	在共享源 DC 中选入传入的位图；以源原点 (0,0)、相同源和目标宽高、RGB(0,0,0) 透明键调用 TransparentBlt。随后恢复原 GDI 对象；此通用函数还用于单挑以外的窗口。	wagang-godot/docs/gfx.md
+wagan.wa	0x4d4315	function	DrawBothDuelPortraitsToWindow	主画面叠画路径在 0x4D454B 传入窗口 DC。先侧 0 后侧 1，各用保存的坐标与位图调用 0x4D4242 绘制 80×80；本函数不检查句柄，也不对败者位图灰化。	wagang-godot/docs/duel.md
+wagan.wa	0x4d4539	comment		在 0x4D4534 复制引擎画面到窗口后检查 0x4CF608。恰等于 1 时绘双方单挑头像，其他值调用 0x4D4606 走其他叠画。窗口路径和结算期间的直接呈现用不同标志。	wagang-godot/docs/duel.md
+wagan.wa	0x4d46e8	comment		地图重绘延续段。先侧 1 后侧 0，逐个对非零句柄调用 DeleteObject 并将该槽写零，随后跳回 0x45273C。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d4e8c	comment		单挑头像加载钩子。0x4CF608 非零时取头像号，加载 sge.wa 资源 2301+头像号到对应槽，并保存偏移过的坐标。0x4D4144 先删除旧句柄，加载失败也写回空句柄；这里没有改试另一资源或启用 Nao 头像的分支。 本地 sge.wa 实有 222 项 80×80 小头像，资源号稀疏分布在 2301–2627；其中 22 项高于 2524。	wagang-godot/docs/duel.md
+wagan.wa	0x4d4eae	comment		此侧头像使用人物头像编号加 2301 作为资源索引。	wagang-godot/docs/duel.md
+wagan.wa	0x4d4f20	comment		普通画面传送在 0x47CA71 复制底图后跳入。0x4CF61C 非零（剧本 0x62 执行结果期间）时直接向同一 DC 绘两张原彩 80×80 位图；此处分支独立于主窗口重绘所检查的 0x4CF608。	wagang-godot/docs/duel.md

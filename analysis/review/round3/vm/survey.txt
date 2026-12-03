@@ -1,0 +1,2 @@
+local: 59 R + 58 S; 0x37 resource kinds: {'0': 246, '2': 6}; 0x78 field 33 writes: 218
+port: 59 R + 58 S; 0x37 resource kinds: {'0': 246, '2': 6}; 0x78 field 33 writes: 218
