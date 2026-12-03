@@ -16,12 +16,8 @@ Godot .NET 桌面重制工程。从落风麓之战的初始部署开始。安装
 
 桌面客户端位于 [src/Desktop](src/Desktop/)。客户端与回归工具共用 [Wagang.Core](src/Core/)，其中 `Original/` 读取原版数据，`Rules/` 处理剧本、战斗和存档。
 
-从仓库根目录运行以下命令。战斗回归使用本机的 `game/`，加上 `--scripts` 会额外核对全量剧本跳转和代表性剧情指令。
+从仓库根目录运行 `dotnet run --project tests/BattleChecks.csproj`，默认只加载一次首战，检查部署、单挑经验和开场部队状态。需要完整核心回归时追加 `-- --scripts`，覆盖全量剧本解码、战斗分支、跨关和存读档。
 
-```powershell
-dotnet build Wagang.sln
-dotnet run --project tests/BattleChecks.csproj -- --scripts
-godot --headless --path src --fixed-fps 60 --script ../tests/opening_audio.gd
-```
+桌面演出可按需单独检查。构建 `Wagang.sln` 后，开场音频用 `godot --headless --path src --fixed-fps 60 --script ../tests/opening_audio.gd`，战场界面用 `godot --path src --fixed-fps 60 --script ../tests/presentation.gd -- --skip-opening`。
 
 目前可从落风麓首战推进到汾水第四战。各战的可玩范围、已验证的剧情分支及待接入的策略、绝招和装备操作见[实现进度与待办](docs/implementation.md)。

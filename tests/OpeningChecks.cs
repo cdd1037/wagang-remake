@@ -4,31 +4,31 @@ using static BattleFixture;
 
 internal static class OpeningChecks
 {
+    internal static BattleSession StartBattle(string directory)
+    {
+        var game = new BattleSession(directory);
+        var hero = game.Actor(0);
+        int exp = hero.Level*100 + hero.Experience;
+        var steps = Play(game,game.Events.Introduction,0);
+        Check(steps.Count(s => s.Kind == SceneOp.DuelSetup) == 1 && !game.Actor(133).Active
+            && game.Actor(0).Position == (6,13) && game.Actor(35).Position == (5,18)
+            && game.Actors.Count(u => u.Active) == 10 && game.Flags.Contains(500),"opening battle handoff");
+        var award = steps.Single(s => s.Kind == SceneOp.DuelClose);
+        Check(award.Person == 0 && award.Value > 0 && hero.Level*100 + hero.Experience == exp+award.Value,"opening duel winner experience");
+        var damage = steps.Where(s => s.Kind == SceneOp.StageDamage).ToArray();
+        Check(damage.Length == 6 && damage.All(s => game.Actor(s.Person).Status == 24 &&
+            game.Actor(s.Person).MaxHP-game.Actor(s.Person).HP == s.Value),"opening status and damage");
+        return game;
+    }
+
     internal static (BattleSession Field, BattleSession Victory) Run(string directory)
     {
-        BattleSession StartBattle()
-        {
-            var game = new BattleSession(directory);
-            var hero = game.Actor(0);
-            int exp = hero.Level*100 + hero.Experience;
-            var steps = Play(game,game.Events.Introduction,0);
-            Check(steps.Count(s => s.Kind == SceneOp.DuelSetup) == 1 && !game.Actor(133).Active
-                && game.Actor(0).Position == (6,13) && game.Actor(35).Position == (5,18)
-                && game.Actors.Count(u => u.Active) == 10 && game.Flags.Contains(500),"opening battle handoff");
-            var award = steps.Single(s => s.Kind == SceneOp.DuelClose);
-            Check(award.Person == 0 && award.Value > 0 && hero.Level*100 + hero.Experience == exp+award.Value,"opening duel winner experience");
-            var damage = steps.Where(s => s.Kind == SceneOp.StageDamage).ToArray();
-            Check(damage.Length == 6 && damage.All(s => game.Actor(s.Person).Status == 24 &&
-                game.Actor(s.Person).MaxHP-game.Actor(s.Person).HP == s.Value),"opening status and damage");
-            return game;
-        }
-
         BattleSession? clearedBattle = null;
         foreach (bool escape in new[] {false,true})
         foreach (bool lostAlly in new[] {false,true})
         foreach (int choice in new[] {1,2})
         {
-            var game = StartBattle();
+            var game = StartBattle(directory);
             if (lostAlly)
             {
                 game.DefeatForCheck(35);
@@ -114,7 +114,7 @@ internal static class OpeningChecks
         }
         Console.WriteLine("Passed 8 reinforcement routes including both breakthrough choices, commander victory, early and late escape.");
 
-        var field = StartBattle();
+        var field = StartBattle(directory);
         field.Actor(0).Position = (7,11);
         var ambush = field.PendingEvent()!;
         Check(ambush.Title == "高谈圣伏兵出现","ambush trigger");
@@ -132,7 +132,7 @@ internal static class OpeningChecks
 
         foreach (bool allOccupied in new[] {false,true})
         {
-            var lesson = StartBattle();
+            var lesson = StartBattle(directory);
             lesson.AdvancePhase();
             lesson.AdvancePhase();
             lesson.AdvancePhase();
@@ -155,7 +155,7 @@ internal static class OpeningChecks
             Check(!lesson.TerrainChanges.Any(t => t.Patch == 2 && t.Cell == (11,13)) && lesson.Flags.Contains(21) &&
                 lesson.PendingEvent()?.Title != "秘宝01","repeated pickup");
         }
-        var defeatGame = StartBattle();
+        var defeatGame = StartBattle(directory);
         defeatGame.DefeatForCheck(0);
         var loss = defeatGame.PendingEvent()!;
         Check(loss.Title == "战斗失败","defeat condition");
@@ -165,7 +165,7 @@ internal static class OpeningChecks
         Console.WriteLine("Passed tutorial branches, single-use treasure pickups and defeat.");
 
         {
-            var rewardBattle = StartBattle();
+            var rewardBattle = StartBattle(directory);
             var hero = rewardBattle.Actor(0);
             rewardBattle.Select(hero);
             rewardBattle.PickDestination(hero.Position);
@@ -181,9 +181,9 @@ internal static class OpeningChecks
                 "quiet rewards and absent recipients omit the presentation");
         }
 
-        StartBattle().CheckPhysicalPlayback();
+        StartBattle(directory).CheckPhysicalPlayback();
         Console.WriteLine("Passed grouped attacks, piercing, follow-up, counter and growth playback records.");
-        var magic = StartBattle();
+        var magic = StartBattle(directory);
         magic.CheckStrategies();
         Console.WriteLine("Passed terrain rejection and deferred strategy settlement.");
         return (field, clearedBattle ?? throw new InvalidOperationException("Missing victory checkpoint."));
