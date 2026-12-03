@@ -17,10 +17,9 @@ internal sealed partial class BattleSession
         int number = Aftermath.NextFile!.Value;
         var events = OpeningEvents.Load(directory,number);
         var prepare = events.Introduction.Body.First(i => i.Code == 0x4a).Resolve(World.Memory.Variable).Args;
-        // S_01 fixes the protagonist and the five forced-person fields. R_01 recruits 柴绍 and 樊虎.
-        var persons = new List<int> {0};
-        foreach (int person in prepare.Skip(1).Take(5))
-            if (person != 65535 && Aftermath.Recruits.Contains(person) && !persons.Contains(person)) persons.Add(person);
+        var staging = World.Fork(new(variables));
+        staging.ConfigureBattleSortie(prepare);
+        var persons = staging.SortiePlan().Forced;
         var party = persons.Select(p => new SortieMember(p,World.Field(p,18)!.Value)).ToArray();
         var next = new BattleSession(directory,number,party,events);
         World.CopyCampaignTo(next.World,persons);
@@ -97,7 +96,6 @@ internal sealed partial class ScriptWorld
         }
         next.Memory.Set(10,0);
         next.Memory.Write(0x55e9d4,0);
-        for (int k = 0; k < party.Count; k++) next.Memory.Write(0x48b350+4*k,(uint)party[k]);
-        next.Memory.Write(0x48b350+4*party.Count,65535);
+        next.SetSortie(party);
     }
 }

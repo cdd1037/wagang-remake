@@ -138,6 +138,22 @@ unique_name_in_owner = true
 visible = false
 text = "继续剧情"
 
+[node name="TownActions" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+alignment = 1
+
+[node name="Hint" type="Label" parent="TownActions"]
+text = "点击场景中的人物或地点"
+
+[node name="TownSortie" type="Button" parent="TownActions"]
+unique_name_in_owner = true
+text = "出战"
+
+[node name="TownReturn" type="Button" parent="TownActions"]
+unique_name_in_owner = true
+text = "返回战果"
+
 [node name="CommandLayer" type="CanvasLayer" parent="."]
 layer = 1
 

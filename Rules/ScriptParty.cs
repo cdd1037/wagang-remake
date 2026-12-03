@@ -5,8 +5,44 @@ using System.Linq;
 
 namespace Wagang.Rules;
 
+internal sealed record SortiePlan(int Maximum,int[] Forced,int[] Optional);
+
 internal sealed partial class ScriptWorld
 {
+    internal void ConfigureBattleSortie(int[] args)
+    {
+        for (int k = 0; k < 9; k++) Memory.Write(0x4b09f0+4*k,(uint)args[1+k]);
+        Memory.Write(0x4b0a04+4*9,(uint)args[10]);
+    }
+
+    internal SortiePlan SortiePlan()
+    {
+        int[] flags = Enumerable.Range(0,9).Select(k => (int)Memory.Read(0x4b0a04+4*k)).ToArray();
+        var forced = new List<int>();
+        if (flags.All(value => value != 0)) forced.Add(0);
+        for (int k = 0; k < 9; k++)
+        {
+            int id = (int)Memory.Read(0x4b09f0+4*k);
+            if (id is > 0 and < 1024 && Field(id,16) == 0 && !forced.Contains(id)) forced.Add(id);
+        }
+        int maximum = Math.Clamp((int)(Memory.Read(0x4b09ec) & 255),forced.Count,15);
+        var optional = new List<int>();
+        if (maximum > forced.Count)
+            for (int k = 0; k < 32; k++)
+            {
+                int id = native.ByteAt(0x4dbdb0+(k == 0 ? maximum : k));
+                if (Field(id,16) == 0 && !forced.Contains(id) && !optional.Contains(id) && !flags.Take(5).Contains(id))
+                    optional.Add(id);
+            }
+        return new(maximum,forced.ToArray(),optional.ToArray());
+    }
+
+    internal void SetSortie(IReadOnlyList<int> party)
+    {
+        for (int k = 0; k < party.Count; k++) Memory.Write(0x48b350+4*k,(uint)party[k]);
+        Memory.Write(0x48b350+4*party.Count,65535);
+    }
+
     internal void ClearLocal(HashSet<int> flags)
     {
         flags.RemoveWhere(flag => flag < 256);

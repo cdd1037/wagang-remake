@@ -68,15 +68,17 @@ internal static class BattleScript
         int[] duelists = [];
         int winner = -1;
         bool victory = false;
+        string defeatReason = "";
         foreach (var i in EexMachine.Run(section,battle.World.Memory,op => battle.Checkpoint().Matches(op,choice())))
         {
             var a = i.Args;
             switch (i.Code)
             {
                 // OpeningBattle consumed the deployment and map records when creating the roster.
-                case 0x44: case 0x45: case 0x46: case 0x47: case 0x48: case 0x4a: case 0x4b:
+                case 0x44: case 0x45: case 0x46: case 0x47: case 0x48: case 0x4b:
                 case 0x27: case 0x1c: case 0x08:
                     break;
+                case 0x4a: battle.World.ConfigureBattleSortie(a); break;
                 case 0x5a: yield return new(SceneOp.BattleStart); break;
                 case 0x4d:
                     foreach (var target in battle.ScriptTargets(a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7]))
@@ -108,7 +110,7 @@ internal static class BattleScript
                         ? OpeningCombat.DuelExperience(battle.Actor(duelists[0]).Level-battle.Actor(duelists[1]).Level) : 0;
                     yield return new(SceneOp.DuelClose,Person:duelists[1],X:duelists[0],Value:award);
                     break;
-                case 0x0e: yield return new(SceneOp.Defeat); yield break;
+                case 0x0e: yield return new(SceneOp.Defeat,Text:defeatReason); yield break;
                 case 0x23: yield return new(SceneOp.Sound,Person:a[0],Value:a[1]); break;
                 case 0x58 when a[0] == 2:
                     yield return new(SceneOp.TreasureMark,X:a[3],Y:a[4],Value:a[1]); break;
@@ -119,7 +121,11 @@ internal static class BattleScript
                 case 0x0b: yield return new(a[1] == 0 ? SceneOp.ClearFlag : SceneOp.SetFlag,Value:a[0]); break;
                 case 0x12: yield return new(SceneOp.Choice,Text:i.Text); break;
                 case 0x14: case 0x15: case 0x69: yield return new(SceneOp.Say,Text:i.Text); break;
-                case 0x16: yield return new(SceneOp.Chronicle,Text:i.Text); break;
+                case 0x16:
+                    int category = battle.World.Memory.TakeChronicleCategory();
+                    if (category == 0) defeatReason = i.Text;
+                    yield return new(category == 0 ? SceneOp.Say : SceneOp.Chronicle,Value:category,Text:i.Text);
+                    break;
                 case 0x19: yield return new(SceneOp.Conditions,Text:i.Text); break;
                 case 0x1a: yield return new(SceneOp.Goal,Text:i.Text); break;
                 case 0x24: yield return new(SceneOp.Music,Value:a[0]); break;

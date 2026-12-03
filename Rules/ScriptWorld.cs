@@ -17,7 +17,14 @@ internal sealed partial class ScriptWorld
     private readonly byte[] people, sprites, classes, items;
     private readonly BattleActor?[] slots;
     private readonly int[] graphics;
+    private readonly NativeResources native;
     private readonly Dictionary<string,int> speakers;
+    internal string PersonName(int person)
+    {
+        var bytes = people.AsSpan(person*32,13);
+        int end = bytes.IndexOf((byte)0);
+        return Encoding.GetEncoding(936).GetString(end < 0 ? bytes : bytes[..end]);
+    }
     internal int Speaker(string name) => speakers.GetValueOrDefault(name,-1);
     private readonly Dictionary<(int Person,int Field),int>? pending;
     internal int Gold { get => pending == null ? battle.Gold : storyGold; set { if (pending == null) battle.SetScriptGold(value); else storyGold = Math.Clamp(value,0,9999999); } }
@@ -31,19 +38,15 @@ internal sealed partial class ScriptWorld
     {
         this.battle = battle;
         this.values = values;
+        native = engine;
         people = StoredArchive.ReadEntry(Path.Combine(directory,"data.wa"),0,1024*32);
         classes = StoredArchive.ReadEntry(Path.Combine(directory,"data.wa"),3,53*27);
         items = StoredArchive.ReadEntry(Path.Combine(directory,"data.wa"),1,104*25);
         sprites = File.ReadAllBytes(Path.Combine(directory,"person.wa"));
         Tables = tables;
         speakers = [];
-        var encoding = Encoding.GetEncoding(936);
         for (int i = 0; i < people.Length/32; i++)
-        {
-            var name = people.AsSpan(i*32,13);
-            int end = name.IndexOf((byte)0);
-            if (end != 0) speakers.TryAdd(encoding.GetString(end < 0 ? name : name[..end]),i);
-        }
+            if (people[i*32] != 0) speakers.TryAdd(PersonName(i),i);
         graphics = new int[1024];
         for (int i = 0; i < graphics.Length; i++) graphics[i] = engine.WordAt(0x565000+2*i);
         slots = new BattleActor?[115];
@@ -53,6 +56,7 @@ internal sealed partial class ScriptWorld
 
     private ScriptWorld(ScriptWorld source,Dictionary<int,int> values)
     {
+        native = source.native;
         battle = source.battle;
         people = source.people;
         sprites = source.sprites;
@@ -218,9 +222,11 @@ internal sealed partial class ScriptWorld
         if (Tables.Contains(at)) return Tables.Read(at);
         if ((uint)(at-GoldAddress) < 4) return (byte)(Gold >> (8*(at-GoldAddress)));
         if ((uint)(at-0x4b09db) < 17) return (byte)(storyBag ?? battle.ScriptBag).GetValueOrDefault(0x57+at-0x4b09db);
-        if ((uint)(at-AttackSlots) < 5 || (uint)(at-0x4b09ec) < 56)
+        if ((uint)(at-0x4b09ec) < 64) return (byte)values.GetValueOrDefault(at,
+            at == 0x4b09ec ? 1 : at >= 0x4b09f0 && (at & 3) < 2 ? 255 : 0);
+        if ((uint)(at-AttackSlots) < 5)
             return (byte)values.GetValueOrDefault(at);
-        if ((uint)(at-0x48b350) < 15*4)
+        if ((uint)(at-0x48b350) < 16*4)
             return (byte)values.GetValueOrDefault(at,((at-0x48b350)%4 < 2) ? 255 : 0);
         int tile = at-(MapBuffer+1600);
         if ((uint)tile < battle.Map.Rows*battle.Map.Columns) return (byte)values.GetValueOrDefault(at,
@@ -278,8 +284,8 @@ internal sealed partial class ScriptWorld
             return;
         }
         if ((Tables.Contains(at) && Tables.Contains(at+width-1)) ||
-            (at >= 0x48b350 && (long)at+width <= 0x48b350+15*4) ||
-            (at >= 0x4b09db && (long)at+width <= 0x4b09ec+56) ||
+            (at >= 0x48b350 && (long)at+width <= 0x48b350+16*4) ||
+            (at >= 0x4b09db && (long)at+width <= 0x4b09ec+64) ||
             (at >= EexMemory.ByteVars && (long)at+width <= EexMemory.EV) ||
             (at >= 0x44c2de && (long)at+width <= 0x44c2e3) ||
             (at >= MapBuffer+1600 && (long)at+width <= MapBuffer+1600+battle.Map.Rows*battle.Map.Columns))

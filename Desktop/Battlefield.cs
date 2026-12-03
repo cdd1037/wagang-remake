@@ -43,7 +43,9 @@ public partial class Battlefield : VBoxContainer
         });
         GetNode<Button>("%Goal").Pressed += () => Run(ShowConditions);
         end.Pressed += () => Run(EndOrRestart);
-        GetNode<Button>("%ContinueStory").Pressed += () => Run(ContinueStory);
+        GetNode<Button>("%ContinueStory").Pressed += () => Run(EndOrRestart);
+        GetNode<Button>("%TownReturn").Pressed += () => townInput?.TrySetResult(LeaveTownView);
+        GetNode<Button>("%TownSortie").Pressed += () => townInput?.TrySetResult(SortieAction);
         GetNode<Button>("%Undo").Pressed += () => Run(Cancel);
         GetNode<Button>("%Wait").Pressed += () => Run(CompleteAction);
         GetNode<Button>("%Attack").Pressed += () => Run(() =>
@@ -142,7 +144,8 @@ public partial class Battlefield : VBoxContainer
     {
         if (storyScene != null && input.IsActionPressed("ui_cancel"))
         {
-            fastStory = true;
+            if (townInput != null) townInput.TrySetResult(LeaveTownView);
+            else fastStory = true;
             GetViewport().SetInputAsHandled();
             return;
         }
@@ -347,7 +350,7 @@ public partial class Battlefield : VBoxContainer
                 case SceneOp.Defeat:
                     game.ApplyStep(step);
                     board.PlayMusic(255);
-                    await Dialog("战斗失败",game.VictoryText!);
+                    if (step.Text.Length == 0) await Dialog("战斗失败",game.VictoryText!);
                     return;
                 case SceneOp.DuelSetup:
                     var left = game.Actor(step.Person);
@@ -575,7 +578,9 @@ public partial class Battlefield : VBoxContainer
         GetNode<Button>("%Goal").Disabled = busy || game == null;
         end.Disabled = busy || game == null || game.Input != PlayerInput.SelectUnit;
         end.Text = game?.CanEnterBattle == true ? "进入下一战" : game?.CanContinueStory == true ? "继续剧情" : game?.Stopped == true ? "重新开始" : "结束回合";
-        GetNode<Button>("%ContinueStory").Visible = !busy && game?.CanContinueStory == true;
+        var proceed = GetNode<Button>("%ContinueStory");
+        proceed.Visible = !busy && game != null && (game.CanContinueStory || game.CanEnterBattle);
+        proceed.Text = end.Text;
         var commands = GetNode<Control>("%Commands");
         commands.Visible = !busy && game?.Input == PlayerInput.Command;
         if (commands.Visible) GetNode<Button>("%Attack").Disabled = !game!.Actors.Any(a => game.CanAttack(game.Selected!,a));

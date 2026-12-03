@@ -1,4 +1,26 @@
+using System.Collections.Generic;
+
 namespace Wagang.Rules;
+
+internal sealed record ChronicleEntry(int Id,byte Category,string Text)
+{
+    internal static ChronicleEntry FromScript(int category,string text)
+    {
+        int digits = 0;
+        while (digits < text.Length && char.IsAsciiDigit(text[digits])) digits++;
+        int id = int.TryParse(text[..digits],out int parsed) ? parsed : -1;
+        return new(id,(byte)category,text[digits..]);
+    }
+
+    internal void ApplyTo(List<ChronicleEntry> records)
+    {
+        if (Category != 255) { records.Add(this); return; }
+        int index = Id < 0 ? -1 : records.FindIndex(e => e.Id == Id);
+        if (index < 0) return;
+        if (Text.Length == 0) records.RemoveAt(index);
+        else records[index] = this with { Category = records[index].Category };
+    }
+}
 
 internal enum SceneOp
 {

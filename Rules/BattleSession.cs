@@ -70,7 +70,7 @@ internal sealed partial class BattleSession
     public string Goal { get; private set; }
     public string? VictoryText { get; private set; }
     public int Gold { get; private set; }
-    public List<string> Chronicle { get; } = new();
+    public List<ChronicleEntry> Chronicle { get; } = new();
     public bool RepeatGoalFlash { get; private set; }
     private readonly byte[] itemRecords;
     private readonly Dictionary<int,int> variables = new();
@@ -399,7 +399,7 @@ internal sealed partial class BattleSession
                 break;
             case SceneOp.Defeat:
                 Outcome = BattleOutcome.Defeat;
-                VictoryText = Chronicle.LastOrDefault() ?? "战斗失败";
+                VictoryText = step.Text.Length == 0 ? "战斗失败" : step.Text;
                 break;
             case SceneOp.Music: Music = step.Value; break;
             case SceneOp.StageDamage:
@@ -458,7 +458,7 @@ internal sealed partial class BattleSession
             case SceneOp.Goal: Goal = step.Text; break;
             case SceneOp.Mark: ExitCells.Add((step.X,step.Y)); break;
             case SceneOp.FlashArea: RepeatGoalFlash = step.Value is 0 or 0xffff; break;
-            case SceneOp.Chronicle: Chronicle.Add(step.Text); break;
+            case SceneOp.Chronicle: ChronicleEntry.FromScript(step.Value,step.Text).ApplyTo(Chronicle); break;
             case SceneOp.Reward: rewards[step.Value] = rewards.GetValueOrDefault(step.Value) + 1; break;
             case SceneOp.RestoreParty:
                 foreach (var a in Actors.Where(a=>a.Active))

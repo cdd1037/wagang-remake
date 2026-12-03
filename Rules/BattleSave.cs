@@ -10,7 +10,7 @@ namespace Wagang.Rules;
 
 internal sealed partial class BattleSession
 {
-    private const int SaveVersion = 5;
+    private const int SaveVersion = 6;
     private readonly byte[] originalDigest;
     public int Music { get; private set; } = 255;
     public bool CanSave => variables.GetValueOrDefault(0x4ce004,1) != 0 && (Outcome == BattleOutcome.Victory || (!Stopped && Phase == OpeningPhase.Player)) && Input == PlayerInput.SelectUnit
@@ -59,7 +59,7 @@ internal sealed partial class BattleSession
             Cells(ExitCells);
             Cells(TreasureMarkers);
             w.Write(Chronicle.Count);
-            foreach (string line in Chronicle) w.Write(line);
+            foreach (var entry in Chronicle) { w.Write(entry.Id); w.Write(entry.Category); w.Write(entry.Text); }
             w.Write(Actors.Count);
             foreach (var a in Actors)
             {
@@ -172,7 +172,7 @@ internal sealed partial class BattleSession
         ReadCells(ExitCells);
         ReadCells(TreasureMarkers);
         int lines = Number(0,65536);
-        for (int i = 0; i < lines; i++) Chronicle.Add(r.ReadString());
+        for (int i = 0; i < lines; i++) Chronicle.Add(new(r.ReadInt32(),r.ReadByte(),r.ReadString()));
         Number(Actors.Count,Actors.Count);
         foreach (var a in Actors)
         {

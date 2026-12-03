@@ -205,7 +205,7 @@ foreach (int choice in new[] {1,2})
             Check(exit.Title == "管毅逃离战场","hero escape trigger");
             Play(game,exit,0);
             Check(game.Rewards.GetValueOrDefault(escape ? 92 : 101) == 1,"early/late escape spoils");
-            Check(game.Chronicle.Any(line => line.Contains("快速逃离")) == !escape,"escape chronicle");
+            Check(game.Chronicle.Any(line => line.Text.Contains("快速逃离")) == !escape,"escape chronicle");
         }
         else
         {
@@ -269,8 +269,9 @@ var defeatGame = StartBattle();
 defeatGame.DefeatForCheck(0);
 var loss = defeatGame.PendingEvent()!;
 Check(loss.Title == "战斗失败","defeat condition");
-Play(defeatGame,loss,0);
-Check(defeatGame.Stopped && defeatGame.VictoryText == defeatGame.Chronicle.Last(),"defeat chronicle");
+var lossSteps = Play(defeatGame,loss,0);
+Check(defeatGame.Stopped && lossSteps.Any(s => s.Kind == SceneOp.Say && s.Text == defeatGame.VictoryText) &&
+    !defeatGame.Chronicle.Any(e => e.Text == defeatGame.VictoryText),"defeat message");
 Console.WriteLine("Passed tutorial branches, single-use treasure pickups and defeat.");
 
 StartBattle().CheckPhysicalPlayback(Check);
@@ -368,6 +369,10 @@ try
                 players.All(a => a.Presence == UnitPresence.Hidden && !a.Active) && secondBattle.Actor(0).Level == storyGame.Actor(0).Level &&
                 secondBattle.Gold == storyGame.Gold && secondBattle.Aftermath.Alignment == storyGame.Aftermath.Alignment &&
                 secondBattle.World.Field(0,19) == storyGame.World.Field(0,19),"second sortie campaign state");
+            foreach (int id in new[] {0,11,21})
+                for (int fieldId = 17; fieldId <= 26; fieldId++)
+                    Check(secondBattle.World.Field(id,fieldId) == storyGame.World.Field(id,fieldId),
+                        $"cross-battle class, level and equipment of {id} (field {fieldId})");
             Play(secondBattle,secondBattle.Events.Introduction,1);
             Check(secondBattle.Goal.Contains("家眷") && !secondBattle.ScriptDefeat(0) && secondBattle.Actor(49).Active,
                 "second battle escort opening");
@@ -389,7 +394,10 @@ try
                     var (_,target) = secondBattle.PlanAndMove(actor);
                     if (target != null)
                     {
-                        if (secondBattle.PlannedStrategy != null) secondBattle.ExecutePlannedStrategy(actor,target);
+                        if (secondBattle.PlannedStrategy != null)
+                        {
+                            if (secondBattle.ExecutePlannedStrategy(actor,target) is {} cast) secondBattle.FinishCast(cast);
+                        }
                         else if (secondBattle.CanAiSiege(actor,target)) secondBattle.Siege(actor,target);
                         else secondBattle.Strike(actor,target);
                     }
@@ -404,7 +412,57 @@ try
             var nextStory = secondBattle.BeginStory(directory);
             foreach (var op in nextStory.Play(() => 1)) { }
             secondBattle.FinishStory(nextStory);
-            Check(nextStory.Title == "张大宾栽赃嫁祸" && secondBattle.Aftermath.Scene == 1,"R_02 opening");
+            Check(nextStory.Title == "张大宾栽赃嫁祸" && secondBattle.Aftermath.Scene == 1 &&
+                secondBattle.Chronicle.Any(e => e.Category == 1 && e.Text.Contains("救得李渊")),"R_02 opening");
+            var townSprites = new HashSet<int>();
+            AftermathScene Visit(int person = -1,bool sortie = false)
+            {
+                var segment = secondBattle.BeginStory(directory);
+                Check(segment.WaitsForInput == (person >= 0 || sortie),"R_02 section input mode");
+                Check(!sortie || segment.HasSortie,"town sortie signal");
+                Check(person < 0 || segment.ClickablePeople().Contains(person),"town click target");
+                foreach (var op in segment.Play(() => 1,person,sortie))
+                {
+                    if (op.Code == 0x30 && townSprites.Add(segment.Graphic(op.Args[0])))
+                    {
+                        int graphic = segment.Graphic(op.Args[0]);
+                        Check(artwork.Figure(graphic,false).Length >= 61440 && artwork.Figure(graphic,true).Length >= 61440,
+                            $"town figure {op.Args[0]}, sprite {graphic}");
+                    }
+                }
+                Check(segment.Finished,"R_02 section finished");
+                secondBattle.FinishStory(segment);
+                return segment;
+            }
+
+            while (secondBattle.Aftermath.Scene < 7) Visit();
+            Check(Visit(556).Title == "厢房" && secondBattle.Flags.Contains(14),"guest room");
+            var room = secondBattle.Aftermath;
+            room.View = new TownView(2,3,"","兴科寨  厢房","",43,false,
+                [new(612,271,63,89,2,15),new(11,0,58,64,2,1)],[]);
+            secondBattle.Save(copyPath);
+            secondBattle = BattleSession.FromSave(directory,copyPath);
+            Check(secondBattle.Aftermath.View?.Figures.SequenceEqual(room.View.Figures) == true &&
+                secondBattle.Aftermath.View.Place == room.View.Place && secondBattle.Aftermath.Scene == 7,
+                "interactive room checkpoint");
+            int offerings = secondBattle.World.Memory.Variable(3010);
+            Visit(612);
+            Check(secondBattle.World.Memory.Variable(3010) == offerings+4 && secondBattle.Flags.Contains(25),
+                "guest room offerings");
+            Visit(11);
+            Visit(559);
+            Visit(525);
+            Check(secondBattle.Aftermath.Scene == 8,"prison opens following the guest room visit");
+            Visit();
+            Visit();
+            Check(!secondBattle.BeginStory(directory).HasSortie,"sortie waits for the deployment conversation");
+            Visit(28);
+            Visit(28);
+            Visit(sortie:true);
+            Check(Enumerable.Range(0,5).Select(i => secondBattle.World.Memory.Read(0x48b350+4*i))
+                .SequenceEqual(new uint[] {0,24,21,11,65535}),"R_02 forced sortie order");
+            Check(secondBattle.Aftermath.NextFile == 5 && secondBattle.Aftermath.Recruits.Contains(13),"R_02 sortie");
+            Console.WriteLine("Passed R_02 guest room, offerings, prison, room checkpoint and sortie.");
             Console.WriteLine("Passed S_01 deployment, save, ambush, reinforcements, victory and R_02 entry.");
         }
     }

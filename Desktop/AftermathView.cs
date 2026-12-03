@@ -26,17 +26,35 @@ public partial class BattleBoard
     private byte[] figurePalette = [];
     private static readonly Vector2I[] StorySteps = [Vector2I.Up,Vector2I.Right,Vector2I.Down,Vector2I.Left];
 
-    internal void BeginStoryView(string path)
+    private int backgroundKind = -1, backgroundImage, storyMusic = 255;
+    internal Action<int>? TownClicked { get; set; }
+
+    internal void BeginStoryView(string path,TownView? view,Func<int,Texture2D?> face)
     {
         storyGraphics = new(path);
         figurePalette = storyGraphics.FigurePalette();
         fade = 1;
         presenting = true;
+        if (view != null)
+        {
+            if (view.BackgroundKind >= 0) SetStoryBackground(view.BackgroundKind,view.Image);
+            title = view.Title; place = view.Place; caption = view.Caption;
+            fade = view.Dark ? 1 : 0;
+            foreach (var f in view.Figures) figures[f.Person] = new(f.Sprite,f.X,f.Y,f.Facing,f.Pose);
+            foreach (var p in view.Portraits)
+                if (face(p.Person) is {} portrait) portraits[p.Person] = (portrait,new(p.X,p.Y));
+            storyMusic = view.Music;
+            PlayMusic(storyMusic);
+        }
         QueueRedraw();
     }
 
     internal void EndStoryView()
     {
+        backgroundKind = -1;
+        backgroundImage = 0;
+        storyMusic = 255;
+        TownClicked = null;
         storyGraphics = null;
         storyBackground = null;
         storyGrid = null;
@@ -47,6 +65,45 @@ public partial class BattleBoard
         ScriptSound(0,255);
         PlayMusic(255);
         ClearPresentation();
+    }
+
+    internal TownView CaptureTown() => new(backgroundKind,backgroundImage,title,place,caption,storyMusic,fade >= 1,
+        figures.Select(p => new TownFigure(p.Key,p.Value.Sprite,p.Value.X,p.Value.Y,p.Value.Facing,p.Value.Pose)).ToArray(),
+        portraits.Select(p => new TownPortrait(p.Key,(int)p.Value.Position.X,(int)p.Value.Position.Y)).ToArray());
+
+    private void SetStoryBackground(int kind,int img)
+    {
+        int entry = img + (kind switch { 0 => 0, 1 => 114, 2 => 40, _ => throw new System.IO.InvalidDataException("据点背景类型无效。") });
+        using var image = Image.CreateFromData(640,400,false,Image.Format.Rgb8,storyGraphics!.Background(entry));
+        storyBackground = ImageTexture.CreateFromImage(image);
+        storyGrid = kind == 2 ? storyGraphics.Grid(img) : null;
+        backgroundKind = kind;
+        backgroundImage = img;
+    }
+
+    private (float Scale,Vector2 Origin) StoryCanvas()
+    {
+        var view = VisibleField;
+        float scale = Math.Min(view.Size.X/640,view.Size.Y/440);
+        return (scale,(view.GetCenter()-new Vector2(320,200)*scale).Round());
+    }
+
+    private static Vector2 FigurePosition(Figure f) => new(8*(f.X-f.Y)+312,4*(f.X+f.Y)-256);
+
+    private bool HandleTownClick(InputEvent input)
+    {
+        if (storyGraphics == null || input is not InputEventMouseButton { Pressed:true, ButtonIndex:MouseButton.Left } click) return false;
+        var (scale,origin) = StoryCanvas();
+        if (scale <= 0 || TownClicked == null) return true;
+        var pos = (click.Position-origin)/scale;
+        if (!new Rect2(0,0,640,400).HasPoint(pos)) return true;
+        foreach (var (id,f) in figures.OrderByDescending(p => p.Value.X+p.Value.Y).ThenByDescending(p => p.Value.Y))
+            if (f.Pose != 18 && new Rect2(FigurePosition(f),new(48,64)).Grow(-4).HasPoint(pos))
+            {
+                TownClicked(id);
+                break;
+            }
+        return true;
     }
 
     private Texture2D FigureSheet(Figure f,bool back)
@@ -62,9 +119,8 @@ public partial class BattleBoard
     {
         var view = VisibleField;
         DrawRect(view,Colors.Black);
-        float scale = Math.Min(view.Size.X/640,view.Size.Y/440);
+        var (scale,origin) = StoryCanvas();
         if (scale <= 0) return;
-        var origin = (view.GetCenter()-new Vector2(320,200)*scale).Round();
         void Canvas() => DrawSetTransform(origin,0,Vector2.One*scale);
         Canvas();
         if (storyBackground != null) DrawTexture(storyBackground,Vector2.Zero);
@@ -73,7 +129,7 @@ public partial class BattleBoard
             if (f.Pose == 18) continue;
             int frame = f.Pose is >= 1 and <= 17 ? f.Pose+2 : f.WalkFrame;
             bool back = f.Facing is 0 or 3, mirror = f.Facing is 1 or 3;
-            var position = new Vector2(8*(f.X-f.Y)+312,4*(f.X+f.Y)-192-64);
+            var position = FigurePosition(f);
             var rect = new Rect2(position,new Vector2(48,64));
             var clipped = rect.Intersection(new Rect2(0,0,640,400));
             if (!clipped.HasArea()) continue;
@@ -135,10 +191,7 @@ public partial class BattleBoard
         switch (op.Code)
         {
             case 0x27:
-                int img = a[1+a[0]], entry = img + (a[0] switch { 0 => 0, 1 => 114, 2 => 40, _ => throw BattleScript.Unsupported(op) });
-                using (var image = Image.CreateFromData(640,400,false,Image.Format.Rgb8,storyGraphics!.Background(entry)))
-                    storyBackground = ImageTexture.CreateFromImage(image);
-                storyGrid = a[0] == 2 ? storyGraphics.Grid(img) : null;
+                SetStoryBackground(a[0],a[1+a[0]]);
                 if (a[0] == 1) portraits.Clear();
                 place = caption = "";
                 break;
@@ -153,7 +206,7 @@ public partial class BattleBoard
                 if (a[1] != 0xffff) f.Pose = a[1];
                 if (op.Code == 0x33 && a[2] != 0xffff) f.Facing = a[2]&3;
                 break;
-            case 0x31 when a[0] == 0: figures.Remove(a[1]); break;
+            case 0x31: figures.Remove(a[1] & 0xfff); break;
             case 0x2f: figures.Clear(); break;
             case 0x29:
                 if (face(a[0]) is {} portrait) portraits[a[0]] = (portrait,new(a[1],a[2]));
@@ -181,7 +234,7 @@ public partial class BattleBoard
                 caption += op.Text;
                 if (!fast()) await Hold(Math.Clamp(op.Text.Length*0.05,0.2,2)+(a[3] == 1 ? 1.2 : 0));
                 break;
-            case 0x24: PlayMusic(a[0]); break;
+            case 0x24: storyMusic = a[0]; PlayMusic(storyMusic); break;
             case 0x23: ScriptSound(a[0],a[1]); break;
             case 0x09:
                 if (!fast() && a[0] > 0) await Hold(a[0]*0.1);

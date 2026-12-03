@@ -153,7 +153,7 @@ public partial class BattleBoard : Control
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (AdvanceDuel(@event) || SkipRewardWait(@event))
+        if (HandleTownClick(@event) || AdvanceDuel(@event) || SkipRewardWait(@event))
         {
             AcceptEvent();
             return;

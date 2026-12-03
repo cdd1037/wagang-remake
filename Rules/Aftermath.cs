@@ -6,9 +6,10 @@ using Wagang.Original;
 
 namespace Wagang.Rules;
 
-// R_01 checkpoints sit between scenes. Story commands operate on a working copy until the scene ends.
+// Story checkpoints sit between sections. Story commands operate on a working copy until the scene ends.
 internal sealed class AftermathProgress
 {
+    public TownView? View { get; set; }
     public int Scene { get; set; }
     public int ScriptNumber { get; set; } = 2; // R_01 follows the standalone S_00 entry.
     public int SceneCount { get; set; }
@@ -21,6 +22,8 @@ internal sealed class AftermathProgress
 
     public void Write(BinaryWriter w)
     {
+        w.Write(View != null);
+        View?.Write(w);
         w.Write((byte)Scene);
         w.Write((byte)Alignment);
         w.Write(SystemRecord);
@@ -36,7 +39,7 @@ internal sealed class AftermathProgress
 
     public static AftermathProgress Read(BinaryReader r)
     {
-        var p = new AftermathProgress { Scene = r.ReadByte(), Alignment = r.ReadByte(), SystemRecord = r.ReadByte() };
+        var p = new AftermathProgress { View = r.ReadBoolean() ? TownView.Read(r) : null, Scene = r.ReadByte(), Alignment = r.ReadByte(), SystemRecord = r.ReadByte() };
         p.ScriptNumber = r.ReadInt32();
         p.SceneCount = r.ReadInt32();
         int next = r.ReadInt32();
@@ -58,7 +61,7 @@ internal sealed class AftermathProgress
 
     public AftermathProgress Copy()
     {
-        var copy = new AftermathProgress { ScriptNumber = ScriptNumber, NextFile = NextFile, SceneCount = SceneCount, Ended = Ended, Scene = Scene, Alignment = Alignment, SystemRecord = SystemRecord, Source = Source };
+        var copy = new AftermathProgress { View = View, ScriptNumber = ScriptNumber, NextFile = NextFile, SceneCount = SceneCount, Ended = Ended, Scene = Scene, Alignment = Alignment, SystemRecord = SystemRecord, Source = Source };
         copy.Recruits.UnionWith(Recruits);
         return copy;
     }
@@ -74,6 +77,7 @@ internal sealed class AftermathScene
     private uint random;
     internal int Gold => World.Gold;
     internal Dictionary<int,int> Items { get; }
+    internal List<ChronicleEntry> History { get; } = [];
     internal uint RandomState => random;
     internal AftermathProgress Progress { get; }
     internal HashSet<int> Flags { get; }
@@ -83,6 +87,10 @@ internal sealed class AftermathScene
     internal bool Finished { get; private set; }
     private bool started;
     public string Title { get; private set; } = "";
+    public bool WaitsForInput => sections.Length > 0 && sections.All(s => s.Conditions.Any(i => i.Code is 7 or 0x2d));
+    public bool HasSortie => World.Field(0xc02,27) != 0 && sections.Any(s => s.Conditions.Any(i => i.Code == 7));
+    public HashSet<int> ClickablePeople() => sections.SelectMany(s => s.Conditions).Where(i => i.Code == 0x2d)
+        .Select(i => i.Resolve(World.Memory.Variable).Args[0] & 0xfff).ToHashSet();
     public int Speaker(string name) => World.Speaker(name);
     public int Face(int id) => World.Field(id,1) ?? 0;
     public int Graphic(int id) => World.Field(id,0) ?? 0;
@@ -98,7 +106,7 @@ internal sealed class AftermathScene
         random = battle.ScriptRandomState;
         Items = new(battle.Rewards);
         Progress = previous.Copy();
-        if (previous.NextFile.HasValue) { Progress.Scene = 0; Progress.Source = []; }
+        if (previous.NextFile.HasValue) { Progress.Scene = 0; Progress.Source = []; Progress.View = null; }
         Progress.ScriptNumber = number;
         Progress.NextFile = null;
         Flags = new(flags);
@@ -115,10 +123,19 @@ internal sealed class AftermathScene
         Title = sections.FirstOrDefault()?.Title ?? "";
     }
 
-    public IEnumerable<EexInstruction> Play(Func<int> answer,int clicked = -1,bool sortie = false)
+    public IEnumerable<EexInstruction> Play(Func<int> answer,int clicked = -1,bool sortie = false,int[]? optional = null)
     {
         if (started) throw new InvalidOperationException("本段剧情已开始。");
         started = true;
+        if (sortie)
+        {
+            if (!HasSortie) yield break;
+            var plan = World.SortiePlan();
+            var party = plan.Forced.Concat(optional ?? []).ToArray();
+            if (party.Length == 0 || party.Length > plan.Maximum || party.Distinct().Count() != party.Length ||
+                (optional ?? []).Except(plan.Optional).Any()) yield break;
+            World.SetSortie(party);
+        }
         bool Matches(EexInstruction raw)
         {
             var test = raw.Resolve(World.Memory.Variable);
@@ -155,6 +172,11 @@ internal sealed class AftermathScene
             var a = op.Args;
             switch (op.Code)
             {
+                case 0x16:
+                    int category = World.Memory.TakeChronicleCategory();
+                    if (category == 0) yield return op;
+                    else History.Add(ChronicleEntry.FromScript(category,op.Text));
+                    break;
                 case 0x0a: World.ClearLocal(Flags); break;
                 case 0x08: Variables[0x4b0772] = (ushort)a[0]; break;
                 case 0x0d: advance = true; break;
@@ -252,6 +274,7 @@ internal sealed partial class BattleSession
         foreach (var p in story.Variables) variables.Add(p.Key,p.Value);
         story.World.CommitFields(World);
         foreach (var actor in Actors) World.RefreshActor(actor);
+        foreach (var entry in story.History) entry.ApplyTo(Chronicle);
         Aftermath = story.Progress.Copy();
         Gold = story.Gold;
         rewards.Clear();

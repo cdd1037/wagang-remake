@@ -248,8 +248,7 @@ public partial class Battlefield
             case 40150: await ShowTerrainTables(); break;
             case 40151:
                 var records=game!.Chronicle;
-                string VisibleRecord(string line) => line.Length>=3 && line.Take(3).All(char.IsAsciiDigit) ? line[3..] : line;
-                await Dialog("历史情报",records.Count==0 ? "目前无记录" : string.Join("\n",records.Select(VisibleRecord)));
+                await Dialog("历史情报",records.Count==0 ? "目前无记录" : string.Join("\n",records.Select(entry => entry.Text)));
                 break;
             case 40073: await Dialog("版本情报","兴唐传·瓦岗山异闻录【归唐之章完结篇】\n轩辕学院 2005–2024\n桌面独立重制"); break;
         }

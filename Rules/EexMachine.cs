@@ -13,6 +13,13 @@ internal sealed class EexMemory(Dictionary<int,int> values, Func<int,byte> readE
 
     internal int Variable(int i) => values.GetValueOrDefault(Index(i,4096));
     internal void Set(int i,int value) => values[Index(i,4096)] = value;
+    internal int TakeChronicleCategory()
+    {
+        int category = Variable(4095);
+        Set(4095,0);
+        return category;
+    }
+
     private static int Index(int i,int count) => (uint)i < count ? i :
         throw new InvalidDataException($"剧本变量编号 {i} 越界。");
     private static int VariableAddress(int i) => EV+4*Index(i,4096);
