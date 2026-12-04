@@ -111,7 +111,8 @@ internal static class ElementStrategyChecks
             int Progress() => combat.Level(0)*100+combat.Experience(0);
             int start = Progress();
             combat.LoseHealth(person,combat.Health(person)-1);
-            combat.Strike(0,person,0,0,true,false,1,0,allowCounter:false);
+            combat.SetStatus(person,8);
+            combat.Strike(0,person,0,0,1,0,allowCounter:false);
             Check(Progress() == start + expected,"physical kill experience for the configured commander");
             combat = OpeningCombat.Load(directory,opening,battle.World.Tables,42);
             combat.AwardStrategyExperience(0,0,[(person,true,true)]);

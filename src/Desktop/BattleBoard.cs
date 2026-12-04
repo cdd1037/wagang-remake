@@ -373,7 +373,8 @@ public partial class BattleBoard : Control
                 session!.Map.TerrainAt(actor.Position.X,actor.Position.Y));
         int phase = (int)(idleBeat & 7);
         bool idle = pose.Step < 0;
-        bool poison = idle && (actor.Status & 0x10) != 0 && (phase & 2) != 0;
+        int status = strikeStatuses.TryGetValue(actor,out int displayed) ? displayed : actor.Status;
+        bool poison = idle && (status & 0x10) != 0 && (phase & 2) != 0;
         int direction = pose.Facing switch { 0 => 1, 1 or 3 => 2, _ => 0 };
         bool weak = idle && (strikeReadings.TryGetValue(actor,out var reading)
             ? reading.HP < reading.MaxHP/5 : actor.HP < actor.MaxHP/5);
@@ -384,7 +385,7 @@ public partial class BattleBoard : Control
         // 0x43E572 selects the weak pair before the still/directional rows.
         int frame = weak ? 9 : still ? 6 + direction : 2 * direction;
         if (!idle) frame += pose.Step;
-        else if (!still) frame += (actor.Status & 2) != 0 ? phase / 4 : phase & 1;
+        else if (!still) frame += (status & 2) != 0 ? phase / 4 : phase & 1;
         var source = new Rect2(0, frame * Tile, Tile, Tile);
         if (mirror)
         {
@@ -396,20 +397,20 @@ public partial class BattleBoard : Control
         {
             DrawTextureRectRegion(sheet, new Rect2(pose.Pixel, TileSize), source);
         }
-        if (idle) DrawStatusMark(actor,pose.Pixel,phase);
+        if (idle) DrawStatusMark(actor,pose.Pixel,phase,status);
     }
 
-    private void DrawStatusMark(BattleActor actor, Vector2 origin, int phase)
+    private void DrawStatusMark(BattleActor actor, Vector2 origin, int phase,int status)
     {
         int id = actor.Data.PersonId;
-        if (!visibleMarks.TryGetValue(id,out var mark) || mark.Beat != idleBeat || mark.Status != actor.Status)
+        if (!visibleMarks.TryGetValue(id,out var mark) || mark.Beat != idleBeat || mark.Status != status)
         {
             Span<int> choices = stackalloc int[StatusMarks.Length];
             int count = 0;
             for (int i = 0; i < StatusMarks.Length; i++)
-                if ((actor.Status & StatusMarks[i].Bit) != 0) choices[count++] = i;
+                if ((status & StatusMarks[i].Bit) != 0) choices[count++] = i;
             int icon = count switch { 0 => -1, 1 => choices[0], _ => choices[Random.Shared.Next(count)] };
-            visibleMarks[id] = mark = (idleBeat,actor.Status,icon);
+            visibleMarks[id] = mark = (idleBeat,status,icon);
         }
         if (mark.Icon >= 0)
             DrawTexture(statusIcons[mark.Icon],origin + new Vector2(4 + 24 * (phase & 1),0));

@@ -14,6 +14,7 @@ public partial class BattleBoard
     private readonly record struct StagePose(UnitSheet Sheet, int Frame, bool Mirror, int Tone = 0, int ClipHeight = int.MaxValue, float Alpha = 1, int OffsetY = 0);
     private readonly Dictionary<BattleActor, StagePose> staged = [];
     private readonly Dictionary<BattleActor,CombatReading> strikeReadings = [];
+    private readonly Dictionary<BattleActor,int> strikeStatuses = [];
     private readonly List<BattleActor> hitBars = [];
     private readonly Dictionary<BattleActor, (string Text, Color Color)> captions = [];
     private int loadedMapEffect = -1;
@@ -458,6 +459,7 @@ public partial class BattleBoard
     {
         staged.Clear();
         strikeReadings.Clear();
+        strikeStatuses.Clear();
         hitBars.Clear();
         captions.Clear();
         banner = "";
@@ -543,7 +545,9 @@ public partial class BattleBoard
         {
             foreach (var hit in hits)
             {
-                strikeReadings.TryAdd(session.Actor(hit.Defender),hit.Before);
+                var defender = session.Actor(hit.Defender);
+                strikeReadings.TryAdd(defender,hit.Before);
+                strikeStatuses.TryAdd(defender,hit.StatusBefore);
                 if (hit.Growth is {} growth)
                     foreach (var change in growth) strikeReadings.TryAdd(session.Actor(change.Person),change.Before);
             }
@@ -595,7 +599,12 @@ public partial class BattleBoard
             if (action == 4)
             {
                 impactFrame = step;
-                for (int i = start; i < end; i++) hitBars.Add(session.Actor(hits[i].Defender));
+                for (int i = start; i < end; i++)
+                {
+                    var target = session.Actor(hits[i].Defender);
+                    hitBars.Add(target);
+                    strikeStatuses[target] = hits[i].StatusAfter;
+                }
             }
             if (impactFrame >= 0)
             {

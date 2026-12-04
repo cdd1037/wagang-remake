@@ -28,7 +28,7 @@ internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
     public Cell Position { get; internal set; } = (data.X, data.Y);
     public int Portrait { get; internal set; } = data.Portrait;
     public int Facing { get; internal set; } = data.Facing;
-    public int Status { get; internal set; }
+    public int Status { get => combat.Status(Data.PersonId); internal set => combat.SetStatus(Data.PersonId,value); }
     public bool Acted { get; internal set; }
     public UnitPresence Presence { get; internal set; } = data.Hidden ? UnitPresence.Hidden : UnitPresence.OnMap;
     public int AiMode { get; internal set; } = data.AiMode;
@@ -55,7 +55,7 @@ internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
     public bool Active => HP > 0 && Presence == UnitPresence.OnMap;
     // Combat settles HP before the script or presentation finishes removing the actor.
     public bool Defeated => Presence == UnitPresence.Retired || (Presence == UnitPresence.OnMap && HP <= 0);
-    public bool Available => Active && Data.PlayerControlled && !Acted && (Status & 8) == 0;
+    public bool Available => Active && Data.PlayerControlled && !Acted && (Status & (8 | 0x40)) == 0;
     public OpeningAiUnit Ai => new(Data.PersonId, Data.Side, Position, AiMode, Status, HP, MaxHP, Data.Family);
 
     internal void Face(Cell from, Cell to)
@@ -266,9 +266,7 @@ internal sealed partial class BattleSession
         int dx = defender.Position.X - attacker.Position.X, dy = defender.Position.Y - attacker.Position.Y;
         var field = EventUnits();
         var strikes = combat.Strike(attacker.Data.PersonId, defender.Data.PersonId, Terrain(attacker.Position),
-            Terrain(defender.Position), (defender.Status & 8) != 0, (attacker.Status & 8) != 0,
-            dx, dy, Behind(attacker, defender, dx, dy), Behind(defender, attacker, -dx, -dy),
-            allowCounter: (defender.Status & 0x20) == 0);
+            Terrain(defender.Position), dx, dy, Behind(attacker, defender, dx, dy), Behind(defender, attacker, -dx, -dy));
         RecordCombatResult(attacker,field);
         RememberAttack(strikes);
         return strikes;

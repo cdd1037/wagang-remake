@@ -87,7 +87,7 @@ internal static class CombatChecks
         combat.RestoreHealth(target);
         combat.RandomState = 42; // The first percent roll is 81.
         Check(combat.PhysicalHitChance(luo,target,false) < 81,"智将 miss fixture");
-        var hit = combat.Strike(luo,target,0,0,false,false,1,0,allowCounter:false).First();
+        var hit = combat.Strike(luo,target,0,0,1,0,allowCounter:false).First();
         int extra = spirit*15/100;
         Check(hit.Damage == (hit.Critical ? extra*3/2 : extra),"智将 adds calibrated spirit on a miss before critical damage");
     }
@@ -157,6 +157,7 @@ internal static class CombatChecks
         var helper = battle.Actor(35);
         helper.Position = (7,7);
         helper.Status = 0;
+        battle.World.SetField(35,17,0); // Keep this equipment check independent of 玄术骑 confusion.
         var hits = battle.Siege(hero,enemy).Where(h => !h.Secondary).ToArray();
         var counters = hits.Where(h => h.Attacker == 210).ToArray();
         Check(counters.Length == 2 && counters.All(h => h.Defender == 0 && h.Critical && h.Damage == 0) &&
@@ -174,6 +175,35 @@ internal static class CombatChecks
         Check(battle.combat.CanglongStrike(0,210,0,0).Damage > 0,"小乖 lets 苍龙过阵枪's forced critical through");
     }
 
+    internal static void CheckStrikeAilments(this BattleSession battle)
+    {
+        var hero = battle.Actor(0);
+        var enemy = battle.Actor(210);
+        hero.Position = (6,6);
+        enemy.Position = (7,6);
+        hero.Status = enemy.Status = 0;
+        battle.World.SetField(210,7,9999);
+        battle.combat.RestoreHealth(210);
+        battle.combat.AddStat(0,3,1000);
+        battle.World.SetField(0,20,33); // 折铁挝金刀
+        battle.combat.RandomState = 1;
+        var hits = battle.Strike(hero,enemy);
+        Check(hits.Count == 2 && hits[0].StatusBefore == 0 && hits[0].StatusAfter == 8 &&
+            hits[1].StatusBefore == 8 && enemy.Status == 8 && hits.All(h => h.Attacker == 0),
+            "first swing confuses the defender before the follow-up and prevents a counter");
+
+        var extra = battle.Actor(35);
+        extra.Position = (5,6);
+        extra.Status = 0;
+        enemy.Status = 0;
+        battle.World.SetField(210,20,29); // 北极箭
+        battle.World.SetField(0,26,59); // 小乖
+        battle.combat.AddStat(210,3,3000);
+        var volley = battle.Strike(enemy,hero);
+        Check(hero.Status == 0 && volley.Any(h => h.Secondary && h.Defender == 35 && h.StatusAfter == 4)
+            && extra.Status == 4,"piercing seals the secondary target independently of the protected primary");
+    }
+
     internal static void CheckPhysicalPlayback(this BattleSession battle)
     {
         var hero = battle.Actor(0);
@@ -183,6 +213,7 @@ internal static class CombatChecks
         enemy.Position = (7,6);
         helper.Position = (7,7);
         enemy.Status = helper.Status = 0;
+        battle.World.SetField(35,17,0); // A 玄术骑 helper could confuse the defender and prevent the counter.
         battle.combat.AddStat(0,3,1000);
         battle.combat.AddStat(210,1,1000);
         battle.combat.RestoreHealth(210);

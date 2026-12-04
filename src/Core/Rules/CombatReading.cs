@@ -10,7 +10,7 @@ internal readonly record struct CombatReading(int HP,int MaxHP,int MP,int MaxMP,
 internal readonly record struct GrowthChange(int Person,CombatReading Before,CombatReading After);
 
 internal readonly record struct CombatHit(int Attacker,int Defender,CombatReading Before,int RemainingHP,
-    bool Critical,bool Secondary = false,IReadOnlyList<GrowthChange>? Growth = null)
+    bool Critical,int StatusBefore,bool Secondary = false,IReadOnlyList<GrowthChange>? Growth = null,int StatusAfter = 0)
 {
     public int Damage => Before.HP-RemainingHP;
 }

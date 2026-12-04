@@ -6,7 +6,7 @@ using Wagang.Original;
 
 namespace Wagang.Rules;
 
-internal readonly record struct CombatTarget(int PersonId, byte Terrain, bool Confused);
+internal readonly record struct CombatTarget(int PersonId, byte Terrain);
 
 internal sealed partial class OpeningCombat
 {
@@ -25,12 +25,14 @@ internal sealed partial class OpeningCombat
     private uint randomState;
     private readonly ScriptTables scriptTables;
     private readonly int bossId;
+    private readonly int mapId;
 
-    private OpeningCombat(byte[] families, uint seed,ScriptTables scriptTables,int bossId)
+    private OpeningCombat(byte[] families, uint seed,ScriptTables scriptTables,int bossId,int mapId)
     {
         this.families = families;
         this.scriptTables = scriptTables;
         this.bossId = bossId;
+        this.mapId = mapId;
         randomState = seed;
     }
 
@@ -41,7 +43,7 @@ internal sealed partial class OpeningCombat
         byte[] items = ReadTable(data, 1, 104 * ItemRecordSize);
         byte[] classes = ReadTable(data, 3, 53 * ClassRecordSize);
         byte[] families = ReadTable(data, 4, 27 * FamilyRecordSize);
-        var combat = new OpeningCombat(families, seed ?? (uint)Environment.TickCount,scriptTables,opening.BossId);
+        var combat = new OpeningCombat(families, seed ?? (uint)Environment.TickCount,scriptTables,opening.BossId,opening.MapId);
 
         foreach (OpeningUnit unit in opening.Units)
         {
@@ -55,6 +57,8 @@ internal sealed partial class OpeningCombat
     public int Health(int pid) => units[pid].Health;
 
     public int MaxHealth(int pid) => units[pid].MaxHealth;
+    public int Status(int pid) => units[pid].Status;
+    public void SetStatus(int pid, int status) => units[pid].Status = status;
 
     public int Morale(int pid) => units[pid].Morale;
 
@@ -128,54 +132,45 @@ internal sealed partial class OpeningCombat
     }
 
     public IReadOnlyList<CombatHit> Strike(int attacker, int defender, byte terrainA, byte terrainD,
-        bool defenderConfused, bool attackerConfused)
-    {
-        OpeningUnit source = units[attacker].Deployment;
-        OpeningUnit target = units[defender].Deployment;
-        return Strike(attacker, defender, terrainA, terrainD, defenderConfused, attackerConfused,
-            target.X - source.X, target.Y - source.Y);
-    }
-
-    public IReadOnlyList<CombatHit> Strike(int attacker, int defender, byte terrainA, byte terrainD,
-        bool defenderConfused, bool attackerConfused, int dx, int dy,
+        int dx, int dy,
         CombatTarget? piercingTarget = null, CombatTarget? piercingCounterTarget = null, bool allowCounter = true)
     {
         Combatant source = units[attacker];
         Combatant target = units[defender];
-        if (source.Health == 0 || target.Health == 0 || attackerConfused || !CanReach(attacker, dx, dy))
+        if (!source.CanStrike || target.Health == 0 || !CanReach(attacker, dx, dy))
             return [];
 
         CombatTarget? secondary = PiercingOffset(attacker, dx, dy).HasValue ? piercingTarget : null;
-        var hits = ResolveSwings(source,target,terrainA,terrainD,defenderConfused,false,secondary);
-        if (allowCounter && !defenderConfused && !source.Gear.Effect(44).HasValue)
+        var hits = ResolveSwings(source,target,terrainA,terrainD,false,secondary);
+        if (allowCounter && !source.Gear.Effect(44).HasValue)
             hits.AddRange(CounterOnly(defender,attacker,terrainD,terrainA,-dx,-dy,piercingCounterTarget,secondary));
         return hits;
     }
 
     public IReadOnlyList<CombatHit> CounterOnly(int defender, int attacker, byte terrainD, byte terrainA,
-        int dx, int dy, CombatTarget? extra, CombatTarget? replyExtra = null, bool allowReply = true)
+        int dx, int dy, CombatTarget? extra, CombatTarget? replyExtra = null)
     {
         var counter = units[defender];
         var source = units[attacker];
-        if (counter.Health == 0 || source.Health == 0 || !CanReach(defender,dx,dy)) return [];
-        var hits = ResolveSwings(counter,source,terrainD,terrainA,false,true,
+        if (!counter.CanStrike || source.Health == 0 || !CanReach(defender,dx,dy)) return [];
+        var hits = ResolveSwings(counter,source,terrainD,terrainA,true,
             PiercingOffset(defender,dx,dy).HasValue ? extra : null);
         // 0x40639A allows one reply by the original attacker (the leader in a siege).
-        if (allowReply && source.Health > 0 && source.Gear.Effect(40).HasValue &&
+        if (source.CanStrike && counter.Health > 0 && source.Gear.Effect(40).HasValue &&
             !counter.Gear.Effect(44).HasValue && CanReach(attacker,-dx,-dy))
-            hits.AddRange(ResolveSwings(source,counter,terrainA,terrainD,false,true,replyExtra));
+            hits.AddRange(ResolveSwings(source,counter,terrainA,terrainD,true,replyExtra));
         return hits;
     }
 
     private List<CombatHit> ResolveSwings(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
-        bool defenderConfused, bool counter, CombatTarget? secondary)
+        bool counter, CombatTarget? secondary)
     {
         var hits = new List<CombatHit>(4);
-        AddVolley(attacker,defender,terrainA,terrainD,defenderConfused,counter,secondary,hits,false);
+        AddVolley(attacker,defender,terrainA,terrainD,counter,secondary,hits,false);
         int chance = attacker.Gear.Effect(84).HasValue ? 100 :
             counter ? 0 : FollowupChance(attacker.Agility,defender.Agility);
         if (RollPercent() < chance && defender.Health > 0)
-            AddVolley(attacker,defender,terrainA,terrainD,defenderConfused,counter,secondary,hits,true);
+            AddVolley(attacker,defender,terrainA,terrainD,counter,secondary,hits,true);
         AwardHits(attacker,hits);
         return hits;
     }
@@ -185,8 +180,9 @@ internal sealed partial class OpeningCombat
         var source = units[attacker];
         var defender = units[target];
         // 0x4D3AD3 sets the attack stages after the technique has dealt its forced critical.
-        var hit = ApplyHit(source,defender,terrainA,terrainD,false,false,true,out _,true);
+        var hit = ApplyHit(source,defender,terrainA,terrainD,false,true,out _,true);
         var hits = new List<CombatHit> { hit };
+        ApplyStrikeStatuses(source,hits,0);
         AwardHits(source,hits);
         source.Buffs[Attack] = 6;
         defender.Buffs[Attack] = 0;
@@ -233,22 +229,21 @@ internal sealed partial class OpeningCombat
     private static int AttributeGrade(int stat) => Math.Clamp(stat / 10 - 5, 0, 5);
 
     private void AddVolley(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
-        bool defenderConfused, bool counter, CombatTarget? secondary, List<CombatHit> hits, bool secondSwing)
+        bool counter, CombatTarget? secondary, List<CombatHit> hits, bool secondSwing)
     {
-        hits.Add(ApplyHit(attacker, defender, terrainA, terrainD, defenderConfused, counter, null, out bool critical,secondSwing:secondSwing));
-        if (secondary is not { } candidate || candidate.PersonId == defender.Deployment.PersonId ||
-            !units.TryGetValue(candidate.PersonId, out Combatant? other) || other.Health == 0 ||
-            (other.Deployment.Side >= 2) == (attacker.Deployment.Side >= 2))
-            return;
-
-        // Piercing rolls a separate hit for the second target and uses the primary critical flag.
-        hits.Add(ApplyHit(attacker, other, terrainA, candidate.Terrain, candidate.Confused, counter, critical, out _,secondSwing:secondSwing) with { Secondary = true });
+        int first = hits.Count;
+        hits.Add(ApplyHit(attacker, defender, terrainA, terrainD, counter, null, out bool critical,secondSwing:secondSwing));
+        if (secondary is { } candidate && candidate.PersonId != defender.Deployment.PersonId &&
+            units.TryGetValue(candidate.PersonId, out var other) && other.Health > 0 &&
+            (other.Deployment.Side >= 2) != (attacker.Deployment.Side >= 2))
+            hits.Add(ApplyHit(attacker, other, terrainA, candidate.Terrain, counter, critical, out _,secondSwing:secondSwing) with { Secondary = true });
+        ApplyStrikeStatuses(attacker,hits,first);
     }
 
     private CombatHit ApplyHit(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
-        bool defenderConfused, bool counter, bool? sharedCritical, out bool critical, bool forced = false, bool secondSwing = false)
+        bool counter, bool? sharedCritical, out bool critical, bool forced = false, bool secondSwing = false)
     {
-        int hitChance = PhysicalHitChance(attacker.Deployment.PersonId, defender.Deployment.PersonId, defenderConfused);
+        int hitChance = PhysicalHitChance(attacker.Deployment.PersonId, defender.Deployment.PersonId, (defender.Status & 8) != 0);
         bool landed = forced || RollPercent() < hitChance;
         int damage = landed ? HitDamage(attacker, defender, terrainA, terrainD, counter, rollVariation:true) : 0;
         damage = FinishDamage(attacker, defender, damage);
@@ -262,7 +257,7 @@ internal sealed partial class OpeningCombat
         int target = defender.Deployment.PersonId;
         var before = Reading(target);
         defender.Health -= damage;
-        return new CombatHit(attacker.Deployment.PersonId,target,before,defender.Health,critical);
+        return new CombatHit(attacker.Deployment.PersonId,target,before,defender.Health,critical,defender.Status);
     }
 
     // 0x4dc9e0 runs even on misses, before the caller's critical multiplier.
@@ -394,6 +389,8 @@ internal sealed partial class OpeningCombat
         // 0x4D3417 gives 张公瑾 a 2–4 tile range as a 神羿骑 before the equipment lookup.
         public int Range => Deployment.PersonId == 25 && Deployment.ClassId == 41 ? 4 : Gear.Effect(42) ?? ClassRange;
         public int Health { get; set; }
+        public int Status { get; set; }
+        public bool CanStrike => Health > 0 && (Status & (8 | 0x20)) == 0;
         public int Magic { get; set; }
     }
 }
