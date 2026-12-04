@@ -184,6 +184,7 @@ internal static class OpeningChecks
         HandoverChecks.Run(directory);
         StartBattle(directory).CheckMovementGear();
         StartBattle(directory).CheckPhysicalPlayback();
+        StartBattle(directory).CheckCounterEquipment();
         Console.WriteLine("Passed grouped attacks, piercing, follow-up, counter and growth playback records.");
         var magic = StartBattle(directory);
         magic.CheckStrategies();

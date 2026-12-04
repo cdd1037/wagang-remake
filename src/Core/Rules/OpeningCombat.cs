@@ -146,25 +146,37 @@ internal sealed partial class OpeningCombat
             return [];
 
         CombatTarget? secondary = PiercingOffset(attacker, dx, dy).HasValue ? piercingTarget : null;
-        var hits = new List<CombatHit>(3);
-        AddVolley(source, target, terrainA, terrainD, defenderConfused, false, secondary, hits);
-        if (target.Health > 0 && RollPercent() < FollowupChance(source.Agility, target.Agility))
-            AddVolley(source, target, terrainA, terrainD, defenderConfused, false, secondary, hits);
-        AwardHits(source,hits);
+        var hits = ResolveSwings(source,target,terrainA,terrainD,defenderConfused,false,secondary);
         if (allowCounter && !defenderConfused && !source.Gear.Effect(44).HasValue)
-            hits.AddRange(CounterOnly(defender,attacker,terrainD,terrainA,-dx,-dy,piercingCounterTarget));
+            hits.AddRange(CounterOnly(defender,attacker,terrainD,terrainA,-dx,-dy,piercingCounterTarget,secondary));
         return hits;
     }
 
     public IReadOnlyList<CombatHit> CounterOnly(int defender, int attacker, byte terrainD, byte terrainA,
-        int dx, int dy, CombatTarget? extra)
+        int dx, int dy, CombatTarget? extra, CombatTarget? replyExtra = null, bool allowReply = true)
     {
         var counter = units[defender];
-        if (counter.Health == 0 || units[attacker].Health == 0 || !CanReach(defender,dx,dy)) return [];
-        var hits = new List<CombatHit>();
-        AddVolley(counter,units[attacker],terrainD,terrainA,false,true,
-            PiercingOffset(defender,dx,dy).HasValue ? extra : null,hits);
-        AwardHits(counter,hits);
+        var source = units[attacker];
+        if (counter.Health == 0 || source.Health == 0 || !CanReach(defender,dx,dy)) return [];
+        var hits = ResolveSwings(counter,source,terrainD,terrainA,false,true,
+            PiercingOffset(defender,dx,dy).HasValue ? extra : null);
+        // 0x40639A allows one reply by the original attacker (the leader in a siege).
+        if (allowReply && source.Health > 0 && source.Gear.Effect(40).HasValue &&
+            !counter.Gear.Effect(44).HasValue && CanReach(attacker,-dx,-dy))
+            hits.AddRange(ResolveSwings(source,counter,terrainA,terrainD,false,true,replyExtra));
+        return hits;
+    }
+
+    private List<CombatHit> ResolveSwings(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
+        bool defenderConfused, bool counter, CombatTarget? secondary)
+    {
+        var hits = new List<CombatHit>(4);
+        AddVolley(attacker,defender,terrainA,terrainD,defenderConfused,counter,secondary,hits,false);
+        int chance = attacker.Gear.Effect(84).HasValue ? 100 :
+            counter ? 0 : FollowupChance(attacker.Agility,defender.Agility);
+        if (RollPercent() < chance && defender.Health > 0)
+            AddVolley(attacker,defender,terrainA,terrainD,defenderConfused,counter,secondary,hits,true);
+        AwardHits(attacker,hits);
         return hits;
     }
 
@@ -221,27 +233,31 @@ internal sealed partial class OpeningCombat
     private static int AttributeGrade(int stat) => Math.Clamp(stat / 10 - 5, 0, 5);
 
     private void AddVolley(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
-        bool defenderConfused, bool counter, CombatTarget? secondary, List<CombatHit> hits)
+        bool defenderConfused, bool counter, CombatTarget? secondary, List<CombatHit> hits, bool secondSwing)
     {
-        hits.Add(ApplyHit(attacker, defender, terrainA, terrainD, defenderConfused, counter, null, out bool critical));
+        hits.Add(ApplyHit(attacker, defender, terrainA, terrainD, defenderConfused, counter, null, out bool critical,secondSwing:secondSwing));
         if (secondary is not { } candidate || candidate.PersonId == defender.Deployment.PersonId ||
             !units.TryGetValue(candidate.PersonId, out Combatant? other) || other.Health == 0 ||
             (other.Deployment.Side >= 2) == (attacker.Deployment.Side >= 2))
             return;
 
         // Piercing rolls a separate hit for the second target and uses the primary critical flag.
-        hits.Add(ApplyHit(attacker, other, terrainA, candidate.Terrain, candidate.Confused, counter, critical, out _) with { Secondary = true });
+        hits.Add(ApplyHit(attacker, other, terrainA, candidate.Terrain, candidate.Confused, counter, critical, out _,secondSwing:secondSwing) with { Secondary = true });
     }
 
     private CombatHit ApplyHit(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
-        bool defenderConfused, bool counter, bool? sharedCritical, out bool critical, bool forced = false)
+        bool defenderConfused, bool counter, bool? sharedCritical, out bool critical, bool forced = false, bool secondSwing = false)
     {
         int hitChance = PhysicalHitChance(attacker.Deployment.PersonId, defender.Deployment.PersonId, defenderConfused);
         bool landed = forced || RollPercent() < hitChance;
         int damage = landed ? HitDamage(attacker, defender, terrainA, terrainD, counter, rollVariation:true) : 0;
         damage = FinishDamage(attacker, defender, damage);
         critical = sharedCritical ?? RollPercent() < (attacker.Gear.Effect(41).HasValue ? 100 : FollowupChance(attacker.Morale, defender.Morale));
-        if (critical)
+        // 0x433418 sends a shared critical straight to the multiplier. The second-swing
+        // protection at 0x405F73 is checked for every target.
+        if ((secondSwing || (critical && sharedCritical == null && !forced)) && defender.Gear.Effect(57).HasValue)
+            damage = 0;
+        else if (critical)
             damage = Math.Min(defender.Health, damage * 3 / 2);
         int target = defender.Deployment.PersonId;
         var before = Reading(target);

@@ -82,7 +82,8 @@ internal sealed partial class BattleSession
         {
             int x = leader.Position.X-target.Position.X, y = leader.Position.Y-target.Position.Y;
             hits.AddRange(combat.CounterOnly(target.Data.PersonId, leader.Data.PersonId,Terrain(target.Position),
-                Terrain(leader.Position), x, y, Behind(target,leader,x,y)));
+                Terrain(leader.Position), x, y, Behind(target,leader,x,y), Behind(leader,target,-x,-y),
+                allowReply:(leader.Status & (8|0x20)) == 0));
         }
         RecordCombatResult(leader,before);
         RememberAttack(hits);

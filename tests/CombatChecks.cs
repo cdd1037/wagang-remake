@@ -138,6 +138,42 @@ internal static class CombatChecks
         Check(!Cured(hero),"zero-HP Wei Zheng cannot cure allies before retirement");
     }
 
+    internal static void CheckCounterEquipment(this BattleSession battle)
+    {
+        var hero = battle.Actor(0);
+        var enemy = battle.Actor(210);
+        hero.Position = (6,6);
+        enemy.Position = (7,6);
+        hero.Status = enemy.Status = 0;
+        foreach (int person in new[] { 0,210 })
+        {
+            battle.World.SetField(person,7,9999);
+            battle.combat.RestoreHealth(person);
+        }
+        battle.World.SetField(0,20,32); // 水火虬龙棒
+        battle.World.SetField(0,26,59); // 小乖
+        battle.World.SetField(210,20,30); // 擂鼓瓮金槌
+        battle.combat.AddStat(210,4,1000);
+        var helper = battle.Actor(35);
+        helper.Position = (7,7);
+        helper.Status = 0;
+        var hits = battle.Siege(hero,enemy).Where(h => !h.Secondary).ToArray();
+        var counters = hits.Where(h => h.Attacker == 210).ToArray();
+        Check(counters.Length == 2 && counters.All(h => h.Defender == 0 && h.Critical && h.Damage == 0) &&
+            hits[^1].Attacker == 0 && hits[^2].Attacker == 210 && hits.Any(h => h.Attacker == 35),
+            "the siege leader answers once after both protected counter swings");
+
+        battle.World.SetField(0,20,30);
+        battle.World.SetField(210,26,59);
+        battle.combat.AddStat(210,3,1000); // Without the hammer the hero has only a 1% follow-up chance.
+        enemy.Status = 8; // Both swings land.
+        battle.combat.RandomState = 42;
+        var swings = battle.Strike(hero,enemy).Where(h => h.Attacker == 0 && !h.Secondary).ToArray();
+        Check(swings.Length == 2 && !swings[0].Critical && swings[0].Damage > 0 && swings[1].Damage == 0,
+            "小乖 lets an ordinary first hit through and cancels the follow-up");
+        Check(battle.combat.CanglongStrike(0,210,0,0).Damage > 0,"小乖 lets 苍龙过阵枪's forced critical through");
+    }
+
     internal static void CheckPhysicalPlayback(this BattleSession battle)
     {
         var hero = battle.Actor(0);
