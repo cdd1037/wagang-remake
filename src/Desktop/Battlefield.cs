@@ -398,9 +398,15 @@ public partial class Battlefield : VBoxContainer
 
     private async Task Fight(BattleActor source, BattleActor target, bool siege = false)
     {
-        var hits = siege ? game!.Siege(source,target) : game!.Strike(source,target);
-        if (siege && hits.Count > 0) board.PlaySound(5);
-        await PresentStrikes(hits);
+        if (siege)
+        {
+            var hits = game!.Siege(source,target);
+            if (hits.Count > 0) board.PlaySound(5);
+            await PresentStrikes(hits);
+            return;
+        }
+        foreach (var round in game!.ResolveAttack(source,target))
+            await PresentStrikes(round.Hits,barrage:round.Barrage);
     }
 
     private async Task PresentCast(BattleActor caster, BattleActor target, StrategyCast cast)
@@ -423,7 +429,7 @@ public partial class Battlefield : VBoxContainer
         await board.ShowGrowth(growth,target);
     }
 
-    private Task PresentStrikes(IReadOnlyList<CombatHit> hits, SpecialAttack? special = null)
+    private Task PresentStrikes(IReadOnlyList<CombatHit> hits, SpecialAttack? special = null,HammerBarrage? barrage = null)
     {
         return board.ShowStrikes(hits,actor => FocusCell(board.PresentedPosition(actor)),special,async hit =>
         {
@@ -432,7 +438,7 @@ public partial class Battlefield : VBoxContainer
             if (special != null) speaks = hit.Attacker != 1;
             if (!speaks) return;
             await Speak(hit.Attacker,OfficerData.CriticalLine(hit.Attacker));
-        });
+        },barrage);
     }
 
     private async Task ShowLevelGain(BattleActor actor,int level)

@@ -48,6 +48,17 @@ internal sealed partial class BattleSession
         if (!CanSiege(leader,target)) return [];
         var hits = new List<CombatHit>();
         var before = EventUnits();
+        int dx = target.Position.X-leader.Position.X, dy = target.Position.Y-leader.Position.Y;
+        bool preempt = combat.TryBreakSiege(leader.Data.PersonId,target.Data.PersonId,Terrain(leader.Position),
+            Terrain(target.Position),dx,dy,hits);
+        if (hits.Count > 0)
+        {
+            target.Face(target.Position,leader.Position);
+            leader.Face(leader.Position,target.Position);
+            RememberAttack(hits);
+            RecordCombatResult(leader,before);
+            return hits;
+        }
         var assistants = Helpers(leader,target).ToArray();
         foreach (var attacker in assistants.Prepend(leader))
         {
@@ -55,18 +66,21 @@ internal sealed partial class BattleSession
             if (attacker != leader) attacker.Acted = true;
             if (!target.Active) continue;
             attacker.Face(attacker.Position,target.Position);
-            int x = target.Position.X-attacker.Position.X, y = target.Position.Y-attacker.Position.Y;
-            hits.AddRange(combat.Strike(attacker.Data.PersonId,target.Data.PersonId,Terrain(attacker.Position),
-                Terrain(target.Position),x,y,allowCounter:false));
+            bool helper = attacker != leader;
+            var blows = combat.UnansweredBlow(attacker.Data.PersonId,target.Data.PersonId,Terrain(attacker.Position),
+                Terrain(target.Position),helper);
+            hits.AddRange(blows);
+            RememberAttack(blows,helper);
         }
-        if (target.Active && combat.EquipmentEffect(leader.Data.PersonId,44) == null)
+        if (!preempt && target.Active && combat.EquipmentEffect(leader.Data.PersonId,44) == null)
         {
             int x = leader.Position.X-target.Position.X, y = leader.Position.Y-target.Position.Y;
-            hits.AddRange(combat.CounterOnly(target.Data.PersonId, leader.Data.PersonId,Terrain(target.Position),
-                Terrain(leader.Position), x, y));
+            var counters = combat.CounterOnly(target.Data.PersonId,leader.Data.PersonId,Terrain(target.Position),
+                Terrain(leader.Position),x,y);
+            hits.AddRange(counters);
+            RememberAttack(counters);
         }
         RecordCombatResult(leader,before);
-        RememberAttack(hits);
         return hits;
     }
 }

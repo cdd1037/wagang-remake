@@ -45,7 +45,9 @@ internal sealed class ScriptTables
     internal byte Read(int address) => (byte)changes.GetValueOrDefault(address,original[address]);
     internal int MovementClass(int family) => Read(Families+family);
     internal int ClassAttackArea(int cls) => Read(AttackAreas+cls);
-    internal bool SecondStrike { get => changes.GetValueOrDefault(0x492df8) != 0; set => changes[0x492df8] = value ? 1 : 0; }
+    internal bool SecondStrike { get => changes.GetValueOrDefault(ScriptWorld.AttackSlots+0x608) != 0; set => SetSecondStrike(value,false); }
+    internal void SetSecondStrike(bool value,bool siegeHelper) =>
+        changes[(siegeHelper ? ScriptWorld.HelperAttackSlots : ScriptWorld.AttackSlots)+0x608] = value ? 1 : 0;
     internal int Grudge(int slot) => (byte)changes.GetValueOrDefault(GrudgeCounters+slot);
     internal void CountPhysicalHit(int slot) => changes[GrudgeCounters+slot] = Math.Min(255,Grudge(slot)+1);
     internal int PreviousStrikeTarget

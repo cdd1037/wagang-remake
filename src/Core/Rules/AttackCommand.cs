@@ -66,26 +66,47 @@ internal sealed partial class BattleSession
         return null;
     }
 
-    public IReadOnlyList<CombatHit> Strike(BattleActor attacker,BattleActor defender)
+    public IReadOnlyList<CombatHit> Strike(BattleActor attacker,BattleActor defender) =>
+        ResolveAttack(attacker,defender).SelectMany(round => round.Hits).ToArray();
+
+    internal List<AttackRound> ResolveAttack(BattleActor attacker,BattleActor defender)
     {
-        var hits = new List<CombatHit>();
+        var rounds = new List<AttackRound>();
+        List<CombatHit>? strikes = null;
         var before = EventUnits();
         bool guided = false;
-        while (attacker.Active && CanAttack(attacker,defender))
+        while (attacker.Active && (attacker.Status & 8) == 0 && CanAttack(attacker,defender))
         {
             attacker.Face(attacker.Position,defender.Position);
-            var volley = combat.CommandStrike(attacker.Data.PersonId,defender.Data.PersonId,Terrain(attacker.Position),
-                Terrain(defender.Position),defender.Position.X-attacker.Position.X,defender.Position.Y-attacker.Position.Y);
-            if (volley.Count == 0) break;
-            hits.AddRange(volley);
-            RememberAttack(volley);
+            defender.Face(defender.Position,attacker.Position);
+            int person = attacker.Data.PersonId, target = defender.Data.PersonId;
+            if (attacker == Selected) World.Tables.SecondStrike = false; // player command, including guided follow-ups
+            var technique = combat.RollCommandTechnique(person,target);
+            if (technique == AttackTechnique.HammerBarrage)
+            {
+                rounds.Add(HammerAttack(attacker,defender));
+                strikes = null;
+            }
+            else
+            {
+                var volley = combat.CommandStrike(person,target,Terrain(attacker.Position),Terrain(defender.Position),
+                    defender.Position.X-attacker.Position.X,defender.Position.Y-attacker.Position.Y,technique);
+                if (volley.Count == 0) break;
+                if (strikes == null)
+                {
+                    strikes = [];
+                    rounds.Add(new(strikes));
+                }
+                strikes.AddRange(volley);
+                RememberAttack(volley);
+            }
             if (defender.HP != 0 || (guided && attacker != Selected) || combat.EquipmentEffect(attacker.Data.PersonId,46) == null) break;
             // The counter check prefers the striker's slot (0x406431). After a kill it cannot be a living enemy.
             if (FindPhysicalTarget(attacker,attacker.Position) is not {} next) break;
             defender = next;
             guided = true;
         }
-        if (hits.Count == 0) return hits;
+        if (rounds.Count == 0) return rounds;
         RecordCombatResult(attacker,before);
         if (attacker == Selected)
         {
@@ -98,6 +119,6 @@ internal sealed partial class BattleSession
                 variables[ScriptWorld.ActingPerson] = attacker.Data.PersonId;
             }
         }
-        return hits;
+        return rounds;
     }
 }

@@ -5,7 +5,8 @@ internal static class AttackTechniqueChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory,7,[new(4,15),new(32,15),new(43,15),new(33,15),new(44,15),new(3,15)]);
+        var battle = new BattleSession(directory,7,[new(4,15),new(32,15),new(43,15),new(33,15),new(44,15),new(3,15),
+            new(34,15),new(14,15),new(101,15)]);
         var foes = battle.Actors.Where(u => u.Data.Slot >= 35).Take(3).ToArray();
         var target = foes[0];
         int defender = target.Data.PersonId;
@@ -80,5 +81,53 @@ internal static class AttackTechniqueChecks
         battle.World.SetField(3,7,9999);
         battle.combat.RestoreHealth(3);
         Check(Attack(3).Count(h => h.Attacker == defender && !h.Secondary) == 3,"blood battle repeats after each counter up to three rounds");
+
+        var thunder = Attack(101).Where(h => !h.Secondary).ToArray();
+        Check(thunder[0].Attacker == defender && thunder[^2].Attacker == 101 && thunder[^2].Technique == AttackTechnique.TwinThunder &&
+            thunder[^1].Attacker == 101,"twin thunder invites a preemptive attack and then forces a double counter");
+        var spear = battle.Actor(14);
+        spear.Position = (5,5);
+        spear.Presence = UnitPresence.OnMap;
+        battle.World.SetField(14,17,0);
+        battle.World.SetField(14,6,500);
+        battle.World.SetField(14,5,1);
+        foes[1].Position = (4,5);
+        foes[1].Acted = false;
+        battle.combat.RandomState = 1;
+        var broken = battle.Siege(target,spear);
+        Check(broken.Count >= 2 && broken[0].Technique == AttackTechnique.DrawerSpear && broken[0].Attacker == 14 &&
+            broken[1].Attacker == 14 && !foes[1].Acted,"drawer spear breaks the siege and leaves the helper's action available");
+        spear.Status = 8;
+        battle.World.SetField(14,7,9999);
+        battle.combat.RestoreHealth(14);
+        var unbroken = battle.Siege(target,spear);
+        Check(unbroken.Any(h => h.Attacker == foes[1].Data.PersonId) && foes[1].Acted &&
+            (byte)battle.World.Memory.Read(ScriptWorld.AttackSlots) == target.Data.Slot &&
+            (byte)battle.World.Memory.Read(ScriptWorld.HelperAttackSlots) == foes[1].Data.Slot,
+            "a confused defender lets helpers attack while script conditions retain the siege leader");
+        spear.Presence = UnitPresence.Hidden;
+
+        foes[1].Position = (8,5); // within the seal radius, protected by 小乖
+        foes[2].Position = (9,5);
+        target.Status = 8;
+        battle.combat.LoseHealth(defender,target.HP-1);
+        battle.World.Memory.Set(10,0);
+        var hammer = Attack(34);
+        Check(hammer.Count == 1 && hammer[0].Defender == defender && hammer[0].RemainingHP == 0 &&
+            battle.World.Memory.Variable(10) == 1 && (foes[2].Status & 0x24) == 0x24 && (foes[1].Status & 0x24) == 0,
+            "three draws from one lethal target trigger one defeat and seal unprotected enemies four cells away");
+        var li = battle.Actor(34);
+        li.Presence = UnitPresence.OnMap;
+        target.Presence = UnitPresence.Retired;
+        battle.World.SetField(34,17,17);
+        battle.World.SetField(34,26,77); // 强化间谍 extends the weapon range beyond the adjacent ring.
+        foes[2].Status = 0;
+        battle.Select(li);
+        battle.PickDestination(li.Position);
+        battle.PickAttack();
+        battle.World.Tables.SecondStrike = true;
+        var distant = battle.ResolveAttack(li,foes[2]).Single();
+        Check(distant.Barrage != null && distant.Hits.Count == 0 && (foes[2].Status & 0x24) == 0x24,
+            "player selection clears the previous double and a barrage without adjacent units still seals at range");
     }
 }

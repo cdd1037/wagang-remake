@@ -10,7 +10,7 @@ internal sealed partial class ScriptWorld
 {
     internal const int ScenarioCounter = 0x4b0777;
     internal void SetInteraction(int value) => values[0x4b0772] = (ushort)value;
-    internal const int AttackSlots = 0x4927f0;
+    internal const int AttackSlots = 0x4927f0, HelperAttackSlots = 0x4cf330;
     internal const int ReactivationUsed = 0x55af00;
     internal const int ActingPerson = 0x4b5df0, CombatPerson = 0x4b5df4;
     private const int GoldAddress = 0x4b077c;
@@ -280,7 +280,7 @@ internal sealed partial class ScriptWorld
         if ((uint)(at-0x4b09db) < 17) return (byte)(storyBag ?? battle.ScriptBag).GetValueOrDefault(0x57+at-0x4b09db);
         if ((uint)(at-0x4b09ec) < 64) return (byte)values.GetValueOrDefault(at,
             at == 0x4b09ec ? 1 : at >= 0x4b09f0 && (at & 3) < 2 ? 255 : 0);
-        if ((uint)(at-AttackSlots) < 5)
+        if ((uint)(at-AttackSlots) < 5 || (uint)(at-HelperAttackSlots) < 5)
             return (byte)values.GetValueOrDefault(at);
         if ((uint)(at-0x48b350) < 16*4)
             return (byte)values.GetValueOrDefault(at,((at-0x48b350)%4 < 2) ? 255 : 0);
@@ -423,7 +423,7 @@ internal sealed partial class BattleSession
 
     internal void SetScriptGold(int value) => Gold = Math.Clamp(value,0,9999999);
 
-    private void RememberAttack(IReadOnlyList<CombatHit> hits)
+    private void RememberAttack(IReadOnlyList<CombatHit> hits,bool siegeHelper = false)
     {
         foreach (var hit in hits)
             if (!hit.Secondary && Actor(hit.Attacker).Data.Slot < 35)
@@ -431,10 +431,17 @@ internal sealed partial class BattleSession
         for (int i = hits.Count-1; i >= 0; i--)
         {
             if (hits[i].Secondary) continue;
-            variables[ScriptWorld.AttackSlots] = Actor(hits[i].Attacker).Data.Slot;
-            variables[ScriptWorld.AttackSlots+1] = Actor(hits[i].Defender).Data.Slot;
+            RememberAttackPair(Actor(hits[i].Attacker),Actor(hits[i].Defender),siegeHelper);
             return;
         }
+    }
+
+    private void RememberAttackPair(BattleActor attacker,BattleActor defender,bool siegeHelper = false)
+    {
+        if (attacker.Data.Slot < 35) variables[ScriptWorld.CombatPerson] = attacker.Data.PersonId;
+        int address = siegeHelper ? ScriptWorld.HelperAttackSlots : ScriptWorld.AttackSlots;
+        variables[address] = attacker.Data.Slot;
+        variables[address+1] = defender.Data.Slot;
     }
 
     internal void RunSpecial(int id)

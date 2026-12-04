@@ -562,9 +562,9 @@ public partial class BattleBoard
     private static readonly string[] AxeLines = ["劈脑袋！","掏耳朵！","小鬼剔牙！"];
 
     internal async Task ShowStrikes(IReadOnlyList<CombatHit> hits, Action<BattleActor> focus,
-        SpecialAttack? special, Func<CombatHit,Task>? beforeStrike = null)
+        SpecialAttack? special, Func<CombatHit,Task>? beforeStrike = null,HammerBarrage? barrage = null)
     {
-        if (session == null || hits.Count == 0) return;
+        if (session == null || hits.Count == 0 && barrage == null) return;
         presenting = true;
         try
         {
@@ -576,6 +576,15 @@ public partial class BattleBoard
                 if (hit.LifeDrain is {} drain) strikeReadings.TryAdd(session.Actor(drain.Person),drain.Before);
                 if (hit.Growth is {} growth)
                     foreach (var change in growth) strikeReadings.TryAdd(session.Actor(change.Person),change.Before);
+            }
+            if (barrage != null)
+            {
+                foreach (var status in barrage.Statuses) strikeStatuses.TryAdd(status.Unit,status.Before);
+                focus(barrage.User);
+                dimField = true;
+                await ShowOpeningBanner(AttackTechnique.HammerBarrage.Name());
+                dimField = false;
+                if (barrage.OpeningGrowth.Count > 0) await ShowGrowth(barrage.OpeningGrowth,barrage.User);
             }
             if (special != null)
             {
@@ -654,6 +663,11 @@ public partial class BattleBoard
                 }
                 StrikeVisibilityChanged?.Invoke();
                 start=end;
+            }
+            if (barrage != null)
+            {
+                foreach (var status in barrage.Statuses) strikeStatuses[status.Unit] = status.After;
+                StrikeVisibilityChanged?.Invoke();
             }
             if (special != null)
             {
