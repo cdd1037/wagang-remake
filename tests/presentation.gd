@@ -92,7 +92,7 @@ func check_unit_report() -> String:
     return ""
 
 func run() -> void:
-    scene = preload("res://Desktop/Battlefield.tscn").instantiate()
+    scene = preload("res://Game/Battle/Battlefield.tscn").instantiate()
     root.add_child(scene)
     for child in scene.get_node("%Tools").get_children():
         if child is Button:

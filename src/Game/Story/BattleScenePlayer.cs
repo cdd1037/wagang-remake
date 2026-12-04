@@ -1,0 +1,267 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Wagang.Original;
+using Wagang.Rules;
+
+namespace Wagang.Game;
+
+public partial class Battlefield
+{
+    private async Task ResolveEvents()
+    {
+        foreach (var e in game!.CheckEvents())
+        {
+            await PlayScene(e);
+            board.QueueRedraw();
+        }
+    }
+
+    private async Task PlayScene(EexSection e)
+    {
+        int choice = 0;
+        foreach (var step in game!.Scene(e,() => choice))
+        {
+            if (skipOpening && step.Kind is not (SceneOp.Move or SceneOp.Music or SceneOp.DuelClose or SceneOp.Choice
+                or SceneOp.CellEffect or SceneOp.Reward or SceneOp.Spoils))
+            {
+                game.ApplyStep(step);
+                continue;
+            }
+            switch (step.Kind)
+            {
+                case SceneOp.FinishAttack:
+                    await FinishActionEffects(endingBattle:true);
+                    break;
+                case SceneOp.Sound:
+                    board.ScriptSound(step.Person,step.Value);
+                    break;
+                case SceneOp.Reward:
+                    if (!skipOpening && step.Person >= 0)
+                    {
+                        var recipient = game.Actor(step.Person);
+                        FocusCell(recipient.Position);
+                        await board.ShowReceivedItem(recipient,step.Value);
+                    }
+                    if (!skipOpening) await Dialog("获得道具",$"得到了{game.ItemName(step.Value)}！");
+                    if (game.World.OfferGift(step.Value,step.ItemLevel) is {} incoming) await ShowOverflowShop(game.World,incoming);
+                    else if (!skipOpening) await ShowStackLimit(game.World,step.Value);
+                    game.World.RecordCollection(step.Value);
+                    break;
+                case SceneOp.Spoils:
+                    var spoils = step.Spoils!;
+                    if (!skipOpening) await board.ShowSpoils(spoils);
+                    foreach (var piece in game.DistributeSpoils(spoils)) await ShowOverflowShop(game.World,piece);
+                    break;
+                case SceneOp.Defeat:
+                    game.ApplyStep(step);
+                    board.PlayMusic(255);
+                    if (step.Text.Length == 0) await Dialog("战斗失败",game.VictoryText!);
+                    return;
+                case SceneOp.DuelSetup:
+                    var left = game.Actor(step.Person);
+                    var right = game.Actor(step.X);
+                    await board.OpenDuel(left,right,SmallPortrait(left),SmallPortrait(right),step.Value);
+                    break;
+                case SceneOp.DuelEnter: case SceneOp.DuelStart: case SceneOp.DuelSpeech:
+                case SceneOp.DuelAction: case SceneOp.DuelBlow: case SceneOp.DuelSpecial: case SceneOp.DuelWin:
+                    await board.PlayDuel(step,() => skipOpening);
+                    break;
+                case SceneOp.DuelClose:
+                    board.CloseDuel();
+                    var winner = game.Actor(step.Person);
+                    int previousLevel = winner.Level;
+                    game.ApplyStep(step);
+                    if (!skipOpening && step.Value > 0)
+                    {
+                        await board.ShowOpeningBanner($"{winner.Data.Name}　经验 +{step.Value}");
+                        await board.ShowLevelUps(winner,previousLevel,winner.Level);
+                    }
+                    break;
+                case SceneOp.BattleMapCard:
+                    await board.ShowScriptScreen(4,step.Text,() => skipOpening);
+                    break;
+                case SceneOp.BattleStart:
+                    await board.ShowBattleAnnouncement();
+                    break;
+                case SceneOp.StageDamage:
+                    var hurt = game.Actor(step.Person);
+                    int before = hurt.HP;
+                    if ((uint)step.Items![8] < 6 || step.X != 0xffff) FocusCell(hurt.Position);
+                    await board.ShowScriptChanges(hurt,step);
+                    game.ApplyStep(step);
+                    await board.ShowScriptDamage(hurt,before);
+                    break;
+                case SceneOp.Face:
+                    board.PresentTurn(game.Actor(step.Person));
+                    game.ApplyStep(step);
+                    break;
+                case SceneOp.Say:
+                    if (step.Person >= 0) await Speak(step.Person,step.Text);
+                    else await ShowScript(step.Text);
+                    break;
+                case SceneOp.Notice:
+                    await ShowNotice(step.Text);
+                    break;
+                case SceneOp.SoundDelay:
+                    if (board.SoundEffectsEnabled) await ToSignal(GetTree().CreateTimer(step.Value/10.0),SceneTreeTimer.SignalName.Timeout);
+                    break;
+                case SceneOp.Delay:
+                    if (step.Value > 0) await ToSignal(GetTree().CreateTimer(step.Value/10.0),SceneTreeTimer.SignalName.Timeout);
+                    break;
+                case SceneOp.Music:
+                    game.ApplyStep(step);
+                    board.PlayMusic(step.Value);
+                    break;
+                case SceneOp.Action:
+                    var performer = game.Actor(step.Person);
+                    if (performer.Active)
+                    {
+                        FocusCell(performer.Position);
+                        await board.ScriptAction(performer,step.Value,step.X != 0,step.Y != 0);
+                    }
+                    break;
+                case SceneOp.Retire:
+                    var departing = game.Actor(step.Person);
+                    if (!board.CellVisible(departing.Position)) FocusCell(departing.Position);
+                    if (step.Value != 1 && game.HasRetreatLine(departing))
+                    {
+                        string line = OfficerData.Text(650+step.Person).Replace("\\n","\n");
+                        if (line.Length != 0) await Speak(step.Person,line,retreat:true);
+                    }
+                    await board.Withdraw(departing,step.Value);
+                    game.ApplyStep(step);
+                    break;
+                case SceneOp.CellEffect:
+                    await board.ScriptCellEffect(step.Value,(step.X,step.Y),skipOpening);
+                    break;
+                case SceneOp.Focus:
+                    FocusCell(step.Person >= 0 ? game!.Actor(step.Person).Position : (step.X,step.Y));
+                    break;
+                case SceneOp.Reveal:
+                case SceneOp.Revive:
+                    game!.ApplyStep(step);
+                    FocusCell(game.Actor(step.Person).Position);
+                    await board.ShowEntry(step.Kind == SceneOp.Reveal);
+                    break;
+                case SceneOp.Move:
+                    var actor = game!.Actor(step.Person);
+                    var origin = actor.Position;
+                    board.EndPose(actor);
+                    var path = game.MoveForScene(actor,(step.X,step.Y));
+                    if (!skipOpening)
+                    {
+                        FocusCell((step.X,step.Y));
+                        await board.Walk(actor,path,origin);
+                    }
+                    if (step.Value is >= 0 and < 4) actor.Facing = step.Value;
+                    break;
+                case SceneOp.Choice:
+                    choice = await ScriptChoice(step.Person,step.Text);
+                    break;
+                case SceneOp.ResultBonus:
+                    if (game!.ResultBonus() is string bonus) await Dialog("能力提升",bonus);
+                    break;
+                case SceneOp.FlashArea:
+                    game!.ApplyStep(step);
+                    await ShowGoalArea();
+                    break;
+                case SceneOp.FadeFromBlack: case SceneOp.FadeToBlack:
+                    await board.FadeBattle(step.Kind == SceneOp.FadeToBlack);
+                    break;
+                case SceneOp.Victory:
+                    game!.ApplyStep(step);
+                    board.QueueRedraw();
+                    if (await Dialog("瓦岗山异闻录","保存过关进度吗？",true)) await ChooseBattleSave(true);
+                    return;
+                default:
+                    game!.ApplyStep(step);
+                    if (step.Kind == SceneOp.Goal) await board.ShowBattleAnnouncement(step.Text);
+                    break;
+            }
+            board.QueueRedraw();
+            Refresh();
+        }
+    }
+
+    private Task ShowStackLimit(ScriptWorld world,int item) => world.Inventory.Stacks.GetValueOrDefault(item) >= 255
+        ? Dialog("获得道具",$"注意！{game!.ItemName(item)}的数量已达到上限！") : Task.CompletedTask;
+
+    private async Task<int> ScriptChoice(int person,string text,bool useMinimap = true)
+    {
+        bool mapWasVisible = useMinimap && ShowChoiceMinimap();
+        try
+        {
+            if (useMinimap) GetWindow().GrabFocus();
+            return await messages.Choose(text,PersonFace(person == 0xffff ? 0 : person));
+        }
+        finally { if (useMinimap) RestoreChoiceMinimap(mapWasVisible); }
+    }
+
+    private readonly Dictionary<int,Texture2D> dialogueFaces = new();
+    private Texture2D? SmallPortrait(BattleActor actor)
+    {
+        int face = game!.World.Portrait(actor.Data.PersonId);
+        return OriginalArt.Bitmap(OfficerData.Faces.Read(2,2301+face),keyBlack:true);
+    }
+
+    private Texture2D? PersonFace(int person)
+    {
+        if ((uint)person >= 1024) return null;
+        return FaceTexture((storyScene?.World ?? game!.World).Portrait(person));
+    }
+
+    private Texture2D? FaceTexture(int face)
+    {
+        if (!dialogueFaces.TryGetValue(face,out var image))
+        {
+            image = OriginalArt.Bitmap(OfficerData.Faces.Read(2,301+face),keyBlack:true);
+            if (image != null) dialogueFaces.Add(face,image);
+        }
+        return image;
+    }
+
+    private string SkipCaption => playingOpening ? "跳过开场" : storyScene != null ? "快进本段" : "";
+
+    private Task Speak(int person,string text,bool retreat = false)
+    {
+        var actor = game!.ScriptActor(person);
+        if (person >= 0 && storyScene == null)
+        {
+            if (actor == null || (!retreat && !board.OnPresentedMap(actor))) return Task.CompletedTask;
+            var field = board.MessageField().Size;
+            scroll.ScrollHorizontal = (board.PresentedPosition(actor).X-(int)field.X/48/2)*48;
+            scroll.ScrollVertical = (board.PresentedPosition(actor).Y-(int)field.Y/48/2)*48;
+        }
+        string name = person < 0 ? "" : (storyScene?.World ?? game.World).PersonName(person);
+        double hold = waitForDialogue || messageSpeed == 3 ? -1 : messageSpeed switch { 0 => 1.5, 1 => 1, 2 => 2, _ => 0 };
+        return messages.Talk(text,messageSpeed == 0,hold,SkipCaption,person:person,name:name,
+            portrait:PersonFace(person),story:storyScene != null);
+    }
+
+    private Task ShowNotice(string text)
+    {
+        if (text.StartsWith('|'))
+            return storyScene == null ? board.ShowOpeningBanner(text[1..]) :
+                messages.Talk(text[1..],true,1,SkipCaption,isNotice:true,story:true);
+        return messages.Talk(text,true,-1,SkipCaption,isNotice:true,story:storyScene != null);
+    }
+
+    private async Task ShowScript(string text)
+    {
+        var parts = text.Replace("\r","").Split('&');
+        if (parts[0].Length != 0 || parts.Length == 1) await Speak(-1,parts[0]);
+        foreach (var speech in parts.Skip(1))
+        {
+            if (skipOpening || fastStory) return;
+            int line = speech.IndexOf('\n');
+            if (line >= 0)
+            {
+                string speaker = speech[..line].Trim();
+                await Speak((storyScene?.World ?? game!.World).Speaker(speaker),speech[(line + 1)..]);
+            }
+            else await Speak(-1,speech);
+        }
+    }
+}

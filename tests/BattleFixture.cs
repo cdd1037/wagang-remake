@@ -15,21 +15,12 @@ internal static class BattleFixture
         foreach (var step in game.Scene(e,() => choice))
         {
             steps.Add(step);
-            switch (step.Kind)
+            if (step.Kind == SceneOp.Choice)
             {
-                case SceneOp.Move:
-                    var actor = game.Actor(step.Person);
-                    game.MoveForScene(actor,(step.X,step.Y));
-                    if (step.Value is >= 0 and < 4) actor.Facing = step.Value;
-                    break;
-                case SceneOp.Choice:
-                    Check(choice == 0 && answer > 0,"unexpected or repeated choice");
-                    choice = answer;
-                    break;
-                case SceneOp.ResultBonus: game.ResultBonus(); break;
-                case SceneOp.Spoils: game.AwardSpoils(step.Spoils!); break;
-                default: game.ApplyStep(step); break;
+                Check(choice == 0 && answer > 0,"unexpected or repeated choice");
+                choice = answer;
             }
+            else game.ApplyStep(step);
         }
         return steps;
     }

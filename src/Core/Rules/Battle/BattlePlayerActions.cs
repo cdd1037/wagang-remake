@@ -1,0 +1,142 @@
+using System.Collections.Generic;
+using System.Linq;
+using Cell = (int X, int Y);
+
+namespace Wagang.Rules;
+
+internal sealed partial class BattleSession
+{
+    private Dictionary<Cell,List<Cell>> paths = new();
+    private Cell origin;
+    private IReadOnlyList<Cell> commandPath = [];
+    private int startingFacing;
+    private BattleActor? commandActor;
+    public bool HasPendingMove(BattleActor actor) => Input != PlayerInput.RepeatMove && Selected == actor && actor.Position != origin;
+    public IEnumerable<Cell> MovementCells => Input is PlayerInput.Move or PlayerInput.RepeatMove ? paths.Keys : Enumerable.Empty<Cell>();
+    public IEnumerable<Cell> AttackCells
+    {
+        get
+        {
+            if (Input == PlayerInput.CommandTarget)
+            {
+                foreach (var cell in CommandTargetCells()) yield return cell;
+                yield break;
+            }
+            if (Selected == null || Input is not (PlayerInput.Move or PlayerInput.RepeatMove or PlayerInput.Target or PlayerInput.RepeatAttack)) yield break;
+            for (int y = 0; y < Map.Rows; y++)
+                for (int x = 0; x < Map.Columns; x++)
+                    if (InRange(Selected, (x,y))) yield return (x,y);
+        }
+    }
+
+    private MovementProfile MovementFor(BattleActor actor)
+    {
+        int id = actor.Data.PersonId;
+        return new(actor.Data.Family,IgnoreControl:combat.EquipmentEffect(id,33).HasValue,
+            UniformCost:combat.EquipmentEffect(id,34).HasValue ||
+                (id == 4 && actor.Equipment(2) == 47 && (byte)World.Memory.Variable(3190) >= 3),
+            EasierTerrain:combat.EquipmentEffect(id,86).HasValue || (id == 25 && actor.Data.ClassId == 41),
+            WaterMovement:id == 6);
+    }
+
+    private Dictionary<Cell,List<Cell>> PathsFor(BattleActor actor, int budget,MovementProfile mover)
+    {
+        bool enemy(BattleActor other) => (actor.Data.Side >= 2) != (other.Data.Side >= 2);
+        return movement.Find(Map, actor.Position, mover, budget,
+            Actors.Where(a => a.Active && a != actor && !enemy(a)).Select(a => a.Position).ToHashSet(),
+            Actors.Where(a => a.Active && enemy(a)).Select(a => a.Position).ToHashSet());
+    }
+
+    public void Select(BattleActor actor)
+    {
+        if (Stopped || Phase != OpeningPhase.Player || Input != PlayerInput.SelectUnit || !actor.Available) return;
+        Selected = actor;
+        World.RememberRangeUnit(actor);
+        origin = actor.Position;
+        startingFacing = actor.Facing;
+        paths = PathsFor(actor, actor.Movement,MovementFor(actor));
+        Input = PlayerInput.Move;
+    }
+
+    public List<Cell>? PickDestination(Cell destination)
+    {
+        if (Input is not (PlayerInput.Move or PlayerInput.RepeatMove) || Selected == null ||
+            !paths.TryGetValue(destination, out var path) || (Selected.Status & (8|0x40)) != 0) return null;
+        if (Input == PlayerInput.RepeatMove)
+        {
+            // Staying or cancelling leaves the last recorded path in place for the second end-action hook.
+            if (path.Count > 0) { origin = Selected.Position; commandPath = path; }
+            Place(Selected,path);
+            return path;
+        }
+        commandPath = path;
+        Place(Selected, path);
+        World.Memory.Set(10,0);
+        Input = PlayerInput.Command;
+        return path;
+    }
+
+    private static void Place(BattleActor actor, IReadOnlyList<Cell> path)
+    {
+        if (path.Count == 0) return;
+        actor.Face(path.Count > 1 ? path[^2] : actor.Position, path[^1]);
+        actor.Position = path[^1];
+    }
+
+    private bool InRange(BattleActor actor, Cell cell) => (actor.Status & 0x20) == 0
+        && combat.CanReach(actor.Data.PersonId, cell.X - actor.Position.X, cell.Y - actor.Position.Y);
+    public bool CanAttack(BattleActor attacker, BattleActor? target) => target is { Active: true }
+        && (attacker.Data.Side >= 2) != (target.Data.Side >= 2) && InRange(attacker, target.Position);
+    public void PickAttack()
+    {
+        if (Input == PlayerInput.Command && Selected != null && Actors.Any(a => CanAttack(Selected, a)))
+            Input = PlayerInput.Target;
+    }
+
+    public void Cancel()
+    {
+        if (Input is PlayerInput.Target or PlayerInput.CommandTarget)
+        {
+            Input = pendingCommand?.Kind == BattleCommandKind.Strategy && World.Tables.SecondCast
+                ? PlayerInput.RepeatStrategy : PlayerInput.Command;
+            pendingCommand = null;
+            return;
+        }
+        if (Selected == null) return;
+        if (Input is PlayerInput.RepeatStrategy or PlayerInput.RepeatAttack or PlayerInput.RepeatMove) { FinishPlayerAction(); return; }
+        if (Input == PlayerInput.Command) SettleCommandKills();
+        Selected.Position = origin;
+        Selected.Facing = startingFacing;
+        ClearSelection();
+    }
+
+    public IReadOnlyList<PathSkillEffect> FinishPlayerAction(bool endingBattle = false)
+    {
+        if (Selected == null || Input is not (PlayerInput.Command or PlayerInput.Target or PlayerInput.RepeatStrategy or PlayerInput.RepeatAttack or PlayerInput.RepeatMove)) return [];
+        if (Input == PlayerInput.RepeatStrategy) World.Tables.SecondCast = false;
+        int person = Selected.Data.PersonId;
+        World.SetField(person,31,World.Field(person,31).GetValueOrDefault() | 6);
+        variables[ScriptWorld.ActingPerson] = person;
+        var effects = ApplyPathSkill(Selected);
+        if (!endingBattle && Input != PlayerInput.RepeatMove && Selected.Active && combat.EquipmentEffect(person,82).HasValue)
+        {
+            ResetActionFlags(Selected);
+            paths = PathsFor(Selected,Selected.Movement,MovementFor(Selected));
+            Input = PlayerInput.RepeatMove;
+            return effects;
+        }
+        commandActor = Selected;
+        SettleCommandKills();
+        ClearSelection();
+        return effects;
+    }
+
+    private void ClearSelection()
+    {
+        Selected = null;
+        pendingCommand = null;
+        paths.Clear();
+        commandPath = [];
+        Input = PlayerInput.SelectUnit;
+    }
+}

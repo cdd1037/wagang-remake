@@ -1,6 +1,6 @@
 # 瓦岗原版与 Godot 重制核对
 
-**本地 `game/` 中的 117 个 `.wagan` 剧本是最新版，后续剧情核对以这套文件为准。** 本文记录独立的 `wagang-godot/` 参考工程与原版的核对结果。桌面 .NET 工程的进度见[实现记录](../../docs/implementation.md)。上游对照对象为 Godot 提交 `bb4237d1ecf651dbda1041c66223d6fd45e7ddae` 随附的剧本 JSON。[剧本版本差异](#剧本版本差异)
+**本地 `game/` 中的 117 个 `.wagan` 剧本是最新版，后续剧情核对以这套文件为准。** 本文记录独立的 `wagang-godot/` 参考工程与原版的核对结果。.NET 重制工程的进度见[实现记录](../../docs/implementation.md)。上游对照对象为 Godot 提交 `bb4237d1ecf651dbda1041c66223d6fd45e7ddae` 随附的剧本 JSON。[剧本版本差异](#剧本版本差异)
 
 本机原引擎 `game/wagan.wa` 的 SHA-256 为 `d1c1a69c3feec6b32a753fce81701abfc33672a503e896e20dc2b861f46f3520`。原程序地址均为虚拟地址，剧本偏移从单个文件开头起算。窗口模板使用 DLU，窗口摆放、地图格和位图尺寸使用像素。
 

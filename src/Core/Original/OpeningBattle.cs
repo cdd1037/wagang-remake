@@ -58,14 +58,10 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         return RosterRows(intro,false).Concat(RosterRows(intro,true)).All(row => (uint)row[0] < 1024 && persons.Add(row[0]));
     }
 
-    public static OpeningBattle Load(string directory,EexSection intro,SortieMember[] party,int? initialFocus = null)
+    public static OpeningBattle Load(OriginalData data,EexSection intro,SortieMember[] party,int? initialFocus = null)
     {
         int[] Args(int op) => intro.Body.First(i => i.Code == op).Args;
-        string data = Path.Combine(directory, "data.wa");
-        // data.wa entries 0 and 3, parsed by wagan.wa 0x408be3 and 0x4093ef.
-        byte[] people = StoredArchive.ReadEntry(data, 0, 1024 * 32);
-        byte[] classes = StoredArchive.ReadEntry(data, 3, 53 * 27);
-        byte[] overrides = File.ReadAllBytes(Path.Combine(directory, "person.wa"));
+        byte[] overrides = File.ReadAllBytes(Path.Combine(data.Directory, "person.wa"));
 
         int[] settings = Args(0x45);
         int levelOffset = settings[3] == 65535 ? 0 : settings[3] <= 50 ? settings[3] : 50-settings[3];
@@ -73,7 +69,7 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         int openingWeapon = -1;
         if (party.Length == 0)
         {
-            using var story = OpenScript(directory,"R_00.wagan");
+            using var story = OpenScript(data.Directory,"R_00.wagan");
             int[] join = ReadAt(story,0x112,0x3b,[2,0x0e,0x3e]);
             int[] equipment = ReadAt(story,0x2216,0x3e,[2,0x3b,0x49,0x3c,0x49,0x3d]);
             int[] sprite = ReadAt(story,0x51d48,0x75,[2,0x50]);
@@ -99,12 +95,12 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         var result = new List<OpeningUnit>();
         foreach ((int pid, Deployment unit) in units)
         {
-            ReadOnlySpan<byte> person = people.AsSpan(pid * 32, 32);
+            ReadOnlySpan<byte> person = data.People[pid];
             ReadOnlySpan<byte> name = person[..13];
             int cls = person[0x1a];
             if (cls < 39 && unit.Promotion > 0) cls += unit.Level >= 40 && unit.Promotion == 2 ? 2 : unit.Level >= 20 ? 1 : 0;
             int family = cls <= 38 ? cls / 3 : cls - 26;
-            int movement = classes[cls * 27];
+            int movement = data.Classes[cls][0];
             int accessory = unit.Accessory < 0 ? person[31] : unit.Accessory;
             int sprite = BattleSprite(cls,unit.Side,overrides[pid]);
             // SetAI refuses party members, including members deployed in an allied guest slot.

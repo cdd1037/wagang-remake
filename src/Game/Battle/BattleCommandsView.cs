@@ -1,0 +1,336 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Wagang.Original;
+using Wagang.Rules;
+using Cell = (int X, int Y);
+
+namespace Wagang.Game;
+
+public partial class Battlefield
+{
+    private Button skillButton = null!;
+    private Button siegeButton = null!;
+    private Button strategyButton = null!;
+    private Button giveButton = null!;
+    private Button itemButton = null!;
+    private PanelContainer commandPanel = null!;
+    private VBoxContainer commandRows = null!;
+    private NativeResources? itemIcons;
+    private NativeResources? spellIcons;
+
+    private void InitCommandButtons()
+    {
+        commandPanel = GetNode<PanelContainer>("%Commands");
+        commandRows = GetNode<VBoxContainer>("%CommandRows");
+        var bar = commandRows;
+        var frame = new StyleBoxFlat { BgColor = new Color("c0c0c0"), BorderColor = new Color("686868") };
+        frame.SetBorderWidthAll(1);
+        foreach (var side in new[]{Side.Left,Side.Right,Side.Top,Side.Bottom}) frame.SetContentMargin(side,1);
+        commandPanel.AddThemeStyleboxOverride("panel",frame);
+        Button Insert(string name,string caption,int index,Func<Task> action)
+        {
+            var button = new Button { Name = name, Text = caption };
+            button.Pressed += () => Run(action);
+            bar.AddChild(button);
+            bar.MoveChild(button,index);
+            return button;
+        }
+        skillButton = Insert("Special","绝招",1,() => BeginCommand(new(BattleCommandKind.Special)));
+        siegeButton = Insert("Siege","围攻",2,StartSiege);
+        strategyButton = Insert("Strategy","策略",3,() => PickCommand(BattleCommandKind.Strategy));
+        giveButton = Insert("Give","交给",4,() => PickCommand(BattleCommandKind.Handover));
+        itemButton = Insert("Item","道具",5,() => PickCommand(BattleCommandKind.Item));
+        foreach (var button in bar.GetChildren().OfType<Button>().Where(b => b.Visible))
+        {
+            button.CustomMinimumSize = new Vector2(96,30);
+            button.AddThemeFontSizeOverride("font_size",12);
+            button.AddThemeConstantOverride("h_separation",6);
+            button.AddThemeStyleboxOverride("normal",CommandButtonStyle(false));
+            button.AddThemeStyleboxOverride("hover",CommandButtonStyle(false));
+            var pressed = CommandButtonStyle(true);
+            button.AddThemeStyleboxOverride("pressed",pressed);
+            button.AddThemeStyleboxOverride("hover_pressed",pressed);
+            button.AddThemeStyleboxOverride("disabled",CommandButtonStyle(false));
+            button.AddThemeColorOverride("font_color",Colors.Black);
+            button.AddThemeColorOverride("font_hover_color",Colors.Black);
+            button.AddThemeColorOverride("font_pressed_color",Colors.Black);
+            button.AddThemeColorOverride("font_focus_color",Colors.Black);
+            button.AddThemeColorOverride("font_disabled_color",new Color("777777"));
+            button.AddThemeColorOverride("icon_disabled_color",new Color(0.55f,0.55f,0.55f,0.55f));
+            button.GuiInput += ev =>
+            {
+                if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right })
+                {
+                    button.AcceptEvent();
+                    Run(Cancel);
+                }
+            };
+        }
+        commandPanel.VisibilityChanged += () =>
+        {
+            if (!commandPanel.Visible) return;
+            PositionCommandPanel();
+            Callable.From(() =>
+            {
+                if (commandPanel.Visible)
+                    commandRows.GetChildren().OfType<Button>().FirstOrDefault(b => b.Visible && !b.Disabled)?.GrabFocus();
+            }).CallDeferred();
+        };
+        scroll.GetHScrollBar().ValueChanged += _ => PositionCommandPanel();
+        scroll.GetVScrollBar().ValueChanged += _ => PositionCommandPanel();
+        scroll.Resized += PositionCommandPanel;
+    }
+
+    private static StyleBoxFlat CommandButtonStyle(bool pressed)
+    {
+        var style = new StyleBoxFlat
+        {
+            BgColor = new Color(pressed ? "d5d5d5" : "efefef"),
+            BorderColor = new Color(pressed ? "676767" : "9c9c9c")
+        };
+        style.SetBorderWidthAll(1);
+        style.SetContentMargin(Side.Left,4);
+        style.SetContentMargin(Side.Right,4);
+        return style;
+    }
+
+    private void PositionCommandPanel()
+    {
+        if (!commandPanel.Visible || game?.Selected is not {} actor) return;
+        var bounds = scroll.GetGlobalRect();
+        var size = bounds.Size;
+        if (scroll.GetVScrollBar().Visible) size.X -= scroll.GetVScrollBar().Size.X;
+        if (scroll.GetHScrollBar().Visible) size.Y -= scroll.GetHScrollBar().Size.Y;
+        var tile = board.GlobalPosition + new Vector2(actor.Position.X*48,actor.Position.Y*48) - bounds.Position;
+        var panel = commandPanel.Size;
+        float x = tile.X < MathF.Floor(size.X/2) ? tile.X + 64 : tile.X - panel.X - 16;
+        float y = tile.Y - MathF.Truncate((panel.Y-48)/2);
+        commandPanel.GlobalPosition = bounds.Position + new Vector2(
+            Math.Clamp(x,0,Math.Max(0,size.X-panel.X)), Math.Clamp(y,0,Math.Max(0,size.Y-panel.Y)));
+    }
+
+    private void BindCommandArt(string path)
+    {
+        var icons = new NativeResources(Path.Combine(path,"CmdIcon.dll"));
+        itemIcons = new NativeResources(Path.Combine(path,"ItemIcon.dll"));
+        spellIcons = new NativeResources(Path.Combine(path,"MgcIcon.dll"));
+        var atlas = Enumerable.Range(100,5).Select(id => OriginalArt.Bitmap(icons.Read(2,id),keyIndexZero:true)).ToArray();
+        int[] indices = [0,0,0,1,4,2,3];
+        for (int i=0;i<indices.Length;i++)
+            commandRows.GetChild<Button>(i).Icon = atlas[indices[i]];
+    }
+
+    private void RefreshCommandButtons()
+    {
+        if (skillButton == null || game?.Selected is not {} unit) return;
+        skillButton.Disabled = game.SpecialMoveFor(unit) == null;
+        siegeButton.Disabled = !game.CanSelectSiege();
+        // wagan.wa 0x43E0DE and 0x43E0F5 set these before the command window opens.
+        strategyButton.Disabled = game.CommandStrategies(unit).Count == 0;
+        giveButton.Disabled = !game.CanHandover(unit);
+        itemButton.Disabled = !game.Consumables().Any();
+        PositionCommandPanel();
+    }
+
+    private async Task<bool> BeginCommand(BattleCommand choice)
+    {
+        if (game!.SelectCommand(choice) is string error)
+        {
+            await Dialog("部队命令",error);
+            return false;
+        }
+        if (choice.Kind == BattleCommandKind.Strategy && BattleSession.SkipsStrategyPicker(choice.Id) ||
+            choice.Kind == BattleCommandKind.Special && game.SpecialMoveFor(game.Selected!) == SpecialMove.Intimidate)
+            await ResolveCommandTarget(game.Selected!.Position);
+        return true;
+    }
+
+    private async Task PickCommand(BattleCommandKind kind)
+    {
+        if (game?.Selected is not {} actor) return;
+        bool handover = kind == BattleCommandKind.Handover;
+        if (handover && !BattleSession.UsesHandoverBag(actor))
+        {
+            await BeginCommand(new(kind,actor.Equipment(2)));
+            return;
+        }
+        if (kind == BattleCommandKind.Strategy && (actor.Status & 4) != 0)
+        {
+            await Dialog("策略","正处于穷计状态。");
+            return;
+        }
+        while (await ChooseCommandEntry(kind,actor) is int id)
+            if (await BeginCommand(new(kind,id)) || kind != BattleCommandKind.Strategy) return;
+        if (kind == BattleCommandKind.Strategy && game.CancelStrategyList())
+            await CompleteAction();
+    }
+
+    private async Task<int?> ChooseCommandEntry(BattleCommandKind kind,BattleActor actor)
+    {
+        var game = this.game!;
+        bool handover = kind == BattleCommandKind.Handover, isItem = kind != BattleCommandKind.Strategy;
+        var rows = new List<(int Id,string Name,string Effect,int Number,bool Enabled,int Icon)>();
+        if (handover)
+        {
+            var counts = game.Rewards;
+            foreach (int id in game.HandoverItems(actor))
+                rows.Add((id,game.ItemName(id),OfficerData.ItemUse(id),counts[id],true,game.ItemIcon(id)));
+        }
+        else if (isItem)
+        {
+            foreach (int id in game.Consumables())
+                rows.Add((id,game.ItemName(id),game.ItemEffect(id),game.World.Inventory.Stacks[id],BattleSession.CanUseItemType(id),game.ItemIcon(id)));
+        }
+        else
+        {
+            foreach (var s in game.CommandStrategies(actor))
+                rows.Add((s.Id,s.Name,s.EffectName,game.BaseStrategyCost(s),game.StrategyCost(actor,s,actor.Position) <= actor.MP && BattleSession.SupportsStrategy(s),s.Icon));
+        }
+        var picker = new Window { Visible = false, Exclusive = true };
+        AddChild(picker);
+        var layout = chromeArt!.Layout(isItem ? 242 : 282);
+        layout.SetUpWindow(picker,Theme,handover ? "交给" : isItem ? "道具" : "策略");
+        var answer = new TaskCompletionSource<int?>();
+        layout.Button(2,() => answer.TrySetResult(null));
+        picker.CloseRequested += () => answer.TrySetResult(null);
+        picker.WindowInput += input =>
+        {
+            if (input.IsActionPressed("ui_cancel")) { picker.SetInputAsHandled(); answer.TrySetResult(null); }
+        };
+        var list = layout.Place(layout.Bounds(1313),new Tree {
+            Columns = 3, ColumnTitlesVisible = true, HideRoot = true, SelectMode = Tree.SelectModeEnum.Row });
+        StyleReport(list);
+        if (!isItem)
+        {
+            layout.Text(1002,actor.Data.Name);
+            layout.Text(1485,"MP");
+            int remaining = actor.MP;
+            var meter = layout.MeterBar(chromeArt,1380,actor.MaxMP,1,() => remaining,actor.MP);
+            var label = layout.Text(1380,$"{remaining}/{actor.MaxMP}",align:HorizontalAlignment.Right);
+            void PreviewCost(TreeItem? row)
+            {
+                remaining = actor.MP;
+                if (row != null && row.GetMetadata(1).AsBool())
+                    remaining -= game.StrategyCost(actor,game.strategies[row.GetMetadata(0).AsInt32()],actor.Position);
+                label.Text = $"{remaining}/{actor.MaxMP}";
+                meter.QueueRedraw();
+            }
+            list.ItemSelected += () => PreviewCost(list.GetSelected());
+            list.GuiInput += ev =>
+            {
+                if (ev is InputEventMouseMotion motion) PreviewCost(list.GetItemAtPosition(motion.Position));
+            };
+            list.MouseExited += () => PreviewCost(null);
+        }
+        string[] columns = isItem ? ["名称","功效","库存"] : ["策略名","效果","MP"];
+        for (int i=0;i<3;i++)
+        {
+            list.SetColumnTitle(i,columns[i]);
+            list.SetColumnExpand(i,true);
+            list.SetColumnExpandRatio(i,i == 2 ? 1 : 2);
+        }
+        var root = list.CreateItem();
+        int rowIndex = 0;
+        foreach (var row in rows)
+        {
+            var item = list.CreateItem(root);
+            StripeRow(list,item,rowIndex++);
+            item.SetText(0,row.Name);
+            if ((isItem ? itemIcons : spellIcons) is {} resources)
+                item.SetIcon(0,OriginalArt.Bitmap(resources.Read(2,100+row.Icon*2),keyIndexZero:isItem));
+            item.SetText(1,row.Effect);
+            item.SetText(2,row.Number.ToString());
+            item.SetMetadata(0,row.Id);
+            item.SetMetadata(1,row.Enabled);
+            if (!row.Enabled)
+                for (int i = 0; i < 3; i++) item.SetCustomColor(i,Colors.Gray);
+        }
+        DialogLayout.BindReportRows(list,(item,button) =>
+        {
+            int id = item.GetMetadata(0).AsInt32();
+            if (button == MouseButton.Right)
+            {
+                if (isItem) BattleDetail.Item(picker,chromeArt!,OfficerData,id);
+                else BattleDetail.Strategy(picker,chromeArt!,OfficerData,game.strategies[id],game);
+            }
+            else if (item.GetMetadata(1).AsBool()) answer.TrySetResult(id);
+        });
+        picker.PopupCentered();
+        list.GrabFocus();
+        int? picked = await answer.Task;
+        picker.Hide();
+        picker.QueueFree();
+        return picked;
+    }
+
+    private async Task<bool> CancelCommandTarget()
+    {
+        if (game?.TargetKind is not {} kind) return false;
+        game.Cancel();
+        if (kind == BattleCommandKind.Handover) board.PlaySound(1);
+        if (kind is BattleCommandKind.Strategy or BattleCommandKind.Item ||
+            (kind == BattleCommandKind.Handover && BattleSession.UsesHandoverBag(game.Selected!)))
+            await PickCommand(kind);
+        return true;
+    }
+
+    private async Task<bool> ResolveCommandTarget(Cell pos)
+    {
+        if (game?.Input != PlayerInput.CommandTarget) return false;
+        var actor = game.Selected!;
+        var target = game.At(pos);
+        if (game.TargetKind == BattleCommandKind.Handover)
+        {
+            bool inRange = game.AttackCells.Contains(pos);
+            if (target == actor || (target == null && inRange)) return true;
+            if (!inRange || target?.Data.Side >= 2) board.PlaySound(2);
+        }
+        if (game.TargetKind == BattleCommandKind.Strategy && target == null && game.AttackCells.Contains(pos)) return true;
+        var before = (HP:target?.HP ?? 0, MP:target?.MP ?? 0, Level:target?.Level ?? 0, Sprite:target?.Data.Sprite ?? 0);
+        var result = game.UseCommand(pos);
+        if (!result.Completed)
+        {
+            await Dialog("命令",result.Text);
+            if (result.ReopenStrategies) await PickCommand(BattleCommandKind.Strategy);
+            return true;
+        }
+        if (result.Special is {} special)
+            await PresentStrikes(special.Hits,special);
+        else if (result.Cast is {} cast)
+        {
+            await PresentCast(actor,target!,cast);
+            if (game.Input == PlayerInput.RepeatStrategy && actor.Available && (actor.Status & 4) == 0)
+            {
+                await PickCommand(BattleCommandKind.Strategy);
+                return true;
+            }
+        }
+        else if (result.HandoverItemId is {} accessory)
+        {
+            FocusCell(actor.Position);
+            await board.ShowHandover(actor,target!,accessory,() => FocusCell(pos));
+            await messages.Talk(result.Text,true,1,SkipCaption,isNotice:true);
+        }
+        else if (result.ItemId is {} item)
+        {
+            FocusCell(actor.Position);
+            var recipient = target!;
+            int type = game.ItemType(item);
+            await board.ShowItem(actor,recipient,item,type,result.ItemOutcome,before,() => FocusCell(pos));
+            if (type == 76)
+            {
+                int cls = recipient.Data.ClassId;
+                await messages.Talk($"{recipient.Data.Name}的兵种提升为{OfficerData.ClassName(cls)}！",true,1,SkipCaption,isNotice:true);
+                foreach (var spell in game.LearnedStrategies(cls,recipient.Level))
+                    if (spell.LearningLevels[cls-1] == 0)
+                        await messages.Talk($"学会了「{spell.Name}」策略！",true,1,SkipCaption,isNotice:true);
+            }
+        }
+        await CompleteAction();
+        return true;
+    }
+}

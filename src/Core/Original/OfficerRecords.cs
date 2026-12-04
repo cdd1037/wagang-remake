@@ -6,18 +6,15 @@ namespace Wagang.Original;
 internal sealed class OfficerRecords
 {
     private readonly NativeResources engine;
-    private readonly byte[] people, items, classes, descriptions, strategies;
+    private readonly OriginalData data;
+    private readonly byte[] descriptions;
     private readonly string directory;
     internal readonly NativeResources Faces, ItemIcons, StrategyIcons;
 
-    public OfficerRecords(string directory, NativeResources engine)
+    public OfficerRecords(OriginalData data, NativeResources engine)
     {
-        this.directory = directory;
-        string data = Path.Combine(directory, "data.wa");
-        people = StoredArchive.ReadEntry(data, 0, 1024 * 32);
-        items = StoredArchive.ReadEntry(data, 1, 104 * 25);
-        classes = StoredArchive.ReadEntry(data, 3, 53 * 27);
-        strategies = StoredArchive.ReadEntry(data, 5, 73 * 70);
+        this.data = data;
+        directory = data.Directory;
         descriptions = File.ReadAllBytes(Path.Combine(directory, "Fhua.wa"));
         this.engine = engine;
         Faces = new NativeResources(Path.Combine(directory, "sge.wa"));
@@ -59,31 +56,31 @@ internal sealed class OfficerRecords
         for (int i=0; i<21; i++)
             if (engine.IntAt(0x48b230+i*4) == person)
                 return Text(700+i).Replace("\\n","\n");
-        int group = people[person*32+0x10];
+        int group = data.People[person][0x10];
         return Text(721+3*group+Random.Shared.Next(3)).Replace("\\n","\n");
     }
 
     public string ClassName(int cls) => engine.TextAt(engine.IntAt(0x48bea8 + cls * 4));
-    public int ClassValue(int cls, int field) => classes[cls * 27 + field];
-    public string ItemName(int id) => Decode(items.AsSpan(id * 25, 17));
+    public int ClassValue(int cls, int field) => data.Classes[cls][field];
+    public string ItemName(int id) => Decode(data.Items[id][..17]);
     public bool FamilyCanEquip(int id,int family)
     {
-        int type = items[id*25+17];
+        int type = data.Items[id][17];
         if (type < 18) return ClassValue(family < 13 ? family*3 : family+26,9+type) != 0;
         if (type is >= 63 and <= 80) return false;
-        int restriction = items[id*25+23];
+        int restriction = data.Items[id][23];
         return restriction == 255 || restriction == family || (id == 76 && family is 8 or 9 or 18 or 24);
     }
-    public int ItemIcon(int id) => items[id * 25 + 20];
-    public bool IsTreasure(int id) => items[id*25+17] < 18 && (items[id*25+17] & 1) != 0;
+    public int ItemIcon(int id) => data.Items[id][20];
+    public bool IsTreasure(int id) => data.Items[id][17] < 18 && (data.Items[id][17] & 1) != 0;
     public string ItemKind(int id)
     {
-        int type = items[id*25+17];
+        int type = data.Items[id][17];
         int kind = type < 18 ? type/2 : type is >= 63 and <= 80 ? 10 : 9;
         return engine.TextAt(engine.IntAt(0x48bc20+kind*4));
     }
 
-    public string ItemUse(int id) => ItemEffectName(engine,items[id*25+17]);
+    public string ItemUse(int id) => ItemEffectName(engine,data.Items[id][17]);
 
     internal static string ItemEffectName(NativeResources engine,int type)
     {
@@ -95,8 +92,8 @@ internal sealed class OfficerRecords
 
     public string ItemMagnitude(int id,int? level)
     {
-        int code = items[id*25+17]-18, value = items[id*25+21];
-        if (code < 0) return level.HasValue ? $"+{Math.Min(255,value+(level.Value-1)*items[id*25+23])}" : "—";
+        int code = data.Items[id][17]-18, value = data.Items[id][21];
+        if (code < 0) return level.HasValue ? $"+{Math.Min(255,value+(level.Value-1)*data.Items[id][23])}" : "—";
         return code switch
         {
             2 or 6 or 7 or 8 or 11 or 12 or 14 or 45 or 46 or >= 52 and <= 56 or 72 or 73 =>
@@ -106,8 +103,8 @@ internal sealed class OfficerRecords
             _ => "--"
         };
     }
-    public int Price(int id) => items[id * 25 + 19] == 255 ? -1 : items[id * 25 + 19] * 100;
-    public int StrategyIcon(int id) => strategies[id * 70 + 16];
+    public int Price(int id) => data.Items[id][19] == 255 ? -1 : data.Items[id][19] * 100;
+    public int StrategyIcon(int id) => data.Strategies[id][16];
 
     public byte[] Indexed(string file, int id, int limit)
     {

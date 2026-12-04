@@ -1,6 +1,6 @@
-# 瓦岗山异闻录 · 桌面重制
+# 瓦岗山异闻录 · 重制
 
-Godot .NET 桌面重制工程。从落风麓之战的初始部署开始。安装 .NET 10 SDK，用 Godot 4.7.2 .NET 版打开 [`src/project.godot`](src/project.godot)，构建后按 F5。从命令行也可在仓库根目录执行 `dotnet build Wagang.sln`，再用 Godot .NET 运行 `godot --path src`。
+Godot .NET 重制工程。从落风麓之战的初始部署开始。安装 .NET 10 SDK，用 Godot 4.7.2 .NET 版打开 [`src/project.godot`](src/project.godot)，构建后按 F5。从命令行也可在仓库根目录执行 `dotnet build Wagang.sln`，再用 Godot .NET 运行 `godot --path src`。
 
 默认读取仓库根目录的 `game/`，也可在「文件」菜单选择原版目录。开场演出和人物对白中按 Esc 可跳过开场。命令行加 `-- --skip-opening` 可直接进入我军回合。点管毅查看移动范围，点目的格后在人物旁选择命令。右键或 Esc 返回上一层，在命令窗取消会恢复原位和朝向。自由选人时，右键武将查看情报，右键空地询问是否结束回合。友军、敌军依次行动。
 
@@ -14,12 +14,14 @@ Godot .NET 桌面重制工程。从落风麓之战的初始部署开始。安装
 
 ## 工程与回归
 
-Windows 客户端通过系统的 Media Foundation 直接播放原版 WMV 过场，无需安装 FFmpeg 或预先转码。游戏目录中如有同名 OGV，客户端会优先播放该文件。[剧本演出](docs/desktop-and-campaign.md#剧本演出)
+Windows 客户端通过系统的 Media Foundation 直接播放原版 WMV 过场，无需安装 FFmpeg 或预先转码。游戏目录中如有同名 OGV，客户端会优先播放该文件。[剧本演出](docs/presentation-and-campaign.md#剧本演出)
 
-桌面客户端位于 [src/Desktop](src/Desktop/)。客户端与回归工具共用 [Wagang.Core](src/Core/)，其中 `Original/` 读取原版数据，`Rules/` 处理剧本、战斗和存档。
+[游戏入口](src/Game/Battle/Battlefield.cs)负责建场和连接 Godot 节点。战场输入与回合推进在 [Battle](src/Game/Battle/)，城镇、商店与出阵在 [Campaign](src/Game/Campaign/)，对白与剧本播放在 [Story](src/Game/Story/)。通用窗口和媒体适配分别在 [Interface](src/Game/Interface/) 和 [Media](src/Game/Media/)。
+
+[Wagang.Core](src/Core/) 由游戏与回归程序共用。[Original](src/Core/Original/) 解码原版文件，每场战斗共用一份只读的 `data.wa` 记录表。[Rules](src/Core/Rules/) 按战场流程（Battle）、战斗计算（Combat）、剧本执行（Scripting）、战役（Campaign）和存档（Persistence）分组。[回归用例](tests/) 按相同职责排列。
 
 从仓库根目录运行 `dotnet run --project tests/BattleChecks.csproj`，默认只加载一次首战，检查部署、单挑经验和开场部队状态。需要完整核心回归时追加 `-- --scripts`，覆盖全量剧本解码、战斗分支、跨关和存读档。
 
-桌面演出可按需单独检查。构建 `Wagang.sln` 后，开场音频用 `godot --headless --path src --fixed-fps 60 --script ../tests/opening_audio.gd`，战场界面用 `godot --path src --fixed-fps 60 --script ../tests/presentation.gd -- --skip-opening`。
+战场演出可按需单独检查。构建 `Wagang.sln` 后，开场音频用 `godot --headless --path src --fixed-fps 60 --script ../tests/opening_audio.gd`，战场界面用 `godot --path src --fixed-fps 60 --script ../tests/presentation.gd -- --skip-opening`。
 
 跨关入口按本地剧本的部署指令开放。核心回归已从落风麓首战推进到第五战两条胜利路线，接续 `R_05`。后续关卡的逐关验证、战斗规则与装备操作进度见[实现进度与待办](docs/implementation.md)。

@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="瓦岗山异闻录"
-run/main_scene="res://Desktop/Battlefield.tscn"
+run/main_scene="res://Game/Battle/Battlefield.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="wagang-dotnet"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
@@ -23,8 +23,8 @@ window/size/viewport_height=632
 
 [dotnet]
 
-project/solution_directory=".."
 project/assembly_name="Wagang"
+project/solution_directory=".."
 
 [rendering]
 

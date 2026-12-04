@@ -1,0 +1,398 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Wagang.Original;
+using Wagang.Rules;
+
+namespace Wagang.Game;
+
+public partial class BattleBoard
+{
+    private sealed class Figure(int sprite,int x,int y,int facing,int pose)
+    {
+        public int Sprite = sprite, X = x, Y = y, Facing = facing & 3, Pose = pose, WalkFrame;
+    }
+
+    private StoryGraphics? storyGraphics;
+    private StoryGrid? storyGrid;
+    private Texture2D? storyBackground;
+    private readonly Dictionary<int,Figure> figures = [];
+    private readonly Dictionary<(int Sprite,bool Back),Texture2D> figureSheets = [];
+    private readonly Dictionary<int,Texture2D> classicFaces = [];
+    private int fadingPortrait = -1;
+    private float portraitAlpha = 1;
+    private readonly Dictionary<int,(Texture2D Texture,Vector2 Position)> portraits = [];
+    private string place = "", title = "", caption = "";
+    private float fade;
+    internal int TownAlignment { get; set; }
+    private int meterArrow, townActionX, captionClicks;
+    private bool readingCaption;
+    private Texture2D[] meterTiles = [];
+    private HBoxContainer? townCommands;
+    private byte[] figurePalette = [];
+    private static readonly Vector2I[] StorySteps = [Vector2I.Up,Vector2I.Right,Vector2I.Down,Vector2I.Left];
+
+    private int backgroundKind = -1, backgroundImage, storyMusic = 255;
+    internal Action<int>? TownClicked { get; set; }
+
+    internal void BeginStoryView(string path,TownView? view,Func<int,int> face)
+    {
+        storyGraphics = new(path);
+        figurePalette = storyGraphics.FigurePalette();
+        meterTiles = new[]{0,0x40,0xc0}.Select(at => AtlasTile(battleAtlas,figurePalette,at,8)).ToArray();
+        townCommands = GetNode<HBoxContainer>("%TownCommandRow");
+        fade = 1;
+        presenting = true;
+        if (view != null)
+        {
+            if (view.BackgroundKind >= 0) SetStoryBackground(view.BackgroundKind,view.Image);
+            title = view.Title; place = view.Place; caption = view.Caption;
+            fade = view.Dark ? 1 : 0;
+            foreach (var f in view.Figures) figures[f.Person] = new(f.Sprite,f.X,f.Y,f.Facing,f.Pose);
+            foreach (var p in view.Portraits)
+                portraits[p.Person] = (ClassicFace(face(p.Person)),new(p.X,p.Y));
+            storyMusic = view.Music;
+            PlayMusic(storyMusic);
+        }
+        QueueRedraw();
+    }
+
+    internal void EndStoryView()
+    {
+        backgroundKind = -1;
+        backgroundImage = 0;
+        storyMusic = 255;
+        TownClicked = null;
+        townCommands?.Hide();
+        townCommands = null;
+        meterArrow = 0;
+        storyGraphics = null;
+        storyBackground = null;
+        storyGrid = null;
+        title = place = caption = "";
+        figures.Clear();
+        portraits.Clear();
+        figureSheets.Clear();
+        classicFaces.Clear();
+        fadingPortrait = -1;
+        ScriptSound(0,255);
+        PlayMusic(255);
+        ClearPresentation();
+    }
+
+    internal TownView CaptureTown() => new(backgroundKind,backgroundImage,title,place,caption,storyMusic,fade >= 1,
+        figures.Select(p => new TownFigure(p.Key,p.Value.Sprite,p.Value.X,p.Value.Y,p.Value.Facing,p.Value.Pose)).ToArray(),
+        portraits.Select(p => new TownPortrait(p.Key,(int)p.Value.Position.X,(int)p.Value.Position.Y)).ToArray());
+
+    private void SetStoryBackground(int kind,int img)
+    {
+        int entry = img + (kind switch { 0 => 0, 1 => 114, 2 => 40, _ => throw new System.IO.InvalidDataException("据点背景类型无效。") });
+        using var image = Image.CreateFromData(640,400,false,Image.Format.Rgb8,storyGraphics!.Background(entry));
+        storyBackground = ImageTexture.CreateFromImage(image);
+        storyGrid = kind == 2 ? storyGraphics.Grid(img) : null;
+        backgroundKind = kind;
+        backgroundImage = img;
+    }
+
+    private (float Scale,Vector2 Origin) StoryCanvas()
+    {
+        var view = VisibleField;
+        float scale = Math.Min(view.Size.X/640,view.Size.Y/440);
+        return (scale,(view.GetCenter()-new Vector2(320,180)*scale).Round());
+    }
+
+    private static Vector2 FigurePosition(Figure f) => new(8*(f.X-f.Y)+312,4*(f.X+f.Y)-256);
+
+    internal Rect2 MessageField()
+    {
+        if (storyGraphics == null) return new Rect2(GlobalPosition+VisibleField.Position,VisibleField.Size);
+        var (scale,origin) = StoryCanvas();
+        return new Rect2(GlobalPosition+origin,new Vector2(640,400)*scale);
+    }
+
+    internal (Vector2 Position,int? Facing)? SpeakerPosition(int person)
+    {
+        if (storyGraphics != null)
+        {
+            var (scale,origin) = StoryCanvas();
+            if (figures.TryGetValue(person,out var f) && f.Pose != 18)
+                return (GlobalPosition+origin+FigurePosition(f)*scale,f.Facing);
+            return null;
+        }
+        return session?.ScriptActor(person) is {} actor ? (GlobalPosition+Pixel(actor.Position)+TileSize/2,null) : null;
+    }
+
+    private bool HandleTownClick(InputEvent input)
+    {
+        if (storyGraphics == null) return false;
+        if (input is not InputEventMouseButton { Pressed:true } click) return true;
+        if (click.ButtonIndex is MouseButton.Left or MouseButton.Right && AdvanceNarration()) return true;
+        if (click.ButtonIndex != MouseButton.Left) return true;
+        var (scale,origin) = StoryCanvas();
+        if (scale <= 0 || TownClicked == null) return true;
+        var pos = (click.Position-origin)/scale;
+        if (!new Rect2(0,0,640,400).HasPoint(pos)) return true;
+        foreach (var (id,f) in figures.OrderByDescending(p => p.Value.X+p.Value.Y).ThenByDescending(p => p.Value.Y))
+            if (f.Pose != 18 && new Rect2(FigurePosition(f),new(48,64)).Grow(-4).HasPoint(pos))
+            {
+                TownClicked(id);
+                break;
+            }
+        return true;
+    }
+
+    internal void ShowTownCommands(bool visible,bool canSortie,IReadOnlySet<int> flags)
+    {
+        townActionX = 590;
+        foreach (var (name,flag) in new[]{ ("卖出",0xf3),("买进",0xf2),("装备",0xf1) })
+        {
+            var button = townCommands!.GetNode<Button>(name);
+            button.Visible = !flags.Contains(flag);
+            if (button.Visible) townActionX -= 50;
+        }
+        townCommands!.ResetSize();
+        townCommands.GetNode<Button>("%TownSortie").Disabled = !canSortie;
+        townCommands.Visible = visible;
+        LayoutSortie();
+    }
+
+    private void LayoutSortie()
+    {
+        if (townCommands?.Visible != true) return;
+        var (scale,origin) = StoryCanvas();
+        townCommands.Position = (origin+new Vector2(townActionX,350)*scale).Round();
+        townCommands.Scale = Vector2.One*scale;
+    }
+
+    internal bool AdvanceNarration()
+    {
+        if (scriptScreenVisible) { screenClicks++; return true; }
+        if (!readingCaption) return false;
+        captionClicks++;
+        return true;
+    }
+
+    internal async Task ShowNarration(EexInstruction op,Func<bool> fast,int speed,bool manual)
+    {
+        bool Flag(int index) => op.Args[index] is not (0 or 0xffff);
+        if (!Flag(1) || Flag(2) && caption.Count(c => c == '\n') >= 2) caption = "";
+        else if (Flag(2)) caption += "\n";
+        readingCaption = true;
+        try
+        {
+            string[] parts = op.Text.Replace("\r","").Split('\n');
+            for (int line=0;line<parts.Length;line++)
+            {
+                if (line > 0) caption += "\n";
+                int clicks = captionClicks;
+                foreach (char ch in parts[line])
+                {
+                    caption += ch;
+                    if (speed != 0 && !fast() && clicks == captionClicks) await Hold(0.05);
+                }
+            }
+            QueueRedraw();
+            if (!Flag(3) || fast()) return;
+            int initial = captionClicks;
+            int ticks = speed switch { 0 => 5, 1 => 10, _ => 20 };
+            while (!fast() && initial == captionClicks && (manual || speed == 3 || ticks-- > 0)) await Hold(0.1);
+        }
+        finally { readingCaption = false; }
+    }
+
+    internal async Task ShowAlignment(int value,int mode,Func<bool> fast)
+    {
+        int start = TownAlignment;
+        if (mode != 0)
+            for (int i=1;i<=5 && !fast();i++)
+            {
+                TownAlignment = start+(value-start)*i/5;
+                meterArrow = i%2 == 0 ? 0 : mode == 2 ? -1 : 1;
+                await Hold(0.15);
+            }
+        TownAlignment = value;
+        meterArrow = 0;
+        QueueRedraw();
+    }
+
+    private Texture2D FigureSheet(Figure f,bool back)
+    {
+        if (figureSheets.TryGetValue((f.Sprite,back),out var sheet)) return sheet;
+        var raw = storyGraphics!.Figure(f.Sprite,back);
+        var rgba = new byte[48*64*20*4];
+        for (int i=0; i<rgba.Length/4; i++) WriteColor(rgba,i,figurePalette,raw[i]);
+        return figureSheets[(f.Sprite,back)] = MakeTexture(48,64*20,rgba);
+    }
+
+    private void DrawStory()
+    {
+        var view = VisibleField;
+        DrawRect(view,Colors.Black);
+        var (scale,origin) = StoryCanvas();
+        if (scale <= 0) return;
+        void Canvas() => DrawSetTransform(origin,0,Vector2.One*scale);
+        Canvas();
+        if (storyBackground != null) DrawTexture(storyBackground,Vector2.Zero);
+        foreach (var f in figures.Values.OrderBy(f => f.X+f.Y).ThenBy(f => f.Y))
+        {
+            if (f.Pose == 18) continue;
+            int frame = f.Pose is >= 1 and <= 17 ? f.Pose+2 : f.WalkFrame;
+            bool back = f.Facing is 0 or 3, mirror = f.Facing is 1 or 3;
+            var position = FigurePosition(f);
+            var rect = new Rect2(position,new Vector2(48,64));
+            var clipped = rect.Intersection(new Rect2(0,0,640,400));
+            if (!clipped.HasArea()) continue;
+            var source = clipped.Position-position;
+            if (mirror) source.X = 48-source.X-clipped.Size.X;
+            var start = clipped.Position + new Vector2(mirror ? clipped.Size.X : 0,0);
+            DrawSetTransform(origin+start*scale,0,new Vector2(mirror ? -scale : scale,scale));
+            DrawTextureRectRegion(FigureSheet(f,back),new Rect2(Vector2.Zero,clipped.Size),
+                new Rect2(source+new Vector2(0,frame*64),clipped.Size));
+        }
+        Canvas();
+        foreach (var (id,p) in portraits)
+            DrawTexture(p.Texture,p.Position,new Color(1,1,1,id == fadingPortrait ? portraitAlpha : 1));
+        var font = ThemeDB.FallbackFont;
+        DrawString(font,new Vector2(8,-24),title,HorizontalAlignment.Left,320,15);
+        DrawString(font,new Vector2(8,-5),place,HorizontalAlignment.Left,320,15);
+        int fill = Math.Clamp(TownAlignment*2,1,200);
+        DrawTextureRect(meterTiles[TownAlignment < 16 ? 1 : 0],new Rect2(342,-15,fill,8),true);
+        if (fill < 200) DrawTextureRect(meterTiles[TownAlignment < 85 ? 2 : 1],new Rect2(342+fill,-15,200-fill,8),true);
+        if (meterArrow != 0) DrawString(font,new(545,-6),meterArrow > 0 ? "▲" : "▼",fontSize:12);
+        if (caption.Length != 0)
+        {
+            if (backgroundKind == 1) DrawRect(new Rect2(0,320,640,80),new Color(0,0,0,0.27f));
+            int y = 328;
+            foreach (string line in caption.Split('\n'))
+            {
+                if (y >= 400) break;
+                DrawString(font,new Vector2(64,y+font.GetAscent(18)),line,width:576,fontSize:18);
+                y += 24;
+            }
+        }
+        if (fade > 0) DrawRect(new Rect2(0,0,640,400),new Color(0,0,0,fade));
+        DrawSetTransform(Vector2.Zero);
+    }
+
+    internal async Task WalkFigures(IReadOnlyList<EexInstruction> moves,Func<bool> fast)
+    {
+        var paths = new List<(Figure Figure,int EndFacing,List<int> Steps)>();
+        foreach (var op in moves)
+        {
+            int[] a = op.Args;
+            if (!figures.TryGetValue(a[1],out var f)) continue;
+            var path = storyGrid?.Route(f.X,f.Y,a[3],a[4]);
+            if (path == null || paths.Count == 32 || paths.Any(p => p.Figure == f)) continue;
+            f.Pose = 0;
+            paths.Add((f,a[5],path));
+        }
+        int length = paths.Count == 0 ? 0 : paths.Max(p => p.Steps.Count);
+        for (int step = 0; step < length; step++)
+        {
+            foreach (var (f,end,path) in paths)
+            {
+                if (step >= path.Count) continue;
+                f.Facing = path[step];
+                var delta = StorySteps[f.Facing];
+                f.X += delta.X;
+                f.Y += delta.Y;
+                f.WalkFrame = (step%4) switch { 1 => 1, 3 => 2, _ => 0 };
+                if (step+1 == path.Count) { f.WalkFrame = 0; f.Facing = end < 4 ? end : 0; }
+            }
+            if (!fast()) await Hold(0.055);
+        }
+        foreach (var (f,end,path) in paths)
+            if (path.Count == 0) f.Facing = end < 4 ? end : 0;
+        QueueRedraw();
+    }
+
+    private Texture2D ClassicFace(int face)
+    {
+        if (classicFaces.TryGetValue(face,out var cached)) return cached;
+        using var image = Image.CreateFromData(64,80,false,Image.Format.Rgb8,storyGraphics!.Portrait(face));
+        return classicFaces[face] = ImageTexture.CreateFromImage(image);
+    }
+
+    private async Task FadePortrait(int id,int ticks,bool appear,Func<bool> fast)
+    {
+        fadingPortrait = id;
+        try
+        {
+            for (int i = 0; i < ticks && !fast(); i++)
+            {
+                portraitAlpha = appear ? (i+1f)/ticks : 1-(i+1f)/ticks;
+                await Hold(0.05);
+            }
+        }
+        finally { fadingPortrait = -1; }
+    }
+
+    internal async Task StoryCommand(EexInstruction op,Func<bool> fast,Func<int,int> face,Func<int,int> graphic)
+    {
+        int[] a = op.Args;
+        switch (op.Code)
+        {
+            case 0x27:
+                SetStoryBackground(a[0],a[1+a[0]]);
+                if (a[0] == 1) portraits.Clear();
+                place = caption = "";
+                break;
+            case 0x30:
+                if (figures.ContainsKey(a[0]) || figures.Count >= 128) break;
+                var figure = new Figure(graphic(a[0]),(ushort)a[1],(ushort)a[2],a[3],(uint)a[4] <= 18 ? a[4] : 0);
+                FigureSheet(figure,false);
+                FigureSheet(figure,true);
+                figures[a[0]] = figure;
+                break;
+            case 0x33: case 0x34:
+                if (!figures.TryGetValue(a[0],out var f)) break;
+                if (a[1] != 0xffff) f.Pose = a[1];
+                if (op.Code == 0x33 && a[2] != 0xffff) f.Facing = a[2]&3;
+                break;
+            case 0x31: figures.Remove(a[1] & 0xfff); break;
+            case 0x2f: figures.Clear(); break;
+            case 0x29:
+                if ((uint)a[0] >= 1024) break;
+                portraits[a[0]] = (ClassicFace(face(a[0])),new(a[1],a[2]));
+                if (fade < 1) await FadePortrait(a[0],15,true,fast);
+                break;
+            case 0x2a:
+                if (portraits.TryGetValue(a[0],out var p))
+                {
+                    var target = new Vector2(a[1],a[2]);
+                    var distance = (target-p.Position).Abs();
+                    int ticks = (int)Math.Ceiling(Math.Max(distance.X,distance.Y)/4);
+                    for (int i = 1; i < ticks && !fast(); i++)
+                    {
+                        portraits[a[0]] = (p.Texture,p.Position.Lerp(target,(float)i/ticks));
+                        await Hold(0.05);
+                    }
+                    portraits[a[0]] = (p.Texture,target);
+                }
+                break;
+            case 0x2b:
+                if (portraits.ContainsKey(a[0])) await FadePortrait(a[0],16,false,fast);
+                portraits.Remove(a[0]);
+                break;
+            case 0x17: place = op.Text.Split("\n&",2)[0]; break;
+            case 0x18: title = op.Text; break;
+            case 0x24: storyMusic = a[0]; PlayMusic(storyMusic); break;
+            case 0x23: ScriptSound(a[0],a[1]); break;
+            case 0x09:
+                if (!fast() && a[0] > 0) await Hold(a[0]*0.1);
+                break;
+            case 0x1e: break; // Contiguous movement commands were joined before reaching this barrier.
+            case 0x1c: case 0x1d:
+                for (int i = 1; i <= 6; i++)
+                {
+                    fade = op.Code == 0x1d ? i/6f : 1-i/6f;
+                    if (!fast()) await Hold(0.05);
+                }
+                break;
+            default: throw BattleScript.Unsupported(op);
+        }
+        QueueRedraw();
+    }
+}

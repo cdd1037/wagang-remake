@@ -14,7 +14,7 @@ func run() -> void:
     if turn == null or poison == null:
         quit(1)
         return
-    var scene := preload("res://Desktop/Battlefield.tscn").instantiate()
+    var scene := preload("res://Game/Battle/Battlefield.tscn").instantiate()
     root.add_child(scene)
     # The dummy display starts at 64x64. Give the battle map a visible area for its effect clips.
     scene.get_node("%Viewport").custom_minimum_size = Vector2(768, 550)

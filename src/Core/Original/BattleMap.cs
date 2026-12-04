@@ -80,7 +80,7 @@ internal sealed class BattleMap
                 for (int x = 0; x < TileSize; x++)
                 {
                     int index = indices[source + x];
-                    // The two absent HM00 pixels retain index 0, the desktop palette's black.
+                    // The two absent HM00 pixels retain index 0, the battle palette's black.
                     int color = index * 3;
                     if (index != 0)
                     {

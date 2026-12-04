@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Wagang.Original;
+using Cell = (int X, int Y);
+
+namespace Wagang.Rules;
+
+internal readonly record struct TerrainChange(Cell Cell,byte Patch,byte Before,byte After);
+
+internal enum BattleOutcome { InProgress, Victory, Defeat }
+
+internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget, RepeatStrategy, RepeatAttack, RepeatMove }
+
+internal sealed partial class BattleSession
+{
+    public OpeningBattle Opening { get; }
+    public BattleMap Map { get; }
+    public IReadOnlyList<BattleActor> Actors { get; }
+    public OpeningEvents Events { get; }
+    internal List<TerrainChange> TerrainChanges { get; } = [];
+    public HashSet<Cell> ExitCells { get; } = new();
+    public int TurnLimit { get; private set; }
+    public string Conditions { get; private set; }
+    public string Goal { get; private set; }
+    public string? VictoryText { get; private set; }
+    public int Gold { get; private set; }
+    public List<ChronicleEntry> Chronicle { get; } = new();
+    public bool RepeatGoalFlash { get; private set; }
+    internal OriginalData Data { get; }
+    private readonly Dictionary<int,int> variables = new();
+    public int Turn { get; private set; } = 1;
+    public OpeningPhase Phase { get; private set; } = OpeningPhase.Player;
+    public PlayerInput Input { get; private set; }
+    public BattleActor? Selected { get; private set; }
+    public BattleOutcome Outcome { get; private set; }
+    public bool Stopped => Outcome != BattleOutcome.InProgress;
+    public HashSet<int> Flags { get; } = new();
+    public IReadOnlyDictionary<int,int> Rewards => World.Inventory.Counts();
+    private readonly MovementRange movement;
+    internal readonly OpeningCombat combat;
+    private readonly Dictionary<int,BattleActor> byId;
+    internal int BattleNumber { get; }
+    private readonly SortieMember[] sortie;
+    private readonly BattleDeployment deployment;
+    internal SystemRecordFile? SystemFile { get; set; }
+    public BattleSession(string directory,SystemRecordFile? systemFile = null) : this(directory,1,[],systemFile:systemFile) {}
+
+    internal BattleSession(string directory,int number,SortieMember[] party,OpeningEvents? events = null,SystemRecordFile? systemFile = null,
+        BattleDeployment? formation = null)
+    {
+        SystemFile = systemFile;
+        Data = new OriginalData(directory);
+        BattleNumber = number;
+        sortie = party;
+        originalDigest = OriginalDigest(directory,number);
+        Events = events ?? OpeningEvents.Load(directory,number);
+        deployment = formation ?? Events.Deployment?.Select(randomState:(uint)Environment.TickCount) ??
+            throw new System.IO.InvalidDataException("当前条件无法生成战场部署。");
+        int? focus = Events.Introduction.Body.FirstOrDefault(i => i.Code == 0x5c)?.Args[0];
+        Opening = OpeningBattle.Load(Data,deployment.Layout,party,focus);
+        BattleLabel = OfficerRecords.BattleName(directory,Opening.MapId);
+        strategies = BattleStrategy.Load(Data.Strategies);
+        currentWeatherLevel = Opening.WeatherLevel;
+        Map = BattleMap.Load(directory, Opening.MapId);
+        var engine = new NativeResources(System.IO.Path.Combine(directory,"wagan.wa"));
+        // 0x4359F5 reads the low byte of each coordinate. Area 3 visits all twelve pairs.
+        for (int i = 0; i < strategyAreaOffsets.Length; i++)
+            strategyAreaOffsets[i] = (engine.ByteAt(0x48df68+8*i),engine.ByteAt(0x48df6c+8*i));
+        LoadKillWeights(engine);
+        var scriptTables = new ScriptTables(engine,variables);
+        scriptTables.FillUnassignedSkillHolders();
+        combat = OpeningCombat.Load(Data,Opening,scriptTables,deployment.EntryRandomState);
+        movement = new MovementRange(Data.Families);
+        Conditions = Events.VictoryConditions;
+        Goal = Events.Goal;
+        TurnLimit = Opening.TurnLimit;
+        Actors = Opening.Units.Select(data => new BattleActor(data, combat)).ToArray();
+        foreach (var actor in Actors)
+            if (actor.Destination is {} point && ((uint)point.X >= Map.Columns || (uint)point.Y >= Map.Rows))
+                actor.Destination = null;
+        byId = Actors.ToDictionary(a => a.Data.PersonId);
+        World = new(this,variables,engine,scriptTables);
+        combat.World = World;
+        combat.PartyGrowthContext = GrowthContext;
+        combat.CollectAreaTargets = CollectPhysicalTargets;
+        combat.EatBunAfterStrike = EatBunAfterStrike;
+        combat.FormationMembers = CountFormationMembers;
+        combat.ChargeDistance = ChargeDistance;
+        if (number == 1) World.Memory.Set(4093,1); // R_00 opens the chronicle in chronological order.
+        // 0x48 supplies the final equipment codes for each generated deployment.
+        foreach (var group in deployment.Layout.Body.Where(i => i.Code == 0x48).GroupBy(i => i.Args[0]))
+            if (ScriptActor(group.Key) is { Data.Slot: >= 15 }) World.Equip(group.Last().Args,true);
+        Map.ScriptTerrain = World.Terrain;
+    }
+
+    private (bool Member,int AverageLevel) GrowthContext(int person)
+    {
+        // Player deployment slots are contiguous, and the original average rounds up.
+        int sum = 0, count = 0;
+        foreach (var unit in Actors)
+            if (unit.Data.Slot < 15 && unit.Presence == UnitPresence.OnMap)
+            {
+                sum += unit.Level;
+                count++;
+            }
+        return (World.Field(person,16) == 0,count == 0 ? Actor(person).Level : (sum+count-1)/count);
+    }
+
+    public BattleActor Actor(int id) => byId[id];
+    internal BattleActor? AtPerson(int id) => byId.TryGetValue(id,out var actor) && actor.Active ? actor : null;
+    private bool AdjacentAlly(int person,BattleActor unit,Cell from) =>
+        unit.Active && AtPerson(person) is {} ally && ally != unit && (unit.Data.Slot < 35) == (ally.Data.Slot < 35) &&
+        Math.Max(Math.Abs(from.X-ally.Position.X),Math.Abs(from.Y-ally.Position.Y)) == 1;
+    public BattleActor? At(Cell cell) => Actors.FirstOrDefault(a => a.Active && a.Position == cell);
+    public byte Terrain(Cell cell) => Map.TerrainAt(cell.X,cell.Y);
+}
