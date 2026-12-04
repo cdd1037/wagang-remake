@@ -11,7 +11,7 @@ internal sealed record OpeningUnit(
     int PersonId, string Name, int Sprite, int X, int Y, int Facing, int Side,
     int Movement, int Family, int ClassId, int AiMode,
     int Level, int Weapon, int Armor, bool Hidden = false,
-    int TargetPerson = -1, int Accessory = -1, bool UniformTerrainCost = false, int Portrait = 0, int Slot = 0, int SpriteOverride = 0, (int X,int Y)? Destination = null)
+    int TargetPerson = -1, int Accessory = -1, int Portrait = 0, int Slot = 0, int SpriteOverride = 0, (int X,int Y)? Destination = null)
 {
     public bool PlayerControlled => AiMode == 7;
 }
@@ -60,7 +60,6 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         string data = Path.Combine(directory, "data.wa");
         // data.wa entries 0 and 3, parsed by wagan.wa 0x408be3 and 0x4093ef.
         byte[] people = StoredArchive.ReadEntry(data, 0, 1024 * 32);
-        byte[] items = StoredArchive.ReadEntry(data, 1, 104 * 25);
         byte[] classes = StoredArchive.ReadEntry(data, 3, 53 * 27);
         byte[] overrides = File.ReadAllBytes(Path.Combine(directory, "person.wa"));
 
@@ -102,13 +101,11 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
             int family = cls <= 38 ? cls / 3 : cls - 26;
             int movement = classes[cls * 27];
             int accessory = unit.Accessory < 0 ? person[31] : unit.Accessory;
-            // 虎类豹 makes eligible terrain cost one movement point (wagan.wa 0x4DB478).
-            bool uniformTerrainCost = accessory != 0xff && items[accessory * 25 + 17] == 34;
             int sprite = BattleSprite(cls,unit.Side,overrides[pid]);
             result.Add(new OpeningUnit(pid, OriginalText.ReadField(name),
                 sprite, unit.X, unit.Y, unit.Facing, unit.Side, movement, family, cls, unit.AiMode,
                 unit.Level, unit.Weapon, unit.Armor, unit.Hidden,
-                unit.TargetPerson, accessory, uniformTerrainCost, System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(person[13..]),unit.Slot,overrides[pid],unit.Destination));
+                unit.TargetPerson, accessory, System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(person[13..]),unit.Slot,overrides[pid],unit.Destination));
         }
         return new OpeningBattle(result.AsReadOnly(),(byte)settings[2],mapId,settings[7],settings[5],focus,
             settings[8] == 65535 ? 0 : settings[8],settings[9] == 65535 ? 1 : settings[9],levelOffset);

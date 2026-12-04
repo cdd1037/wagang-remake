@@ -32,6 +32,7 @@ internal sealed class OfficerReading
     internal int MaxMP => Unit?.MaxMP ?? Math.Clamp(Field(8)+gear!.Bonus(6),1,255);
     internal int HP => Unit?.HP ?? MaxHP;
     internal int MP => Unit?.MP ?? MaxMP;
+    internal int BaseMovement => Unit?.BaseMovement ?? gear!.Movement(World.ClassMovement(ClassId));
     internal int Buff(int i) => Unit?.Buff(i) ?? 3;
     internal int BaseStat(int i) => Unit?.BaseStat(i) ?? Field(2+i)+gear!.Bonus(i);
     internal int Stat(int i) => Unit?.Stat(i) ?? BaseStat(i);
@@ -95,4 +96,5 @@ internal sealed partial class ScriptWorld
         .Where(id => Field(id,16) == 0 && PersonName(id).Length > 0);
 
     internal CombatGear PartyGear(int id) => new(items,f => Field(id,20+f)!.Value);
+    internal int ClassMovement(int cls) => classes[cls*27];
 }

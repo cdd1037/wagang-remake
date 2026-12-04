@@ -39,7 +39,7 @@ internal sealed partial class BattleSession
         74 => "提升胆魄", 75 => "提升等级", 76 => "提升兵种", _ => ""
     };
 
-    public static bool CanUseItemType(int id) => id is >= 87 and <= 95 or >= 98 and <= 102;
+    public static bool CanUseItemType(int id) => id is >= 87 and <= 103;
     public string? SpecialMoveName(BattleActor actor) => actor.Data.PersonId == 0 ? "苍龙过阵枪" : null;
 
     public string? SelectCommand(BattleCommand command)
@@ -53,8 +53,8 @@ internal sealed partial class BattleSession
             case BattleCommandKind.Strategy:
                 if ((actor.Status & 4) != 0) return "正处于穷计状态。";
                 var spell = strategies[command.Id];
-                if (!Learned(actor,spell) || !SupportsStrategy(spell)) return "无法使用该策略。";
-                if (actor.MP < spell.Mp) return "ＭＰ不足。";
+                if (!KnowsCommandStrategy(actor,spell) || !SupportsStrategy(spell)) return "无法使用该策略。";
+                if (actor.MP < StrategyCost(actor,spell,actor.Position)) return "ＭＰ不足。";
                 if (spell.Effect == 0 && WeatherKind > 1 && combat.EquipmentEffect(actor.Data.PersonId,50) == null)
                     return "在恶劣天气时无法使用。";
                 break;
@@ -75,6 +75,7 @@ internal sealed partial class BattleSession
         return command.Kind switch
         {
             BattleCommandKind.Item => OpeningCombat.InRange(1,x,y,true),
+            BattleCommandKind.Strategy when command.Id == 14 => dest == actor.Position,
             BattleCommandKind.Strategy => OpeningCombat.InRange(EffectiveCastRange(actor,strategies[command.Id]),x,y,strategies[command.Id].Side == 1),
             _ => InRange(actor,dest)
         };
@@ -105,6 +106,7 @@ internal sealed partial class BattleSession
             case BattleCommandKind.Item:
                 if (!friendly) return new(false,"这是敌军部队。");
                 if (rewards.GetValueOrDefault(action.Id) < 1) return new(false,"没有可使用的道具。");
+                if (ItemGrowthRefusal(ItemType(action.Id),target) is {} refusal) return new(false,refusal);
                 string? effect = ApplyItem(action.Id,target);
                 if (effect == null) return new(false,"该项能力已经达到100，不能再提升了。");
                 itemOutcome = effect;
@@ -114,8 +116,8 @@ internal sealed partial class BattleSession
                 break;
             case BattleCommandKind.Strategy:
                 var spell = strategies[action.Id];
-                if (friendly != (spell.Side == 1)) return new(false,"不能对这支部队使用。");
-                if (spell.Effect == 0 && !FitsTerrain(spell,Terrain(dest)) && combat.EquipmentEffect(actor.Data.PersonId,50) == null)
+                if (spell.Id != 14 && friendly != (spell.Side == 1)) return new(false,"不能对这支部队使用。");
+                if (spell.Id != 14 && !SuitableStrategyTerrain(actor,spell,target))
                 {
                     Cancel();
                     return new(false,"不能在这里使用。",ReopenStrategies:true);
@@ -142,6 +144,17 @@ internal sealed partial class BattleSession
         return new(true,result,hit,cast,action.Kind == BattleCommandKind.Item ? action.Id : null,itemOutcome,raiseAttack,lowerAttack && target.Active);
     }
 
+    private static string? ItemGrowthRefusal(int type,BattleActor target)
+    {
+        if (type == 75 && target.Level >= 70) return "不能再升级了。";
+        if (type != 76) return null;
+        int cls = target.Data.ClassId;
+        if (cls > 38) return "这是不能提升兵种的部队。";
+        if (cls%3 == 2) return "不能再提升兵种了。";
+        int required = (cls%3+1)*20;
+        return target.Level < required ? $"下一个兵种需要等级{required}以上。" : null;
+    }
+
     private string? ApplyItem(int id,BattleActor target)
     {
         int pid = target.Data.PersonId, value = ItemValue(id), type = ItemType(id);
@@ -150,6 +163,28 @@ internal sealed partial class BattleSession
         if (type is >= 65 and <= 68)
         {
             target.Status &= ~(type switch { 65 => 0x48, 66 => 0x12, 67 => 0x7e, _ => 0x24 });
+            return ItemEffect(id);
+        }
+        if (type == 69)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                combat.AddStat(pid,i,2);
+                World.SetField(pid,9+i,Math.Min(100,combat.RawStat(pid,i)+2));
+            }
+            return ItemEffect(id);
+        }
+        if (type == 75)
+        {
+            int fruitCount = 0x55a400+pid;
+            World.Memory.Write(fruitCount,World.Memory.Read(fruitCount)+1,1);
+            combat.AwardLevelFruit(pid,value);
+            return ItemEffect(id);
+        }
+        if (type == 76)
+        {
+            combat.ApplyPromotionVitals(pid);
+            World.SetField(pid,17,target.Data.ClassId+1);
             return ItemEffect(id);
         }
         int stat = type switch { 70 => 0, 71 => 2, 72 => 1, 73 => 3, 74 => 4, _ => throw new InvalidOperationException() };

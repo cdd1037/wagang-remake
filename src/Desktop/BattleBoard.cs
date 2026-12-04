@@ -330,13 +330,14 @@ public partial class BattleBoard : Control
     {
         int width = MovementSprites.Width(kind);
         int offset = MovementSprites.MaskOffset(terrain,width);
-        var key = new SheetKey(actor.Data.Sprite,kind,acted,poison,tone,offset,offset != 0 && mirror);
+        int sprite = promoting is {} previous && previous.Unit == actor ? previous.Sprite : actor.Data.Sprite;
+        var key = new SheetKey(sprite,kind,acted,poison,tone,offset,offset != 0 && mirror);
         if (!sheets.TryGetValue(key, out var sheet))
         {
             if (movementSprites == null)
                 return null;
             var mask = offset == 0 ? ReadOnlySpan<byte>.Empty : battleAtlas.AsSpan(offset,width*width);
-            var pixels = movementSprites.ReadRgba(actor.Data.Sprite,kind,mask,key.MirrorMask);
+            var pixels = movementSprites.ReadRgba(sprite,kind,mask,key.MirrorMask);
             if (acted) effects.ShiftSpritePalette(pixels,-4,-4,-4);
             if (poison) effects.ShiftSpritePalette(pixels,-6,2,-6);
             if (tone != 0) effects.TintSprite(pixels,tone);

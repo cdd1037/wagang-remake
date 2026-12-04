@@ -7,7 +7,8 @@ namespace Wagang.Rules;
 // The two S_11 dword updates and S_12's overlapping word copies address these byte ranges.
 internal sealed class ScriptTables
 {
-    private const int Families = 0x43f4ac, RiverName = 0x48c44c;
+    private const int Families = 0x43f4ac, RiverName = 0x48c44c, StrategyPowerTable = 0x43c35c;
+    private const int GradeBonusCounter = 0x4cf2b8;
     private readonly Dictionary<int,byte> original;
     private readonly Dictionary<int,int> changes;
 
@@ -15,7 +16,7 @@ internal sealed class ScriptTables
     {
         this.changes = changes;
         original = [];
-        foreach (var (start,length) in new[] {(Families,30),(0x43ffec,4),(RiverName,8)})
+        foreach (var (start,length) in new[] {(Families,30),(GradeBonusCounter,4),(0x43ffec,4),(RiverName,8),(StrategyPowerTable,66)})
             for (int i = 0; i < length; i++) original.Add(start+i,engine.ByteAt(start+i));
     }
 
@@ -32,9 +33,12 @@ internal sealed class ScriptTables
         for (int i = 3970; i <= 3999; i++) changes.TryAdd(i,1024);
     }
     internal int SelfSacrificeHolder => changes[3980];
+    internal int GradeBonus { get => Read(GradeBonusCounter); set => changes[GradeBonusCounter] = (byte)value; }
+    internal bool BoostsLevelGrowth => (byte)changes.GetValueOrDefault(3184) == 4;
     internal bool Contains(int address) => original.ContainsKey(address);
     internal byte Read(int address) => (byte)changes.GetValueOrDefault(address,original[address]);
     internal int MovementClass(int family) => Read(Families+family);
+    internal int StrategyPower(int spell) => (uint)spell < 66 ? Read(StrategyPowerTable+spell) : 0;
     internal string TerrainName(int id,string fallback)
     {
         if (id != 13) return fallback;

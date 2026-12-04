@@ -170,7 +170,7 @@ internal sealed partial class ScriptWorld
         if (values.TryGetValue(Units+actor.Data.Slot*36+8,out int targetSlot) && (uint)targetSlot < slots.Length)
             target = slots[targetSlot]?.Data.PersonId ?? -1;
         actor.Data = actor.Data with { TargetPerson = target, ClassId = cls, Family = cls <= 38 ? cls/3 : cls-26,
-            Sprite = sprite, Movement = row[0], UniformTerrainCost = battle.UniformTerrain(actor.Equipment(2)) };
+            Sprite = sprite, Movement = row[0] };
         battle.RefreshCombatClass(actor,row);
     }
 
@@ -382,7 +382,6 @@ internal sealed partial class BattleSession
     }
 
     internal Dictionary<int,int> ScriptBag => rewards;
-    internal bool UniformTerrain(int accessory) => (uint)accessory < itemRecords.Length/25 && itemRecords[accessory*25+17] == 34;
     internal void RefreshCombatClass(BattleActor actor,ReadOnlySpan<byte> cls) => combat.RefreshClass(actor.Data,cls);
 
     internal void SetNextScript(int value)

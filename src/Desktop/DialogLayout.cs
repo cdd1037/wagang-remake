@@ -101,14 +101,12 @@ internal partial class DialogLayout : Control
         };
     }
 
-    internal void Meter(BattleChromeArt chrome,int id,int value,int maximum,int tile,int? baseline = null,bool showNumber = true)
+    internal Control MeterBar(BattleChromeArt chrome,int id,int maximum,int tile,Func<int> readValue,int? baseline)
     {
-        var bounds = Bounds(id);
-        var control = Place(bounds,new Control { MouseFilter = Control.MouseFilterEnum.Ignore });
-        string caption = tile == 5 && value == 255 && id is 1381 or 1422 or 1423 ? "MAX" :
-            baseline.HasValue ? $"{value}/{baseline}" : maximum == 800 ? value.ToString() : $"{value}/{maximum}";
+        var control = Place(Bounds(id),new Control { MouseFilter = Control.MouseFilterEnum.Ignore });
         control.Draw += () =>
         {
+            int value = readValue();
             float Width(int v) => Mathf.Floor(control.Size.X*Math.Clamp(v,0,maximum)/Math.Max(1,maximum));
             control.DrawRect(new(Vector2.Zero,control.Size),new Color(1,1,1,0.55f));
             if (baseline is int other && other != value)
@@ -119,12 +117,20 @@ internal partial class DialogLayout : Control
             float fill = Width(Math.Min(value,baseline ?? value));
             if (fill > 0) control.DrawTextureRect(chrome.Bars[tile],new(Vector2.Zero,new(fill,control.Size.Y)),false);
         };
+        return control;
+    }
+
+    internal void Meter(BattleChromeArt chrome,int id,int value,int maximum,int tile,int? baseline = null,bool showNumber = true)
+    {
+        var control = MeterBar(chrome,id,maximum,tile,() => value,baseline);
         if (!showNumber) return;
+        string caption = tile == 5 && value == 255 && id is 1381 or 1422 or 1423 ? "MAX" :
+            baseline.HasValue ? $"{value}/{baseline}" : maximum == 800 ? value.ToString() : $"{value}/{maximum}";
         var number = Text(id,caption,align:HorizontalAlignment.Right);
         if (tile is 2 or 5 or 3)
         {
             // 0x46146F draws the same right-aligned number in contrasting ink inside the filled region.
-            var clip = Place(bounds,new Control { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore });
+            var clip = Place(Bounds(id),new Control { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore });
             clip.Size = new(Mathf.Floor(control.Size.X*Math.Clamp(Math.Min(value,baseline ?? value),0,maximum)/Math.Max(1,maximum)),control.Size.Y);
             var lit = new Label { Text = caption, Size = number.Size, HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center, ClipText = true };

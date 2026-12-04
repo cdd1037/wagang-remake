@@ -11,6 +11,7 @@ internal sealed partial class OpeningCombat
     public int Magic(int pid) => units[pid].Magic;
     public int MaxMagic(int pid) => units[pid].MaxMagic;
     public int Equipment(int pid, int slot) => units[pid].Gear.Id(slot);
+    public int BaseMovement(int pid) => units[pid].Gear.Movement(units[pid].Deployment.Movement);
     public int EquipmentLevel(int pid, int slot) => units[pid].Gear.Level(slot);
     public int EquipmentExperience(int pid,int slot) => units[pid].Gear.Experience(slot);
     public int EquipmentNextLevel(int pid,int slot) => units[pid].Gear.NextLevel(slot);
@@ -60,20 +61,65 @@ internal sealed partial class OpeningCombat
         return true;
     }
 
+    internal void ApplyPromotionVitals(int pid)
+    {
+        var u = units[pid];
+        u.BaseHealth = Math.Min(9999,u.BaseHealth+(byte)(2*u.Growth[5]));
+        if (u.BaseMagic != 1) u.BaseMagic = Math.Min(255,u.BaseMagic+(byte)(2*u.Growth[6]));
+        u.Health = u.MaxHealth;
+        u.Magic = u.MaxMagic;
+    }
+
+    internal void AwardLevelFruit(int pid,int points)
+    {
+        var u = units[pid];
+        scriptTables.GradeBonus = 5;
+        GrantExperience(u,points);
+        u.Health = u.MaxHealth;
+        u.Magic = u.MaxMagic;
+    }
+
+    internal Func<int,(bool Member,int AverageLevel)>? PartyGrowthContext { get; set; }
+
+    private static int CatchupPenalty(int level,int average,int divisor)
+    {
+        int gap = Math.Max(0,level-average);
+        return divisor == 0 ? gap : (gap+divisor-1)/divisor;
+    }
+
     private void Grow(Combatant u, int levels)
     {
-        // 0x4073B8 jitters each growth once per call, including HP/MP (whose rolls are discarded).
-        // S_00 has one player, so a deployed member never exceeds the party mean for catch-up.
+        // 0x41D46E grants the first five growth rolls one higher grade without jitter.
         Roll(5);
+        var (member,average) = PartyGrowthContext?.Invoke(u.Deployment.PersonId) ?? (true,u.Level);
         for (int i = 0; i < u.Growth.Length; i++)
         {
-            int jitter = JitterGrowth(u.Growth[i]);
+            bool bonus = scriptTables.GradeBonus != 0;
+            bool jitter = member && !bonus;
+            int growth = jitter ? JitterGrowth(u.Growth[i]) : u.Growth[i];
             if (i < 5)
-                u.Stats[i] = Math.Min(9999,u.Stats[i] + levels*Math.Max(1,(jitter + AttributeGrade(u.Raw[i])) / 2));
-            else if (i == 5)
-                u.BaseHealth = Math.Min(9999,u.BaseHealth + levels*u.Growth[i]);
-            else if (u.BaseMagic != 1)
-                u.BaseMagic = Math.Min(255,u.BaseMagic + levels*u.Growth[i]);
+            {
+                int grade = AttributeGrade(u.Raw[i]);
+                if (!jitter) grade = Math.Max(2,grade);
+                if (bonus)
+                {
+                    scriptTables.GradeBonus--;
+                    grade++;
+                }
+                u.Stats[i] = Math.Min(9999,u.Stats[i] + levels*Math.Max(1,(growth+grade)/2));
+            }
+            else
+            {
+                // HP and MP discard the jitter result. 0x4D806A compares the pre-level-up stats.
+                int gain = u.Growth[i];
+                if (member && u.BaseMagic != 1)
+                {
+                    int divisor = i == 5 ? (u.Level+490)/Math.Max(u.BaseHealth,1) : u.Level/Math.Max(u.BaseMagic,1);
+                    gain -= CatchupPenalty(u.Level,average,divisor);
+                }
+                if (i == 5) u.BaseHealth = Math.Clamp(u.BaseHealth+levels*gain,1,9999);
+                else if (u.BaseMagic != 1) u.BaseMagic = Math.Clamp(u.BaseMagic+levels*gain,1,255);
+            }
         }
         u.Level += levels;
         u.Health = Math.Min(u.MaxHealth,u.Health + u.Growth[5]);
@@ -97,6 +143,7 @@ internal sealed partial class OpeningCombat
         while (total >= 100 && u.Level < 70)
         {
             var gains = new int[] { u.Stats[0],u.Stats[1],u.Stats[2],u.Stats[3],u.Stats[4],u.BaseHealth,u.BaseMagic };
+            if (scriptTables.BoostsLevelGrowth) scriptTables.GradeBonus = 5;
             Grow(u,1);
             for (int i=0;i<5;i++) gains[i] = u.Stats[i]-gains[i];
             gains[5] = u.BaseHealth-gains[5];
@@ -110,7 +157,10 @@ internal sealed partial class OpeningCombat
     private static int KillExperience(int difference) => difference > 0
         ? Math.Min(200, 32 + difference*8) : Math.Max(10, 32 + difference*4);
 
-    // S_00 has no scripted enemy commander in its battle settings. Award the maximum once per sequence.
+    private int BattleKillExperience(int difference,int target) =>
+        KillExperience(difference) * (target == bossId ? 2 : 1);
+
+    // Award the maximum over the targets once per sequence.
     private void AwardHits(Combatant attacker,List<CombatHit> hits)
     {
         var participants = hits.Select(hit => hit.Defender).Append(attacker.Deployment.PersonId);
@@ -125,7 +175,7 @@ internal sealed partial class OpeningCombat
         {
             var target = units[hit.Defender];
             int difference = target.Level - attacker.Level;
-            int points = hit.Damage > 0 && target.Health == 0 ? KillExperience(difference)
+            int points = hit.Damage > 0 && hit.RemainingHP == 0 ? BattleKillExperience(difference,hit.Defender)
                 : difference > 0 ? Math.Min(100,8+difference*2) : Math.Max(1,8+difference);
             exp = Math.Max(exp,points);
             weapon = Math.Max(weapon, hit.Damage == 0 ? 1 : difference < 0 ? 2 : 3);
@@ -137,15 +187,17 @@ internal sealed partial class OpeningCombat
         attacker.Gear.Gain(0,weapon * (100+attacker.Gear.Bonus(8))/100);
     }
 
-    public void AwardStrategyExperience(int caster, int side, IReadOnlyList<(int Person,bool Killed,bool Hurt)> results)
+    public void AwardStrategyExperience(int caster, int side, IReadOnlyList<(int Person,bool Killed,bool Hurt)> results,
+        bool emptyHurricane = false)
     {
         var u = units[caster];
-        int exp = side >= 2 ? 20 : 0, weapon = side >= 2 ? 3 : 0;
+        // 0x4242F9 scores an empty 飓风 against its own caster, skipping the weapon gain.
+        int exp = emptyHurricane ? 10 : side >= 2 ? 20 : 0, weapon = side >= 2 ? 3 : 0;
         foreach (var result in results)
         {
             var target = units[result.Person];
             int difference = target.Level - u.Level;
-            int points = side >= 2 ? 20 : result.Killed ? KillExperience(difference) : difference > 0
+            int points = side >= 2 ? 20 : result.Killed ? BattleKillExperience(difference,result.Person) : difference > 0
                 ? Math.Min(100,10 + difference*4) : Math.Max(5,10 + difference/2);
             exp = Math.Max(exp,points);
             weapon = Math.Max(weapon,difference < 0 ? 2 : 3);

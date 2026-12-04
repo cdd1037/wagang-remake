@@ -24,11 +24,13 @@ internal sealed partial class OpeningCombat
     private readonly Dictionary<int, Combatant> units = new();
     private uint randomState;
     private readonly ScriptTables scriptTables;
+    private readonly int bossId;
 
-    private OpeningCombat(byte[] families, uint seed,ScriptTables scriptTables)
+    private OpeningCombat(byte[] families, uint seed,ScriptTables scriptTables,int bossId)
     {
         this.families = families;
         this.scriptTables = scriptTables;
+        this.bossId = bossId;
         randomState = seed;
     }
 
@@ -39,7 +41,7 @@ internal sealed partial class OpeningCombat
         byte[] items = ReadTable(data, 1, 104 * ItemRecordSize);
         byte[] classes = ReadTable(data, 3, 53 * ClassRecordSize);
         byte[] families = ReadTable(data, 4, 27 * FamilyRecordSize);
-        var combat = new OpeningCombat(families, seed ?? (uint)Environment.TickCount,scriptTables);
+        var combat = new OpeningCombat(families, seed ?? (uint)Environment.TickCount,scriptTables,opening.BossId);
 
         foreach (OpeningUnit unit in opening.Units)
         {
@@ -373,7 +375,8 @@ internal sealed partial class OpeningCombat
         public int MaxHealth => Math.Clamp(BaseHealth + Gear.Bonus(5), 1, 9999);
         public int MaxMagic => Math.Clamp(BaseMagic + Gear.Bonus(6), 1, 255);
         public int ClassRange { get; set; } = range;
-        public int Range => Gear.Effect(42) ?? ClassRange;
+        // 0x4D3417 gives 张公瑾 a 2–4 tile range as a 神羿骑 before the equipment lookup.
+        public int Range => Deployment.PersonId == 25 && Deployment.ClassId == 41 ? 4 : Gear.Effect(42) ?? ClassRange;
         public int Health { get; set; }
         public int Magic { get; set; }
     }

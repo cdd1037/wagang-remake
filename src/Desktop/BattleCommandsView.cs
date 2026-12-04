@@ -129,7 +129,7 @@ public partial class Battlefield
         skillButton.Disabled = game.SpecialMoveName(unit) == null;
         siegeButton.Disabled = !game.CanSelectSiege();
         // wagan.wa 0x43E0DE and 0x43E0F5 set these before the command window opens.
-        strategyButton.Disabled = game.LearnedStrategies(unit).Count == 0;
+        strategyButton.Disabled = game.CommandStrategies(unit).Count == 0;
         itemButton.Disabled = !game.Consumables().Any();
         PositionCommandPanel();
     }
@@ -137,9 +137,9 @@ public partial class Battlefield
     private async Task BeginCommand(BattleCommand choice)
     {
         if (game!.SelectCommand(choice) is string error) await Dialog("部队命令",error);
-        else if (choice.Kind == BattleCommandKind.Strategy && choice.Id is 61 or 63)
+        else if (choice.Kind == BattleCommandKind.Strategy && choice.Id is 14 or 61 or 63)
         {
-            // 0x423CC0 self-targets 聚气 and 豪气 and bypasses the map picker.
+            // 飓风 scans opposing slots. Like the self buffs it bypasses the map picker.
             await ResolveCommandTarget(game.Selected!.Position);
             return;
         }
@@ -162,8 +162,8 @@ public partial class Battlefield
         }
         else
         {
-            foreach (var s in game.LearnedStrategies(actor))
-                rows.Add((s.Id,s.Name,s.EffectName,s.Mp,s.Mp <= actor.MP && BattleSession.SupportsStrategy(s),s.Icon));
+            foreach (var s in game.CommandStrategies(actor))
+                rows.Add((s.Id,s.Name,s.EffectName,s.Mp,game.StrategyCost(actor,s,actor.Position) <= actor.MP && BattleSession.SupportsStrategy(s),s.Icon));
         }
         var picker = new Window { Visible = false, Exclusive = true };
         AddChild(picker);
@@ -176,15 +176,31 @@ public partial class Battlefield
         {
             if (input.IsActionPressed("ui_cancel")) { picker.SetInputAsHandled(); answer.TrySetResult(null); }
         };
+        var list = layout.Place(layout.Bounds(1313),new Tree {
+            Columns = 3, ColumnTitlesVisible = true, HideRoot = true, SelectMode = Tree.SelectModeEnum.Row });
+        StyleReport(list);
         if (!isItem)
         {
             layout.Text(1002,actor.Data.Name);
             layout.Text(1485,"MP");
-            layout.Text(1380,$"{actor.MP}/{actor.MaxMP}",align:HorizontalAlignment.Right);
+            int remaining = actor.MP;
+            var meter = layout.MeterBar(chromeArt,1380,actor.MaxMP,1,() => remaining,actor.MP);
+            var label = layout.Text(1380,$"{remaining}/{actor.MaxMP}",align:HorizontalAlignment.Right);
+            void PreviewCost(TreeItem? row)
+            {
+                remaining = actor.MP;
+                if (row != null && row.GetMetadata(1).AsBool())
+                    remaining -= game.StrategyCost(actor,game.strategies[row.GetMetadata(0).AsInt32()],actor.Position);
+                label.Text = $"{remaining}/{actor.MaxMP}";
+                meter.QueueRedraw();
+            }
+            list.ItemSelected += () => PreviewCost(list.GetSelected());
+            list.GuiInput += ev =>
+            {
+                if (ev is InputEventMouseMotion motion) PreviewCost(list.GetItemAtPosition(motion.Position));
+            };
+            list.MouseExited += () => PreviewCost(null);
         }
-        var list = layout.Place(layout.Bounds(1313),new Tree {
-            Columns = 3, ColumnTitlesVisible = true, HideRoot = true, SelectMode = Tree.SelectModeEnum.Row });
-        StyleReport(list);
         string[] columns = isItem ? ["名称","功效","库存"] : ["策略名","效果","MP"];
         for (int i=0;i<3;i++)
         {
@@ -214,7 +230,7 @@ public partial class Battlefield
             if (button == MouseButton.Right)
             {
                 if (isItem) BattleDetail.Item(picker,chromeArt!,OfficerData,id);
-                else BattleDetail.Strategy(picker,chromeArt!,OfficerData,game.LearnedStrategies(actor).First(s => s.Id == id),game.Opening.MapId);
+                else BattleDetail.Strategy(picker,chromeArt!,OfficerData,game.strategies[id],game.Opening.MapId);
             }
             else if (item.GetMetadata(1).AsBool()) answer.TrySetResult(id);
         });
@@ -239,7 +255,7 @@ public partial class Battlefield
         if (game?.Input != PlayerInput.CommandTarget) return false;
         var actor = game.Selected!;
         var target = game.At(pos);
-        var before = (HP:target?.HP ?? 0, MP:target?.MP ?? 0);
+        var before = (HP:target?.HP ?? 0, MP:target?.MP ?? 0, Level:target?.Level ?? 0, Sprite:target?.Data.Sprite ?? 0);
         var result = game.UseCommand(pos);
         if (!result.Completed)
         {
@@ -266,7 +282,17 @@ public partial class Battlefield
         else if (result.ItemId is {} item)
         {
             FocusCell(actor.Position);
-            await board.ShowItem(actor,target!,item,game.ItemType(item),result.ItemOutcome,before,() => FocusCell(pos));
+            var recipient = target!;
+            int type = game.ItemType(item);
+            await board.ShowItem(actor,recipient,item,type,result.ItemOutcome,before,() => FocusCell(pos));
+            if (type == 76)
+            {
+                int cls = recipient.Data.ClassId;
+                await messages.Talk($"{recipient.Data.Name}的兵种提升为{OfficerData.ClassName(cls)}！",true,1,SkipCaption,isNotice:true);
+                foreach (var spell in game.LearnedStrategies(cls,recipient.Level))
+                    if (spell.LearningLevels[cls-1] == 0)
+                        await messages.Talk($"学会了「{spell.Name}」策略！",true,1,SkipCaption,isNotice:true);
+            }
         }
         await CompleteAction();
         return true;

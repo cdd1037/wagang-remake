@@ -47,8 +47,9 @@ internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
     public int EquipmentNextLevel(int slot) => combat.EquipmentNextLevel(Data.PersonId,slot);
     public int Equipment(int slot) => combat.Equipment(Data.PersonId,slot);
     public int EquipmentLevel(int slot) => combat.EquipmentLevel(Data.PersonId,slot);
-    public int Movement => (Status & 2) != 0 ? 0 : Math.Max(0, Data.Movement +
-        (combat.Buff(Data.PersonId,5) switch { > 3 => 2, < 3 => -2, _ => 0 }));
+    public int BaseMovement => combat.BaseMovement(Data.PersonId);
+    public int Movement => (Status & 2) != 0 ? 0 : Math.Clamp(BaseMovement +
+        (combat.Buff(Data.PersonId,5) switch { > 3 => 2, < 3 => -2, _ => 0 }),0,255);
     public bool Active => HP > 0 && Presence == UnitPresence.OnMap;
     // Combat settles HP before the script or presentation finishes removing the actor.
     public bool Defeated => Presence == UnitPresence.Retired || (Presence == UnitPresence.OnMap && HP <= 0);
@@ -142,6 +143,7 @@ internal sealed partial class BattleSession
         Actors = Opening.Units.Select(data => new BattleActor(data, combat)).ToArray();
         byId = Actors.ToDictionary(a => a.Data.PersonId);
         World = new(this,directory,variables,engine,scriptTables);
+        combat.PartyGrowthContext = GrowthContext;
         if (number == 1) World.Memory.Set(4093,1); // R_00 opens the chronicle in chronological order.
         // 0x48 supplies the final equipment codes for each generated deployment.
         foreach (var group in Events.Introduction.Body.Where(i => i.Code == 0x48).GroupBy(i => i.Args[0]))
@@ -149,17 +151,43 @@ internal sealed partial class BattleSession
         Map.ScriptTerrain = World.Terrain;
     }
 
+    private (bool Member,int AverageLevel) GrowthContext(int person)
+    {
+        // Player deployment slots are contiguous, and the original average rounds up.
+        int sum = 0, count = 0;
+        foreach (var unit in Actors)
+            if (unit.Data.Slot < 15 && unit.Presence == UnitPresence.OnMap)
+            {
+                sum += unit.Level;
+                count++;
+            }
+        return (World.Field(person,16) == 0,count == 0 ? Actor(person).Level : (sum+count-1)/count);
+    }
+
     public BattleActor Actor(int id) => byId[id];
     internal BattleActor? AtPerson(int id) => byId.TryGetValue(id,out var actor) && actor.Active ? actor : null;
+    private bool AdjacentAlly(int person,BattleActor unit,Cell from) =>
+        unit.Active && AtPerson(person) is {} ally && ally != unit && (unit.Data.Slot < 35) == (ally.Data.Slot < 35) &&
+        Math.Max(Math.Abs(from.X-ally.Position.X),Math.Abs(from.Y-ally.Position.Y)) == 1;
     public BattleActor? At(Cell cell) => Actors.FirstOrDefault(a => a.Active && a.Position == cell);
     public byte Terrain(Cell cell) => Map.TerrainAt(cell.X,cell.Y);
 
-    private Dictionary<Cell,List<Cell>> PathsFor(BattleActor actor, int budget)
+    private MovementProfile MovementFor(BattleActor actor)
+    {
+        int id = actor.Data.PersonId;
+        return new(actor.Data.Family,IgnoreControl:combat.EquipmentEffect(id,33).HasValue,
+            UniformCost:combat.EquipmentEffect(id,34).HasValue ||
+                (id == 4 && actor.Equipment(2) == 47 && (byte)World.Memory.Variable(3190) >= 3),
+            EasierTerrain:combat.EquipmentEffect(id,86).HasValue || (id == 25 && actor.Data.ClassId == 41),
+            WaterMovement:id == 6);
+    }
+
+    private Dictionary<Cell,List<Cell>> PathsFor(BattleActor actor, int budget,MovementProfile mover)
     {
         bool enemy(BattleActor other) => (actor.Data.Side >= 2) != (other.Data.Side >= 2);
-        return movement.Find(Map, actor.Position, actor.Data.Family, budget,
+        return movement.Find(Map, actor.Position, mover, budget,
             Actors.Where(a => a.Active && a != actor && !enemy(a)).Select(a => a.Position).ToHashSet(),
-            Actors.Where(a => a.Active && enemy(a)).Select(a => a.Position).ToHashSet(), actor.Data.UniformTerrainCost);
+            Actors.Where(a => a.Active && enemy(a)).Select(a => a.Position).ToHashSet());
     }
 
     public void Select(BattleActor actor)
@@ -168,7 +196,7 @@ internal sealed partial class BattleSession
         Selected = actor;
         origin = actor.Position;
         startingFacing = actor.Facing;
-        paths = PathsFor(actor, actor.Movement);
+        paths = PathsFor(actor, actor.Movement,MovementFor(actor));
         Input = PlayerInput.Move;
     }
 
@@ -276,15 +304,17 @@ internal sealed partial class BattleSession
                 int damage = PreviewStrategyAmount(caster,spell,target);
                 score = damage >= target.HP ? 76 : damage*10 >= target.MaxHP*3 ? 30 : damage*10 >= target.MaxHP ? 10 : 1;
                 if (damage < target.HP && spell.Id is 33 or 34 && target.HP*100/target.MaxHP >= 40) score += 8;
-                if (spell.Area == 1)
+                if (spell.Area != 0)
                 {
+                    bool any = false;
                     int extra = 0;
-                    foreach (var unit in Actors)
-                        if (unit.Active && unit != target &&
-                            Math.Abs(unit.Position.X-target.Position.X) + Math.Abs(unit.Position.Y-target.Position.Y) == 1 &&
-                            (unit.Data.Side >= 2) == (target.Data.Side >= 2))
+                    foreach (var unit in ExtraStrategyTargets(spell,from,target))
+                    {
+                        any = true;
+                        if (SuitableStrategyTerrain(caster,spell,unit))
                             extra += unit.Data.PersonId == caster.Data.TargetPerson ? 6 : 3;
-                    score = extra == 0 ? Math.Max(0,score-4) : score+extra;
+                    }
+                    score = any ? score+extra : Math.Max(0,score-4);
                 }
             }
             else continue; // 说词 and 聚气 are outside the native AI's scored strategy set.
@@ -302,22 +332,23 @@ internal sealed partial class BattleSession
         variables[ScriptWorld.ActingPerson] = actor.Data.PersonId;
         if (actor.AiMode == 0 && actor.Destination == null && AtPerson(actor.Data.TargetPerson) == null)
             actor.AiMode = 1;
-        var reachable = PathsFor(actor, actor.Movement);
-        var longRange = actor.AiMode is 0 or 1 or 4 ? PathsFor(actor, 255) : null;
+        var mover = MovementFor(actor);
+        var reachable = PathsFor(actor, actor.Movement,mover);
+        var longRange = actor.AiMode is 0 or 1 or 4 ? PathsFor(actor, 255,mover) : null;
         var active = Actors.Where(a => a.Active).Select(a => a.Ai).ToArray();
         var spells = LearnedStrategies(actor);
         AiCast? SpellsAt(Cell pos) => (actor.Status & (4|8|0x40)) != 0 ? null : ChooseSpell(actor,pos,spells);
         var choice = OpeningAi.Choose(actor.Ai, active, reachable,
             (a,pos,d) => combat.CanReach(a.Id, d.Position.X-pos.X, d.Position.Y-pos.Y),
             (a,d) => combat.PreviewDamage(a.Id,d.Id,Terrain(a.Position),Terrain(d.Position)), pos => Terrain(pos),
-            longRange, pos => movement.TerrainCost(Map,pos,actor.Data.Family,actor.Data.UniformTerrainCost), SpellsAt);
+            longRange, pos => movement.TerrainCost(Map,pos,mover), SpellsAt);
         if (actor.AiMode is 0 or 4 && longRange != null && (actor.Status & (2|8|0x40)) == 0)
         {
             var target = actor.Data.TargetPerson >= 0 ? AtPerson(actor.Data.TargetPerson) : null;
             var goal = actor.Destination ?? target?.Position;
             if (goal is Cell g)
             {
-                int Cost(List<Cell> p) => p.Sum(c => movement.TerrainCost(Map,c,actor.Data.Family,actor.Data.UniformTerrainCost));
+                int Cost(List<Cell> p) => p.Sum(c => movement.TerrainCost(Map,c,mover));
                 // A blocked goal may be a live target. Approach the nearest accessible square from the cost field.
                 var route = longRange.OrderBy(p => Math.Abs(p.Key.X-g.X) + Math.Abs(p.Key.Y-g.Y))
                     .ThenBy(p => Cost(p.Value)).First().Value;
@@ -378,8 +409,7 @@ internal sealed partial class BattleSession
                 if (targets.Length > 0) yield return new(targets[0],PhaseEffect.Aura,stat,targets);
             }
             // 0x43C80A checks Wei Zheng against the deployment slot groups, including allied guests.
-            if (actor.Status != 0 && AtPerson(23) is {} wei && (actor.Data.Slot < 35) == (wei.Data.Slot < 35) &&
-                Math.Max(Math.Abs(actor.Position.X-wei.Position.X),Math.Abs(actor.Position.Y-wei.Position.Y)) == 1)
+            if (actor.Status != 0 && AdjacentAlly(23,actor,actor.Position))
             {
                 yield return new(actor,PhaseEffect.Mingjing,actor.Status & 0xfe);
                 actor.Status &= 1;
@@ -465,7 +495,7 @@ internal sealed partial class BattleSession
             case SceneOp.Revive:
                 var entry = Actor(step.Person);
                 var cell = step.X < 0 ? (entry.Data.X,entry.Data.Y) : (step.X,step.Y);
-                entry.Position = FreeEntryCell(entry,cell);
+                entry.Position = FreeEntryCell(entry,cell,MovementFor(entry));
                 entry.Presence = UnitPresence.OnMap;
                 if (step.Kind == SceneOp.Revive)
                 {
@@ -550,10 +580,10 @@ internal sealed partial class BattleSession
         VictoryText = string.Join("\n",lines);
     }
 
-    private Cell FreeEntryCell(BattleActor actor, Cell dest)
+    private Cell FreeEntryCell(BattleActor actor, Cell dest,MovementProfile mover)
     {
         bool Available(Cell c) => (uint)c.X < Map.Columns && (uint)c.Y < Map.Rows && (At(c) is not { } occupied || occupied == actor)
-            && movement.TerrainCost(Map,c,actor.Data.Family) != 255;
+            && movement.TerrainCost(Map,c,mover) != 255;
         if (Available(dest)) return dest;
         return (from y in Enumerable.Range(0,Map.Rows) from x in Enumerable.Range(0,Map.Columns)
                 where Available((x,y)) orderby Math.Abs(x-dest.X)+Math.Abs(y-dest.Y) select (x,y)).First();
@@ -561,8 +591,9 @@ internal sealed partial class BattleSession
 
     public List<Cell> MoveForScene(BattleActor actor, Cell target)
     {
-        var destination = FreeEntryCell(actor,target);
-        if (!PathsFor(actor,255).TryGetValue(destination, out var path))
+        var mover = MovementFor(actor);
+        var destination = FreeEntryCell(actor,target,mover);
+        if (!PathsFor(actor,255,mover).TryGetValue(destination, out var path))
         {
             // This is a forced scene relocation, independent of tactical movement and zones of control.
             actor.Position = destination;

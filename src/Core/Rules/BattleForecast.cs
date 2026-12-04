@@ -28,14 +28,17 @@ internal sealed partial class BattleSession
         {
             if ((source.Data.Side >= 2) != (target.Data.Side >= 2)) return null;
             int id = pendingCommand.Id, value = ItemValue(id), type = ItemType(id);
+            if (ItemGrowthRefusal(type,target) != null) return null;
+            if (type == 75) return new(0,0,"等级上升",value/100,Support:true);
             int hp = type == 63 ? Math.Min(target.MaxHP-target.HP,value == 255 ? target.MaxHP : value) : 0;
             int mp = type == 64 ? Math.Min(target.MaxMP-target.MP,value == 255 ? target.MaxMP : value) : 0;
             return new(hp,mp,ItemEffect(id),Support:true);
         }
         var spell = strategies[pendingCommand.Id];
+        if (spell.Id == 14) return null; // 飓风 scans opposing slots without selecting an individual enemy.
         if (!CanCastAt(source,source.Position,spell,target)) return null;
         int amount = PreviewStrategyAmount(source,spell,target);
-        int hit = SpellHitChance(source,spell,target);
+        int hit = SpellHitChance(source,spell,target,forecast:true);
         if (spell.Side == 1)
             return new(spell.Effect == 19 ? amount : 0,spell.Effect == 20 ? amount : 0,spell.EffectName,
                 spell.Effect is 19 or 20 ? amount : null,hit,true);

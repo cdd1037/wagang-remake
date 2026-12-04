@@ -144,7 +144,7 @@ internal partial class OfficerWindow : Window
                 for (int i=0;i<5;i++)
                     pageLayout.Meter(chrome,ids[i],officer.Stat(i),800,3,officer.Buff(i) == 3 ? null : officer.BaseStat(i));
                 int bonus = Math.Sign(officer.Buff(5)-3)*2;
-                pageLayout.Text(1008,(records.ClassValue(cls,0)+bonus)+(bonus == 0 ? "" : $" ({bonus:+0;-0})"),align:HorizontalAlignment.Right);
+                pageLayout.Text(1008,Math.Clamp(officer.BaseMovement+bonus,0,255)+(bonus == 0 ? "" : $" ({bonus:+0;-0})"),align:HorizontalAlignment.Right);
                 break;
             case 1:
                 Equipment();

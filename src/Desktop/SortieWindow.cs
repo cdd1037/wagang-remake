@@ -72,7 +72,7 @@ public partial class Battlefield
             details.Meter(chrome,1381,person.Experience,100,5,showNumber:false);
             details.Text(1022,person.HP.ToString()); details.Text(1011,person.MP.ToString());
             details.Text(1013,person.Experience.ToString());
-            details.Text(1008,OfficerData.ClassValue(person.ClassId,0).ToString());
+            details.Text(1008,person.BaseMovement.ToString());
         }
 
         void Toggle(int id)

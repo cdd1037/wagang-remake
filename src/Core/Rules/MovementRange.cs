@@ -4,6 +4,8 @@ using Wagang.Original;
 
 namespace Wagang.Rules;
 
+internal readonly record struct MovementProfile(int Family,bool IgnoreControl,bool UniformCost,bool EasierTerrain,bool WaterMovement);
+
 internal sealed class MovementRange
 {
     private const int FamilyEntry = 4;
@@ -34,10 +36,10 @@ internal sealed class MovementRange
     public Dictionary<(int X, int Y), List<(int X, int Y)>> Find(
         BattleMap map,
         (int X, int Y) origin,
-        int family,
+        MovementProfile mover,
         int budget,
         IReadOnlySet<(int X, int Y)> allies,
-        IReadOnlySet<(int X, int Y)> enemies, bool uniformCost = false)
+        IReadOnlySet<(int X, int Y)> enemies)
     {
         bool InBounds((int X, int Y) cell) =>
             (uint)cell.X < (uint)map.Columns && (uint)cell.Y < (uint)map.Rows;
@@ -47,19 +49,17 @@ internal sealed class MovementRange
             return destinations;
 
         destinations.Add(origin, []);
-        if ((uint)family >= FamilyCount || budget <= 0 || TerrainCost(map, origin, family) == Impassable)
+        if (budget <= 0 || TerrainCost(map, origin, mover) == Impassable)
             return destinations;
 
         var controlled = new HashSet<(int X, int Y)>();
-        foreach (var enemy in enemies)
+        if (!mover.IgnoreControl)
         {
-            if (!InBounds(enemy))
-                continue;
-            foreach (var direction in Directions)
+            foreach (var enemy in enemies)
             {
-                var adjacent = (enemy.X + direction.X, enemy.Y + direction.Y);
-                if (InBounds(adjacent))
-                    controlled.Add(adjacent);
+                if (!InBounds(enemy)) continue;
+                foreach (var direction in Directions)
+                    controlled.Add((enemy.X+direction.X,enemy.Y+direction.Y));
             }
         }
 
@@ -79,7 +79,7 @@ internal sealed class MovementRange
                 if (!InBounds(next) || costs.ContainsKey(next) || enemies.Contains(next))
                     continue;
 
-                byte cost = TerrainCost(map, next, family, uniformCost);
+                byte cost = TerrainCost(map, next, mover);
                 if (cost == Impassable || cost > budget - priority.Cost)
                     continue;
 
@@ -101,7 +101,7 @@ internal sealed class MovementRange
             while (step != origin)
             {
                 path.Add(step);
-                int previousCost = costs[step] - TerrainCost(map, step, family, uniformCost);
+                int previousCost = costs[step] - TerrainCost(map, step, mover);
                 foreach (var direction in Directions)
                 {
                     var previous = (step.X + direction.X, step.Y + direction.Y);
@@ -121,13 +121,15 @@ internal sealed class MovementRange
         return destinations;
     }
 
-    internal byte TerrainCost(BattleMap map, (int X, int Y) cell, int family, bool uniformCost = false)
+    internal byte TerrainCost(BattleMap map, (int X, int Y) cell, MovementProfile mover)
     {
         byte terrain = map.TerrainAt(cell.X, cell.Y);
-        if (terrain >= TerrainCount)
+        if (terrain >= TerrainCount || (uint)mover.Family >= FamilyCount)
             return Impassable;
 
-        byte cost = families[family * FamilyRecordSize + CostOffset + terrain];
-        return cost is 0 or Impassable ? Impassable : uniformCost ? (byte)1 : cost;
+        byte cost = families[mover.Family * FamilyRecordSize + CostOffset + terrain];
+        if (cost is 0 or Impassable) return Impassable;
+        if (mover.UniformCost || (mover.WaterMovement && terrain is 9 or 10 or 13)) return 1;
+        return mover.EasierTerrain && cost > 1 ? (byte)(cost-1) : cost;
     }
 }

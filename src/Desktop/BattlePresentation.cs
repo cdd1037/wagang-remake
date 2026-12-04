@@ -21,6 +21,7 @@ public partial class BattleBoard
     private bool presenting, dimField;
     private string banner = "";
     private Texture2D? itemPicture;
+    private (BattleActor Unit,int Sprite)? promoting;
     private Vector2 itemOrigin;
     private float itemAlpha;
 
@@ -426,6 +427,7 @@ public partial class BattleBoard
         banner = "";
         dimField = presenting = false;
         itemPicture = null;
+        promoting = null;
         QueueRedraw();
     }
 
@@ -673,15 +675,16 @@ public partial class BattleBoard
             if (!CellVisible(caster.Position)) focus(caster);
             int casterHP = caster.HP + (cast.Impacts.FirstOrDefault(hit => hit.Unit == caster)?.HealthChange ?? 0);
             await ShowGauge(caster,target,casterHP,caster.MP,Math.Min(caster.MaxHP,casterHP+cast.AbsorbedHealth),
-                Math.Max(0,caster.MP-cast.Spell.Mp));
+                Math.Max(0,caster.MP-session!.StrategyCost(caster,cast.Spell,caster.Position)));
         }
         finally { ClearPresentation(); }
     }
 
     internal async Task ShowItem(BattleActor user, BattleActor target, int id, int type, string outcome,
-        (int HP,int MP) before, Action focusTarget)
+        (int HP,int MP,int Level,int Sprite) before, Action focusTarget)
     {
         presenting = true;
+        if (type == 76) promoting = (target,before.Sprite);
         try
         {
             Stand(user,user.Facing);
@@ -702,9 +705,33 @@ public partial class BattleBoard
                 await Hold(0.05);
             }
             itemPicture = null;
-            int effect = type switch { >=65 and <=68 => 44, 70 or 71 => 34, 72 => 35, 73 => 36, 74 => 37, _ => -1 };
+            int effect = type switch { >=65 and <=69 => 44, 70 or 71 => 34, 72 => 35, 73 => 36, 74 => 37, _ => -1 };
             if (effect >= 0) await PlayEffect(effect,[target],null);
-            if (before != (target.HP,target.MP))
+            if (type == 69)
+            {
+                await ScriptAction(target,11,false,false);
+                await ScriptAction(target,7,false,false);
+            }
+            else if (type == 75)
+                await ShowLevelUps(target,before.Level,target.Level);
+            else if (type == 76)
+            {
+                await ScriptAction(target,11,false,false);
+                PlaySound(33);
+                for (int tick = 0; tick < 16; tick++)
+                {
+                    staged[target] = new(UnitSheet.Special,4,false,Tone:tick/2+1);
+                    await Hold(0.05);
+                }
+                promoting = null;
+                PlaySound(12);
+                for (int tick = 0; tick < 16; tick++)
+                {
+                    staged[target] = new(UnitSheet.Special,4,false,Tone:(16-tick)/2);
+                    await Hold(0.05);
+                }
+            }
+            else if ((before.HP,before.MP) != (target.HP,target.MP))
                 await ShowGauge(target,user,before.HP,before.MP,target.HP,target.MP);
             else
             {
