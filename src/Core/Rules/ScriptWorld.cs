@@ -46,6 +46,7 @@ internal sealed partial class ScriptWorld
     internal int Portrait(int person) =>
         OfficerRecords.Portrait(person,Field(person,1) ?? 0,(byte)values.GetValueOrDefault(0x4b0781));
     private readonly Dictionary<(int Person,int Field),int>? pending;
+    internal bool InStory => pending != null;
     internal int Gold { get => pending == null ? battle.Gold : storyGold; set { if (pending == null) battle.SetScriptGold(value); else storyGold = Math.Clamp(value,0,9999999); } }
     private int storyGold;
     private Dictionary<int,int>? storyBag;

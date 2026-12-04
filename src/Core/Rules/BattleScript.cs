@@ -115,7 +115,11 @@ internal static class BattleScript
                 case 0x5a: yield return new(SceneOp.BattleStart); break;
                 case 0x4d:
                     foreach (var target in battle.ScriptTargets(a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7]))
+                    {
                         yield return new(SceneOp.StageDamage,target.Data.PersonId,X:a[10],Value:a[11],Items:a);
+                        if (a[11] is not (0 or 65535) && target.HP == 0 && target.Presence == UnitPresence.OnMap)
+                            yield return new(SceneOp.Retire,target.Data.PersonId);
+                    }
                     break;
                 case 0x21: case 0x58:
                     foreach (var step in TerrainSteps(i,battle)) yield return step;

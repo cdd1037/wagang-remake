@@ -147,6 +147,7 @@ internal sealed partial class BattleSession
         World = new(this,directory,variables,engine,scriptTables);
         combat.PartyGrowthContext = GrowthContext;
         combat.CollectAreaTargets = CollectPhysicalTargets;
+        combat.EatBunAfterStrike = EatBunAfterStrike;
         if (number == 1) World.Memory.Set(4093,1); // R_00 opens the chronicle in chronological order.
         // 0x48 supplies the final equipment codes for each generated deployment.
         foreach (var group in Events.Introduction.Body.Where(i => i.Code == 0x48).GroupBy(i => i.Args[0]))
@@ -540,6 +541,7 @@ internal sealed partial class BattleSession
                 {
                     int damage = (ushort)step.Value;
                     combat.LoseHealth(step.Person,changed.HP-damage <= 1 ? changed.HP : damage);
+                    if (changed.HP == 0) World.Memory.Set(10,1);
                 }
                 if (spec[12] is not (0 or 65535))
                     combat.ChangeMagic(step.Person,Math.Max(1,changed.MP-(byte)spec[12])-changed.MP);

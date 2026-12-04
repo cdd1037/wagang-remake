@@ -13,6 +13,9 @@ internal readonly record struct CombatHit(int Attacker,int Defender,CombatReadin
     bool Critical,int StatusBefore,bool Secondary = false,IReadOnlyList<GrowthChange>? Growth = null,int StatusAfter = 0)
 {
     public int Damage => Before.HP-RemainingHP;
+    public int MagicLoss { get; init; }
+    public int BunHealing { get; init; }
+    public GrowthChange? LifeDrain { get; init; }
 }
 
 internal sealed partial class OpeningCombat

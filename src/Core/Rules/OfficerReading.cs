@@ -34,7 +34,20 @@ internal sealed class OfficerReading
     internal int MP => Unit?.MP ?? MaxMP;
     internal int BaseMovement => Unit?.BaseMovement ?? gear!.Movement(World.ClassMovement(ClassId));
     internal int Buff(int i) => Unit?.Buff(i) ?? 3;
-    internal int BaseStat(int i) => Unit?.BaseStat(i) ?? Field(2+i)+gear!.Bonus(i);
+    internal int BaseStat(int i)
+    {
+        if (Unit != null) return Unit.BaseStat(i);
+        int stat = Field(2+i);
+        if (i == 0 && Id == 24 && World.InStory && (uint)World.Memory.Variable(3223) >= 3)
+        {
+            // 0x4DB93E uses base MP, with a separate adjustment for the two MP accessories.
+            int mp = Field(8) + (Equipment(2) switch { 67 => 15, 68 => 30, _ => 0 });
+            uint scaled = unchecked((uint)mp * (uint)World.Memory.Variable(3257)) / 100;
+            stat = unchecked(stat + (int)scaled - World.Memory.Variable(3451));
+            return Math.Clamp(unchecked(stat+gear!.Bonus(i)),0,9999);
+        }
+        return stat+gear!.Bonus(i);
+    }
     internal int Stat(int i) => Unit?.Stat(i) ?? BaseStat(i);
     internal int RawStat(int i) => Field(9+i);
     internal int Equipment(int slot) => Field(20+slot*3);

@@ -13,6 +13,7 @@ internal sealed record StrategyImpact(BattleActor Unit, int HealthChange, string
     public int FormationOutcome { get; init; }
     public bool Reactivates { get; init; }
     public bool MarksAssassination { get; init; }
+    public int BunHealing { get; internal set; }
 }
 internal readonly record struct WeatherChange(int Level,int Kind,bool Changed);
 internal sealed record StrategyCast(BattleActor Caster, BattleStrategy Spell, IReadOnlyList<StrategyImpact> Impacts,
@@ -325,7 +326,9 @@ internal sealed partial class BattleSession
             ExtraStrategyTargets(caster,caster.Position,spell,target).Where(u => SuitableStrategyTerrain(caster,spell,u)).Prepend(target);
         if (caster != target) caster.Face(caster.Position,target.Position);
         var impacts = targets.Select(unit => RollImpact(caster,spell,unit)).ToArray();
-        return pendingCast = new(caster,spell,impacts);
+        var cast = new StrategyCast(caster,spell,impacts);
+        PlanStrategyBuns(cast);
+        return pendingCast = cast;
     }
 
     public IReadOnlyList<GrowthChange> FinishCast(StrategyCast cast)
@@ -343,6 +346,7 @@ internal sealed partial class BattleSession
             if (hit.MagicChange != 0) combat.ChangeMagic(pid,hit.MagicChange);
             unit.Status |= hit.AppliedStatus;
             unit.Status &= ~hit.ClearedStatus;
+            if (hit.BunHealing > 0) EatBun(unit,hit.BunHealing);
             if (hit.Reactivates) ResetActionFlags(unit);
             if (hit.MarksAssassination) World.MarkAssassination(unit.Data.Slot,caster.Data.Slot);
             for (int stat = 0; stat < 6; stat++)

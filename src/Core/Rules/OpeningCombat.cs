@@ -177,7 +177,7 @@ internal sealed partial class OpeningCombat
             counter ? 0 : FollowupChance(attacker.Agility,defender.Agility);
         if (RollPercent() < chance && defender.Health > 0)
             AddVolley(attacker,defender,terrainA,terrainD,counter,secondary,halfDamage,hits,true);
-        AwardHits(attacker,hits);
+        FinishPhysicalAttack(attacker,hits);
         return hits;
     }
 
@@ -189,7 +189,7 @@ internal sealed partial class OpeningCombat
         var hit = ApplyHit(source,defender,terrainA,terrainD,false,true,out _,true);
         var hits = new List<CombatHit> { hit };
         ApplyStrikeStatuses(source,hits,0);
-        AwardHits(source,hits);
+        FinishPhysicalAttack(source,hits);
         source.Buffs[Attack] = 6;
         defender.Buffs[Attack] = 0;
         return hits[0];
@@ -266,7 +266,12 @@ internal sealed partial class OpeningCombat
         int target = defender.Deployment.PersonId;
         var before = Reading(target);
         defender.Health -= damage;
-        return new CombatHit(attacker.Deployment.PersonId,target,before,defender.Health,critical,defender.Status);
+        var hit = new CombatHit(attacker.Deployment.PersonId,target,before,defender.Health,critical,defender.Status);
+        if (damage == 0 || defender.Health == 0) return hit;
+        int magicLoss = target == 24 && scriptTables.GuanshiActive ? -ChangeMagic(target,-damage) : 0;
+        int healing = defender.Health + 100 <= defender.MaxHealth && defender.Gear.Effect(62).HasValue
+            ? EatBunAfterStrike?.Invoke(target) ?? 0 : 0;
+        return hit with { MagicLoss = magicLoss, BunHealing = healing };
     }
 
     // 0x4dc9e0 runs even on misses, before the caller's critical multiplier.

@@ -548,6 +548,7 @@ public partial class BattleBoard
                 var defender = session.Actor(hit.Defender);
                 strikeReadings.TryAdd(defender,hit.Before);
                 strikeStatuses.TryAdd(defender,hit.StatusBefore);
+                if (hit.LifeDrain is {} drain) strikeReadings.TryAdd(session.Actor(drain.Person),drain.Before);
                 if (hit.Growth is {} growth)
                     foreach (var change in growth) strikeReadings.TryAdd(session.Actor(change.Person),change.Before);
             }
@@ -568,6 +569,26 @@ public partial class BattleBoard
                 await StrikeSteps(hits,start,end);
                 staged.Clear();
                 captions.Clear();
+                for (int i=start; i<end; i++)
+                {
+                    var hit = hits[i];
+                    var unit = session.Actor(hit.Defender);
+                    var damaged = hit.Before with { HP = hit.RemainingHP };
+                    var spent = damaged with { MP = damaged.MP-hit.MagicLoss };
+                    if (hit.MagicLoss > 0) await ShowGauge(unit,session.Actor(hit.Attacker),damaged,spent);
+                    if (hit.BunHealing > 0)
+                    {
+                        focus(hit);
+                        await ShowAutomaticBun(unit,spent,hit.BunHealing);
+                    }
+                    strikeReadings[unit] = spent with { HP = spent.HP+hit.BunHealing };
+                }
+                if (hits[end-1].LifeDrain is {} drain)
+                {
+                    var unit = session.Actor(drain.Person);
+                    await ShowGauge(unit,session.Actor(main.Defender),drain.Before,drain.After);
+                    strikeReadings[unit] = drain.After;
+                }
                 if (hits[end-1].Growth is {} growth)
                 {
                     foreach (var change in growth) strikeReadings[session.Actor(change.Person)] = change.After;
@@ -737,6 +758,11 @@ public partial class BattleBoard
                 if (hit.HealthChange == 0 && hit.MagicChange == 0) continue;
                 if (!CellVisible(hit.Unit.Position)) focus(hit.Unit);
                 await ShowGauge(hit.Unit,caster,hit.Unit.HP,hit.Unit.MP,hit.Unit.HP+hit.HealthChange,hit.Unit.MP+hit.MagicChange);
+                if (hit.BunHealing != 0)
+                {
+                    var damaged = hit.Unit.Reading with { HP = hit.Unit.HP+hit.HealthChange, MP = hit.Unit.MP+hit.MagicChange };
+                    await ShowAutomaticBun(hit.Unit,damaged,hit.BunHealing);
+                }
             }
             if (!CellVisible(caster.Position)) focus(caster);
             var self = cast.Impacts.FirstOrDefault(hit => hit.Unit == caster);
@@ -755,24 +781,7 @@ public partial class BattleBoard
         if (type == 76) promoting = (target,before.Sprite);
         try
         {
-            Stand(user,user.Facing);
-            itemPicture = effects.Item(id);
-            itemOrigin = Pixel(user.Position)+new Vector2(8,0);
-            itemAlpha = 1;
-            await Hold(0.25);
-            PlaySound(41);
-            staged[user] = new(UnitSheet.Special,4,false);
-            itemOrigin.Y -= 16;
-            await Hold(0.5);
-            Stand(user,user.Facing);
-            focusTarget();
-            itemOrigin = Pixel(target.Position)+new Vector2(8,-16);
-            for (int i=1; i<=16; i++)
-            {
-                itemAlpha = i/16f;
-                await Hold(0.05);
-            }
-            itemPicture = null;
+            await PlayItemUse(user,target,id,focusTarget);
             int effect = type switch { >=65 and <=69 => 44, 70 or 71 => 34, 72 => 35, 73 => 36, 74 => 37, _ => -1 };
             if (effect >= 0) await PlayEffect(effect,[target],null);
             if (type == 69)
@@ -808,6 +817,35 @@ public partial class BattleBoard
             }
         }
         finally { ClearPresentation(); }
+    }
+
+    private async Task ShowAutomaticBun(BattleActor unit,CombatReading before,int healing)
+    {
+        await PlayItemUse(unit,unit,BattleSession.BunItem);
+        await ShowGauge(unit,unit,before,before with { HP = before.HP+healing });
+        staged.Remove(unit);
+    }
+
+    private async Task PlayItemUse(BattleActor user,BattleActor target,int id,Action? focusTarget = null)
+    {
+        Stand(user,user.Facing);
+        itemPicture = effects.Item(id);
+        itemOrigin = Pixel(user.Position)+new Vector2(8,0);
+        itemAlpha = 1;
+        await Hold(0.25);
+        PlaySound(41);
+        staged[user] = new(UnitSheet.Special,4,false);
+        itemOrigin.Y -= 16;
+        await Hold(0.5);
+        Stand(user,user.Facing);
+        focusTarget?.Invoke();
+        itemOrigin = Pixel(target.Position)+new Vector2(8,-16);
+        for (int i=1; i<=16; i++)
+        {
+            itemAlpha = i/16f;
+            await Hold(0.05);
+        }
+        itemPicture = null;
     }
 
     private async Task RaiseItemIcon(BattleActor unit,int firstOffset,int step,int ticks)

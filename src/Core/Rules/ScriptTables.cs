@@ -34,6 +34,7 @@ internal sealed class ScriptTables
         for (int i = 3970; i <= 3999; i++) changes.TryAdd(i,1024);
     }
     internal int SelfSacrificeHolder => changes[3980];
+    internal bool GuanshiActive => (byte)changes.GetValueOrDefault(3223) >= 3;
     internal int GradeBonus { get => Read(GradeBonusCounter); set => changes[GradeBonusCounter] = (byte)value; }
     internal bool BoostsLevelGrowth => (byte)changes.GetValueOrDefault(3184) == 4;
     internal bool Contains(int address) => original.ContainsKey(address);

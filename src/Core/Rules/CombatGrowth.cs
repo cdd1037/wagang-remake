@@ -161,8 +161,16 @@ internal sealed partial class OpeningCombat
         KillExperience(difference) * (target == bossId ? 2 : 1);
 
     // Award the maximum over the targets once per sequence.
-    private void AwardHits(Combatant attacker,List<CombatHit> hits)
+    private void FinishPhysicalAttack(Combatant attacker,List<CombatHit> hits)
     {
+        // 0x405C6C uses accumulated primary damage before experience or a counterattack.
+        int person = attacker.Deployment.PersonId;
+        if (attacker.Health < attacker.MaxHealth && attacker.Gear.Effect(81).HasValue)
+        {
+            var before = Reading(person);
+            if (ChangeHealth(person,hits.Where(hit => !hit.Secondary).Sum(hit => hit.Damage)/2) > 0)
+                hits[^1] = hits[^1] with { LifeDrain = new(person,before,Reading(person)) };
+        }
         var participants = hits.Select(hit => hit.Defender).Append(attacker.Deployment.PersonId);
         var growth = RecordGrowth(participants,() => ApplyHitExperience(attacker,hits));
         hits[^1] = hits[^1] with { Growth = growth };
