@@ -303,6 +303,8 @@ internal sealed partial class ScriptWorld
         int tile = at-(MapBuffer+1600);
         if ((uint)tile < battle.Map.Rows*battle.Map.Columns) return (byte)values.GetValueOrDefault(at,
             battle.Map.BaseTerrain(tile%battle.Map.Columns,tile/battle.Map.Columns));
+        // EEX reads a dword even when the script only needs the last terrain byte.
+        if ((uint)(tile-battle.Map.Rows*battle.Map.Columns) < 3) return (byte)values.GetValueOrDefault(at);
         if (at >= 0x44c2de && at <= 0x44c2e2) return (byte)values.GetValueOrDefault(at,0x90);
         if ((uint)(at-Units) < 115*36)
         {
@@ -310,13 +312,15 @@ internal sealed partial class ScriptWorld
             var u = slots[slot];
             int pid = u?.Data.PersonId ?? 65535;
             if (offset < 4) return (byte)(pid >> (8*offset));
-            if (u == null) return 0;
+            if (offset == 4) return (byte)slot;
+            if (offset == 32) return (byte)values.GetValueOrDefault(at,1);
+            if (u == null) return (byte)values.GetValueOrDefault(at,offset is >= 6 and <= 8 ? 255 : 0);
             return offset switch
             {
-                4 => (byte)slot, 6 => (byte)Field(pid,29)!, 7 => (byte)Field(pid,30)!,
+                6 => (byte)Field(pid,29)!, 7 => (byte)Field(pid,30)!,
                 8 => (byte)(battle.ScriptActor(u.Data.TargetPerson)?.Data.Slot ?? 255),
                 9 => (byte)(u.Destination?.X ?? 0), 10 => (byte)(u.Destination?.Y ?? 0),
-                12 => (byte)u.Presence, 32 => (byte)values.GetValueOrDefault(at,1),
+                12 => (byte)u.Presence,
                 13 => (byte)Field(pid,31)!, 14 => (byte)Field(pid,32)!, 15 => (byte)u.Facing,
                 >= 16 and < 20 => (byte)(Field(pid,33)!.Value >> (8*(offset-16))),
                 20 => (byte)Field(pid,34)!, >= 24 and <= 30 => (byte)Field(pid,35+offset-24)!,
@@ -330,6 +334,7 @@ internal sealed partial class ScriptWorld
     {
         // A 4-byte poke can straddle several fields. Validate and merge before applying them.
         var fields = new Dictionary<(int Id,int Field),int>();
+        var bytes = new List<(int Address,byte Value)>();
         for (int i = 0; i < width; i++)
         {
             int at = address+i, b = (byte)(value >> (8*i));
@@ -338,13 +343,19 @@ internal sealed partial class ScriptWorld
             var unit = slots[(at-Units)/36];
             int field = offset switch { 6 => 29, 7 => 30, 13 => 31, 14 => 32,
                 >= 16 and <= 19 => 33, 20 => 34, >= 24 and <= 30 => 35+offset-24, _ => -1 };
-            if (unit == null || field == -1) throw new InvalidDataException($"未映射的部队写入 0x{at:X8}。");
+            if (offset is 31 or 32 || (unit == null && field >= 0))
+            {
+                bytes.Add((at,(byte)b));
+                continue;
+            }
+            if (unit == null || field < 0) throw new InvalidDataException($"未映射的部队写入 0x{at:X8}。");
             var key = (unit.Data.PersonId,field);
             int current = fields.TryGetValue(key,out int part) ? part : Field(key.PersonId,field)!.Value;
             int shift = field == 33 ? 8*(offset-16) : 0;
             fields[key] = (current & ~(255 << shift)) | (b << shift);
         }
         foreach (var ((person,field),v) in fields) SetField(person,field,v);
+        foreach (var (at,b) in bytes) values[at] = b;
     }
 
     internal void SetTerrain(int x,int y,byte value) => Write(MapBuffer+1600+y*battle.Map.Columns+x,1,value);
@@ -359,12 +370,14 @@ internal sealed partial class ScriptWorld
             return;
         }
         if ((Tables.Contains(at) && Tables.Contains(at+width-1)) ||
+            (at >= AttackSlots && (long)at+width <= AttackSlots+5) ||
+            (at >= HelperAttackSlots && (long)at+width <= HelperAttackSlots+5) ||
             (at >= AssassinationMark && (long)at+width <= AssassinationLink+115) ||
             (at >= 0x48b350 && (long)at+width <= 0x48b350+16*4) ||
             (at >= PartyInventory.Address && (long)at+width <= 0x4b09ec+64) ||
             (at >= EexMemory.ByteVars && (long)at+width <= EexMemory.EV) ||
             (at >= 0x44c2de && (long)at+width <= 0x44c2e3) ||
-            (at >= MapBuffer+1600 && (long)at+width <= MapBuffer+1600+battle.Map.Rows*battle.Map.Columns))
+            ((uint)(at-(MapBuffer+1600)) < battle.Map.Rows*battle.Map.Columns && width is >= 1 and <= 4))
         {
             for (int i = 0; i < width; i++)
             {

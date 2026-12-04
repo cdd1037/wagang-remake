@@ -123,8 +123,9 @@ internal sealed partial class ScriptWorld
         next.Inventory.CopyFrom(Inventory);
         foreach (var (key,value) in values)
         {
-            if (key is ActingPerson or CombatPerson or ScenarioCounter or ReorderAi || (uint)(key-Units) < 115*36 || (uint)(key-AttackSlots) < 5 ||
-                (uint)(key-MapBuffer) < 1600+85*85 || (uint)(key-ScriptTables.GrudgeCounters) < 115 ||
+            if (key is ActingPerson or CombatPerson or ScenarioCounter or ReorderAi || (uint)(key-Units) < 115*36 ||
+                (uint)(key-AttackSlots) < 5 || (uint)(key-HelperAttackSlots) < 5 ||
+                (uint)(key-MapBuffer) < 1600+85*85+3 || (uint)(key-ScriptTables.GrudgeCounters) < 115 ||
                 (uint)(key-ReactivationUsed) < 115 || (uint)(key-AssassinationMark) < 230) continue;
             next.values[key] = value;
         }

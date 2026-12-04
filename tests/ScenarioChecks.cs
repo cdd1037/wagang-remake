@@ -87,8 +87,33 @@ internal static class ScenarioChecks
         Check(!idle.Play(() => 1).Any() && !idle.Finished,"town waits when no section qualifies");
 
         CheckScriptCommands(directory);
+        CheckCombatMemory(directory);
         PickupChecks.Run(directory);
         Console.WriteLine($"Decoded {files} scenario files, {sections} sections, {jumps} jumps ({cross} across sections).");
+    }
+
+    private static void CheckCombatMemory(string directory)
+    {
+        var cavalry = new BattleSession(directory,41,[new(0,15)],OpeningEvents.LoadCampaign(directory,41));
+        var rider = cavalry.Actors.Single(a => a.Data.Slot == 67);
+        cavalry.World.SetField(rider.Data.PersonId,41,1);
+        Play(cavalry,cavalry.Events.Introduction,1);
+        Check(rider.Buff(5) == 6 && rider.Status == 0 && cavalry.World.Memory.Read(0x4b2c50+67*36+29) == 6 &&
+            cavalry.Flags.Contains(520),"S_20 applies the four-byte cavalry boost and finishes its opening");
+
+        var battle = new BattleSession(directory,59,[new(0,15)],OpeningEvents.LoadCampaign(directory,59));
+        var memory = battle.World.Memory;
+        memory.Write(ScriptWorld.AttackSlots,0x56341221);
+        Play(battle,battle.Events.Introduction,1);
+        Check(memory.Read(ScriptWorld.AttackSlots) == 0x563412ff && battle.Flags.Contains(529),
+            "S_29 resets the attack slot without changing adjacent bytes and finishes its opening");
+
+        int lastX = battle.Map.Columns-1, lastY = battle.Map.Rows-1;
+        int lastTile = (int)memory.Read(0x4aeb44)+1600+lastY*battle.Map.Columns+lastX;
+        Check(memory.Read(lastTile) == battle.Map.TerrainAt(lastX,lastY),"read final terrain byte through a dword");
+        memory.Write(lastTile,0x03020105);
+        Check(battle.Map.TerrainAt(lastX,lastY) == 5 && memory.Read(lastTile) == 0x03020105,
+            "unaligned terrain write at the last map cell");
     }
 
     private static void CheckOfficerSkills(string directory,ScriptWorld world)
