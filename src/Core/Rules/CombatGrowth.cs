@@ -11,7 +11,12 @@ internal sealed partial class OpeningCombat
     public int Magic(int pid) => units[pid].Magic;
     public int MaxMagic(int pid) => units[pid].MaxMagic;
     public int Equipment(int pid, int slot) => units[pid].Gear.Id(slot);
-    public int BaseMovement(int pid) => units[pid].Gear.Movement(units[pid].Deployment.Movement);
+    public int BaseMovement(int pid)
+    {
+        var unit = units[pid];
+        int points = unit.Gear.Movement(unit.Deployment.Movement);
+        return World?.MountedMovement(pid,unit.Gear.Id(2),points) ?? points;
+    }
     public int EquipmentLevel(int pid, int slot) => units[pid].Gear.Level(slot);
     public int EquipmentExperience(int pid,int slot) => units[pid].Gear.Experience(slot);
     public int EquipmentNextLevel(int pid,int slot) => units[pid].Gear.NextLevel(slot);
@@ -90,7 +95,7 @@ internal sealed partial class OpeningCombat
     private void Grow(Combatant u, int levels)
     {
         // 0x41D46E grants the first five growth rolls one higher grade without jitter.
-        Roll(5);
+        int lucky = Roll(5);
         var (member,average) = PartyGrowthContext?.Invoke(u.Deployment.PersonId) ?? (true,u.Level);
         for (int i = 0; i < u.Growth.Length; i++)
         {
@@ -101,12 +106,8 @@ internal sealed partial class OpeningCombat
             {
                 int grade = AttributeGrade(u.Raw[i]);
                 if (!jitter) grade = Math.Max(2,grade);
-                if (bonus)
-                {
-                    scriptTables.GradeBonus--;
-                    grade++;
-                }
-                u.Stats[i] = Math.Min(9999,u.Stats[i] + levels*Math.Max(1,(growth+grade)/2));
+                int gain = AttributeGain(scriptTables,u.Deployment.PersonId,i,growth,grade,lucky);
+                u.Stats[i] = Math.Min(9999,u.Stats[i] + levels*gain);
             }
             else
             {
@@ -124,6 +125,18 @@ internal sealed partial class OpeningCombat
         u.Level += levels;
         u.Health = Math.Min(u.MaxHealth,u.Health + u.Growth[5]);
         u.Magic = Math.Min(u.MaxMagic,u.Magic + u.Growth[6]);
+    }
+
+    internal static int AttributeGain(ScriptTables tables,int person,int stat,int growth,int grade,int lucky)
+    {
+        if (tables.GradeBonus > 0)
+        {
+            tables.GradeBonus--;
+            grade++;
+        }
+        int gain = (growth+grade)/2;
+        if ((byte)person == 10 && stat == lucky) gain++;
+        return Math.Max(1,gain);
     }
 
     private void AddExperience(Combatant u, int points) =>

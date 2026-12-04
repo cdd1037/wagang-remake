@@ -32,7 +32,7 @@ internal sealed class OfficerReading
     internal int MaxMP => Unit?.MaxMP ?? Math.Clamp(Field(8)+gear!.Bonus(6),1,255);
     internal int HP => Unit?.HP ?? MaxHP;
     internal int MP => Unit?.MP ?? MaxMP;
-    internal int BaseMovement => Unit?.BaseMovement ?? gear!.Movement(World.ClassMovement(ClassId));
+    internal int BaseMovement => Unit?.BaseMovement ?? World.MountedMovement(Id,Equipment(2),gear!.Movement(World.ClassMovement(ClassId)));
     internal int Buff(int i) => Unit?.Buff(i) ?? 3;
     internal int BaseStat(int i)
     {
@@ -45,7 +45,7 @@ internal sealed class OfficerReading
             uint scaled = unchecked((uint)mp * (uint)World.Memory.Variable(3257)) / 100;
             stat = unchecked(stat + (int)scaled - World.Memory.Variable(3451));
         }
-        return gear!.EquippedStat(i,stat);
+        return World.PairedStat(Id,i,gear!.EquippedStat(i,stat));
     }
     internal int Stat(int i) => Unit?.Stat(i) ?? BaseStat(i);
     internal int RawStat(int i) => Field(9+i);

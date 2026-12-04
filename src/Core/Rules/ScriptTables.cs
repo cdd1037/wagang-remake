@@ -19,7 +19,7 @@ internal sealed class ScriptTables
     {
         this.changes = changes;
         original = [];
-        foreach (var (start,length) in new[] {(Families,30),(GradeBonusCounter,4),(ConsecutiveStrategy,4),(0x43ffec,4),(RiverName,8),(StrategyPowerTable,66),(AttackAreas,53)})
+        foreach (var (start,length) in new[] {(Families,30),(GradeBonusCounter,4),(ConsecutiveStrategy,4),(0x43ffec,4),(RiverName,8),(StrategyPowerTable,66),(AttackAreas,53),(ScriptWorld.LastRangeUnit,4)})
             for (int i = 0; i < length; i++) original.Add(start+i,engine.ByteAt(start+i));
     }
 

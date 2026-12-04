@@ -233,7 +233,7 @@ internal sealed class AftermathScene
                     Finished = true;
                     yield break;
                 case 0x3b:
-                    World.Join(a,Progress.Recruits,Items);
+                    World.Join(a,Progress.Recruits,Items,ref random);
                     break;
                 case 0x3d:
                     if ((uint)a[0] < 104) { Items[a[0]] = Items.GetValueOrDefault(a[0])+1; yield return op; }

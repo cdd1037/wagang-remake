@@ -190,6 +190,7 @@ internal static class OpeningChecks
         AttackCommandChecks.Run(directory);
         SpecialMoveChecks.Run(directory);
         AttackTechniqueChecks.Run(directory);
+        OfficerTalentChecks.Run(directory);
         StartBattle(directory).CheckGrudge(directory);
         StartBattle(directory).CheckFormationStats();
         RecoveryChecks.Run(directory);

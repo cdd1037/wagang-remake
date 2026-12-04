@@ -78,7 +78,7 @@ internal sealed partial class ScriptWorld
         return levels.Length == 0 ? 1 : Math.Max(1,levels.Sum()/levels.Length);
     }
 
-    internal void Join(int[] a,HashSet<int> members,Dictionary<int,int> bag)
+    internal void Join(int[] a,HashSet<int> members,Dictionary<int,int> bag,ref uint random)
     {
         int id = a[0];
         if ((uint)id >= 1024) return;
@@ -103,10 +103,15 @@ internal sealed partial class ScriptWorld
             int level = Math.Clamp(PartyLevel()+adjustment,1,70);
             for (int f = 1; f <= 26; f++) SetField(id,f,PersonDefault(id,f));
             int cls = Field(id,17)!.Value;
+            int lucky = OpeningCombat.ScriptRoll(ref random,5);
             for (int i = 0; i < 7; i++)
             {
                 int growth = classes[cls*27+2+i];
-                if (i < 5) growth = Math.Max(1,(growth+Math.Clamp(Field(id,9+i)!.Value/10-5,2,5))/2);
+                if (i < 5)
+                {
+                    int grade = Math.Clamp(Field(id,9+i)!.Value/10-5,2,5);
+                    growth = OpeningCombat.AttributeGain(Tables,id,i,growth,grade,lucky);
+                }
                 int field = 2+i;
                 if (i == 6 && Field(id,field) == 1) continue;
                 SetField(id,field,Math.Min(i == 6 ? 255 : 9999,Field(id,field)!.Value+level*growth));
@@ -172,7 +177,7 @@ internal sealed partial class ScriptWorld
         int kind = items[item*25+17];
         int category = kind < 14 ? 0 : kind < 18 ? 1 : kind is < 63 or > 80 ? 2 : 3;
         if (category != slot) return false;
-        if (slot < 2) return classes[cls*27+9+kind] != 0;
+        if (slot < 2) return id == Memory.Variable(3979) || classes[cls*27+9+kind] != 0;
         int family = cls <= 38 ? cls/3 : cls-26, restriction = items[item*25+23];
         return id != 11 && (restriction == 255 || restriction == family ||
             (item == 76 && family is 8 or 9 or 18 or 24));

@@ -24,6 +24,7 @@ internal sealed partial class OpeningCombat
     private readonly Dictionary<int, Combatant> units = new();
     private uint randomState;
     private readonly ScriptTables scriptTables;
+    internal ScriptWorld? World { get; set; }
     private readonly int bossId;
     private readonly int mapId;
 
@@ -130,7 +131,7 @@ internal sealed partial class OpeningCombat
     private bool Exchange(Combatant source,Combatant target,byte terrainA,byte terrainD,int dx,int dy,
         List<CombatHit> hits,bool allowCounter,AttackTechnique? technique = null,Initiative? initiative = null)
     {
-        hits.AddRange(ResolveSwings(source,target,terrainA,terrainD,false,technique:technique,initiative:initiative));
+        hits.AddRange(ResolveSwings(source,target,terrainA,terrainD,0,technique:technique,initiative:initiative));
         if (!allowCounter || source.Gear.Effect(44).HasValue) return false;
         var reply = CounterOnly(target,source,terrainD,terrainA,-dx,-dy,initiative);
         hits.AddRange(reply);
@@ -145,16 +146,16 @@ internal sealed partial class OpeningCombat
     {
         if (!counter.CanStrike || source.Health == 0 || !CanReach(counter.Deployment.PersonId,dx,dy)) return [];
         AttackTechnique? banner = initiative?.ThunderPhase == 2 ? AttackTechnique.TwinThunder : null;
-        var hits = ResolveSwings(counter,source,terrainD,terrainA,true,technique:banner,initiative:initiative);
+        var hits = ResolveSwings(counter,source,terrainD,terrainA,1,technique:banner,initiative:initiative);
         // 0x40639A allows one reply by the original attacker (the leader in a siege).
         if (source.CanStrike && counter.Health > 0 && source.Gear.Effect(40).HasValue &&
             !counter.Gear.Effect(44).HasValue && CanReach(source.Deployment.PersonId,-dx,-dy))
-            hits.AddRange(ResolveSwings(source,counter,terrainA,terrainD,true,technique:banner,initiative:initiative));
+            hits.AddRange(ResolveSwings(source,counter,terrainA,terrainD,2,technique:banner,initiative:initiative));
         return hits;
     }
 
     private List<CombatHit> ResolveSwings(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
-        bool counter,bool special = false,SpecialMove? move = null,AttackTechnique? technique = null,Initiative? initiative = null,
+        int counterDepth,bool special = false,SpecialMove? move = null,AttackTechnique? technique = null,Initiative? initiative = null,
         bool siegeHelper = false)
     {
         int person = attacker.Deployment.PersonId;
@@ -163,12 +164,12 @@ internal sealed partial class OpeningCombat
             CollectAreaTargets?.Invoke(person,defender.Deployment.PersonId,area) ?? [];
         bool halfDamage = person == 33 ? area == 1 : area is 1 or 2 or 3 or 12;
         var hits = new List<CombatHit>(2 * (1 + secondary.Count));
-        AddVolley(attacker,defender,terrainA,terrainD,counter,secondary,halfDamage,hits,false,special,technique,initiative?.ThunderPhase == 1);
+        AddVolley(attacker,defender,terrainA,terrainD,counterDepth,secondary,halfDamage,hits,false,special,technique,initiative?.ThunderPhase == 1);
         if (technique.HasValue) hits[0] = hits[0] with { Technique = technique };
         if (!special)
         {
             int chance = attacker.Gear.Effect(84).HasValue ? 100 :
-                counter ? 0 : FollowupChance(FormationStat(attacker,Agility),FormationStat(defender,Agility));
+                counterDepth != 0 ? 0 : FollowupChance(FormationStat(attacker,Agility),FormationStat(defender,Agility));
             bool again = initiative?.ThunderPhase == 2 || RollPercent() < chance;
             if (!again && initiative is { SpearFollowup:true })
             {
@@ -177,17 +178,17 @@ internal sealed partial class OpeningCombat
             }
             if (initiative is { ThunderPhase:1 }) initiative.ThunderPhase = 2;
             scriptTables.SetSecondStrike(again,siegeHelper);
-            if (again && defender.Health > 0) AddVolley(attacker,defender,terrainA,terrainD,counter,secondary,halfDamage,hits,true);
+            if (again && defender.Health > 0) AddVolley(attacker,defender,terrainA,terrainD,counterDepth,secondary,halfDamage,hits,true);
         }
         FinishPhysicalAttack(attacker,hits);
         return hits;
     }
 
     internal List<CombatHit> UnansweredBlow(int person,int target,byte terrainA,byte terrainD,bool siegeHelper = false) =>
-        ResolveSwings(units[person],units[target],terrainA,terrainD,false,siegeHelper:siegeHelper);
+        ResolveSwings(units[person],units[target],terrainA,terrainD,0,siegeHelper:siegeHelper);
 
     internal List<CombatHit> SpecialBlow(int attacker,int target,byte terrainA,byte terrainD,SpecialMove? move = null) =>
-        ResolveSwings(units[attacker],units[target],terrainA,terrainD,false,special:true,move:move);
+        ResolveSwings(units[attacker],units[target],terrainA,terrainD,0,special:true,move:move);
 
     internal GrowthChange[] SkippedSpecialGrowth(int person)
     {
@@ -202,7 +203,7 @@ internal sealed partial class OpeningCombat
         var gear = new CombatGear(unit, dataClass, items);
         int[] raw = [person[18], person[19], person[20], person[21], person[22]];
         int baseHP = BinaryPrimitives.ReadUInt16LittleEndian(person[23..]);
-        var result = new Combatant(unit, raw, dataClass.Slice(2,7).ToArray(), gear, baseHP, person[25],
+        var result = new Combatant(this,unit, raw, dataClass.Slice(2,7).ToArray(), gear, baseHP, person[25],
             dataClass[1]);
         if (unit.PlayerControlled)
         {
@@ -236,7 +237,7 @@ internal sealed partial class OpeningCombat
     private static int AttributeGrade(int stat) => Math.Clamp(stat / 10 - 5, 0, 5);
 
     private void AddVolley(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
-        bool counter, IReadOnlyList<CombatTarget> secondary, bool halfDamage, List<CombatHit> hits, bool secondSwing,bool special = false,
+        int counterDepth, IReadOnlyList<CombatTarget> secondary, bool halfDamage, List<CombatHit> hits, bool secondSwing,bool special = false,
         AttackTechnique? technique = null,bool thunderOpening = false)
     {
         int first = hits.Count;
@@ -245,13 +246,13 @@ internal sealed partial class OpeningCombat
         int countedSlot = previous == 0 ? defender.Deployment.Slot : previous <= secondary.Count
             ? units[secondary[previous-1].PersonId].Deployment.Slot : 255;
         bool glare = technique == AttackTechnique.Glare;
-        hits.Add(ApplyHit(attacker, defender, terrainA, terrainD, counter, null,countedSlot,out bool critical,special,secondSwing,glare:glare,thunderOpening:thunderOpening));
+        hits.Add(ApplyHit(attacker, defender, terrainA, terrainD, counterDepth, null,countedSlot,out bool critical,special,secondSwing,glare:glare,thunderOpening:thunderOpening));
         countedSlot = defender.Deployment.Slot;
         foreach (var candidate in secondary)
         {
             var other = units[candidate.PersonId];
             if (other.Health > 0)
-                hits.Add(ApplyHit(attacker, other, terrainA, candidate.Terrain, counter, critical,countedSlot,out _,
+                hits.Add(ApplyHit(attacker, other, terrainA, candidate.Terrain, counterDepth, critical,countedSlot,out _,
                     special,secondSwing,halfDamage,glare,thunderOpening) with { Secondary = true });
             countedSlot = other.Deployment.Slot;
         }
@@ -260,16 +261,15 @@ internal sealed partial class OpeningCombat
     }
 
     private CombatHit ApplyHit(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
-        bool counter, bool? sharedCritical, int countedSlot, out bool critical, bool special, bool secondSwing, bool halfDamage = false,bool glare = false,bool thunderOpening = false)
+        int counterDepth, bool? sharedCritical, int countedSlot, out bool critical, bool special, bool secondSwing, bool halfDamage = false,bool glare = false,bool thunderOpening = false)
     {
         int person = attacker.Deployment.PersonId;
         int hitChance = PhysicalHitChance(person, defender.Deployment.PersonId, (defender.Status & 8) != 0,special,thunderOpening);
         bool landed = RollPercent() < hitChance;
         if (landed) scriptTables.CountPhysicalHit(countedSlot);
-        int damage = landed ? HitDamage(attacker, defender, terrainA, terrainD, counter, rollVariation:true,halfDamage:halfDamage,special:special) : 0;
+        int damage = landed ? HitDamage(attacker, defender, terrainA, terrainD, counterDepth != 0, rollVariation:true,halfDamage:halfDamage,special:special) : 0;
         damage = FinishDamage(attacker, defender, damage);
-        critical = sharedCritical ?? (special ? person is not (7 or 26) :
-            RollPercent() < (attacker.Gear.Effect(41).HasValue ? 100 : FollowupChance(attacker.Morale, defender.Morale)));
+        critical = sharedCritical ?? (special ? person is not (7 or 26) : RollCritical(attacker,defender,counterDepth));
         // 0x433418 sends a shared critical straight to the multiplier. The second-swing
         // protection at 0x405F73 is checked for every target.
         if ((secondSwing || (critical && sharedCritical == null && !special)) && defender.Gear.Effect(57).HasValue)
@@ -286,6 +286,14 @@ internal sealed partial class OpeningCombat
         int healing = defender.Health + 100 <= defender.MaxHealth && defender.Gear.Effect(62).HasValue
             ? EatBunAfterStrike?.Invoke(target) ?? 0 : 0;
         return hit with { MagicLoss = magicLoss, BunHealing = healing };
+    }
+
+    private bool RollCritical(Combatant attacker,Combatant defender,int counterDepth)
+    {
+        int morale = attacker.Morale, targetMorale = defender.Morale;
+        bool paired = World?.PairedCritical(attacker.Deployment.PersonId,defender.Deployment.PersonId,counterDepth,morale,targetMorale) == true;
+        int chance = paired || attacker.Gear.Effect(41).HasValue ? 100 : FollowupChance(morale,targetMorale);
+        return RollPercent() < chance;
     }
 
     // 0x4dc9e0 runs even on misses, before the caller's critical multiplier.
@@ -407,7 +415,7 @@ internal sealed partial class OpeningCombat
         return table;
     }
 
-    private sealed class Combatant(OpeningUnit unit, int[] raw, byte[] growth, CombatGear gear,
+    private sealed class Combatant(OpeningCombat combat,OpeningUnit unit, int[] raw, byte[] growth, CombatGear gear,
         int baseHealth, int baseMagic, int range)
     {
         public OpeningUnit Deployment { get; set; } = unit;
@@ -418,7 +426,11 @@ internal sealed partial class OpeningCombat
         public CombatGear Gear { get; } = gear;
         public int Level { get; set; }
         public int Experience { get; set; }
-        public int BaseStat(int stat) => Gear.EquippedStat(stat,Stats[stat]);
+        public int BaseStat(int stat)
+        {
+            int value = Gear.EquippedStat(stat,Stats[stat]);
+            return combat.World?.PairedStat(Deployment.PersonId,stat,value) ?? value;
+        }
         public int Stat(int stat) => Math.Min(9999, BaseStat(stat)
             * (Buffs[stat] > 3 ? 120 : Buffs[stat] < 3 ? 80 : 100) / 100);
         private int CalibratedStat(int stat) => Gear.Effect(54).HasValue

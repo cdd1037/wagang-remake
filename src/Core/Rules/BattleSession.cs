@@ -147,6 +147,7 @@ internal sealed partial class BattleSession
         Actors = Opening.Units.Select(data => new BattleActor(data, combat)).ToArray();
         byId = Actors.ToDictionary(a => a.Data.PersonId);
         World = new(this,directory,variables,engine,scriptTables);
+        combat.World = World;
         combat.PartyGrowthContext = GrowthContext;
         combat.CollectAreaTargets = CollectPhysicalTargets;
         combat.EatBunAfterStrike = EatBunAfterStrike;
@@ -202,6 +203,7 @@ internal sealed partial class BattleSession
     {
         if (Stopped || Phase != OpeningPhase.Player || Input != PlayerInput.SelectUnit || !actor.Available) return;
         Selected = actor;
+        World.RememberRangeUnit(actor);
         origin = actor.Position;
         startingFacing = actor.Facing;
         paths = PathsFor(actor, actor.Movement,MovementFor(actor));
@@ -464,6 +466,7 @@ internal sealed partial class BattleSession
             // 0x401118 runs per deployment slot, before that slot's own recovery and buff decay.
             variables[ScriptWorld.CombatPerson] = actor.Data.PersonId;
             foreach (var change in PhaseAuras(actor)) yield return change;
+            World.Memory.Set(3968,World.Memory.Variable(3969));
             // 0x43C80A checks Wei Zheng against the deployment slot groups, including allied guests.
             if (actor.Status != 0 && AdjacentAlly(23,actor,actor.Position))
             {
@@ -495,6 +498,7 @@ internal sealed partial class BattleSession
         foreach (var actor in ownSide)
         {
             var before = actor.Reading;
+            if (actor.Data.Side == 0) World.Memory.Set(3969,0);
             combat.Regenerate(actor,Terrain(actor.Position));
             var after = actor.Reading;
             if (before != after) yield return new(actor,PhaseEffect.Regeneration,0,
