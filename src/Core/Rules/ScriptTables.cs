@@ -9,6 +9,7 @@ internal sealed class ScriptTables
 {
     private const int Families = 0x43f4ac, RiverName = 0x48c44c, StrategyPowerTable = 0x43c35c;
     private const int GradeBonusCounter = 0x4cf2b8;
+    private const int AttackAreas = 0x409191;
     private readonly Dictionary<int,byte> original;
     private readonly Dictionary<int,int> changes;
 
@@ -16,7 +17,7 @@ internal sealed class ScriptTables
     {
         this.changes = changes;
         original = [];
-        foreach (var (start,length) in new[] {(Families,30),(GradeBonusCounter,4),(0x43ffec,4),(RiverName,8),(StrategyPowerTable,66)})
+        foreach (var (start,length) in new[] {(Families,30),(GradeBonusCounter,4),(0x43ffec,4),(RiverName,8),(StrategyPowerTable,66),(AttackAreas,53)})
             for (int i = 0; i < length; i++) original.Add(start+i,engine.ByteAt(start+i));
     }
 
@@ -38,6 +39,7 @@ internal sealed class ScriptTables
     internal bool Contains(int address) => original.ContainsKey(address);
     internal byte Read(int address) => (byte)changes.GetValueOrDefault(address,original[address]);
     internal int MovementClass(int family) => Read(Families+family);
+    internal int ClassAttackArea(int cls) => Read(AttackAreas+cls);
     internal int StrategyPower(int spell) => (uint)spell < 66 ? Read(StrategyPowerTable+spell) : 0;
     internal string TerrainName(int id,string fallback)
     {

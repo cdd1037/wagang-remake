@@ -146,6 +146,7 @@ internal sealed partial class BattleSession
         byId = Actors.ToDictionary(a => a.Data.PersonId);
         World = new(this,directory,variables,engine,scriptTables);
         combat.PartyGrowthContext = GrowthContext;
+        combat.CollectAreaTargets = CollectPhysicalTargets;
         if (number == 1) World.Memory.Set(4093,1); // R_00 opens the chronicle in chronological order.
         // 0x48 supplies the final equipment codes for each generated deployment.
         foreach (var group in Events.Introduction.Body.Where(i => i.Code == 0x48).GroupBy(i => i.Args[0]))
@@ -266,7 +267,7 @@ internal sealed partial class BattleSession
         int dx = defender.Position.X - attacker.Position.X, dy = defender.Position.Y - attacker.Position.Y;
         var field = EventUnits();
         var strikes = combat.Strike(attacker.Data.PersonId, defender.Data.PersonId, Terrain(attacker.Position),
-            Terrain(defender.Position), dx, dy, Behind(attacker, defender, dx, dy), Behind(defender, attacker, -dx, -dy));
+            Terrain(defender.Position), dx, dy);
         RecordCombatResult(attacker,field);
         RememberAttack(strikes);
         return strikes;
@@ -368,10 +369,17 @@ internal sealed partial class BattleSession
         var longRange = actor.AiMode is 0 or 1 or 4 ? PathsFor(actor, 255,mover) : null;
         var active = Actors.Where(a => a.Active).Select(a => a.Ai).ToArray();
         var spells = LearnedStrategies(actor);
+        var scores = new Dictionary<int,int>();
+        int Score(OpeningAiUnit target)
+        {
+            if (!scores.TryGetValue(target.Id,out int score))
+                scores[target.Id] = score = PhysicalAttackScore(actor,Actor(target.Id));
+            return score;
+        }
         AiCast? SpellsAt(Cell pos) => (actor.Status & (4|8|0x40)) != 0 ? null : ChooseSpell(actor,pos,spells);
         var choice = OpeningAi.Choose(actor.Ai, active, reachable,
             (a,pos,d) => combat.CanReach(a.Id, d.Position.X-pos.X, d.Position.Y-pos.Y),
-            (a,d) => combat.PreviewDamage(a.Id,d.Id,Terrain(a.Position),Terrain(d.Position)), pos => Terrain(pos),
+            Score, pos => Terrain(pos),
             longRange, pos => movement.TerrainCost(Map,pos,mover), SpellsAt);
         if (actor.AiMode is 0 or 4 && longRange != null && (actor.Status & (2|8|0x40)) == 0)
         {
@@ -397,8 +405,7 @@ internal sealed partial class BattleSession
                 if (actor.AiMode == 0 && SpellsAt(stop) is { } cast)
                 {
                     int physical = choice.TargetId is int id
-                        ? OpeningAi.PhysicalScore(actor.Ai,Actor(id).Ai,(a,d) =>
-                            combat.PreviewDamage(a.Id,d.Id,Terrain(actor.Position),Terrain(d.Position))) : 0;
+                        ? Score(Actor(id).Ai) : 0;
                     if (cast.Score > physical) choice = new(stop,cast.Target,cast.Strategy);
                 }
             }

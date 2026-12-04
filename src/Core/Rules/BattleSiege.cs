@@ -6,15 +6,6 @@ namespace Wagang.Rules;
 
 internal sealed partial class BattleSession
 {
-    private CombatTarget? Behind(BattleActor source, BattleActor primary, int dx, int dy)
-    {
-        var offset = combat.PiercingOffset(source.Data.PersonId, dx, dy);
-        if (offset == null) return null;
-        var extra = At((primary.Position.X + offset.Value.X, primary.Position.Y + offset.Value.Y));
-        if (extra == null || (extra.Data.Side >= 2) == (source.Data.Side >= 2)) return null;
-        return new CombatTarget(extra.Data.PersonId, Terrain(extra.Position));
-    }
-
     private void RecordCombatResult(BattleActor source,OpeningEventUnit[] before)
     {
         if (before.Any(u => u.Active && combat.Health(u.PersonId) == 0)) World.Memory.Set(10,1);
@@ -76,13 +67,13 @@ internal sealed partial class BattleSession
             attacker.Face(attacker.Position,target.Position);
             int x = target.Position.X-attacker.Position.X, y = target.Position.Y-attacker.Position.Y;
             hits.AddRange(combat.Strike(attacker.Data.PersonId,target.Data.PersonId,Terrain(attacker.Position),
-                Terrain(target.Position),x,y,Behind(attacker,target,x,y),allowCounter:false));
+                Terrain(target.Position),x,y,allowCounter:false));
         }
         if (target.Active && combat.EquipmentEffect(leader.Data.PersonId,44) == null)
         {
             int x = leader.Position.X-target.Position.X, y = leader.Position.Y-target.Position.Y;
             hits.AddRange(combat.CounterOnly(target.Data.PersonId, leader.Data.PersonId,Terrain(target.Position),
-                Terrain(leader.Position), x, y, Behind(target,leader,x,y), Behind(leader,target,-x,-y)));
+                Terrain(leader.Position), x, y));
         }
         RecordCombatResult(leader,before);
         RememberAttack(hits);

@@ -64,7 +64,7 @@ internal static class OpeningAi
         IReadOnlyList<OpeningAiUnit> units,
         IReadOnlyDictionary<(int X, int Y), List<(int X, int Y)>> reachable,
         Func<OpeningAiUnit, (int X, int Y), OpeningAiUnit, bool> inRange,
-        Func<OpeningAiUnit, OpeningAiUnit, int>? damage = null,
+        Func<OpeningAiUnit,int> physicalScore,
         Func<(int X, int Y), int>? terrain = null,
         IReadOnlyDictionary<(int X, int Y), List<(int X, int Y)>>? longRange = null,
         Func<(int X, int Y), int>? moveCost = null,
@@ -93,7 +93,7 @@ internal static class OpeningAi
                 if (!inRange(unit, cell, target))
                     continue;
 
-                int value = PhysicalScore(unit, target, damage);
+                int value = physicalScore(target);
                 if (value == 0) continue;
                 if (value > 1 && (target.Status & (Fear | Confusion)) == 0
                     && inRange(target, target.Position, unit with { Position = cell }))
@@ -186,9 +186,8 @@ internal static class OpeningAi
         unit.Hp > 0 && unit.Hp <= (unit.Id < 0x400 ? unit.MaxHp * 2 / 5 : unit.MaxHp / 5);
 
     internal static int PhysicalScore(
-        OpeningAiUnit unit, OpeningAiUnit target, Func<OpeningAiUnit, OpeningAiUnit, int>? damage)
+        OpeningAiUnit unit, OpeningAiUnit target, int expected,bool commander)
     {
-        int expected = damage?.Invoke(unit, target) ?? 0;
         int score = unit.Mode == 1 ? 10 : 2;
         if (expected >= target.Hp)
             score = 80;
@@ -196,7 +195,7 @@ internal static class OpeningAi
             score = 16;
         if ((target.Status & Confusion) != 0)
             score += 8;
-        if (target.Id < 0x400) score += target.Id == 59 ? 8 : 4; // first enemy slot in S_00
+        if (target.Id < 0x400) score += commander ? 8 : 4;
         if (score < 75 && unit.Family is 8 or 9 or 10 or 18) return 0;
         return score;
     }

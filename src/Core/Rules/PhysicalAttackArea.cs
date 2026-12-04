@@ -1,0 +1,64 @@
+using System;
+using System.Collections.Generic;
+using Cell = (int X,int Y);
+
+namespace Wagang.Rules;
+
+internal sealed partial class BattleSession
+{
+    // 0x435D6C takes the orthogonal cells clockwise first, then the diagonals.
+    private static readonly Cell[] AttackNeighbors =
+        [(0,-1),(1,0),(0,1),(-1,0),(1,-1),(1,1),(-1,1),(-1,-1)];
+
+    private IReadOnlyList<CombatTarget> CollectPhysicalTargets(int attacker,int defender,int area)
+    {
+        var source = Actor(attacker);
+        var primary = Actor(defender);
+        var result = new List<CombatTarget>();
+        void Add(Cell cell)
+        {
+            var unit = At(cell);
+            if (unit != null && (unit.Data.Side >= 2) != (source.Data.Side >= 2))
+                result.Add(new(unit.Data.PersonId,Terrain(cell)));
+        }
+
+        var center = primary.Position;
+        if (area is 1 or 2)
+        {
+            int count = area == 1 ? 4 : 8;
+            for (int i = 0; i < count; i++)
+                Add((center.X + AttackNeighbors[i].X,center.Y + AttackNeighbors[i].Y));
+        }
+        else if (area is 4 or 5 or 6)
+        {
+            int dx = Math.Sign(center.X-source.Position.X);
+            int dy = Math.Sign(center.Y-source.Position.Y);
+            int length = area switch { 4 => 1, 5 => 5, _ => 2 };
+            for (int i = 1; i <= length; i++)
+                Add((center.X + i*dx,center.Y + i*dy));
+        }
+        return result;
+    }
+
+    private int PhysicalAttackScore(BattleActor source,BattleActor primary)
+    {
+        byte terrain = Terrain(source.Position);
+        int Damage(BattleActor unit) => combat.PreviewDamage(source.Data.PersonId,unit.Data.PersonId,terrain,Terrain(unit.Position));
+        int score = OpeningAi.PhysicalScore(source.Ai,primary.Ai,Damage(primary),
+            primary.Data.PersonId == Opening.BossId || primary.Data.Slot == 35);
+        int area = combat.AttackArea(source.Data.PersonId);
+        if (score == 0 || area is 0 or 255) return score;
+
+        // 0x438D96 evaluates from the unit's current cell and uses full-damage forecasts.
+        var secondary = CollectPhysicalTargets(source.Data.PersonId,primary.Data.PersonId,area);
+        if (secondary.Count == 0) return Math.Max(0,score-4);
+        foreach (var candidate in secondary)
+        {
+            var target = Actor(candidate.PersonId);
+            int damage = Damage(target);
+            if (damage >= target.HP) score += 10;
+            else if (damage * 10 >= target.MaxHP) score += 4;
+        }
+        return score;
+    }
+}

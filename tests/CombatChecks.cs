@@ -74,7 +74,7 @@ internal static class CombatChecks
         Check(combat.PreviewDamage(wang,target,1,9) == 168,"墨阳剑 level ten ignores terrain and base damage");
         combat.AddStat(wang,3,1000);
         int distance = Enumerable.Range(1,5).First(dx => combat.CanReach(wang,dx,0));
-        var counter = combat.CounterOnly(wang,target,1,9,distance,0,null).Single();
+        var counter = combat.CounterOnly(wang,target,1,9,distance,0).Single();
         Check(counter.Damage == (counter.Critical ? 252 : 168),"fixed counter damage skips counter scaling and random variation");
 
         combat = Deploy(luo);
@@ -202,6 +202,53 @@ internal static class CombatChecks
         var volley = battle.Strike(enemy,hero);
         Check(hero.Status == 0 && volley.Any(h => h.Secondary && h.Defender == 35 && h.StatusAfter == 4)
             && extra.Status == 4,"piercing seals the secondary target independently of the protected primary");
+    }
+
+    internal static void CheckAttackAreas(this BattleSession battle)
+    {
+        var hero = battle.Actor(0);
+        var primary = battle.Actor(210);
+        var north = battle.Actor(234);
+        var east = battle.Actor(235);
+        var diagonal = battle.Actor(236);
+        hero.Position = (4,5);
+        primary.Position = (7,5);
+        north.Position = (7,4);
+        east.Position = (8,5);
+        diagonal.Position = (8,4);
+        battle.Actor(35).Position = (7,6);
+        battle.World.SetField(0,17,17); // 无影剑 with 强化间谍 gains range 3–5 and area 2.
+        battle.World.SetField(0,26,77);
+        battle.World.SetField(0,20,31); // 强化间谍 takes priority over the weapon's area 1.
+        battle.combat.AddStat(0,0,300);
+        foreach (var enemy in new[] {primary,north,east,diagonal})
+        {
+            battle.World.SetField(enemy.Data.PersonId,7,9999);
+            battle.combat.RestoreHealth(enemy.Data.PersonId);
+            enemy.Status = 8;
+        }
+        Check(!battle.combat.CanReach(0,2,0) && battle.combat.CanReach(0,5,0),"upgraded spy range");
+        byte terrain = battle.Terrain(hero.Position);
+        int preview = battle.combat.PreviewDamage(0,north.Data.PersonId,terrain,battle.Terrain(north.Position));
+        var first = battle.Strike(hero,primary).Take(4).ToArray();
+        Check(first.Select(h => h.Defender).SequenceEqual(new[] {210,234,235,236}) &&
+            first.Skip(1).All(h => h.Secondary && h.Critical == first[0].Critical),
+            "spy splash uses native target order, skips the ally and includes the diagonal");
+        int expected = preview/2;
+        if (first[1].Critical) expected = expected*3/2;
+        Check(expected > 20 && Math.Abs(first[1].Damage-expected) <= 6,"area 2 secondary damage is halved before variation");
+
+        battle.World.SetField(0,26,255);
+        battle.World.SetField(0,17,49); // 箭车 normally extends five cells beyond the target.
+        Check(battle.combat.AttackArea(0) == 1,"凤翅镏金镗 overrides the class pattern");
+        battle.World.SetField(0,20,255);
+        north.Position = (12,5);
+        battle.combat.LoseHealth(north.Data.PersonId,north.HP-1);
+        battle.World.Memory.Set(10,0);
+        int[] line = battle.Strike(hero,primary).Take(3).Select(h => h.Defender).ToArray();
+        Check(line.SequenceEqual(new[] {210,235,234}),"arrow cart reaches the fifth cell beyond intervening empty cells");
+        Check(primary.Active && north.HP == 0 && battle.World.Memory.Variable(10) == 1,
+            "a secondary kill sets the retreat event flag even when the primary survives");
     }
 
     internal static void CheckPhysicalPlayback(this BattleSession battle)
