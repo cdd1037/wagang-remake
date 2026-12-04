@@ -89,23 +89,26 @@ internal sealed partial class OpeningCombat
     }
 
     internal Func<int,int,int,IReadOnlyList<CombatTarget>>? CollectAreaTargets { private get; set; }
+    internal int SpecialRange(int person) => person switch { 8 => 6, 5 or 14 or 19 or 26 => 0, _ => units[person].EquipmentRange };
 
-    internal int AttackArea(int pid)
+    internal int AttackArea(int pid,bool spinningMace = false)
     {
         var unit = units[pid];
         int cls = unit.Deployment.ClassId;
         int area = pid == 178 ? 6 : scriptTables.ClassAttackArea(cls);
+        if (spinningMace)
+            area = cls switch { >= 33 and <= 35 or 43 => 4, 36 => 0, _ => area };
         if (area < 4 && cls is >= 15 and <= 17 && unit.Gear.Effect(21).HasValue)
             return cls == 17 ? 2 : 1;
         return unit.Gear.Effect(43) ?? area;
     }
 
-    public int PreviewDamage(int attacker, int defender, byte terrainA, byte terrainD)
+    public int PreviewDamage(int attacker, int defender, byte terrainA, byte terrainD,bool special = false)
     {
         Combatant source = units[attacker];
         Combatant target = units[defender];
         return source.Health == 0 ? 0 : FinishDamage(source, target,
-            HitDamage(source, target, terrainA, terrainD, counter:false, rollVariation:false));
+            HitDamage(source, target, terrainA, terrainD, counter:false, rollVariation:false,special:special));
     }
 
     public IReadOnlyList<CombatHit> Strike(int attacker, int defender, byte terrainA, byte terrainD,
@@ -137,38 +140,28 @@ internal sealed partial class OpeningCombat
     }
 
     private List<CombatHit> ResolveSwings(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
-        bool counter)
+        bool counter,bool special = false,bool spinningMace = false)
     {
         int person = attacker.Deployment.PersonId;
-        int area = AttackArea(person);
+        int area = AttackArea(person,spinningMace);
         IReadOnlyList<CombatTarget> secondary = area is 0 or 255 ? [] :
             CollectAreaTargets?.Invoke(person,defender.Deployment.PersonId,area) ?? [];
         bool halfDamage = person == 33 ? area == 1 : area is 1 or 2 or 3 or 12;
         var hits = new List<CombatHit>(2 * (1 + secondary.Count));
-        AddVolley(attacker,defender,terrainA,terrainD,counter,secondary,halfDamage,hits,false);
-        int chance = attacker.Gear.Effect(84).HasValue ? 100 :
-            counter ? 0 : FollowupChance(FormationStat(attacker,Agility),FormationStat(defender,Agility));
-        if (RollPercent() < chance && defender.Health > 0)
-            AddVolley(attacker,defender,terrainA,terrainD,counter,secondary,halfDamage,hits,true);
+        AddVolley(attacker,defender,terrainA,terrainD,counter,secondary,halfDamage,hits,false,special);
+        if (!special)
+        {
+            int chance = attacker.Gear.Effect(84).HasValue ? 100 :
+                counter ? 0 : FollowupChance(FormationStat(attacker,Agility),FormationStat(defender,Agility));
+            if (RollPercent() < chance && defender.Health > 0)
+                AddVolley(attacker,defender,terrainA,terrainD,counter,secondary,halfDamage,hits,true);
+        }
         FinishPhysicalAttack(attacker,hits);
         return hits;
     }
 
-    public CombatHit CanglongStrike(int attacker, int target, byte terrainA, byte terrainD)
-    {
-        var source = units[attacker];
-        var defender = units[target];
-        // 0x4D3AD3 sets the attack stages after the technique has dealt its forced critical.
-        int countedSlot = scriptTables.PreviousStrikeTarget == 0 ? defender.Deployment.Slot : 255;
-        var hit = ApplyHit(source,defender,terrainA,terrainD,false,true,countedSlot,out _,true);
-        scriptTables.PreviousStrikeTarget = 0;
-        var hits = new List<CombatHit> { hit };
-        ApplyStrikeStatuses(source,hits,0);
-        FinishPhysicalAttack(source,hits);
-        source.Buffs[Attack] = 6;
-        defender.Buffs[Attack] = 0;
-        return hits[0];
-    }
+    internal List<CombatHit> SpecialBlow(int attacker,int target,byte terrainA,byte terrainD,bool spinningMace = false) =>
+        ResolveSwings(units[attacker],units[target],terrainA,terrainD,false,special:true,spinningMace:spinningMace);
 
     private Combatant InitializeUnit(OpeningUnit unit, ReadOnlySpan<byte> person, ReadOnlySpan<byte> dataClass,
         byte[] items)
@@ -210,21 +203,21 @@ internal sealed partial class OpeningCombat
     private static int AttributeGrade(int stat) => Math.Clamp(stat / 10 - 5, 0, 5);
 
     private void AddVolley(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
-        bool counter, IReadOnlyList<CombatTarget> secondary, bool halfDamage, List<CombatHit> hits, bool secondSwing)
+        bool counter, IReadOnlyList<CombatTarget> secondary, bool halfDamage, List<CombatHit> hits, bool secondSwing,bool special = false)
     {
         int first = hits.Count;
         // 0x406173 stores the previous target's index. The new target list fills unused entries with FF.
         int previous = scriptTables.PreviousStrikeTarget;
         int countedSlot = previous == 0 ? defender.Deployment.Slot : previous <= secondary.Count
             ? units[secondary[previous-1].PersonId].Deployment.Slot : 255;
-        hits.Add(ApplyHit(attacker, defender, terrainA, terrainD, counter, null,countedSlot,out bool critical,secondSwing:secondSwing));
+        hits.Add(ApplyHit(attacker, defender, terrainA, terrainD, counter, null,countedSlot,out bool critical,special,secondSwing));
         countedSlot = defender.Deployment.Slot;
         foreach (var candidate in secondary)
         {
             var other = units[candidate.PersonId];
             if (other.Health > 0)
                 hits.Add(ApplyHit(attacker, other, terrainA, candidate.Terrain, counter, critical,countedSlot,out _,
-                    secondSwing:secondSwing,halfDamage:halfDamage) with { Secondary = true });
+                    special,secondSwing,halfDamage) with { Secondary = true });
             countedSlot = other.Deployment.Slot;
         }
         scriptTables.PreviousStrikeTarget = secondary.Count;
@@ -232,17 +225,19 @@ internal sealed partial class OpeningCombat
     }
 
     private CombatHit ApplyHit(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
-        bool counter, bool? sharedCritical, int countedSlot, out bool critical, bool forced = false, bool secondSwing = false, bool halfDamage = false)
+        bool counter, bool? sharedCritical, int countedSlot, out bool critical, bool special, bool secondSwing, bool halfDamage = false)
     {
-        int hitChance = PhysicalHitChance(attacker.Deployment.PersonId, defender.Deployment.PersonId, (defender.Status & 8) != 0);
-        bool landed = forced || RollPercent() < hitChance;
+        int person = attacker.Deployment.PersonId;
+        int hitChance = PhysicalHitChance(person, defender.Deployment.PersonId, (defender.Status & 8) != 0,special);
+        bool landed = RollPercent() < hitChance;
         if (landed) scriptTables.CountPhysicalHit(countedSlot);
-        int damage = landed ? HitDamage(attacker, defender, terrainA, terrainD, counter, rollVariation:true,halfDamage:halfDamage) : 0;
+        int damage = landed ? HitDamage(attacker, defender, terrainA, terrainD, counter, rollVariation:true,halfDamage:halfDamage,special:special) : 0;
         damage = FinishDamage(attacker, defender, damage);
-        critical = sharedCritical ?? RollPercent() < (attacker.Gear.Effect(41).HasValue ? 100 : FollowupChance(attacker.Morale, defender.Morale));
+        critical = sharedCritical ?? (special ? person is not (7 or 26) :
+            RollPercent() < (attacker.Gear.Effect(41).HasValue ? 100 : FollowupChance(attacker.Morale, defender.Morale)));
         // 0x433418 sends a shared critical straight to the multiplier. The second-swing
         // protection at 0x405F73 is checked for every target.
-        if ((secondSwing || (critical && sharedCritical == null && !forced)) && defender.Gear.Effect(57).HasValue)
+        if ((secondSwing || (critical && sharedCritical == null && !special)) && defender.Gear.Effect(57).HasValue)
             damage = 0;
         else if (critical)
             damage = Math.Min(defender.Health, damage * 3 / 2);
@@ -268,10 +263,16 @@ internal sealed partial class OpeningCombat
         return Math.Min(defender.Health, damage);
     }
 
-    public int PhysicalHitChance(int attacker, int defender, bool confused)
+    public int PhysicalHitChance(int attacker, int defender, bool confused,bool special = false)
     {
         var source = units[attacker];
         var target = units[defender];
+        if (special)
+        {
+            if (attacker != 1 || confused) return 100;
+            int training = scriptTables.AxeTraining;
+            return 50 + (source.Gear.Id(0) == 25 && training > 0 ? source.Gear.Level(0)*(training >= 3 ? 4 : 2) : 0);
+        }
         if (IsRanged(source) && target.Gear.Effect(56).HasValue) return 0;
         if (confused) return 100;
         int chance = Math.Min(100,HitChance(FormationStat(source,Agility),FormationStat(target,Agility)) + (source.Gear.Effect(39) ?? 0));
@@ -280,12 +281,13 @@ internal sealed partial class OpeningCombat
 
     private static bool IsRanged(Combatant unit) => unit.Deployment.Family is 4 or 5 or 15 or 23;
 
-    private int HitDamage(Combatant attacker, Combatant defender, byte terrainA, byte terrainD, bool counter, bool rollVariation,bool halfDamage = false)
+    private int HitDamage(Combatant attacker, Combatant defender, byte terrainA, byte terrainD, bool counter, bool rollVariation,bool halfDamage = false,bool special = false)
     {
         // 0x4d7e77 bypasses terrain, counter scaling and the damage roll for effect 85.
         if (attacker.Gear.Effect(85) is int fixedDamage) return fixedDamage;
         int offense = FormationStat(attacker,Attack) * TerrainModifier(attacker, terrainA) / 10;
-        int defense = FormationStat(defender,Defense) * TerrainModifier(defender, terrainD) / 10;
+        int defense = special && attacker.Deployment.PersonId == 17 ? 0 :
+            FormationStat(defender,Defense) * TerrainModifier(defender, terrainD) / 10;
         int damage = Math.Max(1, attacker.Level + 35 + (offense - defense) / 2);
         // The current matchup jump table starts at 0x4D2140.
         damage = (attacker.Deployment.Family, defender.Deployment.Family) switch
@@ -397,6 +399,13 @@ internal sealed partial class OpeningCombat
             {
                 if (Deployment.PersonId == 204) return 12;
                 if (Deployment.PersonId == 25 && Deployment.ClassId == 41) return 4;
+                return EquipmentRange;
+            }
+        }
+        public int EquipmentRange
+        {
+            get
+            {
                 if (Gear.Effect(42) is int range) return range;
                 if (Deployment.ClassId is >= 15 and <= 17 && Gear.Effect(21).HasValue)
                     return Deployment.ClassId == 15 ? 7 : 8;

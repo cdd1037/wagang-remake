@@ -41,10 +41,10 @@ internal static class RecoveryChecks
         game.combat.ChangeMagic(24,255);
         enemy.Status = 0;
         int mp = archer.MP;
-        var hit = game.combat.CanglongStrike(enemy.Data.PersonId,24,0,0);
+        var hit = game.combat.SpecialBlow(enemy.Data.PersonId,24,0,0)[0];
         Check(hit.Damage > 0 && archer.MP == Math.Max(0,mp-hit.Damage) && hit.BunHealing == 70 &&
             !game.Rewards.ContainsKey(87),"贯石 spends MP on surviving a physical hit and player 笼屉 consumes one bun");
-        Check(game.combat.CanglongStrike(enemy.Data.PersonId,24,0,0).BunHealing == 0,"empty player bag");
+        Check(game.combat.SpecialBlow(enemy.Data.PersonId,24,0,0)[0].BunHealing == 0,"empty player bag");
 
         var story = game.World.Fork(new() { [3223]=3, [3257]=200, [3451]=20 });
         story.SetField(24,8,100);

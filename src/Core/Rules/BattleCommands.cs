@@ -8,9 +8,9 @@ namespace Wagang.Rules;
 
 internal enum BattleCommandKind { Item, Strategy, Special, Handover }
 internal sealed record BattleCommand(BattleCommandKind Kind, int Id = -1);
-internal sealed record CommandResult(bool Completed, string Text, CombatHit? Hit = null,
+internal sealed record CommandResult(bool Completed, string Text, SpecialAttack? Special = null,
     StrategyCast? Cast = null, int? ItemId = null, string ItemOutcome = "",
-    bool RaiseAttack = false, bool LowerAttack = false, bool ReopenStrategies = false, int? HandoverItemId = null);
+    bool ReopenStrategies = false, int? HandoverItemId = null);
 
 internal sealed partial class BattleSession
 {
@@ -40,7 +40,6 @@ internal sealed partial class BattleSession
     };
 
     public static bool CanUseItemType(int id) => id is >= 87 and <= 103;
-    public string? SpecialMoveName(BattleActor actor) => actor.Data.PersonId == 0 ? "苍龙过阵枪" : null;
 
     // Cancelling the second list spends the action, including a flag inherited from an AI cast.
     public bool CancelStrategyList()
@@ -77,9 +76,11 @@ internal sealed partial class BattleSession
                     return "范围内没有敌军部队。";
                 break;
             case BattleCommandKind.Special:
-                if (SpecialMoveName(actor) == null) return "无法施展绝招。";
+                if (SpecialMoveFor(actor) == null) return "无法施展绝招。";
                 if (actor.MP != actor.MaxMP && actor.MaxMP != 1 && combat.EquipmentEffect(actor.Data.PersonId,58) == null)
                     return "MP未满";
+                if (!Actors.Any(u => u.Active && u.Data.Slot >= 35 && InCommandRange(actor,command,u.Position)))
+                    return "范围内没有敌军部队。";
                 break;
         }
         pendingCommand = command;
@@ -96,6 +97,7 @@ internal sealed partial class BattleSession
             BattleCommandKind.Item => OpeningCombat.InRange(1,x,y,true),
             BattleCommandKind.Strategy when SkipsStrategyPicker(command.Id) => dest == actor.Position,
             BattleCommandKind.Strategy => OpeningCombat.InRange(EffectiveCastRange(actor,strategies[command.Id]),x,y,strategies[command.Id].Side == 1),
+            BattleCommandKind.Special => (actor.Status & 0x20) == 0 && OpeningCombat.InRange(combat.SpecialRange(actor.Data.PersonId),x,y),
             _ => InRange(actor,dest)
         };
     }
@@ -116,10 +118,9 @@ internal sealed partial class BattleSession
         if (At(dest) is not {} target) return new(false,"请选择部队。");
         bool friendly = target.Data.Side < 2;
         string result;
-        CombatHit? hit = null;
+        SpecialAttack? special = null;
         StrategyCast? cast = null;
         string itemOutcome = "";
-        bool raiseAttack = false, lowerAttack = false;
         switch (action.Kind)
         {
             case BattleCommandKind.Handover:
@@ -156,22 +157,16 @@ internal sealed partial class BattleSession
                 result = $"{actor.Data.Name}施展{spell.Name}";
                 break;
             default:
-                if (!CanAttack(actor,target)) return new(false,"请选择敌军部队。");
-                var field = EventUnits();
-                actor.Face(actor.Position,dest);
-                combat.ChangeMagic(actor.Data.PersonId,-actor.MP);
-                raiseAttack = actor.Buff(0) < 6;
-                lowerAttack = target.Buff(0) > 0;
-                hit = combat.CanglongStrike(actor.Data.PersonId,target.Data.PersonId,Terrain(actor.Position),Terrain(dest));
-                variables[ScriptWorld.CombatPerson] = actor.Data.PersonId;
-                RecordCombatResult(actor,field);
-                result = $"{SpecialMoveName(actor)}\n{target.Data.Name}　兵力 −{hit.Value.Damage}";
+                if (friendly) return new(false,"请选择敌军部队。");
+                if (SpecialMoveFor(actor) is not {} move) return new(false,"无法施展绝招。");
+                special = UseSpecialMove(actor,target,move);
+                result = special.Name;
                 break;
         }
         pendingCommand = null;
         Input = PlayerInput.Command;
-        return new(true,result,hit,cast,action.Kind == BattleCommandKind.Item ? action.Id : null,itemOutcome,raiseAttack,
-            lowerAttack && target.Active,HandoverItemId:action.Kind == BattleCommandKind.Handover ? action.Id : null);
+        return new(true,result,special,cast,action.Kind == BattleCommandKind.Item ? action.Id : null,itemOutcome,
+            HandoverItemId:action.Kind == BattleCommandKind.Handover ? action.Id : null);
     }
 
     private static string? ItemGrowthRefusal(int type,BattleActor target)

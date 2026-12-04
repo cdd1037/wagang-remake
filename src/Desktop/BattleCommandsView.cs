@@ -127,7 +127,7 @@ public partial class Battlefield
     private void RefreshCommandButtons()
     {
         if (skillButton == null || game?.Selected is not {} unit) return;
-        skillButton.Disabled = game.SpecialMoveName(unit) == null;
+        skillButton.Disabled = game.SpecialMoveFor(unit) == null;
         siegeButton.Disabled = !game.CanSelectSiege();
         // wagan.wa 0x43E0DE and 0x43E0F5 set these before the command window opens.
         strategyButton.Disabled = game.CommandStrategies(unit).Count == 0;
@@ -296,20 +296,8 @@ public partial class Battlefield
             if (result.ReopenStrategies) await PickCommand(BattleCommandKind.Strategy);
             return true;
         }
-        if (result.Hit is {} hit)
-        {
-            await PresentStrikes([hit],game.SpecialMoveName(actor)!);
-            if (result.RaiseAttack)
-            {
-                FocusCell(actor.Position);
-                await board.ShowAttackChange(actor,true);
-            }
-            if (result.LowerAttack)
-            {
-                FocusCell(pos);
-                await board.ShowAttackChange(target!,false);
-            }
-        }
+        if (result.Special is {} special)
+            await PresentStrikes(special.Hits,special);
         else if (result.Cast is {} cast)
         {
             await PresentCast(actor,target!,cast);

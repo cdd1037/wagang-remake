@@ -172,7 +172,7 @@ internal static class CombatChecks
         var swings = battle.Strike(hero,enemy).Where(h => h.Attacker == 0 && !h.Secondary).ToArray();
         Check(swings.Length == 2 && !swings[0].Critical && swings[0].Damage > 0 && swings[1].Damage == 0,
             "小乖 lets an ordinary first hit through and cancels the follow-up");
-        Check(battle.combat.CanglongStrike(0,210,0,0).Damage > 0,"小乖 lets 苍龙过阵枪's forced critical through");
+        Check(battle.combat.SpecialBlow(0,210,0,0)[0].Damage > 0,"小乖 lets 苍龙过阵枪's forced critical through");
     }
 
     internal static void CheckStrikeAilments(this BattleSession battle)
@@ -287,7 +287,8 @@ internal static class CombatChecks
         finally { File.Delete(save); }
         tables = battle.World.Tables;
         Check(tables.Grudge(hero.Data.Slot) == 5 && tables.PreviousStrikeTarget == 1,"grudge and strike cursor survive a save");
-        battle.combat.CanglongStrike(0,210,0,0);
+        battle.World.SetField(0,20,255); // Drop the splash weapon for a single-target blow.
+        battle.combat.SpecialBlow(0,210,0,0);
         Check(tables.Grudge(255) == 1 && tables.PreviousStrikeTarget == 0,"single target after splash credits the empty slot");
         battle.AdvancePhase();
         battle.StartPhaseEffects().ToArray();

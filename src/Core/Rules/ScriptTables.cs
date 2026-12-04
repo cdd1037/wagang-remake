@@ -37,6 +37,7 @@ internal sealed class ScriptTables
     }
     internal int SelfSacrificeHolder => changes[3980];
     internal bool GuanshiActive => (byte)changes.GetValueOrDefault(3223) >= 3;
+    internal int AxeTraining => (byte)changes.GetValueOrDefault(3185);
     internal bool SecondCast { get => Read(ConsecutiveStrategy) != 0; set => changes[ConsecutiveStrategy] = value ? 1 : 0; }
     internal int GradeBonus { get => Read(GradeBonusCounter); set => changes[GradeBonusCounter] = (byte)value; }
     internal bool BoostsLevelGrowth => (byte)changes.GetValueOrDefault(3184) == 4;

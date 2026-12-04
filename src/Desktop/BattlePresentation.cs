@@ -556,8 +556,10 @@ public partial class BattleBoard
         DrawString(font,center,text,fontSize:size,modulate:color);
     }
 
-    internal async Task ShowStrikes(IReadOnlyList<CombatHit> hits, Action<CombatHit> focus,
-        string technique = "", Func<CombatHit,Task>? beforeStrike = null)
+    private static readonly string[] AxeLines = ["劈脑袋！","掏耳朵！","小鬼剔牙！"];
+
+    internal async Task ShowStrikes(IReadOnlyList<CombatHit> hits, Action<BattleActor> focus,
+        SpecialAttack? special, Func<CombatHit,Task>? beforeStrike = null)
     {
         if (session == null || hits.Count == 0) return;
         presenting = true;
@@ -572,21 +574,30 @@ public partial class BattleBoard
                 if (hit.Growth is {} growth)
                     foreach (var change in growth) strikeReadings.TryAdd(session.Actor(change.Person),change.Before);
             }
+            if (special != null)
+            {
+                focus(session.Actor(hits[0].Attacker));
+                dimField = true;
+                await ShowOpeningBanner(special.Name);
+                await ShowSpecialBuffs(special.Before,focus);
+            }
+            int blow = 0;
             for (int start=0; start<hits.Count;)
             {
                 int end=start+1;
                 while (end<hits.Count && hits[end].Secondary) end++;
                 var main = hits[start];
-                focus(main);
-                if (start == 0 && technique.Length != 0)
+                focus(session.Actor(main.Defender));
+                dimField = special != null;
+                if (special?.Move == SpecialMove.ThreeAxes)
                 {
-                    dimField = true;
-                    banner = technique;
+                    var attacker = session.Actor(main.Attacker);
+                    captions[attacker] = (AxeLines[blow++],Colors.White);
                     await Hold(1.0);
-                    banner = "";
+                    captions.Remove(attacker);
                 }
                 if (beforeStrike != null) await beforeStrike(main);
-                await StrikeSteps(hits,start,end);
+                await StrikeSteps(hits,start,end,special?.Move == SpecialMove.ThreeHammers);
                 staged.Clear();
                 captions.Clear();
                 for (int i=start; i<end; i++)
@@ -598,7 +609,7 @@ public partial class BattleBoard
                     if (hit.MagicLoss > 0) await ShowGauge(unit,session.Actor(hit.Attacker),damaged,spent);
                     if (hit.BunHealing > 0)
                     {
-                        focus(hit);
+                        focus(unit);
                         await ShowAutomaticBun(unit,spent,hit.BunHealing);
                     }
                     strikeReadings[unit] = spent with { HP = spent.HP+hit.BunHealing };
@@ -617,18 +628,19 @@ public partial class BattleBoard
                 StrikeVisibilityChanged?.Invoke();
                 start=end;
             }
+            if (special != null) await ShowSpecialBuffs(special.After,focus);
         }
         finally { ClearPresentation(); StrikeVisibilityChanged?.Invoke(); }
     }
 
-    private async Task StrikeSteps(IReadOnlyList<CombatHit> hits, int start, int end)
+    private async Task StrikeSteps(IReadOnlyList<CombatHit> hits, int start, int end,bool threeHammers)
     {
         var main = hits[start];
         var attacker = session!.Actor(main.Attacker);
         var defender = session.Actor(main.Defender);
         int facing = Direction(attacker.Position,defender.Position,attacker.Facing);
         int guard = Direction(defender.Position,attacker.Position,defender.Facing);
-        int table = main.Attacker is 0 or 204 ? 0x42bef2 : 0x40572e;
+        int table = main.Attacker is 0 or 204 ? 0x42bef2 : threeHammers ? 0x42bf08 : 0x40572e;
         int family = attacker.Data.Family;
         int swing = (uint)family < 27 ? effects.Engine.ByteAt(0x4400df+family) : 0;
         bool hurt = main.Damage > 0;
@@ -637,7 +649,7 @@ public partial class BattleBoard
         for (int step=0; step<23; step++)
         {
             int action = step<22 ? effects.Engine.ByteAt(table+step) : 9;
-            if (action == 4)
+            if (action == 4 && impactFrame < 0)
             {
                 impactFrame = step;
                 for (int i = start; i < end; i++)
@@ -714,15 +726,16 @@ public partial class BattleBoard
         }
     }
 
-    internal async Task ShowAttackChange(BattleActor unit, bool increase)
+    private async Task ShowSpecialBuffs(IReadOnlyList<SpecialBuff> changes,Action<BattleActor> focus)
     {
-        presenting = true;
-        try
+        dimField = false;
+        foreach (var (unit,stat,raised) in changes)
         {
-            captions[unit] = increase ? ("攻击↑",Colors.Gold) : ("攻击↓",Colors.Plum);
-            await PlayEffect(increase ? 0x22 : 0x27,[unit],null);
+            focus(unit);
+            captions[unit] = (BuffNames[stat]+(raised ? "↑" : "↓"),raised ? Colors.Gold : Colors.Plum);
+            await PlayEffect(raised ? BuffEffects[stat].Up : BuffEffects[stat].Down,[unit],null);
+            captions.Remove(unit);
         }
-        finally { ClearPresentation(); }
     }
 
     private static readonly int[] FormationEffects = [8,0x19,0x1a,0x1b,0x17,0x21,0x11,10];

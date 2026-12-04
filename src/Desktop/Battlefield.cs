@@ -423,17 +423,13 @@ public partial class Battlefield : VBoxContainer
         await board.ShowGrowth(growth,target);
     }
 
-    private Task PresentStrikes(IReadOnlyList<CombatHit> hits, string technique = "")
+    private Task PresentStrikes(IReadOnlyList<CombatHit> hits, SpecialAttack? special = null)
     {
-        return board.ShowStrikes(hits,hit =>
-        {
-            var defender = game!.Actor(hit.Defender);
-            FocusCell(defender.Position);
-        },technique,async hit =>
+        return board.ShowStrikes(hits,actor => FocusCell(actor.Position),special,async hit =>
         {
             if (!hit.Critical) return;
             bool speaks = Random.Shared.Next(100) < 25;
-            if (technique.Length > 0) speaks = hit.Attacker != 1;
+            if (special != null) speaks = hit.Attacker != 1;
             if (!speaks) return;
             await Speak(hit.Attacker,OfficerData.CriticalLine(hit.Attacker));
         });

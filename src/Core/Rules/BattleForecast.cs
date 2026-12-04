@@ -15,11 +15,12 @@ internal sealed partial class BattleSession
         var source = Selected;
         var target = At(cell);
         if (source == null || target == null) return null;
-        if (Input is PlayerInput.Target or PlayerInput.RepeatAttack || (Input == PlayerInput.CommandTarget && pendingCommand?.Kind == BattleCommandKind.Special))
+        bool special = Input == PlayerInput.CommandTarget && pendingCommand?.Kind == BattleCommandKind.Special;
+        if (Input is PlayerInput.Target or PlayerInput.RepeatAttack || special)
         {
-            if (!CanAttack(source,target)) return null;
-            int hp = combat.PreviewDamage(source.Data.PersonId,target.Data.PersonId,Terrain(source.Position),Terrain(cell));
-            int chance = combat.PhysicalHitChance(source.Data.PersonId,target.Data.PersonId,(target.Status & 8) != 0);
+            if (special ? target.Data.Side < 2 || !InCommandRange(source,pendingCommand!,cell) : !CanAttack(source,target)) return null;
+            int hp = combat.PreviewDamage(source.Data.PersonId,target.Data.PersonId,Terrain(source.Position),Terrain(cell),special);
+            int chance = combat.PhysicalHitChance(source.Data.PersonId,target.Data.PersonId,(target.Status & 8) != 0,special);
             return new(-hp,0,"损伤",hp,chance);
         }
         if (Input != PlayerInput.CommandTarget || pendingCommand == null || !InCommandRange(source,pendingCommand,cell))
