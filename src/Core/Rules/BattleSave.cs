@@ -130,6 +130,14 @@ internal sealed partial class BattleSession
             return value >= min && value <= max ? value : throw new InvalidDataException("战场存档数值超出范围。");
         }
         Cell ReadCell() => (Number(0,Map.Columns-1),Number(0,Map.Rows-1));
+        Cell? ReadDestination()
+        {
+            if (!r.ReadBoolean()) return null;
+            if (version >= 10) return ReadCell();
+            // Old saves copied the deployment words before checking whether SetAI accepted the point.
+            Cell point = ((byte)r.ReadInt32(),(byte)r.ReadInt32());
+            return point.X < Map.Columns && point.Y < Map.Rows ? point : null;
+        }
         Turn = Number(1,9999);
         TurnLimit = Number(Turn,9999);
         currentWeatherLevel = Number(0,5);
@@ -178,9 +186,11 @@ internal sealed partial class BattleSession
             a.Presence = (UnitPresence)r.ReadByte();
             if (!Enum.IsDefined(a.Presence)) throw new InvalidDataException("存档单位出场状态无效。");
             a.AiMode = Number(0,255);
-            a.Destination = r.ReadBoolean() ? ReadCell() : null;
+            a.Destination = ReadDestination();
             combat.ReadUnit(r,a.Data.PersonId);
             World.RefreshActor(a);
+            // Before v10 a point order took precedence but could leave a stale target slot in the save.
+            if (version < 10 && a.Destination.HasValue && a.Data.TargetPerson >= 0) World.SetAiTarget(a,null);
         }
         combat.RandomState = r.ReadUInt32();
     }

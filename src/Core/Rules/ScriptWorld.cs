@@ -169,6 +169,12 @@ internal sealed partial class ScriptWorld
         values[FieldKey(person,field)] = value;
     }
 
+    internal void SetAiTarget(BattleActor actor,BattleActor? target)
+    {
+        values[Units+actor.Data.Slot*36+8] = target?.Data.Slot ?? 255;
+        actor.Data = actor.Data with { TargetPerson = target?.Data.PersonId ?? -1 };
+    }
+
     internal void RefreshActor(BattleActor actor)
     {
         int person = actor.Data.PersonId;
@@ -178,8 +184,8 @@ internal sealed partial class ScriptWorld
             ? OpeningBattle.BattleSprite(cls,actor.Data.Side,overrideValue)
             : cls != actor.Data.ClassId ? OpeningBattle.BattleSprite(cls,actor.Data.Side,sprites[person]) : actor.Data.Sprite;
         int target = actor.Data.TargetPerson;
-        if (values.TryGetValue(Units+actor.Data.Slot*36+8,out int targetSlot) && (uint)targetSlot < slots.Length)
-            target = slots[targetSlot]?.Data.PersonId ?? -1;
+        if (values.TryGetValue(Units+actor.Data.Slot*36+8,out int targetSlot))
+            target = (uint)targetSlot < slots.Length ? slots[targetSlot]?.Data.PersonId ?? -1 : -1;
         actor.Data = actor.Data with { TargetPerson = target, ClassId = cls, Family = cls <= 38 ? cls/3 : cls-26,
             Sprite = sprite, Movement = row[0] };
         battle.RefreshCombatClass(actor,row);
@@ -308,6 +314,8 @@ internal sealed partial class ScriptWorld
             return offset switch
             {
                 4 => (byte)slot, 6 => (byte)Field(pid,29)!, 7 => (byte)Field(pid,30)!,
+                8 => (byte)(battle.ScriptActor(u.Data.TargetPerson)?.Data.Slot ?? 255),
+                9 => (byte)(u.Destination?.X ?? 0), 10 => (byte)(u.Destination?.Y ?? 0),
                 12 => (byte)u.Presence, 32 => (byte)values.GetValueOrDefault(at,1),
                 13 => (byte)Field(pid,31)!, 14 => (byte)Field(pid,32)!, 15 => (byte)u.Facing,
                 >= 16 and < 20 => (byte)(Field(pid,33)!.Value >> (8*(offset-16))),

@@ -408,7 +408,7 @@ public partial class Battlefield : VBoxContainer
                     else if (target != null)
                         await Fight(actor,target,game.CanAiSiege(actor,target));
                 }
-                await ResolveEvents();
+                if (actor.Acted) await ResolveEvents();
                 if (game.Stopped) return;
             }
         } while (!game!.Stopped);

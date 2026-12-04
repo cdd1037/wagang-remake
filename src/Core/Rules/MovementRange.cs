@@ -58,30 +58,34 @@ internal sealed class MovementRange
             if (destination == origin || allies.Contains(destination))
                 continue;
 
-            // The original walk traces the cost field from the destination, using the same direction order.
-            var path = new List<(int X, int Y)>();
-            var step = destination;
-            while (step != origin)
-            {
-                path.Add(step);
-                int previousCost = costs[step] - TerrainCost(map, step, mover);
-                foreach (var direction in Directions)
-                {
-                    var previous = (step.X + direction.X, step.Y + direction.Y);
-                    if (costs.TryGetValue(previous, out int cost) && cost == previousCost
-                        && (previous == origin || !controlled.Contains(previous)))
-                    {
-                        step = previous;
-                        break;
-                    }
-                }
-            }
-
-            path.Reverse();
-            destinations.Add(destination, path);
+            destinations.Add(destination,Trace(map,origin,destination,mover,costs,controlled));
         }
 
         return destinations;
+    }
+
+    private List<Cell> Trace(BattleMap map,Cell origin,Cell destination,MovementProfile mover,
+        Dictionary<Cell,int> costs,IReadOnlySet<Cell>? controlled)
+    {
+        var path = new List<Cell>();
+        var step = destination;
+        while (step != origin)
+        {
+            path.Add(step);
+            int previousCost = costs[step]-TerrainCost(map,step,mover);
+            foreach (var d in Directions)
+            {
+                Cell previous = (step.X+d.X,step.Y+d.Y);
+                if (costs.TryGetValue(previous,out int cost) && cost == previousCost &&
+                    (previous == origin || controlled?.Contains(previous) != true))
+                {
+                    step = previous;
+                    break;
+                }
+            }
+        }
+        path.Reverse();
+        return path;
     }
 
     private static bool InBounds(BattleMap map,Cell cell) =>
@@ -98,9 +102,10 @@ internal sealed class MovementRange
     }
 
     private Dictionary<Cell,int> Flood(BattleMap map,Cell origin,MovementProfile mover,int budget,
-        IReadOnlySet<Cell> enemies,IReadOnlySet<Cell>? controlled,Cell? until = null)
+        IReadOnlySet<Cell>? enemies,IReadOnlySet<Cell>? controlled,System.Func<Cell,bool>? stop = null)
     {
         var costs = new Dictionary<Cell,int> { [origin] = 0 };
+        if (TerrainCost(map,origin,mover) == Impassable) return costs;
         var frontier = new PriorityQueue<Cell,(int Cost,int Y,int X)>();
         frontier.Enqueue(origin,(0,origin.Y,origin.X));
         while (frontier.TryDequeue(out var cell,out var priority))
@@ -109,17 +114,42 @@ internal sealed class MovementRange
             foreach (var d in Directions)
             {
                 Cell next = (cell.X+d.X,cell.Y+d.Y);
-                if (!InBounds(map,next) || costs.ContainsKey(next) || enemies.Contains(next)) continue;
+                if (!InBounds(map,next) || costs.ContainsKey(next) || enemies?.Contains(next) == true) continue;
                 byte cost = TerrainCost(map,next,mover);
                 if (cost == Impassable || cost > budget-priority.Cost) continue;
                 // Discovery order breaks ties when scoring AI destinations.
                 int total = priority.Cost+cost;
                 costs.Add(next,total);
-                if (next == until) return costs;
+                if (stop?.Invoke(next) == true) return costs;
                 frontier.Enqueue(next,(total,next.Y,next.X));
             }
         }
         return costs;
+    }
+
+    // Mode 8 checks newly reached cells, including occupied friendly squares, but skips the origin.
+    internal int? FirstAttackable(BattleMap map,Cell start,MovementProfile mover,int budget,
+        IReadOnlySet<Cell> enemies,IReadOnlyDictionary<Cell,int> targets)
+    {
+        int? first = null;
+        if (targets.Count > 0)
+            Flood(map,start,mover,budget,enemies,ControlZones(map,mover,enemies),cell =>
+            {
+                if (!targets.TryGetValue(cell,out int person)) return false;
+                first = person;
+                return true;
+            });
+        return first;
+    }
+
+    internal List<Cell> ScriptedPath(BattleMap map,Cell start,Cell goal,MovementProfile mover,IReadOnlySet<Cell> enemies)
+    {
+        if (!InBounds(map,goal) || goal == start) return [];
+        var zones = ControlZones(map,mover,enemies);
+        var costs = Flood(map,start,mover,255,enemies,zones,c => c == goal);
+        if (costs.ContainsKey(goal)) return Trace(map,start,goal,mover,costs,zones);
+        costs = Flood(map,start,mover,255,null,null,c => c == goal);
+        return costs.ContainsKey(goal) ? Trace(map,start,goal,mover,costs,null) : [];
     }
 
     // 0x438308 floods from the leader; 0x437E2E descends that field from the acting unit.
@@ -127,8 +157,8 @@ internal sealed class MovementRange
     {
         if (start == goal || !InBounds(map,goal) || TerrainCost(map,goal,mover) == Impassable) return null;
         var zones = ControlZones(map,mover,enemies);
-        var costs = Flood(map,goal,mover,255,enemies,zones,start);
-        if (!costs.ContainsKey(start) && zones.Count != 0) costs = Flood(map,goal,mover,255,enemies,null,start);
+        var costs = Flood(map,goal,mover,255,enemies,zones,c => c == start);
+        if (!costs.ContainsKey(start) && zones.Count != 0) costs = Flood(map,goal,mover,255,enemies,null,c => c == start);
         if (!costs.ContainsKey(start)) return null;
         Cell cell = start;
         while (cell != goal)

@@ -36,6 +36,7 @@ internal static class AiRetreatChecks
             unit.Position = (10,5);
             battle.WriteLiveField(unit,31,0);
             unit.AiMode = 4;
+            battle.Map.ScriptTerrain = (_,_) => 0;
             Check(battle.PlanAndMove(unit).Path.Last() == (12,5),"movement-only orders survive the wound threshold");
         }
 

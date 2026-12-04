@@ -240,10 +240,11 @@ internal static class BattleScript
                     if ((uint)a[7] >= OpeningBattle.AiModes.Length) break;
                     var targets = a[0] is 0 or 65535 ? battle.Actors.Where(u => u.Data.PersonId == a[1]) :
                         battle.ScriptTargets(2,0,0,a[2],a[3],a[4],a[5],a[6]);
-                    foreach (var u in targets.Where(u => !u.Data.PlayerControlled))
+                    foreach (var u in targets.Where(u => battle.World.Field(u.Data.PersonId,16) != 0))
                     {
-                        bool cell = a[7] is 4 or 6 && (uint)a[9] < battle.Map.Columns && (uint)a[10] < battle.Map.Rows;
-                        yield return new(SceneOp.SetAi,u.Data.PersonId,cell ? a[9] : -1,cell ? a[10] : -1,
+                        int x = (byte)a[9], y = (byte)a[10];
+                        bool cell = a[7] is 4 or 6 && x < battle.Map.Columns && y < battle.Map.Rows;
+                        yield return new(SceneOp.SetAi,u.Data.PersonId,cell ? x : -1,cell ? y : -1,
                             OpeningBattle.AiModes[a[7]],Items:a);
                     }
                     break;

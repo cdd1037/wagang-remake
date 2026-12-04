@@ -149,6 +149,9 @@ internal sealed partial class BattleSession
         Goal = Events.Goal;
         TurnLimit = Opening.TurnLimit;
         Actors = Opening.Units.Select(data => new BattleActor(data, combat)).ToArray();
+        foreach (var actor in Actors)
+            if (actor.Destination is {} point && ((uint)point.X >= Map.Columns || (uint)point.Y >= Map.Rows))
+                actor.Destination = null;
         byId = Actors.ToDictionary(a => a.Data.PersonId);
         World = new(this,directory,variables,engine,scriptTables);
         combat.World = World;
@@ -400,100 +403,6 @@ internal sealed partial class BattleSession
         return best;
     }
 
-    private AiRetreat? PlanRetreat(BattleActor actor,MovementProfile mover,IEnumerable<Cell> reachable)
-    {
-        if (actor.AiMode is not (0 or 1 or 3) || actor.Data.Slot == 35 || !OpeningAi.IsWounded(actor.Ai) ||
-            (LiveField(actor,31).GetValueOrDefault() & 0x80) != 0) return null;
-
-        var bonuses = new Dictionary<Cell,int>();
-        bool playerSide = actor.Data.Side < 2;
-        var leader = Actors.FirstOrDefault(a => a.Data.Slot == (playerSide ? 0 : 35));
-        if (leader == null || !playerSide && leader.Presence != UnitPresence.OnMap ||
-            (uint)leader.Position.X >= Map.Columns || (uint)leader.Position.Y >= Map.Rows) return new(false,bonuses);
-
-        // 0x438178 fills only previously unscored cells. Classes 15 and 16 mark only the centre.
-        void Mark(Cell centre,int value)
-        {
-            foreach (var cell in reachable)
-            {
-                int distance = Math.Abs(cell.X-centre.X)+Math.Abs(cell.Y-centre.Y);
-                if (distance != 0 && actor.Data.ClassId is 15 or 16) continue;
-                int bonus = distance switch { 0 => value, 1 => value == 20 ? 10 : 9, 2 when value == 20 => 9, _ => 0 };
-                if (bonus > 0) bonuses.TryAdd(cell,bonus);
-            }
-        }
-        var goal = leader.Position;
-        Mark(goal,10);
-        var enemies = Actors.Where(a => a.Active && (a.Data.Side < 2) != playerSide).Select(a => a.Position).ToHashSet();
-        var step = movement.Approach(Map,actor.Position,goal,mover,actor.Movement,enemies);
-        if (step is {} stop && stop != goal) Mark(stop,At(stop) == null ? 10 : 20);
-        return new(step.HasValue,bonuses);
-    }
-
-    public (List<Cell> Path, BattleActor? Target) PlanAndMove(BattleActor actor)
-    {
-        if (!CanActAutomatically(actor))
-        {
-            PlannedStrategy = null;
-            return ([],null);
-        }
-        commandActor = actor;
-        World.Memory.Set(10,0);
-        variables[ScriptWorld.ActingPerson] = actor.Data.PersonId;
-        if (actor.AiMode == 0 && actor.Destination == null && AtPerson(actor.Data.TargetPerson) == null)
-            actor.AiMode = 1;
-        var mover = MovementFor(actor);
-        var reachable = PathsFor(actor, actor.Movement,mover);
-        var retreat = PlanRetreat(actor,mover,reachable.Keys);
-        var longRange = retreat?.HasRoute != true && (retreat != null || actor.AiMode is 0 or 1 or 4) ? PathsFor(actor,255,mover) : null;
-        var active = Actors.Where(a => a.Active).Select(a => a.Ai).ToArray();
-        var spells = LearnedStrategies(actor);
-        var scores = new Dictionary<int,int>();
-        int Score(OpeningAiUnit target)
-        {
-            if (!scores.TryGetValue(target.Id,out int score))
-                scores[target.Id] = score = PhysicalAttackScore(actor,Actor(target.Id));
-            return score;
-        }
-        AiCast? SpellsAt(Cell pos) => (actor.Status & (4|8|0x40)) != 0 ? null : ChooseSpell(actor,pos,spells);
-        var choice = OpeningAi.Choose(actor.Ai, active, reachable,
-            (a,pos,d) => combat.CanReach(a.Id, d.Position.X-pos.X, d.Position.Y-pos.Y),
-            Score, pos => Terrain(pos),
-            longRange, pos => movement.TerrainCost(Map,pos,mover), SpellsAt,retreat,Math.Max(0,TerrainPercent(actor)/10-10));
-        if (retreat == null && actor.AiMode is 0 or 4 && longRange != null && (actor.Status & (2|8|0x40)) == 0)
-        {
-            var target = actor.Data.TargetPerson >= 0 ? AtPerson(actor.Data.TargetPerson) : null;
-            var goal = actor.Destination ?? target?.Position;
-            if (goal is Cell g)
-            {
-                int Cost(List<Cell> p) => p.Sum(c => movement.TerrainCost(Map,c,mover));
-                // A blocked goal may be a live target. Approach the nearest accessible square from the cost field.
-                var route = longRange.OrderBy(p => Math.Abs(p.Key.X-g.X) + Math.Abs(p.Key.Y-g.Y))
-                    .ThenBy(p => Cost(p.Value)).First().Value;
-                var stop = actor.Position;
-                foreach (var step in route)
-                    if (reachable.ContainsKey(step)) stop = step;
-                choice = new OpeningAiChoice(stop,null);
-                if (actor.AiMode == 0 && (actor.Status & 0x20) == 0)
-                {
-                    var victim = FindPhysicalTarget(actor,stop,target);
-                    choice = choice with { TargetId = victim?.Data.PersonId };
-                }
-                if (actor.AiMode == 0 && SpellsAt(stop) is { } cast)
-                {
-                    int physical = choice.TargetId is int id
-                        ? Score(Actor(id).Ai) : 0;
-                    if (cast.Score > physical) choice = new(stop,cast.Target,cast.Strategy);
-                }
-            }
-        }
-        var path = reachable[choice.Destination];
-        PlannedStrategy = choice.StrategyId;
-        Place(actor,path);
-        WriteLiveField(actor,31,LiveField(actor,31).GetValueOrDefault() | 6);
-        return (path, choice.TargetId.HasValue ? Actor(choice.TargetId.Value) : null);
-    }
-
     public void AdvancePhase()
     {
         if (Stopped || Selected != null) return;
@@ -656,12 +565,14 @@ internal sealed partial class BattleSession
             case SceneOp.SetAi:
                 var ordered = Actor(step.Person);
                 ordered.AiMode = step.Value;
-                if (step.Items is {} ai && ai[7] is 3 or 5 && ScriptActor(ai[8]) != null)
+                WriteLiveField(ordered,31,LiveField(ordered,31).GetValueOrDefault() & ~0x80);
+                if (step.Items is {} ai && ai[7] is 3 or 5 && ScriptActor(ai[8]) is {} person)
+                    World.SetAiTarget(ordered,person);
+                else if (step.X >= 0)
                 {
-                    variables[0x4b2c50+ordered.Data.Slot*36+8] = ScriptActor(ai[8])!.Data.Slot;
-                    ordered.Data = ordered.Data with { TargetPerson = ai[8] };
+                    World.SetAiTarget(ordered,null);
+                    ordered.Destination = (step.X,step.Y);
                 }
-                ordered.Destination = step.X < 0 ? null : (step.X,step.Y);
                 break;
             case SceneOp.Face:
                 Actor(step.Person).Facing = step.X;

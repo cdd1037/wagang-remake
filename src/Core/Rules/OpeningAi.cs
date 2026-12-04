@@ -10,7 +10,6 @@ internal readonly record struct OpeningAiUnit(
 
 internal readonly record struct OpeningAiChoice((int X, int Y) Destination, int? TargetId, int? StrategyId = null);
 internal readonly record struct AiCast(int Target, int Strategy, int Score);
-internal sealed record AiRetreat(bool HasRoute,IReadOnlyDictionary<Cell,int> Bonuses);
 
 internal static class OpeningAi
 {
@@ -63,32 +62,18 @@ internal static class OpeningAi
 
     public static OpeningAiChoice Choose(
         OpeningAiUnit unit,
-        IReadOnlyList<OpeningAiUnit> units,
-        IReadOnlyDictionary<(int X, int Y), List<(int X, int Y)>> reachable,
+        IReadOnlyList<OpeningAiUnit> hostiles,
+        IEnumerable<Cell> reachable,
         Func<OpeningAiUnit, (int X, int Y), OpeningAiUnit, bool> inRange,
         Func<OpeningAiUnit,int> physicalScore,
-        Func<(int X, int Y), int>? terrain = null,
-        IReadOnlyDictionary<(int X, int Y), List<(int X, int Y)>>? longRange = null,
-        Func<(int X, int Y), int>? moveCost = null,
-        Func<(int X, int Y), AiCast?>? bestCast = null,AiRetreat? retreat = null,int terrainBonus = 0)
+        Func<Cell,int> terrain, Func<Cell,AiCast?> bestCast, IReadOnlyDictionary<Cell,int> bonuses,
+        int terrainBonus, Cell? forbidden)
     {
-        var wait = new OpeningAiChoice(unit.Position, null);
-        int mode = retreat != null ? 1 : unit.Mode;
-        if (unit.Hp <= 0 || mode is not (1 or 2 or 3) || (unit.Status & (Confusion | Lost)) != 0)
-            return wait;
-
-        var hostiles = units.Where(target => target.Hp > 0 && (target.Side >= 2) != (unit.Side >= 2)).ToArray();
-        if (hostiles.Length == 0 && retreat?.HasRoute != true)
-            return wait;
-
-        bool canAttack = (unit.Status & Fear) == 0;
-        int PathCost(List<(int X, int Y)> path) => moveCost == null ? path.Count : path.Sum(moveCost);
-
         OpeningAiUnit? AttackTarget((int X, int Y) cell, out int score)
         {
             score = -1;
             OpeningAiUnit? chosen = null;
-            if (!canAttack)
+            if (unit.Mode == 4 || (unit.Status & Fear) != 0)
                 return chosen;
 
             foreach (var target in hostiles)
@@ -116,29 +101,29 @@ internal static class OpeningAi
             var target = AttackTarget(pos,out int physical);
             score = Math.Max(0,physical);
             var decision = new OpeningAiChoice(pos,target?.Id);
-            if (bestCast?.Invoke(pos) is { } cast && cast.Score > score)
+            if (unit.Mode != 4 && bestCast(pos) is { } cast && cast.Score > score)
             {
                 score = cast.Score;
                 decision = new(pos,cast.Target,cast.Strategy);
             }
-            bool healing = terrain != null && IsHealingTerrain(terrain(pos));
-            int approach = retreat?.Bonuses.GetValueOrDefault(pos) ?? 0;
-            int priority = healing && IsWounded(unit) && mode != 2 ? 50 : approach;
+            bool healing = IsHealingTerrain(terrain(pos));
+            int approach = bonuses.GetValueOrDefault(pos);
+            int priority = healing && IsWounded(unit) && unit.Mode is not (2 or 4) ? 50 : approach;
             score = Math.Min(255,score + priority + (healing ? 8 : terrainBonus) + (pos == unit.Position && physical <= 0 ? 1 : 0));
+            if (pos == forbidden) { score = 0; return new(pos,null); }
             return decision;
         }
 
         var best = Decide(unit.Position, out int bestScore);
-        if (mode == 2 || (unit.Status & Paralysis) != 0)
+        if (unit.Mode == 2 || (unit.Status & Paralysis) != 0)
             return best;
 
-        foreach (var cell in reachable.Keys)
+        foreach (var cell in reachable)
         {
             if (cell == unit.Position)
                 continue;
 
             var action = Decide(cell,out int score);
-            if (action.TargetId == null && !IsWounded(unit)) continue;
             if (score > bestScore)
             {
                 best = action;
@@ -146,41 +131,6 @@ internal static class OpeningAi
             }
         }
 
-        if (retreat?.HasRoute == true || best.TargetId != null || !canAttack || mode == 3 || bestScore >= 50)
-            return best;
-
-        // Mode 1 searches beyond this turn's budget when no opponent is in reach.
-        // Use the nearest attack position's path as a guide for this turn's legal move.
-        if (longRange != null)
-        {
-            foreach (var candidate in longRange.OrderBy(pair => PathCost(pair.Value)))
-            {
-                if (AttackTarget(candidate.Key, out _) == null)
-                    continue;
-                for (int i = candidate.Value.Count - 1; i >= 0; i--)
-                {
-                    var step = candidate.Value[i];
-                    if (reachable.ContainsKey(step))
-                        return new OpeningAiChoice(step, null);
-                }
-                return wait;
-            }
-            return wait;
-        }
-
-        int Distance((int X, int Y) cell) => hostiles.Min(target =>
-            Math.Abs(cell.X - target.Position.X) + Math.Abs(cell.Y - target.Position.Y));
-
-        int closest = Distance(unit.Position);
-        foreach (var cell in reachable.Keys)
-        {
-            int distance = Distance(cell);
-            if (distance < closest)
-            {
-                best = new OpeningAiChoice(cell, null);
-                closest = distance;
-            }
-        }
         return best;
     }
 

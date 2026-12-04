@@ -102,10 +102,15 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
             int movement = classes[cls * 27];
             int accessory = unit.Accessory < 0 ? person[31] : unit.Accessory;
             int sprite = BattleSprite(cls,unit.Side,overrides[pid]);
+            // SetAI refuses party members, including members deployed in an allied guest slot.
+            bool acceptsOrder = unit.Slot >= 15 && person[17] != 0;
+            int mode = unit.Slot < 15 ? 7 : acceptsOrder ? unit.AiMode : 0;
+            int target = acceptsOrder && units.ContainsKey(unit.TargetPerson) ? unit.TargetPerson : -1;
             result.Add(new OpeningUnit(pid, OriginalText.ReadField(name),
-                sprite, unit.X, unit.Y, unit.Facing, unit.Side, movement, family, cls, unit.AiMode,
+                sprite, unit.X, unit.Y, unit.Facing, unit.Side, movement, family, cls, mode,
                 unit.Level, unit.Weapon, unit.Armor, unit.Hidden,
-                unit.TargetPerson, accessory, System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(person[13..]),unit.Slot,overrides[pid],unit.Destination));
+                target, accessory, System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(person[13..]),unit.Slot,overrides[pid],
+                acceptsOrder ? unit.Destination : null));
         }
         return new OpeningBattle(result.AsReadOnly(),(byte)settings[2],mapId,settings[7],settings[5],focus,
             settings[8] == 65535 ? 0 : settings[8],settings[9] == 65535 ? 1 : settings[9],levelOffset);
@@ -144,8 +149,8 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
             int facing = args[hiddenIndex+3] <= 3 ? args[hiddenIndex+3] : 2;
             units.Add(pid, new Deployment(args[hiddenIndex + 1], args[hiddenIndex + 2], facing,
                 enemy ? (args[1] is 0 or 65535 ? 2 : 3) : 1, AiModes[ai == 0xffff ? 1 : ai], args[hiddenIndex] is not (0 or 0xffff),
-                Math.Clamp(level,1,70), TargetPerson: target == 0xffff ? -1 : target, Slot:slot++,
-                Promotion:promotion,Destination: ai is 4 or 6 ? (args[hiddenIndex+8],args[hiddenIndex+9]) : null));
+                Math.Clamp(level,1,70), TargetPerson: ai is 3 or 5 ? target : -1, Slot:slot++,
+                Promotion:promotion,Destination: ai is 4 or 6 ? ((byte)args[hiddenIndex+8],(byte)args[hiddenIndex+9]) : null));
         }
     }
 

@@ -132,7 +132,8 @@ internal static class CampaignChecks
                                 else if (secondBattle.CanAiSiege(actor,target)) secondBattle.Siege(actor,target);
                                 else secondBattle.Strike(actor,target);
                             }
-                            foreach (var e in secondBattle.CheckEvents()) Play(secondBattle,e,1);
+                            if (actor.Acted)
+                                foreach (var e in secondBattle.CheckEvents()) Play(secondBattle,e,1);
                         }
                     }
                     Check(secondBattle.Flags.Contains(41) && new[] {0,11,21}.All(p => secondBattle.Actor(p).Active),
