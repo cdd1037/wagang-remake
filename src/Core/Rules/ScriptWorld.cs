@@ -12,6 +12,7 @@ internal sealed partial class ScriptWorld
     internal void SetInteraction(int value) => values[0x4b0772] = (ushort)value;
     internal const int AttackSlots = 0x4927f0, HelperAttackSlots = 0x4cf330;
     internal const int ReactivationUsed = 0x55af00;
+    internal const int ReorderAi = 0x4b420c;
     internal const int ActingPerson = 0x4b5df0, CombatPerson = 0x4b5df4;
     private const int GoldAddress = 0x4b077c;
     private const int Units = 0x4b2c50, MapBuffer = 0x02000000;

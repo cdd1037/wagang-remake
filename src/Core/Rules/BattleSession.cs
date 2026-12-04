@@ -55,8 +55,8 @@ internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
     public bool Active => HP > 0 && Presence == UnitPresence.OnMap;
     // Combat settles HP before the script or presentation finishes removing the actor.
     public bool Defeated => Presence == UnitPresence.Retired || (Presence == UnitPresence.OnMap && HP <= 0);
-    public bool Available => Active && Data.PlayerControlled && !Acted && (Status & (8 | 0x40)) == 0;
-    public OpeningAiUnit Ai => new(Data.PersonId, Data.Side, Position, AiMode, Status, HP, MaxHP, Data.Family);
+    public bool Available => Active && Data.Slot < 35 && AiMode == 7 && !Acted && (Status & (8 | 0x40)) == 0;
+    public OpeningAiUnit Ai => new(Data.PersonId, Data.Side, Position, AiMode, Status, HP, MaxHP, Data.Family,Data.ClassId);
 
     internal void Face(Cell from, Cell to)
     {
@@ -296,9 +296,28 @@ internal sealed partial class BattleSession
         Input = PlayerInput.SelectUnit;
     }
 
-    public IEnumerable<BattleActor> AutomaticOrder() =>
-        OpeningAi.ActionOrder(Actors.Where(a => a.Active && !a.Acted && (Phase == OpeningPhase.Friend ? a.Data.Side == 1 : a.Data.Side >= 2))
-            .Select(a => a.Ai), pos => Terrain(pos)).Select(a => Actor(a.Id)).ToArray();
+    private bool CanActAutomatically(BattleActor actor) => actor.Active && actor.AiMode != 7 &&
+        (actor.Status & (8|0x40)) == 0 && (LiveField(actor,31).GetValueOrDefault() & 6) == 0;
+
+    public IEnumerable<BattleActor> AutomaticOrder()
+    {
+        if (Phase == OpeningPhase.Player) yield break;
+        bool friends = Phase == OpeningPhase.Friend;
+        do
+        {
+            var units = Actors.Where(a => a.Presence == UnitPresence.OnMap && (a.Data.Slot < 35) == friends)
+                .OrderBy(a => a.Data.Slot).Select(a => a.Ai);
+            var order = OpeningAi.ActionOrder(units,pos => Terrain(pos)).ToArray();
+            variables.Remove(ScriptWorld.ReorderAi);
+            foreach (var unit in order)
+            {
+                if (Stopped) yield break;
+                var actor = Actor(unit.Id);
+                if (CanActAutomatically(actor)) yield return actor;
+                if (variables.GetValueOrDefault(ScriptWorld.ReorderAi) != 0) break;
+            }
+        } while (!Stopped && variables.GetValueOrDefault(ScriptWorld.ReorderAi) != 0);
+    }
 
     public int? PlannedStrategy { get; private set; }
 
@@ -308,6 +327,7 @@ internal sealed partial class BattleSession
         PlannedStrategy = null;
         if (spell == null || !CanCastAt(caster,caster.Position,spell,target)) return null;
         caster.Face(caster.Position,target.Position);
+        if (spell.Id == 57) variables[ScriptWorld.ReorderAi] = 1;
         return CastStrategy(caster,spell,target);
     }
 
@@ -321,7 +341,7 @@ internal sealed partial class BattleSession
             int score;
             if (spell.Id is 39 or 40 or 41 or 42 or 43)
             {
-                score = target.HP*5 <= target.MaxHP*2 ? spell.Id switch { 40 => 55, 43 => 60, _ => 50 } : 0;
+                score = OpeningAi.IsWounded(target.Ai) ? spell.Id switch { 40 => 55, 43 => 60, _ => 50 } : 0;
             }
             else if (spell.Id == 22)
                 score = caster.MP <= caster.MaxMP/5 && target.MP >= 30 ? 20 : 0;
@@ -380,8 +400,43 @@ internal sealed partial class BattleSession
         return best;
     }
 
+    private AiRetreat? PlanRetreat(BattleActor actor,MovementProfile mover,IEnumerable<Cell> reachable)
+    {
+        if (actor.AiMode is not (0 or 1 or 3) || actor.Data.Slot == 35 || !OpeningAi.IsWounded(actor.Ai) ||
+            (LiveField(actor,31).GetValueOrDefault() & 0x80) != 0) return null;
+
+        var bonuses = new Dictionary<Cell,int>();
+        bool playerSide = actor.Data.Side < 2;
+        var leader = Actors.FirstOrDefault(a => a.Data.Slot == (playerSide ? 0 : 35));
+        if (leader == null || !playerSide && leader.Presence != UnitPresence.OnMap ||
+            (uint)leader.Position.X >= Map.Columns || (uint)leader.Position.Y >= Map.Rows) return new(false,bonuses);
+
+        // 0x438178 fills only previously unscored cells. Classes 15 and 16 mark only the centre.
+        void Mark(Cell centre,int value)
+        {
+            foreach (var cell in reachable)
+            {
+                int distance = Math.Abs(cell.X-centre.X)+Math.Abs(cell.Y-centre.Y);
+                if (distance != 0 && actor.Data.ClassId is 15 or 16) continue;
+                int bonus = distance switch { 0 => value, 1 => value == 20 ? 10 : 9, 2 when value == 20 => 9, _ => 0 };
+                if (bonus > 0) bonuses.TryAdd(cell,bonus);
+            }
+        }
+        var goal = leader.Position;
+        Mark(goal,10);
+        var enemies = Actors.Where(a => a.Active && (a.Data.Side < 2) != playerSide).Select(a => a.Position).ToHashSet();
+        var step = movement.Approach(Map,actor.Position,goal,mover,actor.Movement,enemies);
+        if (step is {} stop && stop != goal) Mark(stop,At(stop) == null ? 10 : 20);
+        return new(step.HasValue,bonuses);
+    }
+
     public (List<Cell> Path, BattleActor? Target) PlanAndMove(BattleActor actor)
     {
+        if (!CanActAutomatically(actor))
+        {
+            PlannedStrategy = null;
+            return ([],null);
+        }
         commandActor = actor;
         World.Memory.Set(10,0);
         variables[ScriptWorld.ActingPerson] = actor.Data.PersonId;
@@ -389,7 +444,8 @@ internal sealed partial class BattleSession
             actor.AiMode = 1;
         var mover = MovementFor(actor);
         var reachable = PathsFor(actor, actor.Movement,mover);
-        var longRange = actor.AiMode is 0 or 1 or 4 ? PathsFor(actor, 255,mover) : null;
+        var retreat = PlanRetreat(actor,mover,reachable.Keys);
+        var longRange = retreat?.HasRoute != true && (retreat != null || actor.AiMode is 0 or 1 or 4) ? PathsFor(actor,255,mover) : null;
         var active = Actors.Where(a => a.Active).Select(a => a.Ai).ToArray();
         var spells = LearnedStrategies(actor);
         var scores = new Dictionary<int,int>();
@@ -403,8 +459,8 @@ internal sealed partial class BattleSession
         var choice = OpeningAi.Choose(actor.Ai, active, reachable,
             (a,pos,d) => combat.CanReach(a.Id, d.Position.X-pos.X, d.Position.Y-pos.Y),
             Score, pos => Terrain(pos),
-            longRange, pos => movement.TerrainCost(Map,pos,mover), SpellsAt);
-        if (actor.AiMode is 0 or 4 && longRange != null && (actor.Status & (2|8|0x40)) == 0)
+            longRange, pos => movement.TerrainCost(Map,pos,mover), SpellsAt,retreat,Math.Max(0,TerrainPercent(actor)/10-10));
+        if (retreat == null && actor.AiMode is 0 or 4 && longRange != null && (actor.Status & (2|8|0x40)) == 0)
         {
             var target = actor.Data.TargetPerson >= 0 ? AtPerson(actor.Data.TargetPerson) : null;
             var goal = actor.Destination ?? target?.Position;
@@ -434,7 +490,7 @@ internal sealed partial class BattleSession
         var path = reachable[choice.Destination];
         PlannedStrategy = choice.StrategyId;
         Place(actor,path);
-        actor.Acted = true;
+        WriteLiveField(actor,31,LiveField(actor,31).GetValueOrDefault() | 6);
         return (path, choice.TargetId.HasValue ? Actor(choice.TargetId.Value) : null);
     }
 
@@ -453,8 +509,8 @@ internal sealed partial class BattleSession
 
     private void ResetActionFlags(BattleActor unit)
     {
-        int flags = World.Field(unit.Data.PersonId,31).GetValueOrDefault();
-        if ((flags & 6) != 0) World.SetField(unit.Data.PersonId,31,flags & ~6);
+        int flags = LiveField(unit,31).GetValueOrDefault();
+        if ((flags & 6) != 0) WriteLiveField(unit,31,flags & ~6);
     }
 
     public IEnumerable<PhaseChange> StartPhaseEffects()

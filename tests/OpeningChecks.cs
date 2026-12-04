@@ -209,6 +209,7 @@ internal static class OpeningChecks
         MagicStrategyChecks.Run(directory);
         StatStrategyChecks.Run(directory);
         ReactivationChecks.Run(directory);
+        AiRetreatChecks.Run(directory);
         WeatherStrategyChecks.Run(directory);
         AssassinationChecks.Run(directory);
         magic.CheckDamageModifiers(directory);

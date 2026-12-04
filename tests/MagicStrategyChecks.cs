@@ -87,6 +87,7 @@ internal static class MagicStrategyChecks
         Magic(caster,30);
         caster.Status = 8;
         int armour = caster.EquipmentExperience(1);
+        battle.WriteLiveField(enemy,31,0);
         Check(battle.PlanAndMove(enemy).Target == caster && battle.PlannedStrategy == 22,"AI chooses 暗鬼 at one fifth MP");
         var attack = battle.ExecutePlannedStrategy(enemy,caster)!;
         battle.FinishCast(attack);
@@ -104,8 +105,10 @@ internal static class MagicStrategyChecks
             battle.strategies[id].LearningLevels[enemy.Data.ClassId] = 1;
             Magic(recipient,40);
             recipient.Acted = false;
+            battle.WriteLiveField(enemy,31,0);
             Check(battle.PlanAndMove(enemy).Target == null,"AI reserves MP support for a unit that moved or acted");
             recipient.Acted = true;
+            battle.WriteLiveField(enemy,31,0);
             Check(battle.PlanAndMove(enemy).Target == recipient && battle.PlannedStrategy == id,"AI selects MP support: "+id);
             battle.FinishCast(battle.ExecutePlannedStrategy(enemy,recipient)!);
             Check(recipient.MP == 40+battle.strategies[id].Mp,"AI settles MP support: "+id);
@@ -116,6 +119,7 @@ internal static class MagicStrategyChecks
         recipient.AiMode = 2;
         recipient.Status = 2 | 0x20;
         Magic(recipient,40);
+        battle.WriteLiveField(recipient,31,0);
         Check(battle.PlanAndMove(recipient).Target == recipient && battle.PlannedStrategy == 62,
             "low-MP spellcaster selects 暝思 on itself");
     }

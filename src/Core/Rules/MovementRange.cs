@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using Wagang.Original;
+using Cell = (int X,int Y);
 
 namespace Wagang.Rules;
 
@@ -41,54 +42,16 @@ internal sealed class MovementRange
         IReadOnlySet<(int X, int Y)> allies,
         IReadOnlySet<(int X, int Y)> enemies)
     {
-        bool InBounds((int X, int Y) cell) =>
-            (uint)cell.X < (uint)map.Columns && (uint)cell.Y < (uint)map.Rows;
-
         var destinations = new Dictionary<(int X, int Y), List<(int X, int Y)>>();
-        if (!InBounds(origin))
+        if (!InBounds(map,origin))
             return destinations;
 
         destinations.Add(origin, []);
         if (budget <= 0 || TerrainCost(map, origin, mover) == Impassable)
             return destinations;
 
-        var controlled = new HashSet<(int X, int Y)>();
-        if (!mover.IgnoreControl)
-        {
-            foreach (var enemy in enemies)
-            {
-                if (!InBounds(enemy)) continue;
-                foreach (var direction in Directions)
-                    controlled.Add((enemy.X+direction.X,enemy.Y+direction.Y));
-            }
-        }
-
-        // The original flood expands equal-cost cells row by row, then tries up, right, down, left.
-        var frontier = new PriorityQueue<(int X, int Y), (int Cost, int Y, int X)>();
-        var costs = new Dictionary<(int X, int Y), int> { [origin] = 0 };
-        frontier.Enqueue(origin, (0, origin.Y, origin.X));
-
-        while (frontier.TryDequeue(out var cell, out var priority))
-        {
-            if (cell != origin && controlled.Contains(cell))
-                continue;
-
-            foreach (var direction in Directions)
-            {
-                (int X, int Y) next = (cell.X + direction.X, cell.Y + direction.Y);
-                if (!InBounds(next) || costs.ContainsKey(next) || enemies.Contains(next))
-                    continue;
-
-                byte cost = TerrainCost(map, next, mover);
-                if (cost == Impassable || cost > budget - priority.Cost)
-                    continue;
-
-                // Entry cost depends only on the destination, so the first discovery is cheapest.
-                int totalCost = priority.Cost + cost;
-                costs.Add(next, totalCost);
-                frontier.Enqueue(next, (totalCost, next.Y, next.X));
-            }
-        }
+        var controlled = ControlZones(map,mover,enemies);
+        var costs = Flood(map,origin,mover,budget,enemies,controlled);
 
         foreach (var destination in costs.Keys)
         {
@@ -119,6 +82,74 @@ internal sealed class MovementRange
         }
 
         return destinations;
+    }
+
+    private static bool InBounds(BattleMap map,Cell cell) =>
+        (uint)cell.X < (uint)map.Columns && (uint)cell.Y < (uint)map.Rows;
+
+    private static HashSet<Cell> ControlZones(BattleMap map,MovementProfile mover,IReadOnlySet<Cell> enemies)
+    {
+        var zones = new HashSet<Cell>();
+        if (mover.IgnoreControl) return zones;
+        foreach (var enemy in enemies)
+            if (InBounds(map,enemy))
+                foreach (var d in Directions) zones.Add((enemy.X+d.X,enemy.Y+d.Y));
+        return zones;
+    }
+
+    private Dictionary<Cell,int> Flood(BattleMap map,Cell origin,MovementProfile mover,int budget,
+        IReadOnlySet<Cell> enemies,IReadOnlySet<Cell>? controlled,Cell? until = null)
+    {
+        var costs = new Dictionary<Cell,int> { [origin] = 0 };
+        var frontier = new PriorityQueue<Cell,(int Cost,int Y,int X)>();
+        frontier.Enqueue(origin,(0,origin.Y,origin.X));
+        while (frontier.TryDequeue(out var cell,out var priority))
+        {
+            if (cell != origin && controlled?.Contains(cell) == true) continue;
+            foreach (var d in Directions)
+            {
+                Cell next = (cell.X+d.X,cell.Y+d.Y);
+                if (!InBounds(map,next) || costs.ContainsKey(next) || enemies.Contains(next)) continue;
+                byte cost = TerrainCost(map,next,mover);
+                if (cost == Impassable || cost > budget-priority.Cost) continue;
+                // Discovery order breaks ties when scoring AI destinations.
+                int total = priority.Cost+cost;
+                costs.Add(next,total);
+                if (next == until) return costs;
+                frontier.Enqueue(next,(total,next.Y,next.X));
+            }
+        }
+        return costs;
+    }
+
+    // 0x438308 floods from the leader; 0x437E2E descends that field from the acting unit.
+    internal Cell? Approach(BattleMap map,Cell start,Cell goal,MovementProfile mover,int budget,IReadOnlySet<Cell> enemies)
+    {
+        if (start == goal || !InBounds(map,goal) || TerrainCost(map,goal,mover) == Impassable) return null;
+        var zones = ControlZones(map,mover,enemies);
+        var costs = Flood(map,goal,mover,255,enemies,zones,start);
+        if (!costs.ContainsKey(start) && zones.Count != 0) costs = Flood(map,goal,mover,255,enemies,null,start);
+        if (!costs.ContainsKey(start)) return null;
+        Cell cell = start;
+        while (cell != goal)
+        {
+            int lowest = costs[cell];
+            Cell next = cell;
+            foreach (var d in Directions)
+            {
+                Cell neighbor = (cell.X+d.X,cell.Y+d.Y);
+                if (neighbor != goal && zones.Contains(neighbor)) continue;
+                if (costs.TryGetValue(neighbor,out int cost) && cost < lowest && TerrainCost(map,neighbor,mover) <= budget)
+                {
+                    lowest = cost;
+                    next = neighbor;
+                }
+            }
+            if (next == cell) break;
+            budget -= TerrainCost(map,next,mover);
+            cell = next;
+        }
+        return cell;
     }
 
     internal byte TerrainCost(BattleMap map, (int X, int Y) cell, MovementProfile mover)

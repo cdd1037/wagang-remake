@@ -168,7 +168,7 @@ internal sealed partial class BattleSession
         if (!caster.Active || !target.Active || (caster.Status & (4|8|0x40)) != 0 ||
             caster.MP < StrategyCost(caster,spell,from) || !SupportsStrategy(spell)) return false;
         if (spell.Id == 62 && caster.HP < 3) return false;
-        if (!(caster.Data.PlayerControlled ? KnowsCommandStrategy(caster,spell) : Learned(caster,spell))) return false;
+        if (!(caster.AiMode == 7 ? KnowsCommandStrategy(caster,spell) : Learned(caster,spell))) return false;
         if (SkipsStrategyPicker(spell.Id)) return target == caster && EligibleStrategyTarget(caster,spell,target);
         bool ally = (caster.Data.Side >= 2) == (target.Data.Side >= 2);
         if (ally != (spell.Side == 1)) return false;
@@ -186,7 +186,7 @@ internal sealed partial class BattleSession
         if (spell.Id is 44 or 45 or 57)
             return caster != target && (caster.AiMode == 7 ||
                 (target.Data.Side != 0 && (World.Field(target.Data.PersonId,31).GetValueOrDefault() & 6) != 0));
-        if (caster.Data.PlayerControlled) return true;
+        if (caster.AiMode == 7) return true;
         return spell.Id switch
         {
             20 => caster.HP < caster.MaxHP,

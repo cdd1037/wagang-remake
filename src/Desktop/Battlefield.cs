@@ -392,7 +392,7 @@ public partial class Battlefield : VBoxContainer
                 if (game.Actors.Any(actor => actor.Available)) break;
                 continue;
             }
-            while (game.AutomaticOrder().FirstOrDefault() is { } actor)
+            foreach (var actor in game.AutomaticOrder())
             {
                 var origin = actor.Position;
                 var (path,target) = game.PlanAndMove(actor);

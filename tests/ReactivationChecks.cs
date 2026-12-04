@@ -82,6 +82,11 @@ internal static class ReactivationChecks
         battle.combat.ChangeMagic(enemy.Data.PersonId,200);
         Check(!battle.CanCastAt(enemy,enemy.Position,spell,partner),"AI skips an ally that has not acted");
         battle.World.SetField(partner.Data.PersonId,31,4);
+        battle.Map.ScriptTerrain = (x,y) => (byte)((x,y) == partner.Position ? 18 : 0);
+        battle.AdvancePhase();
+        battle.AdvancePhase();
+        using var order = battle.AutomaticOrder().GetEnumerator();
+        Check(order.MoveNext() && order.Current == enemy,"skip the moved ally's earlier place in the phase");
         var plan = battle.PlanAndMove(enemy);
         Check(plan.Target == partner && battle.PlannedStrategy == 57,"AI scores and selects a moved-only ally");
         var automatic = battle.ExecutePlannedStrategy(enemy,partner);
@@ -89,6 +94,7 @@ internal static class ReactivationChecks
         battle.FinishCast(automatic!);
         Check(battle.World.Field(partner.Data.PersonId,31) == 0 && Flags(battle,enemySlotFlag) == 1,
             "AI restores the action and spends its own slot limit");
+        Check(order.MoveNext() && order.Current == partner,"战备 restarts the order and reaches the restored ally");
 
         var next = new BattleSession(directory,7,[new(0,38),new(137,38)]);
         battle.World.CopyCampaignTo(next.World,[0]);

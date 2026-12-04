@@ -1,14 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Cell = (int X,int Y);
 
 namespace Wagang.Rules;
 
 internal readonly record struct OpeningAiUnit(
-    int Id, int Side, (int X, int Y) Position, int Mode, int Status, int Hp, int MaxHp, int Family);
+    int Id, int Side, (int X, int Y) Position, int Mode, int Status, int Hp, int MaxHp, int Family, int ClassId);
 
 internal readonly record struct OpeningAiChoice((int X, int Y) Destination, int? TargetId, int? StrategyId = null);
 internal readonly record struct AiCast(int Target, int Strategy, int Score);
+internal sealed record AiRetreat(bool HasRoute,IReadOnlyDictionary<Cell,int> Bonuses);
 
 internal static class OpeningAi
 {
@@ -43,7 +45,7 @@ internal static class OpeningAi
     public static IEnumerable<OpeningAiUnit> ActionOrder(
         IEnumerable<OpeningAiUnit> units, Func<(int X, int Y), int> terrain)
     {
-        return units.Where(unit => unit.Hp > 0 && unit.Mode != 7).OrderBy(unit =>
+        return units.OrderBy(unit =>
         {
             if (IsHealingTerrain(terrain(unit.Position)))
                 return 0;
@@ -68,14 +70,15 @@ internal static class OpeningAi
         Func<(int X, int Y), int>? terrain = null,
         IReadOnlyDictionary<(int X, int Y), List<(int X, int Y)>>? longRange = null,
         Func<(int X, int Y), int>? moveCost = null,
-        Func<(int X, int Y), AiCast?>? bestCast = null)
+        Func<(int X, int Y), AiCast?>? bestCast = null,AiRetreat? retreat = null,int terrainBonus = 0)
     {
         var wait = new OpeningAiChoice(unit.Position, null);
-        if (unit.Hp <= 0 || unit.Mode is not (1 or 2 or 3) || (unit.Status & (Confusion | Lost)) != 0)
+        int mode = retreat != null ? 1 : unit.Mode;
+        if (unit.Hp <= 0 || mode is not (1 or 2 or 3) || (unit.Status & (Confusion | Lost)) != 0)
             return wait;
 
         var hostiles = units.Where(target => target.Hp > 0 && (target.Side >= 2) != (unit.Side >= 2)).ToArray();
-        if (hostiles.Length == 0)
+        if (hostiles.Length == 0 && retreat?.HasRoute != true)
             return wait;
 
         bool canAttack = (unit.Status & Fear) == 0;
@@ -110,21 +113,24 @@ internal static class OpeningAi
 
         OpeningAiChoice Decide((int X,int Y) pos, out int score)
         {
-            var target = AttackTarget(pos,out score);
-            if (bestCast?.Invoke(pos) is { } cast && cast.Score > Math.Max(0,score))
+            var target = AttackTarget(pos,out int physical);
+            score = Math.Max(0,physical);
+            var decision = new OpeningAiChoice(pos,target?.Id);
+            if (bestCast?.Invoke(pos) is { } cast && cast.Score > score)
             {
                 score = cast.Score;
-                return new(pos,cast.Target,cast.Strategy);
+                decision = new(pos,cast.Target,cast.Strategy);
             }
-            return new(pos,target?.Id);
+            bool healing = terrain != null && IsHealingTerrain(terrain(pos));
+            int approach = retreat?.Bonuses.GetValueOrDefault(pos) ?? 0;
+            int priority = healing && IsWounded(unit) && mode != 2 ? 50 : approach;
+            score = Math.Min(255,score + priority + (healing ? 8 : terrainBonus) + (pos == unit.Position && physical <= 0 ? 1 : 0));
+            return decision;
         }
 
         var best = Decide(unit.Position, out int bestScore);
-        if (unit.Mode == 2 || (unit.Status & Paralysis) != 0)
+        if (mode == 2 || (unit.Status & Paralysis) != 0)
             return best;
-
-        if (terrain != null && IsHealingTerrain(terrain(unit.Position)))
-            bestScore = Math.Max(0,bestScore) + (IsWounded(unit) ? 58 : 8);
 
         foreach (var cell in reachable.Keys)
         {
@@ -132,8 +138,6 @@ internal static class OpeningAi
                 continue;
 
             var action = Decide(cell,out int score);
-            if (terrain != null && IsHealingTerrain(terrain(cell)))
-                score = Math.Max(0,score) + (IsWounded(unit) ? 58 : 8);
             if (action.TargetId == null && !IsWounded(unit)) continue;
             if (score > bestScore)
             {
@@ -142,7 +146,7 @@ internal static class OpeningAi
             }
         }
 
-        if (best.TargetId != null || !canAttack || unit.Mode == 3 || bestScore >= 50)
+        if (retreat?.HasRoute == true || best.TargetId != null || !canAttack || mode == 3 || bestScore >= 50)
             return best;
 
         // Mode 1 searches beyond this turn's budget when no opponent is in reach.
@@ -182,8 +186,8 @@ internal static class OpeningAi
 
     private static bool IsHealingTerrain(int terrain) => terrain is >= 18 and <= 22;
 
-    private static bool IsWounded(OpeningAiUnit unit) =>
-        unit.Hp > 0 && unit.Hp <= (unit.Id < 0x400 ? unit.MaxHp * 2 / 5 : unit.MaxHp / 5);
+    internal static bool IsWounded(OpeningAiUnit unit) => unit.Hp > 0 && (unit.Id < 0x400
+        ? unit.Hp <= unit.MaxHp*2/5 : unit.ClassId != 0x31 && unit.Family != 0x32 && unit.Hp <= unit.MaxHp/5);
 
     internal static int PhysicalScore(
         OpeningAiUnit unit, OpeningAiUnit target, int expected,bool commander)

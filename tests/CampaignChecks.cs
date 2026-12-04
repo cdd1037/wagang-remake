@@ -120,7 +120,7 @@ internal static class CampaignChecks
                         foreach (var e in secondBattle.CheckEvents()) Play(secondBattle,e,1);
                         foreach (var effect in secondBattle.StartPhaseEffects()) { }
                         if (secondBattle.Phase == OpeningPhase.Player) continue;
-                        while (!secondBattle.Stopped && secondBattle.AutomaticOrder().FirstOrDefault() is {} actor)
+                        foreach (var actor in secondBattle.AutomaticOrder())
                         {
                             var (_,target) = secondBattle.PlanAndMove(actor);
                             if (target != null)
