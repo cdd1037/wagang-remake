@@ -82,9 +82,11 @@ internal sealed class OfficerRecords
         return engine.TextAt(engine.IntAt(0x48bc20+kind*4));
     }
 
-    public string ItemUse(int id)
+    public string ItemUse(int id) => ItemEffectName(engine,items[id*25+17]);
+
+    internal static string ItemEffectName(NativeResources engine,int type)
     {
-        int code = items[id*25+17]-18;
+        int code = type-18;
         if (code < 0) return "";
         int table = code < 60 ? 0x48bc50+code*4 : 0x410f50+(code-63)*4;
         return engine.TextAt(engine.IntAt(table));

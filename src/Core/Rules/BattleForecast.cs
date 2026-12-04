@@ -24,6 +24,8 @@ internal sealed partial class BattleSession
         }
         if (Input != PlayerInput.CommandTarget || pendingCommand == null || !InCommandRange(source,pendingCommand,cell))
             return null;
+        if (pendingCommand.Kind == BattleCommandKind.Handover)
+            return target.Data.Side < 2 ? new(0,0,World.ItemTypeName(ItemType(pendingCommand.Id)),Support:true) : null;
         if (pendingCommand.Kind == BattleCommandKind.Item)
         {
             if ((source.Data.Side >= 2) != (target.Data.Side >= 2)) return null;

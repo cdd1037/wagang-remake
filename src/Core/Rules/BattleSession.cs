@@ -299,23 +299,39 @@ internal sealed partial class BattleSession
             {
                 score = target.HP*5 <= target.MaxHP*2 ? spell.Id switch { 40 => 55, 43 => 60, _ => 50 } : 0;
             }
+            else if (spell.Id is 46 or 47)
+            {
+                score = target.Status switch
+                {
+                    2 when target.AiMode is not (2 or 3) => 30,
+                    4 when OffensiveStat(target) == 2 => 35,
+                    8 => 40,
+                    _ => 5
+                };
+                if (spell.Area != 0)
+                {
+                    var nearby = ExtraStrategyTargets(caster,from,spell,target).ToArray();
+                    score += nearby.Length == 0 ? -4 : 3 * nearby.Count(unit => unit.Status != 0);
+                }
+            }
             else if (spell.Id is >= 0 and <= 8 or >= 10 and <= 13 or >= 15 and <= 20 or >= 33 and <= 36)
             {
                 int damage = PreviewStrategyAmount(caster,spell,target);
                 score = damage >= target.HP ? 76 : damage*10 >= target.MaxHP*3 ? 30 : damage*10 >= target.MaxHP ? 10 : 1;
                 if (damage < target.HP && spell.Id is 33 or 34 && target.HP*100/target.MaxHP >= 40) score += 8;
-                if (spell.Area != 0)
-                {
-                    bool any = false;
-                    int extra = 0;
-                    foreach (var unit in ExtraStrategyTargets(spell,from,target))
-                    {
-                        any = true;
-                        if (SuitableStrategyTerrain(caster,spell,unit))
-                            extra += unit.Data.PersonId == caster.Data.TargetPerson ? 6 : 3;
-                    }
-                    score = any ? score+extra : Math.Max(0,score-4);
-                }
+                if (damage < target.HP && spell.Id is 35 or 36 &&
+                    Math.Max(Math.Abs(target.Position.X-caster.Position.X),Math.Abs(target.Position.Y-caster.Position.Y)) > 1) score += 10;
+                score = ScoreOffensiveArea(caster,from,spell,target,score);
+            }
+            else if (spell.Id is 31 or 32)
+            {
+                if (SpellHitChance(caster,spell,target) < 35) continue;
+                score = ScoreOffensiveArea(caster,from,spell,target,target.HP*5 >= target.MaxHP*4 ? 30 : 15);
+            }
+            else if (spell.Id == 37)
+            {
+                if (target.Data.Family is not (8 or 9 or 10 or 11 or 18 or 19 or 20) || SpellHitChance(caster,spell,target) < 60) continue;
+                score = target.HP*5 >= target.MaxHP*4 ? 22 : 15;
             }
             else continue; // 说词 and 聚气 are outside the native AI's scored strategy set.
             if (score <= 0) continue;

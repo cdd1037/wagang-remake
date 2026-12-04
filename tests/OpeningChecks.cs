@@ -181,12 +181,15 @@ internal static class OpeningChecks
                 "quiet rewards and absent recipients omit the presentation");
         }
 
+        HandoverChecks.Run(directory);
         StartBattle(directory).CheckMovementGear();
         StartBattle(directory).CheckPhysicalPlayback();
         Console.WriteLine("Passed grouped attacks, piercing, follow-up, counter and growth playback records.");
         var magic = StartBattle(directory);
         magic.CheckStrategies();
         ElementStrategyChecks.Run(directory);
+        AilmentStrategyChecks.Run(directory);
+        StatStrategyChecks.Run(directory);
         magic.CheckDamageModifiers(directory);
         Console.WriteLine("Passed terrain rejection and deferred strategy settlement.");
         return (field, clearedBattle ?? throw new InvalidOperationException("Missing victory checkpoint."));

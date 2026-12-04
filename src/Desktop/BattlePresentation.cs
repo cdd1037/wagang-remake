@@ -742,6 +742,33 @@ public partial class BattleBoard
         finally { ClearPresentation(); }
     }
 
+    private async Task RaiseItemIcon(BattleActor unit,int firstOffset,int step,int ticks)
+    {
+        for (int tick = 0; tick < ticks; tick++)
+        {
+            itemOrigin = Pixel(unit.Position)+new Vector2(8,7-firstOffset-step*tick);
+            await Hold(0.05);
+        }
+        await Hold(0.25);
+    }
+
+    internal async Task ShowHandover(BattleActor giver,BattleActor recipient,int id,Action focusTarget)
+    {
+        presenting = true;
+        try
+        {
+            React(giver,giver.Facing,false);
+            itemPicture = effects.Item(id);
+            itemAlpha = 1;
+            await RaiseItemIcon(giver,8,8,3);
+            Stand(giver,giver.Facing);
+            focusTarget();
+            PlaySound(14);
+            await RaiseItemIcon(recipient,0,1,8);
+        }
+        finally { ClearPresentation(); }
+    }
+
     internal async Task ShowReceivedItem(BattleActor recipient, int id)
     {
         try
@@ -750,12 +777,7 @@ public partial class BattleBoard
             itemPicture = effects.Item(id);
             itemAlpha = 1;
             PlaySound(14);
-            for (int tick = 0; tick < 8; tick++)
-            {
-                itemOrigin = Pixel(recipient.Position)+new Vector2(8,7-tick);
-                await Hold(0.05);
-            }
-            await Hold(0.25);
+            await RaiseItemIcon(recipient,0,1,8);
         }
         finally { itemPicture = null; EndPose(recipient); QueueRedraw(); }
     }

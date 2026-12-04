@@ -15,6 +15,7 @@ public partial class Battlefield
     private Button skillButton = null!;
     private Button siegeButton = null!;
     private Button strategyButton = null!;
+    private Button giveButton = null!;
     private Button itemButton = null!;
     private PanelContainer commandPanel = null!;
     private VBoxContainer commandRows = null!;
@@ -30,10 +31,10 @@ public partial class Battlefield
         frame.SetBorderWidthAll(1);
         foreach (var side in new[]{Side.Left,Side.Right,Side.Top,Side.Bottom}) frame.SetContentMargin(side,1);
         commandPanel.AddThemeStyleboxOverride("panel",frame);
-        Button Insert(string name,string caption,int index,Func<Task>? action)
+        Button Insert(string name,string caption,int index,Func<Task> action)
         {
-            var button = new Button { Name = name, Text = caption, Disabled = action == null };
-            if (action != null) button.Pressed += () => Run(action);
+            var button = new Button { Name = name, Text = caption };
+            button.Pressed += () => Run(action);
             bar.AddChild(button);
             bar.MoveChild(button,index);
             return button;
@@ -41,7 +42,7 @@ public partial class Battlefield
         skillButton = Insert("Special","绝招",1,() => BeginCommand(new(BattleCommandKind.Special)));
         siegeButton = Insert("Siege","围攻",2,StartSiege);
         strategyButton = Insert("Strategy","策略",3,() => PickCommand(BattleCommandKind.Strategy));
-        Insert("Give","交给",4,null); // 管毅在首战没有可交给的辅助装备。
+        giveButton = Insert("Give","交给",4,() => PickCommand(BattleCommandKind.Handover));
         itemButton = Insert("Item","道具",5,() => PickCommand(BattleCommandKind.Item));
         foreach (var button in bar.GetChildren().OfType<Button>().Where(b => b.Visible))
         {
@@ -130,6 +131,7 @@ public partial class Battlefield
         siegeButton.Disabled = !game.CanSelectSiege();
         // wagan.wa 0x43E0DE and 0x43E0F5 set these before the command window opens.
         strategyButton.Disabled = game.CommandStrategies(unit).Count == 0;
+        giveButton.Disabled = !game.CanHandover(unit);
         itemButton.Disabled = !game.Consumables().Any();
         PositionCommandPanel();
     }
@@ -148,14 +150,25 @@ public partial class Battlefield
     private async Task PickCommand(BattleCommandKind kind)
     {
         if (game?.Selected is not {} actor) return;
-        bool isItem = kind == BattleCommandKind.Item;
+        bool handover = kind == BattleCommandKind.Handover;
+        if (handover && !BattleSession.UsesHandoverBag(actor))
+        {
+            await BeginCommand(new(kind,actor.Equipment(2)));
+            return;
+        }
+        bool isItem = kind != BattleCommandKind.Strategy;
         if (!isItem && (actor.Status & 4) != 0)
         {
             await Dialog("策略","正处于穷计状态。");
             return;
         }
         var rows = new List<(int Id,string Name,string Effect,int Number,bool Enabled,int Icon)>();
-        if (isItem)
+        if (handover)
+        {
+            foreach (int id in game.HandoverItems(actor))
+                rows.Add((id,game.ItemName(id),OfficerData.ItemUse(id),game.Rewards[id],true,game.ItemIcon(id)));
+        }
+        else if (isItem)
         {
             foreach (int id in game.Consumables())
                 rows.Add((id,game.ItemName(id),game.ItemEffect(id),game.Rewards[id],BattleSession.CanUseItemType(id),game.ItemIcon(id)));
@@ -168,7 +181,7 @@ public partial class Battlefield
         var picker = new Window { Visible = false, Exclusive = true };
         AddChild(picker);
         var layout = chromeArt!.Layout(isItem ? 242 : 282);
-        layout.SetUpWindow(picker,Theme,isItem ? "道具" : "策略");
+        layout.SetUpWindow(picker,Theme,handover ? "交给" : isItem ? "道具" : "策略");
         var answer = new TaskCompletionSource<int?>();
         layout.Button(2,() => answer.TrySetResult(null));
         picker.CloseRequested += () => answer.TrySetResult(null);
@@ -246,7 +259,10 @@ public partial class Battlefield
     {
         if (game?.TargetKind is not {} kind) return false;
         game.Cancel();
-        if (kind != BattleCommandKind.Special) await PickCommand(kind);
+        if (kind == BattleCommandKind.Handover) board.PlaySound(1);
+        if (kind is BattleCommandKind.Strategy or BattleCommandKind.Item ||
+            (kind == BattleCommandKind.Handover && BattleSession.UsesHandoverBag(game.Selected!)))
+            await PickCommand(kind);
         return true;
     }
 
@@ -255,6 +271,12 @@ public partial class Battlefield
         if (game?.Input != PlayerInput.CommandTarget) return false;
         var actor = game.Selected!;
         var target = game.At(pos);
+        if (game.TargetKind == BattleCommandKind.Handover)
+        {
+            bool inRange = game.AttackCells.Contains(pos);
+            if (target == actor || (target == null && inRange)) return true;
+            if (!inRange || target?.Data.Side >= 2) board.PlaySound(2);
+        }
         var before = (HP:target?.HP ?? 0, MP:target?.MP ?? 0, Level:target?.Level ?? 0, Sprite:target?.Data.Sprite ?? 0);
         var result = game.UseCommand(pos);
         if (!result.Completed)
@@ -279,6 +301,12 @@ public partial class Battlefield
         }
         else if (result.Cast is {} cast)
             await PresentCast(actor,target!,cast);
+        else if (result.HandoverItemId is {} accessory)
+        {
+            FocusCell(actor.Position);
+            await board.ShowHandover(actor,target!,accessory,() => FocusCell(pos));
+            await messages.Talk(result.Text,true,1,SkipCaption,isNotice:true);
+        }
         else if (result.ItemId is {} item)
         {
             FocusCell(actor.Position);

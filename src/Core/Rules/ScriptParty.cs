@@ -167,7 +167,7 @@ internal sealed partial class ScriptWorld
         SetField(id,field+2,xp);
     }
 
-    private bool CanEquip(int id,int cls,int item,int slot)
+    internal bool CanEquip(int id,int cls,int item,int slot)
     {
         int kind = items[item*25+17];
         int category = kind < 14 ? 0 : kind < 18 ? 1 : kind is < 63 or > 80 ? 2 : 3;

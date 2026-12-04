@@ -8,7 +8,7 @@ using Cell = (int X, int Y);
 namespace Wagang.Rules;
 
 internal sealed record StrategyImpact(BattleActor Unit, int HealthChange, string Description,
-    bool Poison = false, int RaisedStats = 0, int LoweredStats = 0);
+    int AppliedStatus = 0, int RaisedStats = 0, int LoweredStats = 0, int ClearedStatus = 0);
 internal sealed record StrategyCast(BattleActor Caster, BattleStrategy Spell, IReadOnlyList<StrategyImpact> Impacts)
 {
     public StrategyImpact[] SettlementOrder { get; } = Impacts.OrderBy(i => i.Unit.Position.Y)
@@ -93,7 +93,7 @@ internal sealed partial class BattleSession
     }
 
     internal static bool SupportsStrategy(BattleStrategy spell) =>
-        spell.Id is >= 0 and <= 20 or 25 or 27 or 33 or >= 39 and <= 43 or 49 or 55 or 61 or 63;
+        spell.Id is >= 0 and <= 20 or >= 23 and <= 37 or >= 39 and <= 43 or >= 46 and <= 56 or 61 or 63;
 
     // wagan.wa 0x5281C0 preserves the map-wide code. Only Su Lie receives the override.
     public static int EffectiveCastRange(BattleActor caster,BattleStrategy spell) =>
@@ -113,17 +113,20 @@ internal sealed partial class BattleSession
         int pid = caster.Data.PersonId;
         if (spell.Effect == 0 && WeatherKind > 1 && combat.EquipmentEffect(pid,50) == null) return false;
         if (!FitsTerrain(spell,Terrain(dest)) && combat.EquipmentEffect(pid,50) == null) return false;
+        return EligibleStrategyTarget(caster,spell,target);
+    }
+
+    private bool EligibleStrategyTarget(BattleActor caster,BattleStrategy spell,BattleActor target)
+    {
         if (caster.Data.PlayerControlled) return true;
         return spell.Id switch
         {
             20 => caster.HP < caster.MaxHP,
-            25 => combat.Buff(target.Data.PersonId,4) != 2,
-            27 => combat.Buff(target.Data.PersonId,0) != 2,
-            33 => (target.Status & 16) == 0,
+            >= 23 and <= 30 => target.Buff(StrategyStat(spell.Id,target)) != 2,
+            >= 31 and <= 37 => (target.Status & StrategyAilment(spell.Id)) == 0,
             >= 39 and <= 43 => target.HP < target.MaxHP,
-            49 => combat.Buff(target.Data.PersonId,3) < 4,
-            55 => combat.Buff(target.Data.PersonId,1) < 4,
-            61 => combat.Buff(target.Data.PersonId,0) < 4,
+            46 or 47 => target.Status != 0,
+            >= 49 and <= 56 or 61 => target.Buff(StrategyStat(spell.Id,target)) < 4,
             _ => true
         };
     }
@@ -137,6 +140,32 @@ internal sealed partial class BattleSession
         _ => true
     };
 
+    private static int OffensiveStat(BattleActor target) => target.Data.Family is 8 or 9 or 10 or 18 ? 2 : 0;
+
+    // 0x420BBD reads one stat for eligibility, even if the subsequent effect raises two.
+    private static int StrategyStat(int id,BattleActor target) => id switch
+    {
+        23 or 24 or 49 or 50 => 3,
+        25 or 26 or 51 or 52 => 4,
+        27 or 28 or 53 or 54 or 61 or 63 => OffensiveStat(target),
+        29 or 30 or 55 or 56 => 1,
+        48 => 5,
+        _ => throw new ArgumentOutOfRangeException(nameof(id))
+    };
+
+    private static readonly string[] StatNames = ["攻击","防御","精神","反应","士气","机动"];
+
+    private static StrategyImpact StatImpact(int id,BattleActor target)
+    {
+        int mask = 1 << StrategyStat(id,target);
+        bool up = id >= 48;
+        if (id is 53 or 54 or 61 or 63 && target.Data.ClassId is >= 24 and <= 26 or 50)
+            mask = (1 << 0) | (1 << 2);
+        if (id == 63) mask |= (1 << 1) | (1 << 3) | (1 << 4);
+        string names = string.Join("、",StatNames.Where((_,index) => (mask & (1 << index)) != 0));
+        return new(target,0,names + (up ? "上升" : "下降"),RaisedStats:up ? mask : 0,LoweredStats:up ? 0 : mask);
+    }
+
     private int StrategyDamage(BattleActor caster, BattleStrategy spell, BattleActor target)
     {
         int casterId = caster.Data.PersonId, targetId = target.Data.PersonId;
@@ -149,6 +178,7 @@ internal sealed partial class BattleSession
         if (spell.Id == 20 && caster.Data.Family == 12) damage *= 2;
         if (spell.Effect is 0 or 3)
             damage += damage * (combat.EquipmentEffect(casterId,spell.Effect == 0 ? 47 : 48) ?? 0) / 100;
+        if (casterId == 22 && spell.Id is >= 20 and <= 37) damage += damage/2; // 徐茂功·秘计, 0x43C283
         return damage - damage * (combat.EquipmentEffect(targetId,59) ?? 0) / 100;
     }
 
@@ -163,22 +193,24 @@ internal sealed partial class BattleSession
     public int PreviewStrategyAmount(BattleActor caster,BattleStrategy spell,BattleActor target) => spell.Id switch
     {
         >= 39 and <= 43 => HealingAmount(caster,spell,target,preview:true),
-        >= 0 and <= 20 or 33 => Math.Clamp(StrategyDamage(caster,spell,target),1,Math.Max(1,target.HP)),
+        >= 0 and <= 20 or >= 33 and <= 36 => Math.Clamp(StrategyDamage(caster,spell,target),1,Math.Max(1,target.HP)),
         _ => 0
     };
 
     internal int SpellHitChance(BattleActor caster,BattleStrategy spell,BattleActor target,bool forecast = false)
     {
         int c = caster.Data.PersonId,t = target.Data.PersonId;
-        if (spell.Id is >= 39 and <= 43 or 49 or 55 or 61 or 63 || ((target.Status & 8) != 0 && spell.Id != 9)) return 100;
+        if (t == 137 || !EligibleStrategyTarget(caster,spell,target)) return 0; // 杜伏威·金刚, 0x43B7B9
+        if (spell.Id is >= 39 and <= 43 or >= 46 and <= 56 or 61 or 63 || ((target.Status & 8) != 0 && spell.Id != 9)) return 100;
         int a = combat.Spirit(c) + combat.Stat(c,4), b = Math.Max(3,combat.Spirit(t)+combat.Stat(t,4));
         int chance = a >= 2*b ? 100 : a >= b ? 90+(a-b)*10/b
             : a >= b/2 ? 60+(a-b/2)*30/(b/2) : 30+Math.Max(0,a-b/3)*30/(b/3);
         chance = spell.Id switch
         {
-            1 or 2 or 6 or 7 or 11 or 13 or 14 or 16 or 25 or 33 => chance*9/10,
-            3 or 8 or 18 or 27 => chance*4/5,
-            4 or 20 => chance*3/5,
+            1 or 2 or 6 or 7 or 11 or 13 or 14 or 16 or 23 or 25 or 33 => chance*9/10,
+            3 or 8 or 18 or 24 or 26 or 27 or 29 or 31 or 34 or 35 or 37 => chance*4/5,
+            4 or 20 or 28 or 30 or 36 => chance*3/5,
+            32 => chance/2,
             9 => target.Data.Slot == 0 || t == Opening.BossId ? 0 : chance/3,
             _ => chance
         };
@@ -225,10 +257,15 @@ internal sealed partial class BattleSession
         }
     }
 
-    private IEnumerable<BattleActor> ExtraStrategyTargets(BattleStrategy spell,Cell from,BattleActor target)
+    private IEnumerable<BattleActor> ExtraStrategyTargets(BattleActor caster,Cell from,BattleStrategy spell,BattleActor target)
     {
-        foreach (var cell in ExtraStrategyCells(spell.Area,from,target.Position))
-            if (At(cell) is {} unit && (unit.Data.Side >= 2) == (target.Data.Side >= 2)) yield return unit;
+        // AI evaluates a cast from each reachable cell before actually moving the caster.
+        var center = target == caster ? from : target.Position;
+        foreach (var cell in ExtraStrategyCells(spell.Area,from,center))
+        {
+            var unit = cell == from ? caster : cell == caster.Position ? null : At(cell);
+            if (unit != null && (unit.Data.Side >= 2) == (target.Data.Side >= 2)) yield return unit;
+        }
     }
 
     private IEnumerable<BattleActor> HurricaneTargets(BattleActor caster,BattleStrategy spell) =>
@@ -241,7 +278,7 @@ internal sealed partial class BattleSession
     private StrategyCast CastStrategy(BattleActor caster,BattleStrategy spell,BattleActor target)
     {
         var targets = spell.Id == 14 ? HurricaneTargets(caster,spell) :
-            ExtraStrategyTargets(spell,caster.Position,target).Where(u => SuitableStrategyTerrain(caster,spell,u)).Prepend(target);
+            ExtraStrategyTargets(caster,caster.Position,spell,target).Where(u => SuitableStrategyTerrain(caster,spell,u)).Prepend(target);
         if (caster != target) caster.Face(caster.Position,target.Position);
         if (pendingCast != null) throw new InvalidOperationException("上一次策略尚未结算。");
         variables[ScriptWorld.CombatPerson] = caster.Data.PersonId;
@@ -260,8 +297,9 @@ internal sealed partial class BattleSession
             var unit = hit.Unit;
             int pid = unit.Data.PersonId;
             combat.ChangeHealth(pid,hit.HealthChange);
-            if (hit.Poison) unit.Status |= 16;
-            for (int stat = 0; stat < 5; stat++)
+            unit.Status |= hit.AppliedStatus;
+            unit.Status &= ~hit.ClearedStatus;
+            for (int stat = 0; stat < 6; stat++)
             {
                 if ((hit.RaisedStats & (1 << stat)) != 0) combat.ChangeBuff(pid,stat,true);
                 if ((hit.LoweredStats & (1 << stat)) != 0) combat.ChangeBuff(pid,stat,false);
@@ -286,26 +324,14 @@ internal sealed partial class BattleSession
             case >= 39 and <= 43:
                 int heal = HealingAmount(caster,spell,target,preview:false);
                 return new(target,heal,$"兵力 +{heal}");
-            case 25 or 27:
+            case 46 or 47:
                 if (!SpellHits(caster,spell,target)) return new(target,0,"未命中");
-                return new(target,0,spell.Id == 25 ? "士气下降" : "攻击下降",LoweredStats:1 << (spell.Id == 25 ? 4 : 0));
-            case 49 or 55 or 61:
-                int stat = spell.Id switch { 49 => 3,55 => 1,_ => 0 };
-                return new(target,0,spell.Id switch { 49 => "反应上升",55 => "防御上升",_ => "攻击上升" },RaisedStats:1 << stat);
-            case 63:
-                return new(target,0,"反应、士气、攻击、防御上升",RaisedStats:0b11011);
+                return new(target,0,"解除异常状态",ClearedStatus:0x7e);
+            case >= 23 and <= 30 or >= 48 and <= 56 or 61 or 63:
+                if (spell.Id < 61 && !SpellHits(caster,spell,target)) return new(target,0,"未命中");
+                return StatImpact(spell.Id,target);
             default:
-                bool poisoned = spell.Id == 33 && SpellHits(caster,spell,target);
-                int loss = 0;
-                if (SpellHits(caster,spell,target))
-                {
-                    int r = combat.Roll(7);
-                    int damage = Math.Max(1, StrategyDamage(caster,spell,target) + (r>2 ? r-2 : -r));
-                    loss = Math.Min(target.HP,damage);
-                }
-                poisoned &= loss < target.HP;
-                string description = (loss == 0 ? "未命中" : $"兵力 −{loss}") + (poisoned ? "　中毒" : "");
-                return new(target,-loss,description,Poison:poisoned);
+                return RollOffensiveImpact(caster,spell,target);
         }
     }
 }

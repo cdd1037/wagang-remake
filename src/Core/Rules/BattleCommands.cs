@@ -6,11 +6,11 @@ using Cell = (int X, int Y);
 
 namespace Wagang.Rules;
 
-internal enum BattleCommandKind { Item, Strategy, Special }
+internal enum BattleCommandKind { Item, Strategy, Special, Handover }
 internal sealed record BattleCommand(BattleCommandKind Kind, int Id = -1);
 internal sealed record CommandResult(bool Completed, string Text, CombatHit? Hit = null,
     StrategyCast? Cast = null, int? ItemId = null, string ItemOutcome = "",
-    bool RaiseAttack = false, bool LowerAttack = false, bool ReopenStrategies = false);
+    bool RaiseAttack = false, bool LowerAttack = false, bool ReopenStrategies = false, int? HandoverItemId = null);
 
 internal sealed partial class BattleSession
 {
@@ -47,6 +47,9 @@ internal sealed partial class BattleSession
         if (Input != PlayerInput.Command || Selected is not { Available: true } actor) return "当前无法下达命令。";
         switch (command.Kind)
         {
+            case BattleCommandKind.Handover:
+                if (!CanHandover(actor) || !HandoverItems(actor).Contains(command.Id)) return "没有可交出的辅助装备。";
+                break;
             case BattleCommandKind.Item:
                 if (!CanUseItemType(command.Id) || rewards.GetValueOrDefault(command.Id) < 1) return "没有可使用的道具。";
                 break;
@@ -74,6 +77,7 @@ internal sealed partial class BattleSession
         int x = dest.X - actor.Position.X,y = dest.Y - actor.Position.Y;
         return command.Kind switch
         {
+            BattleCommandKind.Handover => OpeningCombat.InRange(1,x,y),
             BattleCommandKind.Item => OpeningCombat.InRange(1,x,y,true),
             BattleCommandKind.Strategy when command.Id == 14 => dest == actor.Position,
             BattleCommandKind.Strategy => OpeningCombat.InRange(EffectiveCastRange(actor,strategies[command.Id]),x,y,strategies[command.Id].Side == 1),
@@ -103,6 +107,11 @@ internal sealed partial class BattleSession
         bool raiseAttack = false, lowerAttack = false;
         switch (action.Kind)
         {
+            case BattleCommandKind.Handover:
+                if (!friendly) return new(false,"这是敌军部队。");
+                if (TryHandover(actor,target,action.Id) is {} handoverError) return new(false,handoverError);
+                result = $"交出{ItemName(action.Id)}";
+                break;
             case BattleCommandKind.Item:
                 if (!friendly) return new(false,"这是敌军部队。");
                 if (rewards.GetValueOrDefault(action.Id) < 1) return new(false,"没有可使用的道具。");
@@ -141,7 +150,8 @@ internal sealed partial class BattleSession
         }
         pendingCommand = null;
         Input = PlayerInput.Command;
-        return new(true,result,hit,cast,action.Kind == BattleCommandKind.Item ? action.Id : null,itemOutcome,raiseAttack,lowerAttack && target.Active);
+        return new(true,result,hit,cast,action.Kind == BattleCommandKind.Item ? action.Id : null,itemOutcome,raiseAttack,
+            lowerAttack && target.Active,HandoverItemId:action.Kind == BattleCommandKind.Handover ? action.Id : null);
     }
 
     private static string? ItemGrowthRefusal(int type,BattleActor target)

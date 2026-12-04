@@ -27,6 +27,7 @@ internal sealed partial class ScriptWorld
         return OriginalText.ReadField(bytes);
     }
     internal int Speaker(string name) => speakers.GetValueOrDefault(name,-1);
+    internal string ItemTypeName(int type) => OfficerRecords.ItemEffectName(native,type);
     internal void SetPortraitFlags(int value)
     {
         int flags = values.GetValueOrDefault(0x4b0781) & 0xf0;
@@ -512,7 +513,14 @@ internal sealed partial class OpeningCombat
             case >= 9 and <= 13: u.Raw[f-9] = v; break;
             case 18: u.Level = Math.Clamp(v,1,70); break;
             case 19: u.Experience = v; break;
-            case >= 20 and <= 26: u.Gear.SetScriptField(f-20,v); break;
+            case >= 20 and <= 26:
+                u.Gear.SetScriptField(f-20,v);
+                if (f == 26)
+                {
+                    u.Health = Math.Min(u.Health,u.MaxHealth);
+                    u.Magic = Math.Min(u.Magic,u.MaxMagic);
+                }
+                break;
             default: return false;
         }
         return true;
