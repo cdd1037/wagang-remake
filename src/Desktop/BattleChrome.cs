@@ -11,6 +11,10 @@ namespace Wagang.Desktop;
 public partial class Battlefield
 {
     private const string DisplaySettings = "user://battle-display.cfg";
+    private const string SaveFolder = "user://battles";
+    private const string AutosaveFolder = SaveFolder+"/auto";
+    private const int SwitchSaveList = -2;
+    private readonly BattleAutosave autosave = new();
     private const int PickDirectory = 50001;
     private static readonly (int Id, string Caption)[] Tools =
     [
@@ -333,13 +337,15 @@ public partial class Battlefield
 
     private async Task ChooseBattleSave(bool writing)
     {
-        const string folder = "user://battles";
         try
         {
-            Directory.CreateDirectory(ProjectSettings.GlobalizePath(folder));
-            int? slot = await PickSaveSlot(folder,writing);
+            Directory.CreateDirectory(ProjectSettings.GlobalizePath(SaveFolder));
+            bool automatic = false;
+            int? slot;
+            while ((slot = await PickSaveSlot(writing,automatic)) == SwitchSaveList) automatic = !automatic;
             if (slot == null) return;
-            string? file = slot < 0 ? await PickNamedSave(folder,writing) : $"{folder}/SV{slot:D2}.wgb";
+            string folder = automatic ? AutosaveFolder : SaveFolder;
+            string? file = slot < 0 ? await PickNamedSave(SaveFolder,writing) : $"{folder}/SV{slot:D2}.wgb";
             if (file == null) return;
             string path = ProjectSettings.GlobalizePath(file);
             if (writing && slot >= 0 && File.Exists(path) &&
@@ -386,18 +392,24 @@ public partial class Battlefield
         finally { picker.Hide(); picker.QueueFree(); }
     }
 
-    private async Task<int?> PickSaveSlot(string folder,bool writing)
+    private async Task<int?> PickSaveSlot(bool writing,bool automatic)
     {
         var art = chromeArt!;
         var layout = art.Layout(writing ? 338 : 337);
         var window = new Window { Visible = false,Exclusive = true };
         AddChild(window);
-        layout.SetUpWindow(window,Theme);
+        layout.SetUpWindow(window,Theme,automatic ? "读取自动存档" : null);
         var answer = new TaskCompletionSource<int?>();
         void Cancel() => answer.TrySetResult(null);
         layout.Button(2,Cancel);
         var browse = layout.Place(layout.Bounds(2) with { X = 4 },new Button { Text = "选择文件…" });
         browse.Pressed += () => answer.TrySetResult(-1);
+        if (!writing)
+        {
+            var bounds = layout.Bounds(2);
+            var toggle = layout.Place(bounds with { X = (short)(bounds.Width+8) },new Button { Text = automatic ? "手动存档" : "自动存档" });
+            toggle.Pressed += () => answer.TrySetResult(SwitchSaveList);
+        }
         window.CloseRequested += Cancel;
         window.WindowInput += ev => { if (ev.IsActionPressed("ui_cancel")) { window.SetInputAsHandled(); Cancel(); } };
         var list = layout.Place(layout.Bounds(1487),new Tree { Columns = 3,HideRoot = true,
@@ -412,7 +424,9 @@ public partial class Battlefield
         }
         var root = list.CreateItem();
         var occupied = new List<(TreeItem Row,string Path)>();
-        for (int i=0;i<100;i++)
+        string folder = automatic ? AutosaveFolder : SaveFolder;
+        int slots = automatic ? BattleAutosave.SlotCount : 100;
+        for (int i=0;i<slots;i++)
         {
             var row = list.CreateItem(root);
             row.SetMetadata(0,i);

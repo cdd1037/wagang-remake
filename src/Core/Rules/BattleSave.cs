@@ -11,8 +11,11 @@ internal sealed partial class BattleSession
 {
     private readonly byte[] originalDigest;
     public int Music { get; private set; } = 255;
-    public bool CanSave => variables.GetValueOrDefault(0x4ce004,1) != 0 && (Outcome == BattleOutcome.Victory || (!Stopped && Phase == OpeningPhase.Player)) && Input == PlayerInput.SelectUnit
+    private int SavingPermission => variables.GetValueOrDefault(0x4ce004,1);
+    public bool CanSave => SavingPermission != 0 && (Outcome == BattleOutcome.Victory || (!Stopped && Phase == OpeningPhase.Player)) && Input == PlayerInput.SelectUnit
         && Selected == null && pendingCast == null;
+    // The 0x44E1C0 phase-end hook checks only the low byte of the manual save switch.
+    internal bool CanAutosave => !Stopped && CanSave && (byte)SavingPermission != 0;
 
     private static byte[] OriginalDigest(string directory,int battleNumber)
     {
@@ -115,6 +118,7 @@ internal sealed partial class BattleSession
         if (next.Outcome == BattleOutcome.Victory) next.VictoryText = r.ReadString();
         next.Aftermath = AftermathProgress.Read(r);
         if (stream.Position != stream.Length) throw new InvalidDataException("战场存档尾部数据无效。");
+        if (next.SavingPermission != 1) next.SetScriptSaving(1); // Native load hook 0x4D0C29.
         return next;
     }
 

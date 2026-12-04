@@ -161,7 +161,9 @@ public partial class Battlefield : VBoxContainer
                     board.FinishOpening();
                 }
             }
-            FocusAvailableUnit(next);
+            if (!next.Stopped && next.Phase == OpeningPhase.Player && !next.Actors.Any(actor => actor.Available))
+                await PlayPhases();
+            else FocusAvailableUnit(next);
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
         {
@@ -362,7 +364,15 @@ public partial class Battlefield : VBoxContainer
         officerWindow?.Hide();
         do
         {
-            game!.AdvancePhase();
+            if (game!.Phase == OpeningPhase.Player)
+            {
+                try { autosave.SavePlayerPhase(game,ProjectSettings.GlobalizePath(AutosaveFolder)); }
+                catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
+                {
+                    await Dialog("自动存档失败",e.Message);
+                }
+            }
+            game.AdvancePhase();
             Refresh();
             await board.ShowPhaseBanner(game.Phase);
             await ResolveEvents();
@@ -376,7 +386,12 @@ public partial class Battlefield : VBoxContainer
                 }
                 else await board.ShowPhaseChange(change);
             }
-            if (game.Stopped || game.Phase == OpeningPhase.Player) break;
+            if (game.Stopped) break;
+            if (game.Phase == OpeningPhase.Player)
+            {
+                if (game.Actors.Any(actor => actor.Available)) break;
+                continue;
+            }
             while (game.AutomaticOrder().FirstOrDefault() is { } actor)
             {
                 var origin = actor.Position;
