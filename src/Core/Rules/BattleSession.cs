@@ -20,7 +20,7 @@ internal enum UnitPresence : byte { Hidden = 1, OnMap, Retired }
 
 internal enum BattleOutcome { InProgress, Victory, Defeat }
 
-internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget, RepeatStrategy }
+internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget, RepeatStrategy, RepeatAttack }
 
 internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
 {
@@ -111,7 +111,7 @@ internal sealed partial class BattleSession
                 foreach (var cell in CommandTargetCells()) yield return cell;
                 yield break;
             }
-            if (Selected == null || Input is not (PlayerInput.Move or PlayerInput.Target)) yield break;
+            if (Selected == null || Input is not (PlayerInput.Move or PlayerInput.Target or PlayerInput.RepeatAttack)) yield break;
             for (int y = 0; y < Map.Rows; y++)
                 for (int x = 0; x < Map.Columns; x++)
                     if (InRange(Selected, (x,y))) yield return (x,y);
@@ -245,7 +245,7 @@ internal sealed partial class BattleSession
             return;
         }
         if (Selected == null) return;
-        if (Input == PlayerInput.RepeatStrategy) { FinishPlayerAction(); return; }
+        if (Input is PlayerInput.RepeatStrategy or PlayerInput.RepeatAttack) { FinishPlayerAction(); return; }
         if (Input == PlayerInput.Command) SettleCommandKills();
         Selected.Position = origin;
         Selected.Facing = startingFacing;
@@ -254,7 +254,7 @@ internal sealed partial class BattleSession
 
     public IReadOnlyList<PathSkillEffect> FinishPlayerAction()
     {
-        if (Selected == null || Input is not (PlayerInput.Command or PlayerInput.Target or PlayerInput.RepeatStrategy)) return [];
+        if (Selected == null || Input is not (PlayerInput.Command or PlayerInput.Target or PlayerInput.RepeatStrategy or PlayerInput.RepeatAttack)) return [];
         if (Input == PlayerInput.RepeatStrategy) World.Tables.SecondCast = false;
         Selected.Acted = true;
         commandActor = Selected;
@@ -272,19 +272,6 @@ internal sealed partial class BattleSession
         paths.Clear();
         commandPath = [];
         Input = PlayerInput.SelectUnit;
-    }
-
-    public IReadOnlyList<CombatHit> Strike(BattleActor attacker, BattleActor defender)
-    {
-        if (!CanAttack(attacker, defender) || !attacker.Active) return [];
-        attacker.Face(attacker.Position, defender.Position);
-        int dx = defender.Position.X - attacker.Position.X, dy = defender.Position.Y - attacker.Position.Y;
-        var field = EventUnits();
-        var strikes = combat.Strike(attacker.Data.PersonId, defender.Data.PersonId, Terrain(attacker.Position),
-            Terrain(defender.Position), dx, dy);
-        RecordCombatResult(attacker,field);
-        RememberAttack(strikes);
-        return strikes;
     }
 
     public IEnumerable<BattleActor> AutomaticOrder() =>
@@ -411,9 +398,7 @@ internal sealed partial class BattleSession
                 choice = new OpeningAiChoice(stop,null);
                 if (actor.AiMode == 0 && (actor.Status & 0x20) == 0)
                 {
-                    var victim = Actors.Where(a => a.Active && (a.Data.Side >= 2) != (actor.Data.Side >= 2)
-                        && combat.CanReach(actor.Data.PersonId,a.Position.X-stop.X,a.Position.Y-stop.Y))
-                        .OrderByDescending(a => a == target).ThenBy(a => a.HP).FirstOrDefault();
+                    var victim = FindPhysicalTarget(actor,stop,target);
                     choice = choice with { TargetId = victim?.Data.PersonId };
                 }
                 if (actor.AiMode == 0 && SpellsAt(stop) is { } cast)
@@ -520,6 +505,7 @@ internal sealed partial class BattleSession
     {
         switch (step.Kind)
         {
+            case SceneOp.FinishAttack: FinishPlayerAction(); break;
             case SceneOp.ChangeTerrain:
                 var cellChanged = (step.X,step.Y);
                 var change = step.TerrainEdit!.Value;

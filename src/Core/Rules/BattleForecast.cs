@@ -15,7 +15,7 @@ internal sealed partial class BattleSession
         var source = Selected;
         var target = At(cell);
         if (source == null || target == null) return null;
-        if (Input == PlayerInput.Target || (Input == PlayerInput.CommandTarget && pendingCommand?.Kind == BattleCommandKind.Special))
+        if (Input is PlayerInput.Target or PlayerInput.RepeatAttack || (Input == PlayerInput.CommandTarget && pendingCommand?.Kind == BattleCommandKind.Special))
         {
             if (!CanAttack(source,target)) return null;
             int hp = combat.PreviewDamage(source.Data.PersonId,target.Data.PersonId,Terrain(source.Position),Terrain(cell));

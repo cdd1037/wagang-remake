@@ -253,7 +253,8 @@ public partial class Battlefield : VBoxContainer
     {
         if (await CancelCommandTarget()) return;
         pickingSiege = false;
-        game!.Cancel();
+        if (game!.Input == PlayerInput.RepeatAttack) { await CompleteAction(); return; }
+        game.Cancel();
     }
 
     private Task StartSiege()
@@ -293,24 +294,36 @@ public partial class Battlefield : VBoxContainer
                 await board.Walk(mover,path,origin);
                 break;
             case PlayerInput.Target:
+            case PlayerInput.RepeatAttack:
                 if (!game.CanAttack(game.Selected!, actor)) break;
                 if (pickingSiege && !game.CanSiege(game.Selected!, actor)) break;
                 await Fight(game.Selected!, actor!,pickingSiege);
                 pickingSiege = false;
+                if (game.Input == PlayerInput.RepeatAttack)
+                {
+                    await ResolveEvents();
+                    if (game.Stopped) return;
+                    if (game.Selected is { Available:true } source && game.Actors.Any(t => game.CanAttack(source,t))) break;
+                }
                 await CompleteAction();
                 break;
         }
     }
 
-    private async Task CompleteAction()
+    private async Task FinishActionEffects()
     {
         foreach (var effect in game!.FinishPlayerAction())
         {
             if (!board.CellVisible(effect.Unit.Position)) FocusCell(effect.Unit.Position);
             await board.ShowPathSkill(effect);
         }
+    }
+
+    private async Task CompleteAction()
+    {
+        await FinishActionEffects();
         await ResolveEvents();
-        if (game.Stopped) return;
+        if (game!.Stopped) return;
         if (!game.Actors.Any(a => a.Available) && await Dialog("结束回合", "结束所有部队的命令吗？", true))
             await PlayPhases();
     }
@@ -451,6 +464,9 @@ public partial class Battlefield : VBoxContainer
             }
             switch (step.Kind)
             {
+                case SceneOp.FinishAttack:
+                    await FinishActionEffects();
+                    break;
                 case SceneOp.Sound:
                     board.ScriptSound(step.Person,step.Value);
                     break;

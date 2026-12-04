@@ -88,33 +88,6 @@ internal sealed partial class OpeningCombat
         return InRange(units[pid].Range, dx, dy);
     }
 
-    // Native range switch at 0x436586. Allied targeting can additionally include the origin.
-    public static bool InRange(int code, int dx, int dy, bool includeOrigin = false)
-    {
-        long x = Math.Abs((long)dx), y = Math.Abs((long)dy);
-        long d = x + y;
-        if (d == 0) return includeOrigin;
-        return code switch
-        {
-            0 => d == 1,
-            1 => x <= 1 && y <= 1,
-            2 => d == 2,
-            3 => d is >= 2 and <= 3,
-            4 => d is >= 2 and <= 4,
-            5 => (x == 0 || y == 0) && d <= 2,
-            6 => d <= 2,
-            7 => d is 3 or 4,
-            8 => d is >= 3 and <= 5,
-            9 => d == 3,
-            10 => true,
-            12 => d <= 3,
-            13 => d <= 4,
-            14 => (x == 3 && y <= 1) || (y == 3 && x <= 1),
-            15 => Math.Max(x,y) == 3 && x != y,
-            _ => false
-        };
-    }
-
     internal Func<int,int,int,IReadOnlyList<CombatTarget>>? CollectAreaTargets { private get; set; }
 
     internal int AttackArea(int pid)

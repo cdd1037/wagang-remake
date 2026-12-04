@@ -104,6 +104,9 @@ internal static class BattleScript
         foreach (var i in EexMachine.Run(section,battle.World.Memory,op => battle.Checkpoint().Matches(op,choice())))
         {
             var a = i.Args;
+            // A mid-attack event may finish the battle before the second target is chosen.
+            if (battle.Input == PlayerInput.RepeatAttack && i.Code is 0x0d or 0x0e or 0x11)
+                yield return new(SceneOp.FinishAttack);
             switch (i.Code)
             {
                 // OpeningBattle consumed the deployment and map records when creating the roster.
