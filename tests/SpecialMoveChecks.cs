@@ -5,7 +5,8 @@ internal static class SpecialMoveChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory,7,[new(0,15),new(1,15),new(3,15),new(8,15),new(17,15)]);
+        var battle = new BattleSession(directory,7,[new(0,15),new(1,15),new(3,15),new(8,15),new(17,15),
+            new(5,15),new(7,15),new(19,15),new(26,15)]);
         var enemies = battle.Actors.Where(a => a.Data.Slot >= 35).Take(2).ToArray();
         var target = enemies[0];
         var extra = enemies[1];
@@ -20,7 +21,7 @@ internal static class SpecialMoveChecks
         }
         target.Position = (6,5);
         extra.Position = (7,5);
-        BattleActor Prepare(int person)
+        BattleActor Prepare(int person,(int X,int Y)? destination = null)
         {
             var actor = battle.Actor(person);
             actor.Presence = UnitPresence.OnMap;
@@ -28,13 +29,13 @@ internal static class SpecialMoveChecks
             actor.Acted = false;
             battle.combat.ChangeMagic(person,255);
             battle.Select(actor);
-            battle.PickDestination(actor.Position);
+            battle.PickDestination(destination ?? actor.Position);
             return actor;
         }
         SpecialAttack Execute(BattleActor actor)
         {
             Check(battle.SelectCommand(command) == null,"select special for "+actor.Data.Name);
-            var result = battle.UseCommand(target.Position).Special!;
+            var result = battle.UseCommand(actor.Data.PersonId == 7 ? actor.Position : target.Position).Special!;
             battle.FinishPlayerAction();
             actor.Presence = UnitPresence.Hidden;
             return result;
@@ -78,5 +79,43 @@ internal static class SpecialMoveChecks
         battle.World.SetField(target.Data.PersonId,3,9999);
         Check(Damage(true) > Damage(false) && Execute(hammer).Hits.Count(h => !h.Secondary) == 1,
             "three-hammer animation resolves one defense-piercing blow");
+        extra.Position = (7,5);
+        var rider = Prepare(5);
+        var charge = Execute(rider);
+        Check(charge.Hits.Any(h => h.Secondary && h.Defender == extra.Data.PersonId) && rider.Position == (8,5) &&
+            charge.After.Select(b => b.Stat).SequenceEqual(new[] {5,1,3}),"charge strikes the line and rides through it");
+        extra.Position = (6,6);
+        target.Status = 0x4a;
+        var sweep = Execute(Prepare(26));
+        Check(sweep.Hits.Where(h => !h.Secondary).Select(h => h.Defender).SequenceEqual(new[] {extra.Data.PersonId,target.Data.PersonId})
+            && target.Position == (7,5) && extra.Position == (7,6) && (target.Status & 0x4a) == 0,"sweep strikes in reverse then pushes forward");
+        target.Position = (8,5);
+        var luo = Prepare(19,(7,5));
+        target.Status = 0x4a;
+        var spear = Execute(luo);
+        Check(spear.Approach.Count == 2 && luo.Position == (5,5) && target.Position == (6,5) &&
+            spear.Approach[1].ClearedStatus == 0x4a && target.Buff(5) == 0,"returning spear leads the target back along the chosen trail");
+        Check(!Execute(Prepare(19)).Banner,"stationary returning spear uses the plain blow");
+        var wu = Prepare(7);
+        target.Position = (8,5);
+        int full = wu.MP;
+        Check(battle.SelectCommand(command) != null && wu.MP == full,"empty automatic sweep spends nothing");
+        extra.Position = (5,4);
+        target.Position = (6,5);
+        var nearby = Execute(wu);
+        Check(nearby.Hits.Where(h => !h.Secondary).Select(h => h.Defender).SequenceEqual(new[] {extra.Data.PersonId,target.Data.PersonId})
+            && nearby.Hits.All(h => !h.Critical) && wu.MP == 0,"automatic sweep resolves neighbours in order");
+        var sweeper = Prepare(26);
+        extra.Position = (6,6);
+        target.Status = 8;
+        battle.combat.LoseHealth(target.Data.PersonId,target.HP-1);
+        battle.World.Memory.Write(0x409191+sweeper.Data.ClassId,1,1);
+        battle.World.SetField(26,21,1);
+        battle.World.SetField(26,22,0);
+        var overlapping = Execute(sweeper);
+        Check(overlapping.Hits.Count(h => h.Defender == target.Data.PersonId) == 1 &&
+            overlapping.Hits.Any(h => h.Defender == target.Data.PersonId && h.Secondary && h.RemainingHP == 0) &&
+            overlapping.Hits[^1].Growth!.Any(g => g.Person == 26 && g.After.Experience == g.Before.Experience &&
+                g.After.WeaponExperience == g.Before.WeaponExperience+1),"a fallen sweep target grants only weapon experience on its later turn");
     }
 }

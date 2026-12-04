@@ -143,7 +143,8 @@ public partial class Battlefield
             await Dialog("部队命令",error);
             return false;
         }
-        if (choice.Kind == BattleCommandKind.Strategy && BattleSession.SkipsStrategyPicker(choice.Id))
+        if (choice.Kind == BattleCommandKind.Strategy && BattleSession.SkipsStrategyPicker(choice.Id) ||
+            choice.Kind == BattleCommandKind.Special && game.SpecialMoveFor(game.Selected!) == SpecialMove.Intimidate)
             await ResolveCommandTarget(game.Selected!.Position);
         return true;
     }

@@ -15,11 +15,12 @@ internal sealed partial class BattleSession
         var source = Actor(attacker);
         var primary = Actor(defender);
         var result = new List<CombatTarget>();
-        void Add(Cell cell)
+        bool Add(Cell cell)
         {
             var unit = At(cell);
-            if (unit != null && (unit.Data.Side >= 2) != (source.Data.Side >= 2))
-                result.Add(new(unit.Data.PersonId,Terrain(cell)));
+            if (unit == null || unit == primary || (unit.Data.Side >= 2) == (source.Data.Side >= 2)) return false;
+            result.Add(new(unit.Data.PersonId,Terrain(cell)));
+            return true;
         }
 
         var center = primary.Position;
@@ -29,13 +30,13 @@ internal sealed partial class BattleSession
             for (int i = 0; i < count; i++)
                 Add((center.X + AttackNeighbors[i].X,center.Y + AttackNeighbors[i].Y));
         }
-        else if (area is 4 or 5 or 6)
+        else if (area is 4 or 5 or 6 or 12)
         {
             int dx = Math.Sign(center.X-source.Position.X);
             int dy = Math.Sign(center.Y-source.Position.Y);
-            int length = area switch { 4 => 1, 5 => 5, _ => 2 };
+            int length = area switch { 4 => 1, 5 => 5, 12 => 39, _ => 2 };
             for (int i = 1; i <= length; i++)
-                Add((center.X + i*dx,center.Y + i*dy));
+                if (!Add((center.X + i*dx,center.Y + i*dy)) && area == 12) break;
         }
         return result;
     }

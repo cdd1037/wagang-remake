@@ -369,8 +369,8 @@ public partial class BattleBoard : Control
         }
         var pose = animated is { } walking && walking.PersonId == actor.Data.PersonId
             ? walking
-            : new ActorPose(actor.Data.PersonId, Pixel(actor.Position), actor.Facing, -1,
-                session!.Map.TerrainAt(actor.Position.X,actor.Position.Y));
+            : new ActorPose(actor.Data.PersonId, Pixel(PresentedPosition(actor)), actor.Facing, -1,
+                session!.Map.TerrainAt(PresentedPosition(actor).X,PresentedPosition(actor).Y));
         int phase = (int)(idleBeat & 7);
         bool idle = pose.Step < 0;
         int status = strikeStatuses.TryGetValue(actor,out int displayed) ? displayed : actor.Status;

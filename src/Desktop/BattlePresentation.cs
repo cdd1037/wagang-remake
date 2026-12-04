@@ -15,6 +15,8 @@ public partial class BattleBoard
     private readonly Dictionary<BattleActor, StagePose> staged = [];
     private readonly Dictionary<BattleActor,CombatReading> strikeReadings = [];
     private readonly Dictionary<BattleActor,int> strikeStatuses = [];
+    private readonly Dictionary<BattleActor,(int X,int Y)> strikePositions = [];
+    internal (int X,int Y) PresentedPosition(BattleActor unit) => strikePositions.GetValueOrDefault(unit,unit.Position);
     private readonly List<BattleActor> hitBars = [];
     private readonly Dictionary<BattleActor, (string Text, Color Color)> captions = [];
     private int loadedMapEffect = -1;
@@ -480,6 +482,7 @@ public partial class BattleBoard
         staged.Clear();
         strikeReadings.Clear();
         strikeStatuses.Clear();
+        strikePositions.Clear();
         hitBars.Clear();
         captions.Clear();
         banner = "";
@@ -500,10 +503,10 @@ public partial class BattleBoard
         int width = MovementSprites.Width(pose.Sheet);
         int height = Math.Min(width,pose.ClipHeight);
         if (height <= 0) return;
-        byte terrain = session!.Map.TerrainAt(actor.Position.X,actor.Position.Y);
+        byte terrain = session!.Map.TerrainAt(PresentedPosition(actor).X,PresentedPosition(actor).Y);
         var sheet = ActorSheet(actor,pose.Sheet,terrain,pose.Mirror,tone:pose.Tone);
         if (sheet == null) return;
-        var origin = Pixel(actor.Position) + Vector2.One * ((Tile-width)/2);
+        var origin = Pixel(PresentedPosition(actor)) + Vector2.One * ((Tile-width)/2);
         origin.Y += pose.OffsetY;
         if (pose.Mirror) origin.X += width;
         DrawSetTransform(origin,0,new Vector2(pose.Mirror ? -1 : 1,1));
@@ -532,7 +535,7 @@ public partial class BattleBoard
             DrawTexture(itemPicture,itemOrigin,new Color(1,1,1,itemAlpha));
         foreach (var (actor,caption) in captions)
         {
-            var point = Pixel(actor.Position) + new Vector2(Tile/2,6);
+            var point = Pixel(PresentedPosition(actor)) + new Vector2(Tile/2,6);
             DrawCaption(caption.Text,point,16,caption.Color);
         }
         foreach (var unit in hitBars) DrawHitBar(unit,strikeReadings[unit]);
@@ -576,9 +579,26 @@ public partial class BattleBoard
             }
             if (special != null)
             {
-                focus(session.Actor(hits[0].Attacker));
-                dimField = true;
-                await ShowOpeningBanner(special.Name);
+                var actor = session.Actor(hits[0].Attacker);
+                foreach (var walk in special.Approach.Concat(special.Displacements))
+                    strikePositions.TryAdd(walk.Unit,walk.From);
+                focus(actor);
+                if (special.Approach.Count > 0)
+                {
+                    var follower = special.Approach[1];
+                    if (follower.ClearedStatus != 0)
+                    {
+                        strikeStatuses[follower.Unit] |= follower.ClearedStatus;
+                        await PlayEffect(0x2c,[follower.Unit],null);
+                        strikeStatuses[follower.Unit] &= ~follower.ClearedStatus;
+                    }
+                    await ShowSpecialWalk(special.Approach[0],focus);
+                    await SayOnField(follower.Unit,"哪里逃？");
+                    await ShowSpecialWalk(follower,focus);
+                }
+                if (special.Move == SpecialMove.Sweep) await SayOnField(actor,"滚开，滚开！");
+                dimField = special.Banner;
+                if (special.Banner) await ShowOpeningBanner(special.Name);
                 await ShowSpecialBuffs(special.Before,focus);
             }
             int blow = 0;
@@ -588,7 +608,7 @@ public partial class BattleBoard
                 while (end<hits.Count && hits[end].Secondary) end++;
                 var main = hits[start];
                 focus(session.Actor(main.Defender));
-                dimField = special != null;
+                dimField = special is { Banner:true } && special.Move != SpecialMove.Intimidate;
                 if (special?.Move == SpecialMove.ThreeAxes)
                 {
                     var attacker = session.Actor(main.Attacker);
@@ -628,9 +648,29 @@ public partial class BattleBoard
                 StrikeVisibilityChanged?.Invoke();
                 start=end;
             }
-            if (special != null) await ShowSpecialBuffs(special.After,focus);
+            if (special != null)
+            {
+                foreach (var walk in special.Displacements) await ShowSpecialWalk(walk,focus);
+                await ShowSpecialBuffs(special.After,focus);
+            }
         }
         finally { ClearPresentation(); StrikeVisibilityChanged?.Invoke(); }
+    }
+
+    private async Task SayOnField(BattleActor unit,string line)
+    {
+        captions[unit] = (line,Colors.White);
+        await Hold(1);
+        captions.Remove(unit);
+    }
+
+    private async Task ShowSpecialWalk(SpecialWalk step,Action<BattleActor> focus)
+    {
+        focus(step.Unit);
+        if (strikeStatuses.ContainsKey(step.Unit)) strikeStatuses[step.Unit] &= ~step.ClearedStatus;
+        await Walk(step.Unit,step.Path,step.From);
+        if (step.Path.Count > 0) strikePositions[step.Unit] = step.Path[^1];
+        QueueRedraw();
     }
 
     private async Task StrikeSteps(IReadOnlyList<CombatHit> hits, int start, int end,bool threeHammers)
@@ -638,8 +678,8 @@ public partial class BattleBoard
         var main = hits[start];
         var attacker = session!.Actor(main.Attacker);
         var defender = session.Actor(main.Defender);
-        int facing = Direction(attacker.Position,defender.Position,attacker.Facing);
-        int guard = Direction(defender.Position,attacker.Position,defender.Facing);
+        int facing = Direction(PresentedPosition(attacker),PresentedPosition(defender),attacker.Facing);
+        int guard = Direction(PresentedPosition(defender),PresentedPosition(attacker),defender.Facing);
         int table = main.Attacker is 0 or 204 ? 0x42bef2 : threeHammers ? 0x42bf08 : 0x40572e;
         int family = attacker.Data.Family;
         int swing = (uint)family < 27 ? effects.Engine.ByteAt(0x4400df+family) : 0;
@@ -714,7 +754,7 @@ public partial class BattleBoard
                             var target = session.Actor(hit.Defender);
                             if (i != start)
                             {
-                                React(target,Direction(target.Position,attacker.Position,target.Facing),hit.Damage>0);
+                                React(target,Direction(PresentedPosition(target),PresentedPosition(attacker),target.Facing),hit.Damage>0);
                                 PlaySound((hit.Damage>0 ? 35 : 30)+(main.Critical ? 1 : 0));
                             }
                             captions[target] = (hit.Damage > 0 ? $"−{hit.Damage}" : "格挡",hit.Critical ? Colors.Gold : Colors.White);
@@ -885,7 +925,7 @@ public partial class BattleBoard
     {
         for (int tick = 0; tick < ticks; tick++)
         {
-            itemOrigin = Pixel(unit.Position)+new Vector2(8,7-firstOffset-step*tick);
+            itemOrigin = Pixel(PresentedPosition(unit))+new Vector2(8,7-firstOffset-step*tick);
             await Hold(0.05);
         }
         await Hold(0.25);
@@ -922,7 +962,7 @@ public partial class BattleBoard
     }
 
     private Task PlayEffect(int id, IEnumerable<BattleActor> targets, Action? impact) =>
-        PlayCellEffect(id,targets.Select(unit => unit.Position),impact);
+        PlayCellEffect(id,targets.Select(PresentedPosition),impact);
 
     internal async Task ScriptCellEffect(int id,(int X,int Y) cell,bool fast)
     {

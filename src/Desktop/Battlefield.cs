@@ -425,7 +425,7 @@ public partial class Battlefield : VBoxContainer
 
     private Task PresentStrikes(IReadOnlyList<CombatHit> hits, SpecialAttack? special = null)
     {
-        return board.ShowStrikes(hits,actor => FocusCell(actor.Position),special,async hit =>
+        return board.ShowStrikes(hits,actor => FocusCell(board.PresentedPosition(actor)),special,async hit =>
         {
             if (!hit.Critical) return;
             bool speaks = Random.Shared.Next(100) < 25;
@@ -683,8 +683,8 @@ public partial class Battlefield : VBoxContainer
         {
             if (actor == null || (!retreat && !board.OnPresentedMap(actor))) return Task.CompletedTask;
             var field = board.MessageField().Size;
-            scroll.ScrollHorizontal = (actor.Position.X-(int)field.X/48/2)*48;
-            scroll.ScrollVertical = (actor.Position.Y-(int)field.Y/48/2)*48;
+            scroll.ScrollHorizontal = (board.PresentedPosition(actor).X-(int)field.X/48/2)*48;
+            scroll.ScrollVertical = (board.PresentedPosition(actor).Y-(int)field.Y/48/2)*48;
         }
         string name = person < 0 ? "" : (storyScene?.World ?? game.World).PersonName(person);
         double hold = waitForDialogue || messageSpeed == 3 ? -1 : messageSpeed switch { 0 => 1.5, 1 => 1, 2 => 2, _ => 0 };

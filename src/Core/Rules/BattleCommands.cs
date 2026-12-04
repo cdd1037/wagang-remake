@@ -79,7 +79,8 @@ internal sealed partial class BattleSession
                 if (SpecialMoveFor(actor) == null) return "无法施展绝招。";
                 if (actor.MP != actor.MaxMP && actor.MaxMP != 1 && combat.EquipmentEffect(actor.Data.PersonId,58) == null)
                     return "MP未满";
-                if (!Actors.Any(u => u.Active && u.Data.Slot >= 35 && InCommandRange(actor,command,u.Position)))
+                if (SpecialMoveFor(actor) == SpecialMove.Intimidate ? NearbySpecialTargets(actor).Length == 0 :
+                    !Actors.Any(u => u.Active && u.Data.Slot >= 35 && InCommandRange(actor,command,u.Position)))
                     return "范围内没有敌军部队。";
                 break;
         }
@@ -97,6 +98,7 @@ internal sealed partial class BattleSession
             BattleCommandKind.Item => OpeningCombat.InRange(1,x,y,true),
             BattleCommandKind.Strategy when SkipsStrategyPicker(command.Id) => dest == actor.Position,
             BattleCommandKind.Strategy => OpeningCombat.InRange(EffectiveCastRange(actor,strategies[command.Id]),x,y,strategies[command.Id].Side == 1),
+            BattleCommandKind.Special when SpecialMoveFor(actor) == SpecialMove.Intimidate => dest == actor.Position,
             BattleCommandKind.Special => (actor.Status & 0x20) == 0 && OpeningCombat.InRange(combat.SpecialRange(actor.Data.PersonId),x,y),
             _ => InRange(actor,dest)
         };
@@ -157,8 +159,9 @@ internal sealed partial class BattleSession
                 result = $"{actor.Data.Name}施展{spell.Name}";
                 break;
             default:
-                if (friendly) return new(false,"请选择敌军部队。");
                 if (SpecialMoveFor(actor) is not {} move) return new(false,"无法施展绝招。");
+                if (move == SpecialMove.Intimidate && NearbySpecialTargets(actor).Length == 0) return new(false,"范围内没有敌军部队。");
+                if (friendly && move != SpecialMove.Intimidate) return new(false,"请选择敌军部队。");
                 special = UseSpecialMove(actor,target,move);
                 result = special.Name;
                 break;

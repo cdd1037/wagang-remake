@@ -91,12 +91,13 @@ internal sealed partial class OpeningCombat
     internal Func<int,int,int,IReadOnlyList<CombatTarget>>? CollectAreaTargets { private get; set; }
     internal int SpecialRange(int person) => person switch { 8 => 6, 5 or 14 or 19 or 26 => 0, _ => units[person].EquipmentRange };
 
-    internal int AttackArea(int pid,bool spinningMace = false)
+    internal int AttackArea(int pid,SpecialMove? move = null)
     {
         var unit = units[pid];
         int cls = unit.Deployment.ClassId;
         int area = pid == 178 ? 6 : scriptTables.ClassAttackArea(cls);
-        if (spinningMace)
+        if (move == SpecialMove.Charge) area = 12;
+        if (move == SpecialMove.SpinningMace)
             area = cls switch { >= 33 and <= 35 or 43 => 4, 36 => 0, _ => area };
         if (area < 4 && cls is >= 15 and <= 17 && unit.Gear.Effect(21).HasValue)
             return cls == 17 ? 2 : 1;
@@ -140,10 +141,10 @@ internal sealed partial class OpeningCombat
     }
 
     private List<CombatHit> ResolveSwings(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
-        bool counter,bool special = false,bool spinningMace = false)
+        bool counter,bool special = false,SpecialMove? move = null)
     {
         int person = attacker.Deployment.PersonId;
-        int area = AttackArea(person,spinningMace);
+        int area = AttackArea(person,move);
         IReadOnlyList<CombatTarget> secondary = area is 0 or 255 ? [] :
             CollectAreaTargets?.Invoke(person,defender.Deployment.PersonId,area) ?? [];
         bool halfDamage = person == 33 ? area == 1 : area is 1 or 2 or 3 or 12;
@@ -160,8 +161,15 @@ internal sealed partial class OpeningCombat
         return hits;
     }
 
-    internal List<CombatHit> SpecialBlow(int attacker,int target,byte terrainA,byte terrainD,bool spinningMace = false) =>
-        ResolveSwings(units[attacker],units[target],terrainA,terrainD,false,special:true,spinningMace:spinningMace);
+    internal List<CombatHit> SpecialBlow(int attacker,int target,byte terrainA,byte terrainD,SpecialMove? move = null) =>
+        ResolveSwings(units[attacker],units[target],terrainA,terrainD,false,special:true,move:move);
+
+    internal GrowthChange[] SkippedSpecialGrowth(int person)
+    {
+        var attacker = units[person];
+        if (!attacker.Deployment.PlayerControlled) return [];
+        return RecordGrowth([person],() => attacker.Gear.GainCombatExperience(0,attacker.Gear.ScaleExperience(1)));
+    }
 
     private Combatant InitializeUnit(OpeningUnit unit, ReadOnlySpan<byte> person, ReadOnlySpan<byte> dataClass,
         byte[] items)

@@ -77,15 +77,15 @@ public partial class BattleBoard
     internal Rect2 UnitPanelBounds(BattleActor unit,BattleActor? source,int rows)
     {
         var view = VisibleField;
-        int col = unit.Position.X - (int)view.Position.X/Tile;
-        int row = unit.Position.Y - (int)view.Position.Y/Tile;
+        int col = PresentedPosition(unit).X - (int)view.Position.X/Tile;
+        int row = PresentedPosition(unit).Y - (int)view.Position.Y/Tile;
         int columns = (int)view.Size.X/Tile;
         bool left = col < columns/2, top = row < (int)view.Size.Y/(2*Tile);
-        var pos = Pixel(unit.Position) + new Vector2(left ? Tile : -4*Tile,top ? 0 : (1-rows)*Tile);
+        var pos = Pixel(PresentedPosition(unit)) + new Vector2(left ? Tile : -4*Tile,top ? 0 : (1-rows)*Tile);
         var size = new Vector2(4*Tile,rows*Tile);
         if (source != null && source != unit)
         {
-            var actor = Pixel(source.Position);
+            var actor = Pixel(PresentedPosition(source));
             bool CoversSource() => new Rect2(pos,size).HasPoint(actor);
             if (CoversSource() && (left ? col >= 4 : columns-col > 4))
                 pos.X += (left ? -5 : 5)*Tile;
@@ -101,7 +101,7 @@ public partial class BattleBoard
 
     private void DrawHitBar(BattleActor unit,CombatReading reading)
     {
-        var origin = Pixel(unit.Position)+new Vector2(1,Tile-13);
+        var origin = Pixel(PresentedPosition(unit))+new Vector2(1,Tile-13);
         var rect = new Rect2(origin,new Vector2(Tile-2,13));
         DrawRect(rect,Colors.Black);
         float fill = (Tile-4)*reading.HP/(float)reading.MaxHP;
