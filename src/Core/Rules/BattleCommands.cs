@@ -42,9 +42,19 @@ internal sealed partial class BattleSession
     public static bool CanUseItemType(int id) => id is >= 87 and <= 103;
     public string? SpecialMoveName(BattleActor actor) => actor.Data.PersonId == 0 ? "苍龙过阵枪" : null;
 
+    // Cancelling the second list spends the action, including a flag inherited from an AI cast.
+    public bool CancelStrategyList()
+    {
+        if (Input is not (PlayerInput.Command or PlayerInput.RepeatStrategy) || !World.Tables.SecondCast) return false;
+        World.Tables.SecondCast = false;
+        Input = PlayerInput.Command;
+        return true;
+    }
+
     public string? SelectCommand(BattleCommand command)
     {
-        if (Input != PlayerInput.Command || Selected is not { Available: true } actor) return "当前无法下达命令。";
+        bool repeat = Input == PlayerInput.RepeatStrategy && command.Kind == BattleCommandKind.Strategy;
+        if ((!repeat && Input != PlayerInput.Command) || Selected is not { Available: true } actor) return "当前无法下达命令。";
         switch (command.Kind)
         {
             case BattleCommandKind.Handover:

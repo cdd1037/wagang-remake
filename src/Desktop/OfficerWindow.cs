@@ -161,12 +161,12 @@ internal partial class OfficerWindow : Window
                 foreach (var s in learned)
                 {
                     var row = spells.CreateItem(root);
-                    row.SetText(0,s.Name); row.SetText(1,s.Mp.ToString()); row.SetMetadata(0,s.Id);
+                    row.SetText(0,s.Name); row.SetText(1,battle.BaseStrategyCost(s).ToString()); row.SetMetadata(0,s.Id);
                     int icon = records.StrategyIcon(s.Id);
                     row.SetIcon(0,Texture("spell",icon,() => OriginalArt.Bitmap(records.StrategyIcons.Read(2,100+2*icon))));
                 }
                 DialogLayout.BindReportRows(spells,(row,_) =>
-                    BattleDetail.Strategy(this,chrome,records,learned.First(s => s.Id == row.GetMetadata(0).AsInt32()),battle.Opening.MapId));
+                    BattleDetail.Strategy(this,chrome,records,learned.First(s => s.Id == row.GetMetadata(0).AsInt32()),battle));
                 break;
             case 3:
                 pageLayout.Picture(1018,chrome.UnitBackdrop);

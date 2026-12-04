@@ -30,14 +30,15 @@ internal static class BattleDetail
         dialog.PopupCentered();
     }
 
-    public static void Strategy(Window owner,BattleChromeArt art,OfficerRecords records,BattleStrategy spell,int map)
+    public static void Strategy(Window owner,BattleChromeArt art,OfficerRecords records,BattleStrategy spell,BattleSession battle)
     {
         var layout = art.Layout(285);
         var dialog = Open(owner,layout,"策略情报");
         layout.Picture(1318,OriginalArt.Bitmap(records.StrategyIcons.Read(2,101+spell.Icon*2),keyIndexZero:true));
         layout.Text(1314,spell.Name);
         layout.Text(1023,spell.EffectName);
-        layout.Text(1010,spell.Mp.ToString(),align:HorizontalAlignment.Right);
+        layout.Text(1010,battle.BaseStrategyCost(spell).ToString(),align:HorizontalAlignment.Right);
+        int map = battle.Opening.MapId;
         layout.Picture(1319,DiagramTexture(records,"Jiqi.wa",spell.Range,map));
         layout.Picture(1320,DiagramTexture(records,"Drink.wa",spell.Area,map));
         layout.Frame(layout.Bounds(1317));

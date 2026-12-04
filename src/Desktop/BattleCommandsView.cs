@@ -163,7 +163,9 @@ public partial class Battlefield
             return;
         }
         while (await ChooseCommandEntry(kind,actor) is int id)
-            if (await BeginCommand(new(kind,id)) || kind != BattleCommandKind.Strategy) break;
+            if (await BeginCommand(new(kind,id)) || kind != BattleCommandKind.Strategy) return;
+        if (kind == BattleCommandKind.Strategy && game.CancelStrategyList())
+            await CompleteAction();
     }
 
     private async Task<int?> ChooseCommandEntry(BattleCommandKind kind,BattleActor actor)
@@ -184,7 +186,7 @@ public partial class Battlefield
         else
         {
             foreach (var s in game.CommandStrategies(actor))
-                rows.Add((s.Id,s.Name,s.EffectName,s.Mp,game.StrategyCost(actor,s,actor.Position) <= actor.MP && BattleSession.SupportsStrategy(s),s.Icon));
+                rows.Add((s.Id,s.Name,s.EffectName,game.BaseStrategyCost(s),game.StrategyCost(actor,s,actor.Position) <= actor.MP && BattleSession.SupportsStrategy(s),s.Icon));
         }
         var picker = new Window { Visible = false, Exclusive = true };
         AddChild(picker);
@@ -251,7 +253,7 @@ public partial class Battlefield
             if (button == MouseButton.Right)
             {
                 if (isItem) BattleDetail.Item(picker,chromeArt!,OfficerData,id);
-                else BattleDetail.Strategy(picker,chromeArt!,OfficerData,game.strategies[id],game.Opening.MapId);
+                else BattleDetail.Strategy(picker,chromeArt!,OfficerData,game.strategies[id],game);
             }
             else if (item.GetMetadata(1).AsBool()) answer.TrySetResult(id);
         });
@@ -309,7 +311,14 @@ public partial class Battlefield
             }
         }
         else if (result.Cast is {} cast)
+        {
             await PresentCast(actor,target!,cast);
+            if (game.Input == PlayerInput.RepeatStrategy && actor.Available && (actor.Status & 4) == 0)
+            {
+                await PickCommand(BattleCommandKind.Strategy);
+                return true;
+            }
+        }
         else if (result.HandoverItemId is {} accessory)
         {
             FocusCell(actor.Position);

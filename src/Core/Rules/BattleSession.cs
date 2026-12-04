@@ -20,7 +20,7 @@ internal enum UnitPresence : byte { Hidden = 1, OnMap, Retired }
 
 internal enum BattleOutcome { InProgress, Victory, Defeat }
 
-internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget }
+internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget, RepeatStrategy }
 
 internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
 {
@@ -239,11 +239,13 @@ internal sealed partial class BattleSession
     {
         if (Input is PlayerInput.Target or PlayerInput.CommandTarget)
         {
+            Input = pendingCommand?.Kind == BattleCommandKind.Strategy && World.Tables.SecondCast
+                ? PlayerInput.RepeatStrategy : PlayerInput.Command;
             pendingCommand = null;
-            Input = PlayerInput.Command;
             return;
         }
         if (Selected == null) return;
+        if (Input == PlayerInput.RepeatStrategy) { FinishPlayerAction(); return; }
         if (Input == PlayerInput.Command) SettleCommandKills();
         Selected.Position = origin;
         Selected.Facing = startingFacing;
@@ -252,7 +254,8 @@ internal sealed partial class BattleSession
 
     public IReadOnlyList<PathSkillEffect> FinishPlayerAction()
     {
-        if (Selected == null || Input is not (PlayerInput.Command or PlayerInput.Target)) return [];
+        if (Selected == null || Input is not (PlayerInput.Command or PlayerInput.Target or PlayerInput.RepeatStrategy)) return [];
+        if (Input == PlayerInput.RepeatStrategy) World.Tables.SecondCast = false;
         Selected.Acted = true;
         commandActor = Selected;
         variables[ScriptWorld.ActingPerson] = Selected.Data.PersonId;
@@ -316,7 +319,7 @@ internal sealed partial class BattleSession
             else if (spell.Id is 44 or 45 or 62)
             {
                 // 0x4395AE uses the undiscounted MP cost again when scoring these spells.
-                if (target.MP > target.MaxMP/5 || caster.MP < spell.Mp) continue;
+                if (target.MP > target.MaxMP/5 || caster.MP < BaseStrategyCost(spell)) continue;
                 if (target.Data.Family == 9) score = 1;
                 else if (OffensiveStat(target) == 2 || combat.EquipmentEffect(target.Data.PersonId,64).HasValue) score = 12;
                 else score = target.Data.Family == 0 ? 6 : 0;

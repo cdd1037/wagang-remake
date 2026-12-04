@@ -107,10 +107,13 @@ internal sealed partial class BattleSession
             Learned(other,spell));
     }
 
+    public int BaseStrategyCost(BattleStrategy spell) => World.Tables.SecondCast ? 2*spell.Mp : spell.Mp;
+
     public int StrategyCost(BattleActor caster,BattleStrategy spell,Cell from)
     {
         int discount = combat.EquipmentEffect(caster.Data.PersonId,49) ?? 0;
-        int cost = spell.Mp - spell.Mp * discount / 100;
+        int cost = BaseStrategyCost(spell);
+        cost -= cost * discount / 100;
         return AdjacentAlly(179,caster,from) ? Math.Max(1,cost/2) : cost;
     }
 
@@ -366,6 +369,9 @@ internal sealed partial class BattleSession
                 emptyHurricane: cast.Spell.Id == 14 && results.Count == 0));
         RecordCombatResult(caster,before);
         pendingCast = null;
+        // 0x43DC99 is shared with AI. Its flag applies to the next cast, even by another unit.
+        World.Tables.SecondCast = !World.Tables.SecondCast && combat.EquipmentEffect(caster.Data.PersonId,83).HasValue;
+        if (caster == Selected && World.Tables.SecondCast) Input = PlayerInput.RepeatStrategy;
         return growth;
     }
 

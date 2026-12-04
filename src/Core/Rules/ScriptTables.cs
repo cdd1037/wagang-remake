@@ -9,6 +9,7 @@ internal sealed class ScriptTables
 {
     private const int Families = 0x43f4ac, RiverName = 0x48c44c, StrategyPowerTable = 0x43c35c;
     private const int GradeBonusCounter = 0x4cf2b8;
+    private const int ConsecutiveStrategy = 0x4d0d61;
     private const int AttackAreas = 0x409191;
     internal const int GrudgeCounters = 0x55a500, StrikeTargetIndex = 0x55a6cc;
     private readonly Dictionary<int,byte> original;
@@ -18,7 +19,7 @@ internal sealed class ScriptTables
     {
         this.changes = changes;
         original = [];
-        foreach (var (start,length) in new[] {(Families,30),(GradeBonusCounter,4),(0x43ffec,4),(RiverName,8),(StrategyPowerTable,66),(AttackAreas,53)})
+        foreach (var (start,length) in new[] {(Families,30),(GradeBonusCounter,4),(ConsecutiveStrategy,4),(0x43ffec,4),(RiverName,8),(StrategyPowerTable,66),(AttackAreas,53)})
             for (int i = 0; i < length; i++) original.Add(start+i,engine.ByteAt(start+i));
     }
 
@@ -36,6 +37,7 @@ internal sealed class ScriptTables
     }
     internal int SelfSacrificeHolder => changes[3980];
     internal bool GuanshiActive => (byte)changes.GetValueOrDefault(3223) >= 3;
+    internal bool SecondCast { get => Read(ConsecutiveStrategy) != 0; set => changes[ConsecutiveStrategy] = value ? 1 : 0; }
     internal int GradeBonus { get => Read(GradeBonusCounter); set => changes[GradeBonusCounter] = (byte)value; }
     internal bool BoostsLevelGrowth => (byte)changes.GetValueOrDefault(3184) == 4;
     internal bool Contains(int address) => original.ContainsKey(address);

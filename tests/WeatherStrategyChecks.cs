@@ -51,5 +51,33 @@ internal static class WeatherStrategyChecks
             Cast(59,new(0,0,true));
         }
         finally { File.Delete(save); }
+
+        battle.World.SetField(0,26,84); // 六军镜·权谋, together with 节约 MP.
+        battle.World.SetField(0,19,0); // Isolate MP payments from the next level's MP growth.
+        var weatherSpell = battle.strategies[60];
+        weatherSpell.LearningLevels[caster.Data.ClassId] = 1;
+        for (int i = 0; i < 2; i++)
+        {
+            caster.Acted = false;
+            battle.Select(caster);
+            battle.PickDestination(caster.Position);
+            int mp = caster.MP, firstCost = battle.StrategyCost(caster,weatherSpell,caster.Position);
+            void CastWeather()
+            {
+                Check(battle.SelectCommand(new(BattleCommandKind.Strategy,60)) == null,"select consecutive weather spell");
+                battle.FinishCast(battle.UseCommand(caster.Position).Cast!);
+            }
+            CastWeather();
+            Check(battle.Input == PlayerInput.RepeatStrategy && !caster.Acted && caster.MP == mp-firstCost &&
+                battle.BaseStrategyCost(weatherSpell) == 2*weatherSpell.Mp,"first cast opens the second list after normal payment");
+            Check(battle.SelectCommand(new(BattleCommandKind.Strategy,60)) == null,"pick a second spell");
+            battle.Cancel();
+            Check(battle.Input == PlayerInput.RepeatStrategy,"cancelling target selection retains the second cast");
+            if (i == 0) CastWeather();
+            else Check(battle.CancelStrategyList(),"cancelling the second list spends the action");
+            battle.FinishPlayerAction();
+            Check(caster.Acted && caster.MP == mp-firstCost-(i == 0 ? weatherSpell.Mp : 0) &&
+                battle.BaseStrategyCost(weatherSpell) == weatherSpell.Mp,"second cast or cancellation closes the command");
+        }
     }
 }
