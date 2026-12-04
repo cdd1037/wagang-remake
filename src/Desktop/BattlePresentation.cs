@@ -190,17 +190,54 @@ public partial class BattleBoard
     internal async Task ShowPhaseChange(PhaseChange change)
     {
         var unit = change.Actor;
+        if (change.Regeneration is {} growth)
+        {
+            await ShowGrowth([growth],unit);
+            return;
+        }
         if (change.Effect == PhaseEffect.Mingjing)
         {
             await PlayEffect(0x2c,[unit],null);
             return;
         }
-        if (change.AuraTargets is {} targets)
+        if (change.Effect == PhaseEffect.YunxiuPose)
         {
-            bool attack = change.Value == 0;
-            await PlayEffect(attack ? 0x11 : 0x10,targets,null);
-            await PlayEffect(attack ? 0x22 : 0x25,targets,null);
-            foreach (var target in targets) captions[target] = (BuffNames[change.Value]+"上升",Colors.LightGreen);
+            try
+            {
+                await ScriptAction(unit,12,true,false);
+                await ScriptAction(unit,1,false,true);
+            }
+            finally { EndPose(unit); QueueRedraw(); }
+            return;
+        }
+        if (change.AuraImpacts is {} impacts)
+        {
+            var targets = impacts.Select(hit => hit.Target).ToArray();
+            if (change.Effect == PhaseEffect.PoisonAura)
+            {
+                foreach (var target in targets) await PlayEffect(0x31,[target],null);
+                return;
+            }
+            int clip = change.Effect switch
+            {
+                PhaseEffect.HealthAura => 10, PhaseEffect.MagicAura => 11,
+                PhaseEffect.AttackAura => 0x11, PhaseEffect.MoraleAura => 0x10,
+                _ => throw new InvalidOperationException($"未知的阶段技能 {change.Effect}。")
+            };
+            await PlayEffect(clip,targets,null);
+            if (change.Effect is PhaseEffect.AttackAura or PhaseEffect.MoraleAura)
+                await PlayEffect(change.Effect == PhaseEffect.AttackAura ? 0x22 : 0x25,targets,null);
+            foreach (var hit in impacts)
+            {
+                string text = change.Effect switch
+                {
+                    PhaseEffect.HealthAura => $"兵力 +{hit.Amount}",
+                    PhaseEffect.MagicAura => $"策略值 +{hit.Amount}",
+                    PhaseEffect.AttackAura => "攻击上升",
+                    _ => "士气上升"
+                };
+                captions[hit.Target] = (text,Colors.LightGreen);
+            }
             try { await Hold(0.45); }
             finally { foreach (var target in targets) captions.Remove(target); QueueRedraw(); }
             return;
@@ -208,14 +245,13 @@ public partial class BattleBoard
         string caption = change.Effect switch
         {
             PhaseEffect.Poison => $"中毒 −{change.Value-unit.HP}",
-            PhaseEffect.TerrainHealing => $"地形恢复 +{unit.HP-change.Value}",
             PhaseEffect.BuffExpired => string.Join("、",BuffNames.Where((_,i) => (change.Value & (1<<i)) != 0))+"复原",
             _ => string.Join("、",StatusNames.Where(s => (change.Value & s.Bit) != 0).Select(s => s.Name))+"解除"
         };
         captions[unit] = (caption,change.Effect == PhaseEffect.Poison ? Colors.LightSalmon : Colors.LightGreen);
         try
         {
-            if (change.Effect is PhaseEffect.Poison or PhaseEffect.TerrainHealing)
+            if (change.Effect == PhaseEffect.Poison)
                 await ShowScriptDamage(unit,change.Value);
             else await Hold(0.45);
         }

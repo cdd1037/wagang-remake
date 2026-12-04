@@ -65,8 +65,8 @@ internal static class AilmentStrategyChecks
         Check(target.Movement == 0 && foes[1].HP == 0 && foes[1].Status == 8,
             "area paralysis stops movement and skips the lethal secondary target");
         var trapped = target.Ai;
-        Check((OpeningAi.StartPhase(trapped,60,() => 99).Status & 2) != 0 &&
-            (OpeningAi.StartPhase(trapped,60,() => 0).Status & 2) == 0,"paralysis persists until its recovery roll succeeds");
+        Check((OpeningAi.RecoverStatus(trapped,60,() => 99) & 2) != 0 &&
+            (OpeningAi.RecoverStatus(trapped,60,() => 0) & 2) == 0,"paralysis persists until its recovery roll succeeds");
         Check(battle.SpellHitChance(caster,battle.strategies[31],immune) == 0 &&
             battle.SpellHitChance(caster,battle.strategies[46],immune) == 0,"金刚 precedes confusion and guaranteed hit cases");
 

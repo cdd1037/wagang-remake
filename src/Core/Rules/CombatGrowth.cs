@@ -180,11 +180,11 @@ internal sealed partial class OpeningCombat
             exp = Math.Max(exp,points);
             weapon = Math.Max(weapon, hit.Damage == 0 ? 1 : difference < 0 ? 2 : 3);
             if (target.Deployment.Side == 0)
-                target.Gear.Gain(1,(hit.Damage == 0 ? 1 : difference > 0 ? 3 : 4) * (100+target.Gear.Bonus(8))/100);
+                target.Gear.GainCombatExperience(1,target.Gear.ScaleExperience(hit.Damage == 0 ? 1 : difference > 0 ? 3 : 4));
         }
         if (!attacker.Deployment.PlayerControlled) return;
         AddExperience(attacker,exp);
-        attacker.Gear.Gain(0,weapon * (100+attacker.Gear.Bonus(8))/100);
+        attacker.Gear.GainCombatExperience(0,attacker.Gear.ScaleExperience(weapon));
     }
 
     public void AwardStrategyExperience(int caster, int side, IReadOnlyList<(int Person,bool Killed,bool Hurt)> results,
@@ -202,18 +202,28 @@ internal sealed partial class OpeningCombat
             exp = Math.Max(exp,points);
             weapon = Math.Max(weapon,difference < 0 ? 2 : 3);
             if (side == 0 && result.Hurt && target.Deployment.Side == 0)
-                target.Gear.Gain(1,(difference > 0 ? 3 : 4) * (100+target.Gear.Bonus(8))/100);
+                target.Gear.GainCombatExperience(1,target.Gear.ScaleExperience(difference > 0 ? 3 : 4));
         }
         if (!u.Deployment.PlayerControlled && u.Deployment.Side != 0) return;
         AddExperience(u,exp);
-        u.Gear.Gain(0,weapon);
+        u.Gear.GainCombatExperience(0,weapon);
     }
 
-    public void RecoverOnTerrain(int pid, int terrain)
+    public void Regenerate(BattleActor actor,int terrain)
     {
+        int pid = actor.Data.PersonId;
         var u = units[pid];
         int percent = terrain switch { 18 => 25, 19 or 20 or 22 => 20, 21 => 15, _ => 0 };
-        ChangeHealth(pid,u.MaxHealth * percent / 100);
+        int hp = u.MaxHealth * percent / 100;
+        if (u.Gear.Effect(18) is int divisor && divisor > 0) hp += u.MaxHealth/divisor;
+        ChangeHealth(pid,hp);
+        ChangeMagic(pid,u.Gear.Effect(19) ?? 0);
+
+        if (actor.Data.Side != 0) return;
+        int weapon = u.Gear.ScaleExperience(u.Gear.Effect(22) ?? 0);
+        int armor = u.Gear.ScaleExperience(u.Gear.Effect(23) ?? 0);
+        u.Gear.Gain(0,weapon);
+        u.Gear.Gain(1,armor);
     }
 
     public int DecayBuffs(int pid)

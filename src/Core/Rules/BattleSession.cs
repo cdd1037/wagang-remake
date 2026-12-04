@@ -10,9 +10,11 @@ internal sealed record BattleSpoils(int Gold,int[] Items);
 
 internal readonly record struct TerrainChange(Cell Cell,byte Patch,byte Before,byte After);
 
-internal enum PhaseEffect { Aura, Mingjing, StatusRecovery, Poison, TerrainHealing, BuffExpired, Assassination }
+internal enum PhaseEffect { YunxiuPose, HealthAura, MagicAura, PoisonAura, AttackAura, MoraleAura,
+    Mingjing, StatusRecovery, Poison, Regeneration, BuffExpired, Assassination }
+internal readonly record struct AuraImpact(BattleActor Target,int Amount);
 internal readonly record struct PhaseChange(BattleActor Actor, PhaseEffect Effect, int Value,
-    IReadOnlyList<BattleActor>? AuraTargets = null);
+    IReadOnlyList<AuraImpact>? AuraImpacts = null, GrowthChange? Regeneration = null);
 
 internal enum UnitPresence : byte { Hidden = 1, OnMap, Retired }
 
@@ -436,51 +438,45 @@ internal sealed partial class BattleSession
         int pastLastSlot = Phase == OpeningPhase.Player ? 35 : 115;
         var ownSide = Actors.Where(a => a.Active && a.Data.Slot >= firstSlot && a.Data.Slot < pastLastSlot)
             .OrderBy(a => a.Data.Slot).ToArray();
-        var poisoned = new List<(BattleActor Actor,int Damage)>();
         foreach (var actor in ownSide)
         {
             ResetActionFlags(actor);
             // 0x401118 runs per deployment slot, before that slot's own recovery and buff decay.
             variables[ScriptWorld.CombatPerson] = actor.Data.PersonId;
-            if (actor.Data.PersonId == 42 || actor.Data.Family == 16)
-            {
-                var targets = Actors.Where(a => a.Active && a != actor &&
-                    (a.Data.Side >= 2) == (actor.Data.Side >= 2) &&
-                    Math.Abs(a.Position.X-actor.Position.X) <= 1 && Math.Abs(a.Position.Y-actor.Position.Y) <= 1)
-                    .OrderBy(a => a.Position.Y).ThenBy(a => a.Position.X).ToArray();
-                int stat = actor.Data.PersonId == 42 ? 0 : 4;
-                foreach (var adjacent in targets) combat.SetBuff(adjacent.Data.PersonId,stat,6);
-                if (targets.Length > 0) yield return new(targets[0],PhaseEffect.Aura,stat,targets);
-            }
+            foreach (var change in PhaseAuras(actor)) yield return change;
             // 0x43C80A checks Wei Zheng against the deployment slot groups, including allied guests.
             if (actor.Status != 0 && AdjacentAlly(23,actor,actor.Position))
             {
                 yield return new(actor,PhaseEffect.Mingjing,actor.Status & 0xfe);
                 actor.Status &= 1;
             }
-            var recovered = OpeningAi.StartPhase(actor.Ai, combat.RawMorale(actor.Data.PersonId), combat.RollPercent,
+            int status = OpeningAi.RecoverStatus(actor.Ai, combat.RawMorale(actor.Data.PersonId), combat.RollPercent,
                 combat.EquipmentEffect(actor.Data.PersonId,20).HasValue);
-            int removed = actor.Status & ~recovered.Status;
-            actor.Status = recovered.Status;
+            int removed = actor.Status & ~status;
+            actor.Status = status;
             if (removed != 0) yield return new(actor,PhaseEffect.StatusRecovery,removed);
             int expired = combat.DecayBuffs(actor.Data.PersonId);
             if (expired != 0) yield return new(actor,PhaseEffect.BuffExpired,expired);
-            if (recovered.Hp < actor.HP) poisoned.Add((actor,actor.HP-recovered.Hp));
         }
         for (int slot = firstSlot; slot < pastLastSlot; slot++) variables.Remove(ScriptWorld.ReactivationUsed+slot);
         foreach (var change in AdvanceAssassinations(enemyTargets:Phase == OpeningPhase.Player))
             yield return change;
-        foreach (var (actor,damage) in poisoned)
+        // Later slots may heal or poison an earlier unit. Read HP and status at the poison pass.
+        foreach (var actor in ownSide.Where(a => (a.Status & 0x10) != 0 && a.HP > 1))
         {
             int before = actor.HP;
+            int divisor = actor.Data.Slot >= 35 && actor.Data.PersonId < 210 ? 10 : 5;
+            int damage = Math.Min(before-1,Math.Max(1,actor.MaxHP/divisor));
             combat.ChangeHealth(actor.Data.PersonId,-damage);
             yield return new(actor,PhaseEffect.Poison,before);
         }
         foreach (var actor in ownSide)
         {
-            int before = actor.HP;
-            combat.RecoverOnTerrain(actor.Data.PersonId,Terrain(actor.Position));
-            if (actor.HP != before) yield return new(actor,PhaseEffect.TerrainHealing,before);
+            var before = actor.Reading;
+            combat.Regenerate(actor,Terrain(actor.Position));
+            var after = actor.Reading;
+            if (before != after) yield return new(actor,PhaseEffect.Regeneration,0,
+                Regeneration:new(actor.Data.PersonId,before,after));
         }
     }
 

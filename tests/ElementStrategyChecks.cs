@@ -58,8 +58,12 @@ internal static class ElementStrategyChecks
         Place(0,(6,6),0);
         Place(1,(7,7),0);
         Place(2,(6,5),0);
+        battle.World.SetField(0,20,23); // 轩辕神枪
+        battle.World.SetField(0,21,9);
+        battle.World.SetField(0,22,0);
         Check(Cast(12,(6,6)).Impacts.Select(i => i.Unit).SequenceEqual(new[] { enemies[0],enemies[2],enemies[1] }),
             "萧瑟 includes diagonals in native roll order");
+        Check(caster.EquipmentExperience(0) == 1,"a multi-target strategy grants one point to a level-nine weapon");
         Place(3,(18,18),0);
         Place(4,(15,15),2);
         Check(Cast(14,caster.Position).Impacts.Any(i => i.Unit == enemies[3]) &&
@@ -85,6 +89,20 @@ internal static class ElementStrategyChecks
             battle.ExecutePlannedStrategy(ai,caster) is { Spell.Id: 7 },"AI chooses 潮汐 at four tiles on water");
 
         int person = enemies[0].Data.PersonId;
+        battle.World.SetField(0,23,52);
+        battle.World.SetField(0,24,9);
+        battle.World.SetField(0,25,0);
+        battle.combat.AwardStrategyExperience(person,0,[(0,false,false)]);
+        Check(caster.EquipmentExperience(1) == 0,"a harmless strategy grants no armor experience");
+        battle.combat.AwardStrategyExperience(person,0,[(0,false,true)]);
+        Check(caster.EquipmentExperience(1) == 1,"strategy damage grants one point to level-nine armor");
+        int previousWeapon = caster.EquipmentExperience(0);
+        battle.World.SetField(0,26,79); // 轩辕宝鉴
+        _ = battle.StartPhaseEffects().ToArray();
+        Check(caster.EquipmentExperience(0) == previousWeapon+3,"the weapon book grants three at level nine");
+        battle.World.SetField(0,26,80); // 天闻录
+        _ = battle.StartPhaseEffects().ToArray();
+        Check(caster.EquipmentExperience(1) == 4,"the armor book grants three at level nine");
         foreach (bool commander in new[] { false,true })
         {
             var opening = battle.Opening with { BossId = commander ? person : 65535 };

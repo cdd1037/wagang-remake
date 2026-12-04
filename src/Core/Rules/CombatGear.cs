@@ -118,15 +118,22 @@ internal sealed class CombatGear
         return result;
     }
 
+    public int ScaleExperience(int points) => points*(byte)(100+Bonus(8))/100;
+
+    // Apply the physical and strategy level-nine rules after calculating the eligible award.
+    public void GainCombatExperience(int slot,int points) =>
+        Gain(slot,levels[slot] >= 9 ? Math.Min(1,points) : points);
+
     public void Gain(int slot, int points)
     {
         if (ids[slot] < 0 || points <= 0) return;
         bool treasure = IsTreasure(slot);
         int maximum = treasure ? 10 : 3;
-        experience[slot] += levels[slot] >= 9 ? 1 : points;
-        while (levels[slot] < maximum && experience[slot] >= NextLevel(slot))
+        int threshold = NextLevel(slot);
+        experience[slot] += points;
+        while (levels[slot] < maximum && experience[slot] >= threshold)
         {
-            experience[slot] -= NextLevel(slot);
+            experience[slot] -= threshold;
             levels[slot]++;
         }
         if (levels[slot] == maximum) experience[slot] = 255;

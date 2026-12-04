@@ -18,10 +18,10 @@ internal static class OpeningAi
     private const int Fear = 0x20;
     private const int Lost = 0x40;
 
-    public static OpeningAiUnit StartPhase(OpeningAiUnit unit, int rawMorale, Func<int> roll, bool alwaysRecover = false)
+    public static int RecoverStatus(OpeningAiUnit unit, int rawMorale, Func<int> roll, bool alwaysRecover = false)
     {
         if (unit.Hp <= 0)
-            return unit;
+            return unit.Status;
 
         int status = unit.Status;
         // 0x43C767 asks 0x41DEF0 for the half-strength byte (0x40710A).
@@ -36,15 +36,7 @@ internal static class OpeningAi
         if ((status & Poison) != 0 && roll() < morale)
             status &= ~Poison;
 
-        int hp = unit.Hp;
-        if ((status & Poison) != 0)
-        {
-            // 0x44DF61 and 0x4E0077 apply a nonlethal tick after recovery.
-            int divisor = unit.Side >= 2 && unit.Id < 210 ? 10 : 5;
-            hp = Math.Max(1, hp - Math.Max(1, unit.MaxHp / divisor));
-        }
-
-        return unit with { Hp = hp, Status = status };
+        return status;
     }
 
     // Supply units in deployment slot order. The sort is stable within each native priority pass.
