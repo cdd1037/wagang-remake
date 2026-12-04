@@ -14,7 +14,7 @@ Godot .NET 桌面重制工程。从落风麓之战的初始部署开始。安装
 
 ## 工程与回归
 
-原版 WMV 过场首次播放时需要 PATH 中提供支持 Theora 和 Vorbis 的 FFmpeg，转换结果会缓存。也可将同名 OGV 放在游戏目录。[剧本演出](docs/desktop-and-campaign.md#剧本演出)
+Windows 客户端通过系统的 Media Foundation 直接播放原版 WMV 过场，无需安装 FFmpeg 或预先转码。游戏目录中如有同名 OGV，客户端会优先播放该文件。[剧本演出](docs/desktop-and-campaign.md#剧本演出)
 
 桌面客户端位于 [src/Desktop](src/Desktop/)。客户端与回归工具共用 [Wagang.Core](src/Core/)，其中 `Original/` 读取原版数据，`Rules/` 处理剧本、战斗和存档。
 

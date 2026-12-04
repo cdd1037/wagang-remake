@@ -6,7 +6,9 @@
 
 章节牌按篇名和剧本标题分两次淡入。战场入场图、结局图和游戏结束图直接读取原版 GHAI 画面与对应色表。结局图至少停留五秒，之后可点击提前收起。
 
-影片指令先停止背景音乐和音效。客户端优先播放原版目录内的同名 `.ogv`，否则调用 PATH 中带 Theora、Vorbis 编码器的 FFmpeg，将原片转换到 `user://movies` 缓存。发行版编号影片和 `End.wmv` 的 ASF 文件头首字节需要还原，转换时在输入流内处理。单击或回车可跳过当前影片，Esc 沿用整段快进；缺片或解码失败会显示片名，然后继续执行剧本。[播放实现](../src/Desktop/ScriptScreens.cs)
+影片指令先停止背景音乐和音效。Windows 客户端通过 Media Foundation 解码原片，由 Godot 绘制画面并播放音轨。编号影片和 `End.wmv` 的 ASF 文件头首字节在内存中还原，原文件保持原样。原版目录内如有同名 `.ogv`，会优先使用 Godot 的 Theora 播放器。[原片读取](../src/Core/Original/WindowsMovie.cs) · [画面与音轨同步](../src/Desktop/WindowsMoviePlayback.cs)
+
+单击或回车可跳过当前影片，Esc 可快进整段演出。缺片或解码失败会显示片名，随后继续执行剧本。[剧本播放入口](../src/Desktop/ScriptScreens.cs)
 
 ## 战场窗口
 

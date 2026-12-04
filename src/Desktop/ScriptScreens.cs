@@ -1,9 +1,7 @@
 using System;
-using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
-using System.Security.Cryptography;
-using System.Text;
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Godot;
 using Wagang.Original;
@@ -145,97 +143,77 @@ public partial class BattleBoard
         scriptScreenVisible = true;
         int before = screenClicks;
         bool Skip() => fast() || screenClicks != before;
+        try
+        {
+            string original = Path.Combine(directory,name);
+            string ogv = Path.ChangeExtension(original,".ogv");
+            if (File.Exists(ogv)) await PlayOggMovie(ogv,Skip);
+            else if (OperatingSystem.IsWindowsVersionAtLeast(6,1)) await PlayWindowsMovie(original,Skip);
+            else throw new PlatformNotSupportedException("此平台需要同名 OGV 影片。");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or COMException or
+            PlatformNotSupportedException or DllNotFoundException or InvalidDataException)
+        {
+            GD.PushWarning($"影片 {name}：{ex.Message}");
+            screenPicture = null;
+            screenText = $"无法播放 {name}";
+            await ScreenWait(2,Skip,true);
+        }
+        finally { if (IsInstanceValid(this)) ClearScriptScreen(); }
+    }
+
+    [SupportedOSPlatform("windows6.1")]
+    private async Task PlayWindowsMovie(string path,Func<bool> skip)
+    {
+        using var playback = new WindowsMoviePlayback(this,path);
+        var tree = GetTree();
+        bool leftTree = false;
+        void OnExit()
+        {
+            TreeExiting -= OnExit;
+            leftTree = true;
+            screenPicture = null;
+            playback.Dispose();
+        }
+        TreeExiting += OnExit;
+        try
+        {
+            ulong last = Time.GetTicksUsec();
+            do
+            {
+                screenPicture = playback.Texture;
+                QueueRedraw();
+                await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+                if (leftTree || skip()) break;
+                ulong now = Time.GetTicksUsec();
+                double elapsed = (now-last)/1000000.0;
+                last = now;
+                if (!playback.Advance(elapsed)) break;
+            } while (true);
+        }
+        finally
+        {
+            if (!leftTree) TreeExiting -= OnExit;
+            screenPicture = null;
+        }
+    }
+
+    private async Task PlayOggMovie(string path,Func<bool> skip)
+    {
         var player = new VideoStreamPlayer { Expand = true, MouseFilter = MouseFilterEnum.Ignore };
         AddChild(player);
         try
         {
-            string original = Path.Combine(directory,name);
-            string? file = Path.ChangeExtension(original,".ogv");
-            if (!File.Exists(file))
-            {
-                screenText = "正在准备影片…";
-                QueueRedraw();
-                file = await PrepareMovie(original,Skip);
-            }
-            if (file == null || Skip()) return;
-            screenText = "";
-            player.Stream = new VideoStreamTheora { File = file };
+            player.Stream = new VideoStreamTheora { File = path };
             player.Play();
-            if (!player.IsPlaying()) throw new IOException($"无法播放影片 {name}。");
+            if (!player.IsPlaying()) throw new IOException("无法播放 OGV 影片。");
             screenPicture = player.GetVideoTexture();
-            while (player.IsPlaying() && !Skip()) await Hold(0.05);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
-        {
-            GD.PushWarning($"影片 {name}：{ex.Message}");
-            screenText = $"无法播放 {name}";
-            await ScreenWait(2,Skip,true);
+            while (player.IsPlaying() && !skip()) await Hold(0.05);
         }
         finally
         {
             player.Stop();
             player.QueueFree();
-            ClearScriptScreen();
-        }
-    }
-
-    private async Task<string?> PrepareMovie(string path,Func<bool> skip)
-    {
-        var source = new FileInfo(path);
-        if (!source.Exists) throw new FileNotFoundException("原版目录缺少影片。",path);
-        string stamp = $"{source.FullName}|{source.Length}|{source.LastWriteTimeUtc.Ticks}";
-        string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(stamp)));
-        string cache = ProjectSettings.GlobalizePath("user://movies");
-        Directory.CreateDirectory(cache);
-        string target = Path.Combine(cache,key+".ogv");
-        if (File.Exists(target)) return target;
-        string temp = Path.Combine(cache,Guid.NewGuid().ToString("N")+".ogv");
-        using var input = source.OpenRead();
-        byte[] signature = new byte[16];
-        bool masked = input.Read(signature) == 16 && signature.AsSpan().SequenceEqual(
-            (ReadOnlySpan<byte>)[0,0x26,0xb2,0x75,0x8e,0x66,0xcf,0x11,0xa6,0xd9,0,0xaa,0,0x62,0xce,0x6c]);
-        var start = new ProcessStartInfo("ffmpeg") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = masked };
-        foreach (string arg in new[] { "-nostdin","-loglevel","error","-i",masked ? "pipe:0" : source.FullName,"-map","0:v:0","-map","0:a:0?",
-            "-c:v","libtheora","-pix_fmt","yuv420p","-q:v","6","-c:a","libvorbis","-q:a","4",temp })
-            start.ArgumentList.Add(arg);
-        using var process = Process.Start(start) ?? throw new IOException("无法启动 FFmpeg。");
-        async Task FeedAsf()
-        {
-            // The release cleared the first byte of its numbered WMV files and End.wmv.
-            using var pipe = process.StandardInput.BaseStream;
-            signature[0] = 0x30;
-            await pipe.WriteAsync(signature).ConfigureAwait(false);
-            await input.CopyToAsync(pipe).ConfigureAwait(false);
-        }
-        Task feed = masked ? FeedAsf() : Task.CompletedTask;
-        void StopConversion()
-        {
-            if (!process.HasExited) process.Kill();
-        }
-        void OnTreeExit()
-        {
-            StopConversion();
-            process.WaitForExit();
-            File.Delete(temp);
-        }
-        TreeExiting += OnTreeExit;
-        try
-        {
-            while (!process.HasExited && !skip()) await Hold(0.05);
-            if (skip()) return null;
-            if (process.ExitCode != 0) throw new IOException("FFmpeg 未能解码原版影片。");
-            try { File.Move(temp,target); }
-            catch (IOException) when (File.Exists(target)) { }
-            return target;
-        }
-        finally
-        {
-            TreeExiting -= OnTreeExit;
-            StopConversion();
-            await process.WaitForExitAsync();
-            try { await feed; }
-            catch (IOException) when (skip() || process.ExitCode != 0) { }
-            finally { File.Delete(temp); }
         }
     }
 }
