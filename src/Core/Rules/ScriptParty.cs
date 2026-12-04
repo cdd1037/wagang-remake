@@ -17,6 +17,7 @@ internal sealed record SortiePlan(int Maximum,int[] Forced,int[] Optional)
 
 internal sealed partial class ScriptWorld
 {
+    private const int SortieAddress = 0x48b350, SortieEntries = 32;
     internal void ConfigureBattleSortie(int[] args)
     {
         for (int k = 0; k < 9; k++) Memory.Write(0x4b09f0+4*k,(uint)args[1+k]);
@@ -48,9 +49,9 @@ internal sealed partial class ScriptWorld
     internal int[] ReadSortie()
     {
         var party = new List<int>();
-        for (int k = 0; k < 16; k++)
+        for (int k = 0; k < SortieEntries; k++)
         {
-            int id = (ushort)Memory.Read(0x48b350+4*k);
+            int id = (ushort)Memory.Read(SortieAddress+4*k);
             if (id == 65535) return party.ToArray();
             if (id >= 1024 || party.Contains(id)) throw new InvalidDataException("剧本出战队列无效。");
             party.Add(id);
@@ -60,8 +61,9 @@ internal sealed partial class ScriptWorld
 
     internal void SetSortie(IReadOnlyList<int> party)
     {
-        for (int k = 0; k < party.Count; k++) Memory.Write(0x48b350+4*k,(uint)party[k]);
-        Memory.Write(0x48b350+4*party.Count,65535);
+        if (party.Count >= SortieEntries) throw new InvalidDataException("剧本出战队列过长。");
+        for (int k = 0; k < party.Count; k++) Memory.Write(SortieAddress+4*k,(uint)party[k]);
+        Memory.Write(SortieAddress+4*party.Count,65535);
     }
 
     internal void ClearLocal(HashSet<int> flags)

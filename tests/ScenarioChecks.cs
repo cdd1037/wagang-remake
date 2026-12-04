@@ -88,8 +88,29 @@ internal static class ScenarioChecks
 
         CheckScriptCommands(directory);
         CheckCombatMemory(directory);
+        CheckLateStory(directory,session);
         PickupChecks.Run(directory);
         Console.WriteLine($"Decoded {files} scenario files, {sections} sections, {jumps} jumps ({cross} across sections).");
+    }
+
+    private static void CheckLateStory(string directory,BattleSession battle)
+    {
+        var sortie = new AftermathScene(directory,new() { Scene = 1 },[827,828,829,876,866],[],battle,80);
+        sortie.World.SetField(0xc02,27,1);
+        _ = sortie.Play(() => 1,sortie:true).ToArray();
+        Check(sortie.Progress.NextFile == 81 && sortie.World.ReadSortie().SequenceEqual(
+            [0,13,23,11,2,9,24,8,1,15,12,29,26,7,5,14,17]),"R_40 finishes writing the extended forced sortie");
+
+        var support = new AftermathScene(directory,new() { Scene = 1 },[],[],battle,110);
+        support.World.Gold = 800;
+        _ = support.Play(() => 1,20).ToArray();
+        Check(support.Flags.Contains(1294) && support.World.Memory.Variable(3908) == 800,"R_55 opens the support ledger");
+        var confirm = new AftermathScene(directory,support.Progress,support.Flags,support.Variables,battle,110);
+        confirm.World.Gold = 800;
+        confirm.World.Memory.Set(3909,120);
+        _ = confirm.Play(() => 1,662).ToArray();
+        Check(confirm.Finished && confirm.Title == "确定支援" && confirm.Gold == 680 && !confirm.Flags.Contains(1294),
+            "R_55 confirms the commission through the gold pointer from the previous section");
     }
 
     private static void CheckCombatMemory(string directory)
@@ -107,6 +128,19 @@ internal static class ScenarioChecks
         Play(battle,battle.Events.Introduction,1);
         Check(memory.Read(ScriptWorld.AttackSlots) == 0x563412ff && battle.Flags.Contains(529),
             "S_29 resets the attack slot without changing adjacent bytes and finishes its opening");
+
+        var wind = EexScenario.Load(directory,91).Scenes[1].Single(s => s.Title == "妖风1");
+        var field = new BattleSession(directory,91,[new(0,15)],OpeningEvents.LoadCampaign(directory,91));
+        var ally = field.Actors.First(a => a.Data.Side == 1);
+        ally.Presence = UnitPresence.OnMap;
+        ally.Position = (10,25);
+        field.Actor(0).Position = (0,0);
+        Check(!Play(field,wind,1).Any(s => s.Kind == SceneOp.StageDamage) && field.Flags.Contains(40),
+            "S_45 an ally alone in the wind area cannot trap the event in its random-slot retry");
+        field.Actor(0).Presence = UnitPresence.OnMap;
+        field.Actor(0).Position = ally.Position;
+        Check(Play(field,wind,1).Any(s => s.Kind == SceneOp.StageDamage && s.Person == 0),
+            "S_45 still draws and hits a player unit in the wind area");
 
         int lastX = battle.Map.Columns-1, lastY = battle.Map.Rows-1;
         int lastTile = (int)memory.Read(0x4aeb44)+1600+lastY*battle.Map.Columns+lastX;
@@ -150,6 +184,20 @@ internal static class ScenarioChecks
         var hero = battle.Actor(0);
         EexInstruction Op(int code,params int[] args) => new(0,code,args);
         List<SceneStep> Execute(params EexInstruction[] ops) => Play(battle,new EexSection("script checks",[],ops),1);
+        var inactive = Execute(Op(0x68,0,1023,5),Op(0x60,1,0,0),Op(0x62,1),Op(0x5f),Op(0x0b,123,1));
+        Check(inactive.Count == 1 && battle.Flags.Contains(123),"an absent duelist leaves later event flags executable");
+        var formation = battle.Events.Deployment!.Select()!;
+        var layout = formation.Layout.Body.Select(op =>
+        {
+            if (op.Code != 0x45) return op;
+            var args = (int[])op.Args.Clone();
+            args[5] = 133;
+            return op with { Args = args };
+        }).ToArray();
+        var duel = new BattleSession(directory,1,[],battle.Events,formation:formation with { Layout = formation.Layout with { Body = layout } });
+        int commanderExperience = 2*OpeningCombat.DuelExperience(duel.Actor(133).Level-duel.Actor(0).Level);
+        var result = Play(duel,duel.Events.Introduction,0).Single(s => s.Kind == SceneOp.DuelClose);
+        Check(result.Person == 0 && result.Value == commanderExperience,"duelling the designated commander doubles the winner's experience");
 
         var intellect = EexScenario.Load(directory,0).Scenes.SelectMany(s => s).SelectMany(s => s.Body)
             .First(i => i.Code == 0x38 && i.Args.SequenceEqual([0,12,1,2]));
@@ -224,8 +272,10 @@ internal static class ScenarioChecks
 
         var movieEnding = new AftermathScene(directory,new() { Scene = 15 },[161],[],battle,16);
         var ending = movieEnding.Play(() => 1).ToArray();
-        Check(movieEnding.Progress.Ended && ending.All(i => i.Code != 0x22) && ending.Last().Code == 0x0f,
-            "R_08 skips both videos and executes the ending");
+        Check(movieEnding.Progress.Ended && ending.Where(i => i.Code == 0x22).Select(i => i.Args[0]).SequenceEqual([9,2]) &&
+            ending.Last().Code == 0x0f,"R_08 presents both videos before recording the ending");
+        foreach (int id in new[]{4,6,7})
+            Check(new StoryGraphics(directory).Screen(id).Length == 640*400*3,"GHAI script screen and palette");
 
         var unit = battle.Actor(0);
         Execute(Op(0x78,899,1,0,33));
@@ -242,6 +292,6 @@ internal static class ScenarioChecks
         int checkedConditions = 0;
         var chosen = EexMachine.Select([guards],op => { checkedConditions++; return op.Code != 5; });
         Check(chosen == null && checkedConditions == 2,"failed header still visits later commands");
-        Console.WriteLine("Passed movement, re-entry, terrain undo across saves, S_12 person copies and the R_08 movie skip.");
+        Console.WriteLine("Passed movement, re-entry, terrain undo across saves, S_12 person copies and the R_08 movie ending.");
     }
 }

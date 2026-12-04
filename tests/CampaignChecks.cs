@@ -582,7 +582,8 @@ internal static class CampaignChecks
             {
                 var battle = await Enter(49,seed);
                 Check(battle.Actor(ally).Position == (14,6),"S_24 selects its guest from the nested random branches");
-                Check(battle.Scene(battle.Events.Introduction,() => 0).First().Kind == SceneOp.FadeFromBlack,
+                Check(battle.Scene(battle.Events.Introduction,() => 0).Take(2).Select(s => s.Kind)
+                    .SequenceEqual([SceneOp.BattleMapCard,SceneOp.FadeFromBlack]),
                     "S_24 reaches the map after deployment");
                 uint after = seed;
                 for (int i = 0; i < 3; i++) OpeningCombat.ScriptRoll(ref after,100);
@@ -619,7 +620,8 @@ internal static class CampaignChecks
             Check(guest.Level == 47 && guest.AiMode == 0 && guest.Data.Side == 1 &&
                 armour == pending.World.Field(14,23),"a party member in an allied slot retains campaign level and gear");
             using var steps = combined.Scene(combined.Events.Introduction,() => 0).GetEnumerator();
-            Check(steps.MoveNext() && steps.Current.Kind == SceneOp.FadeFromBlack &&
+            Check(steps.MoveNext() && steps.Current.Kind == SceneOp.BattleMapCard &&
+                steps.MoveNext() && steps.Current.Kind == SceneOp.FadeFromBlack &&
                 steps.MoveNext() && steps.Current.Kind == SceneOp.Music,"S_36 runs its post-map setup");
             Check(guest.Data.ClassId == 8 && guest.Equipment(1) == armour &&
                 combined.World.Field(0,1) == 70,"post-map class and portrait writes run without reissuing deployment gear");

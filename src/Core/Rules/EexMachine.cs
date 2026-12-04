@@ -124,7 +124,7 @@ internal static class EexMachine
 
     // A new enumerator owns its branch history. Resuming after a choice reads the answer and live state.
     internal static IEnumerable<EexInstruction> Run(EexSection section,EexMemory memory,
-        Func<EexInstruction,bool> test)
+        Func<EexInstruction,bool> test,Func<EexInstruction,bool>? canRetry = null)
     {
         var last = new List<bool> {true};
         var finishing = new HashSet<int>();
@@ -134,6 +134,7 @@ internal static class EexMachine
             if (op.Indirect != null) op = op.Resolve(memory.Variable);
             if (op.JumpTo >= 0)
             {
+                if (op.Args[0] < 0 && canRetry != null && !canRetry(op)) continue;
                 if (last.Count > 1)
                 {
                     finishing.Remove(last.Count);

@@ -182,6 +182,7 @@ public partial class BattleBoard : Control
 
     public override void _Draw()
     {
+        if (scriptScreenVisible) { DrawScriptScreen(); return; }
         if (session == null)
             return;
 

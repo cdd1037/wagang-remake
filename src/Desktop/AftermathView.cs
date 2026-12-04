@@ -168,6 +168,7 @@ public partial class BattleBoard
 
     internal bool AdvanceNarration()
     {
+        if (scriptScreenVisible) { screenClicks++; return true; }
         if (!readingCaption) return false;
         captionClicks++;
         return true;

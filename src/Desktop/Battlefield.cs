@@ -548,6 +548,9 @@ public partial class Battlefield : VBoxContainer
                         await board.ShowLevelUps(winner,previousLevel,winner.Level);
                     }
                     break;
+                case SceneOp.BattleMapCard:
+                    await board.ShowScriptScreen(4,step.Text,() => skipOpening);
+                    break;
                 case SceneOp.BattleStart:
                     await board.ShowBattleAnnouncement();
                     break;

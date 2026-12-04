@@ -216,7 +216,6 @@ internal sealed partial class AftermathScene
                     }
                     break;
                 case 0x20: World.SetPortraitFlags(a[0]); break;
-                case 0x22: break; // Skip the movie and resume the script at the next instruction.
                 case 0x3e: World.Equip(a,false); break;
                 case 0x52: World.ChangeClass(a[0],a[1]); break;
                 case 0x0b:

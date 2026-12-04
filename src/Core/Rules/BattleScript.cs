@@ -98,12 +98,13 @@ internal static class BattleScript
     internal static IEnumerable<SceneStep> Run(EexSection section, BattleSession battle, Func<int> choice)
     {
         int[] duelists = [];
-        int winner = -1;
+        int duelExperience = 0;
         bool victory = false, endFile = false;
         string defeatReason = "";
-        foreach (var i in EexMachine.Run(section,battle.World.Memory,op => battle.Checkpoint().Matches(op,choice())))
+        foreach (var i in EexMachine.Run(section,battle.World.Memory,op => battle.Checkpoint().Matches(op,choice()),battle.World.CanRetrySlotDraw))
         {
             var a = i.Args;
+            if (duelists.Length == 0 && i.Code is >= 0x5f and <= 0x66) continue;
             // A mid-attack event may finish the battle before the second target is chosen.
             if (battle.Input == PlayerInput.RepeatAttack && i.Code is 0x0d or 0x0e or 0x11)
                 yield return new(SceneOp.FinishAttack);
@@ -112,8 +113,8 @@ internal static class BattleScript
                 // OpeningBattle consumed the deployment and map records when creating the roster.
                 case 0x44: battle.World.Tables.ClearGrudge(0,115); break;
                 case 0x45: case 0x46: case 0x47: case 0x48: case 0x4b:
-                case 0x27:
                     break;
+                case 0x27: yield return new(SceneOp.BattleMapCard,Text:battle.BattleLabel); break;
                 case 0x08: battle.World.SetInteraction(a[0]); break;
                 case 0x4a: battle.World.ConfigureBattleSortie(a); break;
                 case 0x5a: yield return new(SceneOp.BattleStart); break;
@@ -134,8 +135,12 @@ internal static class BattleScript
                     yield return new(SceneOp.CellEffect,X:a[0],Y:a[1],Value:a[2]);
                     break;
                 case 0x68:
-                    duelists = battle.Actor(a[0]).Data.Side < 2 ? [a[1],a[0]] : [a[0],a[1]];
-                    winner = -1;
+                    duelists = [];
+                    duelExperience = 0;
+                    if (battle.ScriptActor(a[0]) is not {} first || battle.ScriptActor(a[1]) == null) break;
+                    bool firstOnRight = battle.World.Field(a[0],16) == 0 ||
+                        (battle.World.Field(a[1],16) != 0 && first.Data.Slot < 35);
+                    duelists = firstOnRight ? [a[1],a[0]] : [a[0],a[1]];
                     yield return new(SceneOp.DuelSetup,duelists[0],duelists[1],Value:a[2]);
                     break;
                 case 0x60: case 0x63:
@@ -151,13 +156,16 @@ internal static class BattleScript
                     yield return new(SceneOp.DuelSpecial,X:a[0],Y:a[1],Value:a[2]);
                     break;
                 case 0x62:
-                    winner = a[0];
-                    yield return new(SceneOp.DuelWin,Person:duelists[winner],X:winner);
+                    var right = battle.Actor(duelists[1]);
+                    var left = battle.Actor(duelists[0]);
+                    duelExperience = a[0] == 1 && right.Data.Side == 0
+                        ? OpeningCombat.DuelExperience(left.Level-right.Level)*(left.Data.PersonId == battle.Opening.BossId ? 2 : 1)
+                        : 0;
+                    yield return new(SceneOp.DuelWin,Person:duelists[a[0]],X:a[0]);
                     break;
                 case 0x5f:
-                    int award = winner == 1 && battle.Actor(duelists[1]).Data.PlayerControlled
-                        ? OpeningCombat.DuelExperience(battle.Actor(duelists[0]).Level-battle.Actor(duelists[1]).Level) : 0;
-                    yield return new(SceneOp.DuelClose,Person:duelists[1],X:duelists[0],Value:award);
+                    yield return new(SceneOp.DuelClose,Person:duelists[1],X:duelists[0],Value:duelExperience);
+                    duelists = [];
                     break;
                 case 0x1b:
                     if (battle.ScriptActor(a[0]) is {} speakerUnit) battle.SetRetreatLine(speakerUnit,a[1] != 0);

@@ -30,13 +30,23 @@ internal sealed class StoryGraphics(string directory)
     }
 
     public byte[] FigurePalette() => DisplayPalette(Entry("Fei.WA",0,768));
+    public byte[] Screen(int id)
+    {
+        int palette = id switch { 4 => 0, 6 => 1, 7 => 2, _ => throw new ArgumentOutOfRangeException(nameof(id)) };
+        return ScreenPixels(Entry("GHAI.WA",id,256002),DisplayPalette(Entry("DeDe.WA",palette,768)),false);
+    }
+
     public byte[] Background(int id)
     {
         byte[] map = Entry("Giji.WA",id,256002);
         var palette = DisplayPalette(Entry("Niuqun.wa",id,768));
+        return ScreenPixels(map,palette,id >= 40 && id != 114);
+    }
+
+    private static byte[] ScreenPixels(byte[] map,byte[] palette,bool tiled)
+    {
         if (map.Length < 256000) throw new InvalidDataException("剧情底图不完整。");
         byte[] rgb = new byte[640*400*3];
-        bool tiled = id >= 40 && id != 114;
         for (int y = 0; y < 400; y++)
         for (int x = 0; x < 640; x++)
         {

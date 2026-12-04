@@ -220,6 +220,32 @@ internal sealed partial class ScriptWorld
         return true;
     }
 
+    // A script may retry a random player slot until it finds a unit in a rectangle.
+    // Its event header also admits allies. An ally alone cannot satisfy the inner draw.
+    internal bool CanRetrySlotDraw(EexInstruction jump)
+    {
+        var body = jump.JumpSection!.Body;
+        int pc = jump.JumpTo;
+        bool Next(int code,params ReadOnlySpan<int> args)
+        {
+            if (pc >= body.Length || body[pc].Code != code || body[pc].Indirect != null ||
+                !body[pc].Args.AsSpan().SequenceEqual(args)) return false;
+            pc++;
+            return true;
+        }
+        if (!Next(0x77,2,4088,2,0,15)) return true;
+        Next(0x78,0,0,65535,0); // Optional read of the absent person, before the random roll.
+        if (!Next(0x71,0) || !Next(0x77,1,0,2,4,4088) || !Next(0x77,1,0,3,0,36) ||
+            !Next(0x77,1,0,0,0,Units) || !Next(0x77,2,4088,2,1,0) || pc >= body.Length) return true;
+        var area = body[pc];
+        if (area.Code != 0x26 || area.Indirect is not [0] || area.VariableIndexAt(0) != 4088 ||
+            area.SkipTo < 0 || area.SkipTo+1 >= body.Length || body[area.SkipTo].Code != 3 ||
+            !ReferenceEquals(body[area.SkipTo+1],jump)) return true;
+        var a = area.Args;
+        return slots.Take(15).Any(u => u is { Active:true } && u.Position.X >= Math.Min(a[1],a[3]) &&
+            u.Position.X <= Math.Max(a[1],a[3]) && u.Position.Y >= Math.Min(a[2],a[4]) && u.Position.Y <= Math.Max(a[2],a[4]));
+    }
+
     internal static bool Compare(int v,int threshold,int mode) => mode switch
     {
         0 => v >= threshold, 1 => v < threshold, _ => v == threshold
@@ -298,8 +324,8 @@ internal sealed partial class ScriptWorld
             at == 0x4b09ec ? 1 : at >= 0x4b09f0 && (at & 3) < 2 ? 255 : 0);
         if ((uint)(at-AttackSlots) < 5 || (uint)(at-HelperAttackSlots) < 5)
             return (byte)values.GetValueOrDefault(at);
-        if ((uint)(at-0x48b350) < 16*4)
-            return (byte)values.GetValueOrDefault(at,((at-0x48b350)%4 < 2) ? 255 : 0);
+        if ((uint)(at-SortieAddress) < SortieEntries*4)
+            return (byte)values.GetValueOrDefault(at,((at-SortieAddress)%4 < 2) ? 255 : 0);
         int tile = at-(MapBuffer+1600);
         if ((uint)tile < battle.Map.Rows*battle.Map.Columns) return (byte)values.GetValueOrDefault(at,
             battle.Map.BaseTerrain(tile%battle.Map.Columns,tile/battle.Map.Columns));
@@ -317,6 +343,7 @@ internal sealed partial class ScriptWorld
             if (u == null) return (byte)values.GetValueOrDefault(at,offset is >= 6 and <= 8 ? 255 : 0);
             return offset switch
             {
+                5 => (byte)u.Data.Side,
                 6 => (byte)Field(pid,29)!, 7 => (byte)Field(pid,30)!,
                 8 => (byte)(battle.ScriptActor(u.Data.TargetPerson)?.Data.Slot ?? 255),
                 9 => (byte)(u.Destination?.X ?? 0), 10 => (byte)(u.Destination?.Y ?? 0),
@@ -373,7 +400,7 @@ internal sealed partial class ScriptWorld
             (at >= AttackSlots && (long)at+width <= AttackSlots+5) ||
             (at >= HelperAttackSlots && (long)at+width <= HelperAttackSlots+5) ||
             (at >= AssassinationMark && (long)at+width <= AssassinationLink+115) ||
-            (at >= 0x48b350 && (long)at+width <= 0x48b350+16*4) ||
+            (at >= SortieAddress && (long)at+width <= SortieAddress+SortieEntries*4) ||
             (at >= PartyInventory.Address && (long)at+width <= 0x4b09ec+64) ||
             (at >= EexMemory.ByteVars && (long)at+width <= EexMemory.EV) ||
             (at >= 0x44c2de && (long)at+width <= 0x44c2e3) ||

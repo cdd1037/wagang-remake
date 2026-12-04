@@ -50,9 +50,10 @@ internal sealed partial class BattleSession
             persons = plan.Select(optional) ?? throw new InvalidDataException("选择的出战队列无效。");
         }
         if (persons.Length == 0) throw new InvalidDataException("进入战场时出战队列为空。");
-        var party = persons.Select(p => new SortieMember(p,World.Field(p,18)!.Value)).ToArray();
+        var deployed = persons.Take(15).ToArray();
+        var party = deployed.Select(p => new SortieMember(p,World.Field(p,18)!.Value)).ToArray();
         var next = new BattleSession(directory,number,party,events,SystemFile,deployment);
-        World.CopyCampaignTo(next.World,persons);
+        World.CopyCampaignTo(next.World,deployed,persons);
         next.Flags.UnionWith(Flags.Where(flag => flag >= 256));
         next.Gold = Gold;
         next.Chronicle.AddRange(Chronicle);
@@ -116,7 +117,7 @@ internal sealed partial class BattleSession
 
 internal sealed partial class ScriptWorld
 {
-    internal void CopyCampaignTo(ScriptWorld next,IReadOnlyList<int> party)
+    internal void CopyCampaignTo(ScriptWorld next,IReadOnlyList<int> party,IReadOnlyList<int>? sortieList = null)
     {
         bool KeepsPerson(int id) => party.Contains(id) ||
             next.battle.ScriptActor(id) is { Data.Side: 1 } && Field(id,16) == 0;
@@ -163,6 +164,6 @@ internal sealed partial class ScriptWorld
             }
         }
         next.Memory.ResetBattleVariables();
-        next.SetSortie(party);
+        next.SetSortie(sortieList ?? party);
     }
 }

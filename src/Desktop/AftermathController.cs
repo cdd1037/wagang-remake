@@ -18,6 +18,7 @@ public partial class Battlefield
     {
         var battle = game!;
         bool minimap = smallWindow.Visible;
+        bool gameOver = false;
         var horizontal = scroll.HorizontalScrollMode;
         var vertical = scroll.VerticalScrollMode;
         try
@@ -59,7 +60,7 @@ public partial class Battlefield
                     if (optional == null) continue;
                 }
                 int previous = storyScene.Progress.Scene;
-                await PlayStorySection(battle,storyScene,clicked,optional);
+                gameOver = await PlayStorySection(battle,storyScene,clicked,optional);
                 if (storyScene.Finished)
                 {
                     storyScene.Progress.View = board.CaptureTown();
@@ -84,6 +85,7 @@ public partial class Battlefield
             SetTownChrome(false);
             if (minimap) OpenMinimap();
         }
+        if (gameOver && await Dialog("游戏结束","再玩一次吗？",confirm:true)) await Load(directory,false);
     }
 
     private const int LeaveTownView = -2, SortieAction = -3, BuyAction = -4, SellAction = -5, EquipAction = -6;
@@ -109,9 +111,10 @@ public partial class Battlefield
         }
     }
 
-    private async Task PlayStorySection(BattleSession battle,AftermathScene scene,int clicked,int[]? optional)
+    private async Task<bool> PlayStorySection(BattleSession battle,AftermathScene scene,int clicked,int[]? optional)
     {
         int answer = 0;
+        bool gameOver = false;
         var walks = new List<EexInstruction>();
         async Task Walk()
         {
@@ -129,8 +132,11 @@ public partial class Battlefield
                     answer = await ScriptChoice(op.Args[1],op.Text,false);
                     break;
                 case 0x6a: case 0x0f:
-                    board.PlayMusic(255);
-                    await Dialog(scene.Title,op.Code == 0x6a ? "游戏结束" : "全剧终");
+                    gameOver = op.Code == 0x6a;
+                    await board.ShowScriptScreen(op.Code == 0x6a ? 7 : 6,"",() => fastStory);
+                    break;
+                case 0x22:
+                    await board.ShowScriptMovie(directory,op.Args[0],() => fastStory);
                     break;
                 case 0x3d:
                     if (!fastStory)
@@ -148,7 +154,7 @@ public partial class Battlefield
                     if (!fastStory) await ShowNotice(op.Text);
                     break;
                 case 0x67:
-                    if (!fastStory) await Dialog($"第 {op.Args[0]} 章",op.Text);
+                    await board.ShowChapter(op.Args[0],op.Text,() => fastStory);
                     break;
                 case 0x3a:
                     await board.ShowAlignment(scene.Progress.Alignment,op.Args[1],() => fastStory);
@@ -161,5 +167,6 @@ public partial class Battlefield
             if (scene.IncomingEquipment is {} piece) await ShowOverflowShop(scene.World,piece);
         }
         await Walk();
+        return gameOver;
     }
 }
