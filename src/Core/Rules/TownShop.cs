@@ -7,26 +7,56 @@ using Wagang.Original;
 
 namespace Wagang.Rules;
 
+internal sealed record MerchantStock(int Merchant,int[] Equipment,int[] Items);
+internal readonly record struct EquipmentSale(int Price,int? Fruit,int FruitCredit);
+
 internal sealed partial class BattleSession
 {
     private byte[]? shopRecords;
 
-    internal (int Merchant,int[] Items) ShopStock(int scenario)
+    internal MerchantStock ShopStock(int scenario)
     {
         shopRecords ??= StoredArchive.ReadEntry(Path.Combine(sourceDirectory,"data.wa"),2,128*36);
         if (shopRecords.Length < 58*36) throw new InvalidDataException("商店表不完整。");
         int index = (byte)scenario >> 1;
         var row = shopRecords.AsSpan(Math.Min(index,57)*36,36);
         int merchant = index < 58 ? BinaryPrimitives.ReadUInt16LittleEndian(row[2..]) : 0;
-        return (merchant,row[20..].ToArray().Where(i => i is >= 87 and <= 103).Select(i => (int)i).Order().ToArray());
+        return new(merchant,row[4..20].ToArray().Where(i => i < 104).Select(i => (int)i).Order().ToArray(),
+            row[20..].ToArray().Where(i => i is >= 87 and <= 103).Select(i => (int)i).Order().ToArray());
+    }
+}
+
+internal sealed partial class ScriptWorld
+{
+    // 0x426FF4 checks person 20 directly, even before a script assigns EV[3978].
+    internal int BuyPrice(int item) => items[item*25+0x13] * (Field(20,16) == 255 ? 100 : 80);
+
+    internal int SaleValue(int item,int level)
+    {
+        int price = items[item*25+0x13];
+        if (price == 255) return 65535;
+        return ItemSlot(item) < 2 ? price*75*(level+1)/2 : price*75;
     }
 
-    internal int StackPrice(ScriptWorld world,int item,bool buying)
+    internal EquipmentSale? SellStored(int index,StoredItem expected)
     {
-        int price = itemRecords[item*25+0x13];
-        // 0x426FF4 checks person 20 directly, even before a script assigns EV[3978].
-        if (buying) return price * (world.Field(20,16) == 255 ? 100 : 80);
-        return price == 255 ? -1 : price*75;
+        if ((uint)expected.Id >= 87 || Inventory.At(index) != expected) return null;
+        int price = SaleValue(expected.Id,expected.Level);
+        if (price == 65535) return null;
+        int? fruit = expected.Level != 3 ? null : items[expected.Id*25+17] switch
+        {
+            0 => 103,2 or 8 => 98,4 or 6 => 102,10 or 12 => 99,14 => 100,16 => 101,_ => null
+        };
+        Inventory.ClearSlot(index);
+        int credit = 0;
+        if (fruit is int id)
+        {
+            // 0x40DA45 passes even the unsellable sentinel to AddGold at the stack cap.
+            if (Inventory.Stacks.GetValueOrDefault(id) >= 255) credit = SaleValue(id,0);
+            else Inventory.Receive(new(id,255,255));
+        }
+        Gold += price+credit;
+        return new(price,fruit,credit);
     }
 }
 
@@ -45,13 +75,18 @@ internal sealed partial class AftermathScene
         var bag = World.Inventory;
         var piece = bag.At(index);
         if (!CanWear(person,piece)) return false;
+        bag.ClearSlot(index);
+        PutOn(person,piece);
+        return true;
+    }
+
+    internal void PutOn(int person,StoredItem piece)
+    {
         int slot = World.ItemSlot(piece.Id);
         var previous = World.WornItem(person,slot);
-        bag.ClearSlot(index);
-        if (previous.Id != 255) bag.Receive(previous);
+        if (previous.Id != 255) World.Inventory.Receive(previous);
         World.EquipSlot(person,slot,piece.Id,piece.Level,piece.Experience);
         InventoryChanged = true;
-        return true;
     }
 
     internal bool TakeOff(int person,int slot)
@@ -72,7 +107,7 @@ internal sealed partial class AftermathScene
         if (!CanShop(buying)) throw new InvalidOperationException("当前商店未开放。");
         int scenario = Variables.GetValueOrDefault(ScriptWorld.ScenarioCounter,Progress.ScriptNumber);
         var stock = battle.ShopStock(scenario);
-        return new(this,buying,stock.Merchant,stock.Items);
+        return new(this,buying,stock);
     }
 
     // Town inventory changes commit at the same checkpoint without consuming a scripted event.
@@ -86,22 +121,58 @@ internal sealed partial class AftermathScene
     }
 }
 
-internal sealed class TownShop(AftermathScene scene,bool buying,int merchant,int[] stock)
+internal sealed class TownShop(AftermathScene scene,bool buying,MerchantStock stock)
 {
-    internal int Merchant => merchant;
+    internal int Merchant => stock.Merchant;
     internal bool Buying => buying;
     internal int Cash => scene.Gold;
-    internal IEnumerable<int> Items => buying ? stock : scene.Items.Where(p => p.Key is >= 87 and <= 103 && p.Value > 0)
+    internal IEnumerable<int> Items => buying ? stock.Items : scene.Items.Where(p => p.Key is >= 87 and <= 103 && p.Value > 0)
         .Select(p => p.Key).Order();
     internal int Held(int item) => scene.Items.GetValueOrDefault(item);
-    internal int Price(int item) => scene.Owner.StackPrice(scene.World,item,buying);
+    internal int Price(int item,int level = 0)
+    {
+        if (buying) return scene.World.BuyPrice(item);
+        int sale = scene.World.SaleValue(item,level);
+        return sale == 65535 ? -1 : sale;
+    }
+
+    internal IEnumerable<(int Slot,StoredItem Piece)> Equipment => buying
+        ? stock.Equipment.Select(id => (id,new StoredItem(id,1,0)))
+        : scene.World.Inventory.OccupiedSlots.OrderBy(row => row.Piece.Id);
+
+    internal string? PurchaseRefusal(int person,int item)
+    {
+        if (!buying || !scene.CanShop(true) || !stock.Equipment.Contains(item)) return "当前没有出售这件武具。";
+        if (!scene.World.EquipmentParty().Contains(person) || !scene.CanWear(person,new(item,1,0)))
+            return "该武将无法装备。";
+        if (Cash < Price(item)) return "现金不足。";
+        if (scene.World.WornItem(person,scene.World.ItemSlot(item)).Id != 255 &&
+            scene.World.Inventory.Equipment.Count() >= PartyInventory.Capacity) return "仓库已满，旧装备无法入库。";
+        return null;
+    }
+
+    internal bool BuyEquipment(int person,int item)
+    {
+        if (PurchaseRefusal(person,item) != null) return false;
+        scene.PutOn(person,new(item,1,0));
+        scene.World.Gold -= Price(item);
+        return true;
+    }
+
+    internal EquipmentSale? SellEquipment(int index,StoredItem expected)
+    {
+        if (buying || !scene.CanShop(false)) return null;
+        var sale = scene.World.SellStored(index,expected);
+        if (sale.HasValue) scene.InventoryChanged = true;
+        return sale;
+    }
 
     internal int Maximum(int item)
     {
         if (item is < 87 or > 103 || !scene.CanShop(buying)) return 0;
         int price = Price(item);
         if (!buying) return price < 0 ? 0 : Held(item);
-        if (!stock.Contains(item)) return 0;
+        if (!stock.Items.Contains(item)) return 0;
         int room = Math.Max(0,99-Held(item));
         return price == 0 ? room : Math.Min(room,Cash/price);
     }

@@ -53,5 +53,48 @@ internal static class TownShopChecks
         battle.World.SetField(0,18,1);
         battle.World.SetField(20,18,9);
         Check(battle.PrepareSpoils(100,[]).Gold == 1300,"battle pay uses the party's average level");
+        CheckEquipment(directory);
+    }
+
+    private static void CheckEquipment(string directory)
+    {
+        var battle = new BattleSession(directory);
+        battle.ApplyStep(new(SceneOp.Victory));
+        battle.Aftermath.ScriptNumber = 0;
+        battle.Aftermath.Scene = 1;
+        battle.World.SetField(0xc02,27,1);
+        var scene = battle.BeginStory(directory);
+        var world = scene.World;
+        var bag = world.Inventory;
+        scene.Variables[ScriptWorld.ScenarioCounter] = 4;
+        scene.Flags.Add(0xf1);
+        world.SetField(0,16,0);
+        world.SetField(20,16,0);
+        world.Memory.Set(3979,0);
+        world.EquipSlot(0,0,0,3,255);
+        world.Gold = 12000;
+        var buy = scene.OpenShop(true);
+        var sell = scene.OpenShop(false);
+        Check(buy.Equipment.Select(row => row.Piece.Id).SequenceEqual([0,3,6,15,38,41]) &&
+            !buy.BuyEquipment(-1,3) && !buy.BuyEquipment(0,21),"warehouse purchases require listed stock and a party member");
+        var old = new StoredItem(0,3,255);
+        Check(buy.BuyEquipment(0,3) && world.Gold == 11600 && world.WornItem(0,0) == new StoredItem(3,1,0) &&
+            bag.At(0) == old,"the discounted purchase equips a new weapon and preserves the old piece");
+        bag.Receive(new(0,1,17));
+        Check(sell.SellEquipment(0,old) == new EquipmentSale(750,103,0) && bag.Stacks[103] == 1 &&
+            bag.At(1) == new StoredItem(0,1,17) && sell.SellEquipment(0,old) == null && world.Gold == 12350,
+            "selling one level-three piece grants its fruit exactly once");
+        bag.Receive(old);
+        bag.Stacks[103] = 255;
+        Check(sell.Price(103) == -1 && sell.SellEquipment(0,old) == new EquipmentSale(750,103,65535) &&
+            world.Gold == 78635 && bag.Stacks[103] == 255,"a full fruit stack pays the original unsigned price");
+        while (bag.Equipment.Count() < PartyInventory.Capacity) bag.Receive(new(47,255,255));
+        Check(!buy.BuyEquipment(0,3) && world.Gold == 78635,"a full warehouse prevents displacing the worn weapon");
+        world.EquipSlot(0,0,255,255,255);
+        Check(buy.BuyEquipment(0,3) && bag.Equipment.Count() == PartyInventory.Capacity,
+            "a full warehouse permits purchasing into an empty equipment slot");
+        scene.FinishInventoryChanges(scene.Progress.View);
+        Check(battle.World.WornItem(0,0) == new StoredItem(3,1,0) && battle.Gold == 78235 &&
+            battle.World.Inventory.Stacks[103] == 255,"the town checkpoint commits equipment, fruit and gold together");
     }
 }

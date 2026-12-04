@@ -105,10 +105,11 @@ public partial class Battlefield
         return style;
     }
 
-    private void StyleReport(Tree tree)
+    private void StyleReport(Tree tree,bool trackPointer = true)
     {
         tree.Theme = Theme;
-        DialogLayout.TrackReportPointer(tree);
+        if (trackPointer) DialogLayout.TrackReportPointer(tree);
+        else tree.AutoTooltip = false;
         tree.AddThemeStyleboxOverride("panel",new StyleBoxEmpty());
         tree.AddThemeConstantOverride("h_separation",3);
         tree.AddThemeConstantOverride("item_margin",3);

@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Wagang.Rules;
@@ -27,9 +30,30 @@ public partial class Battlefield
         var heading = new HBoxContainer();
         body.AddChild(heading);
         string merchant = shop.Merchant < 1024 ? scene.World.PersonName(shop.Merchant) : "";
-        heading.AddChild(new Label { Text = $"道具店　{merchant}",SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        heading.AddChild(new Label { Text = merchant,SizeFlagsHorizontal = SizeFlags.ExpandFill });
         var cash = new Label();
         heading.AddChild(cash);
+        var tabs = new TabContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        body.AddChild(tabs);
+        var equipment = new VBoxContainer { Name = "武器店" };
+        var items = new VBoxContainer { Name = "道具店" };
+        tabs.AddChild(equipment);
+        tabs.AddChild(items);
+        void ShowCash() => cash.Text = $"现金　{shop.Cash}";
+        var refreshEquipment = BuildWeaponShop(equipment,scene,shop,ShowCash);
+        var refreshItems = BuildItemShop(items,shop,ShowCash);
+        tabs.TabChanged += tab => { if (tab == 0) refreshEquipment(); else refreshItems(); };
+        var close = new Button { Text = "结束",SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
+        body.AddChild(close);
+        close.Pressed += Close;
+        refreshEquipment();
+        window.PopupCentered();
+        try { await done.Task; }
+        finally { window.Hide(); window.QueueFree(); }
+    }
+
+    private Action BuildItemShop(VBoxContainer body,TownShop shop,Action showCash)
+    {
         var list = new Tree { Columns = 5,ColumnTitlesVisible = true,HideRoot = true,SelectMode = Tree.SelectModeEnum.Row,
             SizeFlagsVertical = SizeFlags.ExpandFill };
         string[] titles = ["名称","功效","效果","库存",shop.Buying ? "价格" : "卖价"];
@@ -38,8 +62,13 @@ public partial class Battlefield
             list.SetColumnTitle(i,titles[i]);
             list.SetColumnExpandRatio(i,i < 2 ? 3 : 2);
         }
-        StyleReport(list);
+        StyleReport(list,trackPointer:false);
         body.AddChild(list);
+        DialogLayout.BindReportRows(list,(row,button) =>
+        {
+            if (button == MouseButton.Right)
+                BattleDetail.Item(list.GetWindow(),chromeArt!,OfficerData,row.GetMetadata(0).AsInt32());
+        });
         var status = new Label();
         body.AddChild(status);
         var footer = new HBoxContainer();
@@ -51,9 +80,6 @@ public partial class Battlefield
         footer.AddChild(total);
         var confirm = new Button { Text = shop.Buying ? "确认买进" : "确认卖出" };
         footer.AddChild(confirm);
-        var close = new Button { Text = "结束" };
-        footer.AddChild(close);
-        close.Pressed += Close;
         int selected = -1;
         void UpdateTotal()
         {
@@ -92,7 +118,7 @@ public partial class Battlefield
                 row.SetText(4,price < 0 ? "---" : price.ToString());
                 if (selection == null || id == preferred) selection = row;
             }
-            cash.Text = $"现金　{shop.Cash}";
+            showCash();
             selection?.Select(0);
             SelectItem(selection?.GetMetadata(0).AsInt32() ?? -1);
         }
@@ -107,9 +133,130 @@ public partial class Battlefield
             RefreshList(id);
             status.Text = $"{(shop.Buying ? "买进" : "卖出")}{OfficerData.ItemName(id)} × {quantity}";
         };
-        RefreshList(-1);
-        window.PopupCentered();
-        try { await done.Task; }
-        finally { window.Hide(); window.QueueFree(); }
+        return () => RefreshList(selected);
+    }
+
+    private Action BuildWeaponShop(VBoxContainer body,AftermathScene scene,TownShop shop,Action showCash)
+    {
+        var world = scene.World;
+        var bag = world.Inventory;
+        var people = new OptionButton { Visible = shop.Buying,SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        if (shop.Buying)
+        {
+            foreach (int id in world.EquipmentParty())
+            {
+                var p = new OfficerReading(world,id);
+                people.AddItem($"{p.Name}　{OfficerData.ClassName(p.ClassId)}　Lv {p.Level}",id);
+            }
+        }
+        body.AddChild(people);
+        int Person() => people.Selected < 0 ? -1 : people.GetSelectedId();
+        string[] headers = shop.Buying ? ["名称","属性","装备","效果","库存","总数","价格"] : ["名称","属性","Lv","Exp","效果","卖价"];
+        var list = new Tree { Columns = headers.Length,HideRoot = true,ColumnTitlesVisible = true,
+            SelectMode = Tree.SelectModeEnum.Row,SizeFlagsVertical = SizeFlags.ExpandFill };
+        for (int i=0;i<headers.Length;i++)
+        {
+            list.SetColumnTitle(i,headers[i]);
+            list.SetColumnExpandRatio(i,i == 0 ? 3 : 2);
+        }
+        StyleReport(list,trackPointer:false);
+        body.AddChild(list);
+        DialogLayout.BindReportRows(list,(row,button) =>
+        {
+            if (button != MouseButton.Right) return;
+            int id = row.GetMetadata(1).AsInt32();
+            BattleDetail.Item(list.GetWindow(),chromeArt!,OfficerData,id,
+                world.ItemSlot(id) < 2 ? row.GetMetadata(2).AsInt32() : null,row.GetMetadata(3).AsInt32());
+        });
+        var summary = new Label();
+        var status = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        body.AddChild(summary);
+        body.AddChild(status);
+        var confirm = new Button { Text = shop.Buying ? "确认买进并装备" : "确认卖出",SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
+        body.AddChild(confirm);
+        int selected = -1;
+        StoredItem piece = StoredItem.Empty;
+        void Select()
+        {
+            var row = list.GetSelected();
+            selected = row?.GetMetadata(0).AsInt32() ?? -1;
+            piece = row == null ? StoredItem.Empty : new(row.GetMetadata(1).AsInt32(),row.GetMetadata(2).AsInt32(),row.GetMetadata(3).AsInt32());
+            int person = Person();
+            string? reason = row == null ? (shop.Buying ? "当前没有出售的武具。" : "仓库里没有武具。")
+                : shop.Buying ? shop.PurchaseRefusal(person,piece.Id) : shop.Price(piece.Id,piece.Level) < 0 ? "此武具无法卖出。" : null;
+            confirm.Disabled = reason != null;
+            status.Text = reason ?? "";
+            if (!shop.Buying || row == null || person < 0 || !scene.CanWear(person,piece)) return;
+            int slot = world.ItemSlot(piece.Id);
+            var old = world.WornItem(person,slot);
+            var p = new OfficerReading(world,person);
+            string[] names = ["攻击","防御","精神","反应","士气","HP","MP","机动"];
+            var changes = names.Select((name,stat) => (name,delta:p.EquipmentChange(slot,piece,stat)))
+                .Where(x => x.delta != 0).Select(x => x.name+x.delta.ToString("+0;-0"));
+            string worn = old.Id == 255 ? "空" : OfficerData.ItemName(old.Id);
+            status.Text = $"{reason}　现装备　{worn}　{string.Join("　",changes)}".Trim();
+        }
+        void Refresh()
+        {
+            int preferred = selected;
+            list.Clear();
+            var root = list.CreateItem();
+            TreeItem? selection = null;
+            var counts = bag.Counts();
+            var worn = shop.Buying ? Enumerable.Range(0,1024).Where(person => world.Field(person,16) == 0).SelectMany(person => Enumerable.Range(0,3)
+                .Select(slot => world.Field(person,20+3*slot)!.Value)).CountBy(id => id).ToDictionary() : null;
+            foreach (var (key,item) in shop.Equipment)
+            {
+                int id = item.Id, price = shop.Price(id,item.Level);
+                bool grows = world.ItemSlot(id) < 2;
+                int held = counts.GetValueOrDefault(id);
+                bool fits = Person() >= 0 && scene.CanWear(Person(),item);
+                string name = OfficerData.ItemName(id), kind = OfficerData.ItemKind(id);
+                string magnitude = OfficerData.ItemMagnitude(id,grows ? item.Level : null);
+                string cost = price < 0 ? "---" : price.ToString();
+                string[] cells = shop.Buying ? [name,kind,fits ? "○" : "×",magnitude,held.ToString(),(held+worn!.GetValueOrDefault(id)).ToString(),cost]
+                    : [name,kind,grows ? item.Level.ToString() : "--",grows ? item.Experience == 255 ? "MAX" : item.Experience.ToString() : "--",magnitude,cost];
+                var row = list.CreateItem(root);
+                row.SetMetadata(0,key);
+                row.SetMetadata(1,id);
+                row.SetMetadata(2,item.Level);
+                row.SetMetadata(3,item.Experience);
+                StripeRow(list,row,row.GetIndex());
+                for (int i=0;i<cells.Length;i++)
+                {
+                    row.SetText(i,cells[i]);
+                    if (price < 0 || shop.Buying && (!fits || shop.Cash < price)) row.SetCustomColor(i,Colors.Gray);
+                }
+                if (selection == null || key == preferred) selection = row;
+            }
+            selection?.Select(0);
+            Select();
+            showCash();
+            summary.Text = $"仓库装备现存量　{bag.Equipment.Count()}/{PartyInventory.Capacity}";
+        }
+        people.ItemSelected += _ => Refresh();
+        list.ItemSelected += Select;
+        confirm.Pressed += () =>
+        {
+            string message;
+            if (shop.Buying)
+            {
+                int person = Person();
+                if (!shop.BuyEquipment(person,piece.Id)) return;
+                message = $"{world.PersonName(person)}装备了{OfficerData.ItemName(piece.Id)}。";
+            }
+            else
+            {
+                if (shop.SellEquipment(selected,piece) is not {} sale) return;
+                message = $"售出{OfficerData.ItemName(piece.Id)}，卖价 {sale.Price}。";
+                if (sale.Fruit is int fruit)
+                    message += sale.FruitCredit > 0 ? $"{OfficerData.ItemName(fruit)}已满，折价 {sale.FruitCredit}。"
+                        : $"获赠{OfficerData.ItemName(fruit)}。";
+            }
+            board.PlaySound(shop.Buying ? 9 : 10);
+            Refresh();
+            status.Text = message;
+        };
+        return Refresh;
     }
 }
