@@ -27,7 +27,11 @@
 
 **三级武具卖出赠果**。卖出恰好三级的普通武器或护具，按武具类型赠一枚对应的果子。已有 255 枚时，原版将该果子的卖价作为现金发放。发行版六种果子的价格字节均为 0xFF，商店列表据此禁售，但赠果补偿会将原版函数返回的 65,535 计入现金，仍受现金总上限约束。交易已分别处理这两条路径；剧本直接发果时，满栈沿用原版规则，不折现。[原版赠果与现金结算](../analysis/ghidra/annotations/inventory.tsv#L42) · [交易实现](../src/Core/Rules/TownShop.cs) · [专项检查](../tests/TownShopChecks.cs)
 
-**战果酬金与物品记录**。此前战果酬金按主将等级计发，队伍均级较高时会少发，较低时会多发。已改为按人物 0–25 中在队且等级最高的至多 15 人取整均值，每级计 100。剧情授予和战利品的消耗品堆叠现封顶 255。武具奖励已接入逐件保存。带收集标志的物品仍需写入跨存档的 Niuniu.wa 记录。原版在 0x416C69 检查标志，随后写入物品编号加三的位置。[原版队伍均级](../analysis/ghidra/annotations/deploy-save.tsv#L13) · [战利品结算](../src/Core/Rules/BattleSession.cs)
+**战果酬金与物品记录**。此前战果酬金按主将等级计发，队伍均级较高时会少发，较低时会多发。已改为按人物 0–25 中在队且等级最高的至多 15 人取整均值，每级计 100。剧情授予和战利品的消耗品堆叠现封顶 255。武具奖励已接入逐件保存。[原版队伍均级](../analysis/ghidra/annotations/deploy-save.tsv#L13) · [战利品结算](../src/Core/Rules/BattleSession.cs)
+
+**跨存档宝物与结局记录**。此前剧情给物、战利品，以及剧本直接给我军武将装备宝物，都可能出现物品已到账却漏记收集的情况。现在三个入口均检查原物品表 +0x18 的标志，命中时将物品编号加三处写为 1。剧本直接给非我军人物穿戴不会登记。结局指令 0x0F 在显示结束提示前写入编号 0–2 对应的字节，特殊功能 5 将 EV[2699] 的低字节写入偏移 0。重制版首次写入时以原目录的 savedata/Niuniu.wa 为底本，在 Godot 用户目录保存自己的 Niuniu.wa；读回较早战场存档保留已登记的收集。旧版重制存档未记录取得经历，已错过的宝物在再次触发登记时补记。[原版直接装备与给物](../analysis/review/round3/equipment/findings.md) · [系统记录](../src/Core/Rules/SystemRecordFile.cs) · [专项检查](../tests/SystemRecordChecks.cs)
+
+环境设定沿用同一份系统记录中的原版字节布局。首次读取时会迁移旧版 battle-display.cfg 中已有的设置，之后更改音效、音乐、速度、成长显示或窗口花色，只写相应设置字段。[原版设置偏移](../analysis/ghidra/annotations/deploy-save.tsv#L164) · [桌面设置](../src/Desktop/BattleChrome.cs)
 
 **武具返仓与满仓奖励**。此前离队会丢掉武具已经积累的经验，战果也会丢掉剧本指定的武具等级。现在奖品、换装和离队返仓都保留逐件记录，战场交给、切场和读档沿用同一库存。满 200 件时可交换已穿戴的武具，直接卸装需要空位。原版在满仓领奖或离队时还会打开卖出窗口，当前暂存超额武具，待接入该窗口后再由玩家决定取舍。[原版离队与扣物](../analysis/review/round2/inventory/findings.md) · [逐件库存](../src/Core/Rules/PartyInventory.cs) · [仓库专项检查](../tests/WarehouseChecks.cs)
 

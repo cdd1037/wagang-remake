@@ -226,6 +226,7 @@ internal sealed partial class AftermathScene
                     break;
                 case 0x0c: exit = true; break;
                 case 0x6a: case 0x0f:
+                    if (op.Code == 0x0f && (uint)a[0] < 3) battle.SystemFile?.WriteByte(a[0],1);
                     Progress.Ended = true;
                     yield return op;
                     Finished = true;
@@ -246,7 +247,7 @@ internal sealed partial class AftermathScene
                     World.Memory.Set(4088,OpeningCombat.ScriptRoll(ref random,World.Memory.Variable(4088)));
                     break;
                 case 0x75: World.SetField(a[0],27,a[1]); break;
-                case 0x71 when a[0] == 5: Progress.SystemRecord = (byte)Variables.GetValueOrDefault(2699); break;
+                case 0x71 when a[0] == 5: World.WriteSystemRecord(Progress); break;
                 default: yield return op; break;
             }
         }

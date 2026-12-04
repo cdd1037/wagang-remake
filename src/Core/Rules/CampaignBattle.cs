@@ -50,7 +50,7 @@ internal sealed partial class BattleSession
         }
         if (persons.Length == 0) throw new InvalidDataException("进入战场时出战队列为空。");
         var party = persons.Select(p => new SortieMember(p,World.Field(p,18)!.Value)).ToArray();
-        var next = new BattleSession(directory,number,party,events);
+        var next = new BattleSession(directory,number,party,events,SystemFile);
         World.CopyCampaignTo(next.World,persons);
         next.Flags.UnionWith(Flags.Where(flag => flag >= 256));
         next.Gold = Gold;

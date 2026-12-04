@@ -93,6 +93,12 @@ internal sealed partial class ScriptWorld
     }
 
     internal ScriptWorld Fork(Dictionary<int,int> values) => new(this,values);
+    internal void WriteSystemRecord(AftermathProgress progress)
+    {
+        byte value = (byte)Memory.Variable(2699);
+        battle.SystemFile?.WriteByte(0,value);
+        progress.SystemRecord = value;
+    }
     internal void CommitFields(ScriptWorld destination)
     {
         destination.Inventory.CopyFrom(Inventory);
@@ -457,7 +463,7 @@ internal sealed partial class BattleSession
     internal void RunSpecial(int id)
     {
         if (id is 0 or 4) World.Memory.Set(4088,combat.Roll(World.Memory.Variable(4088)));
-        else if (id == 5) Aftermath.SystemRecord = (byte)World.Memory.Variable(2699);
+        else if (id == 5) World.WriteSystemRecord(Aftermath);
     }
 
     internal void SetRetreatLine(BattleActor unit,bool enabled) =>

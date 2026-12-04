@@ -154,7 +154,17 @@ internal sealed partial class ScriptWorld
         return new(item,rank,rank == maximum ? 255 : 0);
     }
 
-    internal void GrantItem(int item,int level) => Inventory.Receive(RewardItem(item,level));
+    internal void RecordCollection(int item)
+    {
+        if (items[item*25+0x18] != 0) battle.SystemFile?.WriteByte(item+3,1);
+    }
+
+    internal void GrantItem(int item,int level)
+    {
+        var piece = RewardItem(item,level);
+        RecordCollection(item);
+        Inventory.Receive(piece);
+    }
 
     internal StoredItem WornItem(int person,int slot) => new(Field(person,20+3*slot)!.Value,
         slot < 2 ? Field(person,21+3*slot)!.Value : 255,slot < 2 ? Field(person,22+3*slot)!.Value : 255);
@@ -227,6 +237,8 @@ internal sealed partial class ScriptWorld
                 rank = CombatGear.IssueLevel(max == 10,level);
             }
             rank = Math.Min(rank,max);
+            // 0x407FA6 registers a successful script equip only for player army members.
+            if (Field(id,16) == 0) RecordCollection(item);
             EquipSlot(id,slot,item,rank,rank == max ? 255 : 0);
         }
     }

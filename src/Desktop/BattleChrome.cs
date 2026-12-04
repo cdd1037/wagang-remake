@@ -211,20 +211,13 @@ public partial class Battlefield
         GetNode<TextureRect>("%TurnProgress").Texture=chromeArt.ProgressBand;
         miniature.Bind(chromeArt,battle,scroll,board.OnPresentedMap,() => !busy && !battle.Stopped && battle.Phase == OpeningPhase.Player);
         smallWindow.Hide();
-        var settings=new ConfigFile();
-        settings.Load(DisplaySettings);
-        int flags = options.Length > 2 ? options[2] : 0;
-        dialogSkin = Math.Clamp(settings.GetValue("display","skin",options.Length > 0x6b ? (int)options[0x6b] : 2).AsInt32(),0,4);
+        int flags = options[2];
+        dialogSkin = Math.Clamp((int)options[0x6b],0,4);
         Theme = DialogLayout.PaperTheme(OfficerData,dialogSkin);
-        autoMinimap=settings.GetValue("display","auto_minimap",(flags & 128) != 0).AsBool();
-        autoMaximize=settings.GetValue("display","auto_maximize",(flags & 64) != 0).AsBool();
-        levelDetail=settings.GetValue("display","level_detail",options.Length > 5 && options[5] != 0).AsBool();
-        board.MoveSpeed=settings.GetValue("display","move_speed",board.MoveSpeed).AsInt32();
-        board.SetAudioOptions(settings.GetValue("display","sound",board.SoundEffectsEnabled).AsBool(),
-            settings.GetValue("display","music",board.MusicEnabled).AsBool());
+        autoMinimap = (flags & 128) != 0;
+        autoMaximize = (flags & 64) != 0;
+        levelDetail = options[5] != 0;
         if (autoMaximize && GetWindow().Mode == Window.ModeEnum.Windowed) GetWindow().Mode = Window.ModeEnum.Maximized;
-        messageSpeed=Math.Clamp(settings.GetValue("display","message_speed",messageSpeed).AsInt32(),0,3);
-        waitForDialogue=settings.GetValue("display","manual_dialogue",waitForDialogue).AsBool();
         if (autoMinimap) Callable.From(() => OpenMinimap()).CallDeferred();
         readyTurn=-1;
         weatherKind=-1;
@@ -509,6 +502,25 @@ public partial class Battlefield
         board.WarpMouse(center);
     }
 
+    private static byte[] LoadDisplayOptions(SystemRecordFile record,bool importLegacy)
+    {
+        var options = record.ReadBytes();
+        if (!importLegacy || !Godot.FileAccess.FileExists(DisplaySettings)) return options;
+        var legacy = new ConfigFile();
+        if (legacy.Load(DisplaySettings) != Error.Ok || !legacy.HasSection("display")) return options;
+        int flags = options[2];
+        foreach (var (key,mask) in new[]{("manual_dialogue",8),("sound",16),("music",32),("auto_maximize",64),("auto_minimap",128)})
+        {
+            if (legacy.HasSectionKey("display",key))
+                flags = legacy.GetValue("display",key).AsBool() ? flags | mask : flags & ~mask;
+        }
+        byte Number(string key,int offset,int max) =>
+            (byte)Math.Clamp(legacy.GetValue("display",key,(int)options[offset]).AsInt32(),0,max);
+        record.SaveDisplayOptions((byte)flags,Number("move_speed",3,2),Number("message_speed",4,3),
+            legacy.GetValue("display","level_detail",options[5] != 0).AsBool(),Number("skin",107,4));
+        return record.ReadBytes();
+    }
+
     private async Task ShowDisplaySettings()
     {
         var bytes = chromeArt!.Engine.Read(5,"KANKYOU") ?? throw new InvalidDataException("缺少环境设定模板。");
@@ -554,18 +566,15 @@ public partial class Battlefield
             Theme = dialog.Theme;
             if (officerWindow != null) officerWindow.Theme = Theme;
             if (autoMaximize && GetWindow().Mode == Window.ModeEnum.Windowed) GetWindow().Mode = Window.ModeEnum.Maximized;
-            var config = new ConfigFile();
-            config.Load(DisplaySettings);
-            config.SetValue("display","auto_minimap",autoMinimap);
-            config.SetValue("display","auto_maximize",autoMaximize);
-            config.SetValue("display","level_detail",levelDetail);
-            config.SetValue("display","message_speed",messageSpeed);
-            config.SetValue("display","manual_dialogue",waitForDialogue);
-            config.SetValue("display","music",board.MusicEnabled);
-            config.SetValue("display","sound",board.SoundEffectsEnabled);
-            config.SetValue("display","move_speed",board.MoveSpeed);
-            config.SetValue("display","skin",dialogSkin);
-            if (config.Save(DisplaySettings) != Error.Ok) GD.PushWarning("战场显示设置保存失败。");
+            var record = game!.SystemFile!;
+            int flags = (record.ReadBytes()[2] & 7) | (waitForDialogue ? 8 : 0) | (board.SoundEffectsEnabled ? 16 : 0) |
+                (board.MusicEnabled ? 32 : 0) | (autoMaximize ? 64 : 0) | (autoMinimap ? 128 : 0);
+            record.SaveDisplayOptions((byte)flags,(byte)board.MoveSpeed,(byte)messageSpeed,levelDetail,(byte)dialogSkin);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            dialog.Hide();
+            await Dialog("环境设定保存失败",ex.Message);
         }
         finally { dialog.Hide(); dialog.QueueFree(); }
     }

@@ -119,10 +119,12 @@ internal sealed partial class BattleSession
 
     internal int BattleNumber { get; }
     private readonly SortieMember[] sortie;
-    public BattleSession(string directory) : this(directory,1,[]) {}
+    internal SystemRecordFile? SystemFile { get; set; }
+    public BattleSession(string directory,SystemRecordFile? systemFile = null) : this(directory,1,[],systemFile:systemFile) {}
 
-    internal BattleSession(string directory,int number,SortieMember[] party,OpeningEvents? events = null)
+    internal BattleSession(string directory,int number,SortieMember[] party,OpeningEvents? events = null,SystemRecordFile? systemFile = null)
     {
+        SystemFile = systemFile;
         sourceDirectory = System.IO.Path.GetFullPath(directory);
         BattleNumber = number;
         sortie = party;
@@ -652,6 +654,7 @@ internal sealed partial class BattleSession
 
     public void AwardSpoils(BattleSpoils spoils)
     {
+        foreach (var piece in spoils.Items) World.RecordCollection(piece.Id);
         Gold = Math.Min(9999999, Gold + spoils.Gold);
         var lines = new List<string>{ $"酬金　{spoils.Gold}" };
         foreach (var piece in spoils.Items)
