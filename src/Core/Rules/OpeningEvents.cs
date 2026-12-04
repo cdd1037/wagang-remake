@@ -28,14 +28,13 @@ internal sealed class OpeningEvents
     private OpeningEvents(EexScenario file)
     {
         var scenes = file.Scenes;
-        if (scenes.Length != 3 || scenes[0].Length != 1 || scenes[2].Length != 1 ||
-            !scenes[0][0].Body.Any(i => i.Code == 0x19) || !scenes[0][0].Body.Any(i => i.Code == 0x1a))
+        if (scenes.Length != 3 || scenes[0].Length != 1 || scenes[2].Length != 1)
             throw new InvalidDataException($"{EexScenario.FileName(file.Number)} 的战场部署暂不支持。");
         Introduction = scenes[0][0];
         Deployment = DeploymentScript.Read(Introduction);
         AfterVictory = scenes[2][0];
-        VictoryConditions = Introduction.Body.First(i => i.Code == 0x19).Text;
-        Goal = Introduction.Body.First(i => i.Code == 0x1a).Text;
+        VictoryConditions = Introduction.Body.FirstOrDefault(i => i.Code == 0x19)?.Text ?? "";
+        Goal = Introduction.Body.FirstOrDefault(i => i.Code == 0x1a)?.Text ?? "";
         scripted = file.Number == 1 ? scenes[1][1..] : scenes[1];
         foreach (var section in scripted)
         {

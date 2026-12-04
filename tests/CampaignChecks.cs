@@ -412,6 +412,7 @@ internal static class CampaignChecks
             BattleSession.FromSave(directory,savePath).BattleNumber == 11,"later static deployment can be saved and loaded");
         Console.WriteLine("Passed data-driven campaign entry and save restoration for S_05.");
         await CheckDeploymentFlags(directory);
+        await CheckOpeningBranches(directory);
     }
 
     internal static async Task CheckDeploymentFlags(string directory)
@@ -464,5 +465,53 @@ internal static class CampaignChecks
         }
         finally { File.Delete(path); }
         Console.WriteLine("Passed flag-dependent campaign deployment and save restoration.");
+    }
+
+    internal static async Task CheckOpeningBranches(string directory)
+    {
+        var slots = OpeningEvents.LoadCampaign(directory,81).Deployment!;
+        Check(slots.Select()!.Layout.Body.Count(i => i.Code == 0x4b) == 12 &&
+            slots.Select(new HashSet<int> {827,866,876})!.Layout.Body.Count(i => i.Code == 0x4b) == 15,
+            "S_40 nested jumps complete the selected slots and reach map creation");
+
+        var pending = new BattleSession(directory);
+        pending.ApplyStep(new(SceneOp.Victory));
+        async Task<BattleSession> Enter(int number)
+        {
+            pending.Aftermath.NextFile = number;
+            Check(pending.CanEnterBattle,"expected an available campaign deployment");
+            return await pending.EnterBattle(directory,_ => Task.FromResult<int[]?>([])) ??
+                throw new InvalidOperationException("Unexpected sortie cancellation.");
+        }
+        string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
+        try
+        {
+            pending.Flags.Add(710);
+            var first = await Enter(95);
+            Check(first.ScriptActor(95) != null && first.ScriptActor(121) == null,"S_47 skips the alternative roster");
+            first.Flags.Add(737);
+            first.Save(path);
+            var restored = BattleSession.FromSave(directory,path);
+            Check(restored.ScriptActor(95) != null && restored.Flags.Contains(737),"S_47 restores its original jump path");
+            pending.Flags.Add(737);
+            var second = await Enter(95);
+            Check(second.ScriptActor(121) != null && second.ScriptActor(95) == null,"S_47 falls through to the other roster");
+
+            pending.World.SetField(1,16,0);
+            pending.World.SetField(9,16,0);
+            var delayed = await Enter(23);
+            Play(delayed,delayed.Events.Introduction,1);
+            Check(delayed.Conditions.Length == 0 && delayed.Goal.Length == 0,"S_11 keeps its later objective undisclosed");
+            for (int i = 0; i < 6; i++) delayed.AdvancePhase();
+            foreach (var section in delayed.CheckEvents())
+            {
+                Play(delayed,section,2);
+                if (delayed.Goal.Length > 0) break;
+            }
+            Check(delayed.Goal == "歼灭所有敌军！" && delayed.Conditions.Contains("我军任何部队败退") && delayed.Flags.Contains(11),
+                "S_11 announces the third-turn objective and writes its one-shot flag");
+        }
+        finally { File.Delete(path); }
+        Console.WriteLine("Passed forward deployment jumps and delayed battle objectives.");
     }
 }

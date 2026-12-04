@@ -667,7 +667,8 @@ public partial class Battlefield : VBoxContainer
 
     private async Task ShowConditions()
     {
-        await Dialog(game!.VictoryText == null ? "胜利条件" : "战果", game.VictoryText ?? game.Conditions);
+        string conditions = game!.Conditions.Length == 0 ? "当前尚未公布胜利条件。" : game.Conditions;
+        await Dialog(game.VictoryText == null ? "胜利条件" : "战果",game.VictoryText ?? conditions);
         if (!game.Stopped && game.RepeatGoalFlash) await ShowGoalArea();
     }
 

@@ -22,15 +22,26 @@ internal sealed class DeploymentScript
 
     internal static DeploymentScript? Read(EexSection intro)
     {
-        if (OpeningBattle.CanReadDeployment(intro))
+        int end = Array.FindLastIndex(intro.Body,i => OpeningBattle.IsDeployment(i.Code));
+        if (end < 0) return null;
+        if (Array.FindIndex(intro.Body,0,end+1,i => i.Code == 0x76) < 0 && OpeningBattle.CanReadDeployment(intro))
             return new DeploymentScript(intro,[]) { cached = new(intro,[]) };
 
-        int end = Array.FindLastIndex(intro.Body,i => OpeningBattle.IsDeployment(i.Code));
-        if (end < 0 || intro.Body[end].Code != 0x27) return null;
+        if (intro.Body[end].Code != 0x27) return null;
         var prefix = intro with { Body = intro.Body[..(end+1)] };
-        if (prefix.Body.Any(i => i.Indirect != null ||
-            !OpeningBattle.IsDeployment(i.Code) && i.Code is not (0 or 2 or 3 or 5 or 0x0a or 0x0b or 0x44)))
-            return null;
+        for (int k = 0; k < prefix.Body.Length; k++)
+        {
+            var op = prefix.Body[k];
+            if (op.Indirect != null) return null;
+            if (op.Code == 0x76)
+            {
+                if (!ReferenceEquals(op.JumpSection,intro) || op.JumpTo <= k || op.JumpTo > end) return null;
+                // The full introduction is still used for playback. Keep this pass inside the deployment.
+                prefix.Body[k] = op with { JumpSection = prefix };
+            }
+            else if (!OpeningBattle.IsDeployment(op.Code) && op.Code is not (0 or 2 or 3 or 5 or 0x0a or 0x0b or 0x44))
+                return null;
+        }
 
         // Only persistent flags cross the battlefield boundary. Playback starts with local flags clear.
         var flags = prefix.Body.Where(i => i.Code == 5).SelectMany(i => i.Args.Concat(i.FlagsOff!))
