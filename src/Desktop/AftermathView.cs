@@ -143,7 +143,7 @@ public partial class BattleBoard
         return true;
     }
 
-    internal void ShowTownCommands(bool visible,IReadOnlySet<int> flags)
+    internal void ShowTownCommands(bool visible,bool canSortie,IReadOnlySet<int> flags)
     {
         townActionX = 590;
         foreach (var (name,flag) in new[]{ ("卖出",0xf3),("买进",0xf2),("装备",0xf1) })
@@ -153,6 +153,7 @@ public partial class BattleBoard
             if (button.Visible) townActionX -= 50;
         }
         townCommands!.ResetSize();
+        townCommands.GetNode<Button>("%TownSortie").Disabled = !canSortie;
         townCommands.Visible = visible;
         LayoutSortie();
     }

@@ -624,7 +624,7 @@ internal sealed partial class BattleSession
                 RepeatGoalFlash = area[4] is 0 or 0xffff;
                 break;
             case SceneOp.Chronicle: ChronicleEntry.FromScript(step.Value,step.Text).ApplyTo(Chronicle); break;
-            case SceneOp.Reward: rewards[step.Value] = rewards.GetValueOrDefault(step.Value) + 1; break;
+            case SceneOp.Reward: GrantItem(rewards,step.Value); break;
             case SceneOp.RestoreParty:
                 foreach (var a in Actors.Where(a=>a.Active))
                 {
@@ -648,8 +648,14 @@ internal sealed partial class BattleSession
     }
 
     public BattleSpoils PrepareSpoils(int baseGold, int[] slots) =>
-        new(baseGold + 700 + 100 * Actor(Opening.LeaderId).Level,
+        new(baseGold + 700 + 100 * World.PartyLevel(),
             slots.Where(id => (uint)id < itemRecords.Length / 25).ToArray());
+
+    internal static void GrantItem(Dictionary<int,int> bag,int item)
+    {
+        int count = bag.GetValueOrDefault(item);
+        if (item < 87 || count < 255) bag[item] = count+1;
+    }
 
     public void AwardSpoils(BattleSpoils spoils)
     {
@@ -657,7 +663,7 @@ internal sealed partial class BattleSession
         var lines = new List<string>{ $"酬金　{spoils.Gold}" };
         foreach (int id in spoils.Items)
         {
-            rewards[id] = rewards.GetValueOrDefault(id) + 1;
+            GrantItem(rewards,id);
             lines.Add(ItemName(id) + "　×1");
         }
         VictoryText = string.Join("\n",lines);

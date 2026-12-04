@@ -67,7 +67,7 @@ internal sealed class AftermathProgress
     }
 }
 
-internal sealed class AftermathScene
+internal sealed partial class AftermathScene
 {
     private readonly EexSection[] sections;
     private readonly AftermathProgress origin;
@@ -236,7 +236,7 @@ internal sealed class AftermathScene
                     World.Join(a,Progress.Recruits,Items,ref random);
                     break;
                 case 0x3d:
-                    if ((uint)a[0] < 104) { Items[a[0]] = Items.GetValueOrDefault(a[0])+1; yield return op; }
+                    if ((uint)a[0] < 104) { BattleSession.GrantItem(Items,a[0]); yield return op; }
                     break;
                 case 0x6f: World.RemoveItem(a[0]); break;
                 case 0x67:

@@ -36,6 +36,17 @@ public partial class Battlefield
                 {
                     clicked = await PickTownAction(storyScene);
                     if (clicked == LeaveTownView) break;
+                    if (clicked is BuyAction or SellAction)
+                    {
+                        var shop = storyScene.OpenShop(clicked == BuyAction);
+                        try { await ShowTownShop(storyScene,shop); }
+                        finally
+                        {
+                            if (shop.Changed) storyScene.FinishShopping(board.CaptureTown());
+                        }
+                        if (shop.Changed) storyScene = battle.BeginStory(directory);
+                        continue;
+                    }
                 }
                 int[]? optional = null;
                 if (clicked == SortieAction)
@@ -72,7 +83,7 @@ public partial class Battlefield
         }
     }
 
-    private const int LeaveTownView = -2, SortieAction = -3;
+    private const int LeaveTownView = -2, SortieAction = -3, BuyAction = -4, SellAction = -5;
     private TaskCompletionSource<int>? townInput;
 
     private async Task<int> PickTownAction(AftermathScene scene)
@@ -80,7 +91,7 @@ public partial class Battlefield
         var choices = scene.ClickablePeople();
         townInput = new();
         var controls = GetNode<Control>("%TownActions");
-        board.ShowTownCommands(scene.HasSortie,scene.Flags);
+        board.ShowTownCommands(scene.TownToolbar,scene.HasSortie,scene.Flags);
         controls.Show();
         RefreshChrome();
         board.TownClicked = person => { if (choices.Contains(person)) townInput?.TrySetResult(person); };

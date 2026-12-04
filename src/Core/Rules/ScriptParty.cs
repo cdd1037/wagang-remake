@@ -71,7 +71,7 @@ internal sealed partial class ScriptWorld
         Memory.Write(0x55e9d4,1);
     }
 
-    private int PartyLevel()
+    internal int PartyLevel()
     {
         var levels = Enumerable.Range(0,26).Where(id => Field(id,16) == 0)
             .Select(id => Field(id,18)!.Value).OrderDescending().Take(15).ToArray();
