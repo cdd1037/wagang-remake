@@ -6,13 +6,14 @@ using Wagang.Original;
 
 namespace Wagang.Rules;
 
-internal sealed record BattleDeployment(EexSection Layout,byte[] EntryFlags,int[] EntryVariables);
+internal sealed record BattleDeployment(EexSection Layout,byte[] EntryFlags,int[] EntryVariables,uint? EntryRandomState);
 
 internal sealed class DeploymentScript
 {
     private readonly EexSection prefix;
     private readonly int[] flagIds;
     private readonly int[] variableIds;
+    private readonly bool usesRandom;
     private BattleDeployment? cached;
 
     private DeploymentScript(EexSection prefix,int[] flagIds,int[] variableIds)
@@ -20,17 +21,18 @@ internal sealed class DeploymentScript
         this.prefix = prefix;
         this.flagIds = flagIds;
         this.variableIds = variableIds;
+        usesRandom = prefix.Body.Any(i => i.Code == 0x6e);
     }
 
     internal static DeploymentScript? Read(EexSection intro)
     {
-        int end = Array.FindLastIndex(intro.Body,i => OpeningBattle.IsDeployment(i.Code));
-        if (end < 0) return null;
-        if (Array.FindIndex(intro.Body,0,end+1,i => i.Code == 0x76) < 0 && OpeningBattle.CanReadDeployment(intro))
-            return new DeploymentScript(intro,[],[]) { cached = new(intro,[],[]) };
-
-        if (intro.Body[end].Code != 0x27) return null;
+        // Mode 3 creates the live units from the deployment table. Later table writes cannot equip them.
+        int end = Array.FindIndex(intro.Body,i => i.Code == 0x27);
+        if (end < 0 || intro.Body[end].Args[0] != 3 || Array.FindIndex(intro.Body,end+1,i => i.Code == 0x27) >= 0)
+            return null;
         var prefix = intro with { Body = intro.Body[..(end+1)] };
+        if (!prefix.Body.Any(i => i.Code is 0x76 or 0x6e) && OpeningBattle.CanReadDeployment(prefix))
+            return new DeploymentScript(prefix,[],[]) { cached = new(prefix,[],[],null) };
         var variables = new SortedSet<int>();
         for (int k = 0; k < prefix.Body.Length; k++)
         {
@@ -42,7 +44,24 @@ internal sealed class DeploymentScript
                 if (op.Indirect.Any(index => index % stride != 0)) return null;
                 foreach (int index in op.Indirect) variables.Add(op.VariableIndexAt(index));
             }
-            if (op.Code == 0x79)
+            if (op.Code == 0x77)
+            {
+                var a = op.Args;
+                if (op.SkipTo >= 0 || a[0] != 2 || (uint)a[1] >= 4096 || (uint)a[2] > 5 || a[3] is not (0 or 4))
+                    return null;
+                if (a[2] != 2) variables.Add(a[1]);
+                if (a[3] == 4) variables.Add(a[4]);
+            }
+            else if (op.Code == 0x78)
+            {
+                // Portrait writes only affect playback. No supported formation condition reads portraits.
+                if (op.SkipTo >= 0 || op.Args is not [>= 0 and < 4096,1,>= 0 and < 1024,1]) return null;
+            }
+            else if (op.Code == 0x6e)
+            {
+                if (op.SkipTo < 0) return null;
+            }
+            else if (op.Code == 0x79)
             {
                 var a = op.Args;
                 if (op.SkipTo < 0 || a[0] is not (0 or 4) || a[3] is not (0 or 4) || (uint)a[2] > 2) return null;
@@ -65,9 +84,10 @@ internal sealed class DeploymentScript
         return variables.Any(id => (uint)id >= 4096) ? null : new DeploymentScript(prefix,flags,variables.ToArray());
     }
 
-    internal BattleDeployment? Select(IReadOnlySet<int>? flags = null,EexMemory? memory = null)
+    internal BattleDeployment? Select(IReadOnlySet<int>? flags = null,EexMemory? memory = null,uint randomState = 0)
     {
-        if (cached != null)
+        uint? seed = usesRandom ? randomState : null;
+        if (cached != null && cached.EntryRandomState == seed)
         {
             bool same = true;
             for (int k = 0; k < flagIds.Length && same; k++)
@@ -77,7 +97,7 @@ internal sealed class DeploymentScript
             if (same) return cached;
         }
         return Resolve(Array.ConvertAll(flagIds,id => (byte)(flags?.Contains(id) == true ? 1 : 0)),
-            Array.ConvertAll(variableIds,id => memory?.Variable(id) ?? 0));
+            Array.ConvertAll(variableIds,id => memory?.Variable(id) ?? 0),seed);
     }
 
     internal BattleDeployment Restore(BinaryReader reader)
@@ -86,12 +106,13 @@ internal sealed class DeploymentScript
         if (states.Length != flagIds.Length || states.Any(value => value > 1))
             throw new InvalidDataException("存档的入场旗标无效。");
         var variables = Array.ConvertAll(variableIds,_ => reader.ReadInt32());
-        if (cached != null && states.AsSpan().SequenceEqual(cached.EntryFlags) &&
+        uint? seed = usesRandom ? reader.ReadUInt32() : null;
+        if (cached != null && cached.EntryRandomState == seed && states.AsSpan().SequenceEqual(cached.EntryFlags) &&
             variables.AsSpan().SequenceEqual(cached.EntryVariables)) return cached;
-        return Resolve(states,variables) ?? throw new InvalidDataException("存档的入场条件无法生成战场部署。");
+        return Resolve(states,variables,seed) ?? throw new InvalidDataException("存档的入场条件无法生成战场部署。");
     }
 
-    private BattleDeployment? Resolve(byte[] states,int[] variables)
+    private BattleDeployment? Resolve(byte[] states,int[] variables,uint? seed)
     {
         var flags = new HashSet<int>();
         for (int k = 0; k < states.Length; k++)
@@ -100,7 +121,10 @@ internal sealed class DeploymentScript
         for (int k = 0; k < variables.Length; k++) memory.Set(variableIds[k],variables[k]);
         memory.ResetBattleVariables();
         var selected = new List<EexInstruction>();
-        foreach (var op in EexMachine.Run(prefix,memory,i => i.Args.All(flags.Contains) && !i.FlagsOff!.Any(flags.Contains)))
+        uint random = seed.GetValueOrDefault();
+        bool Matches(EexInstruction i) => i.Code == 0x6e ? OpeningCombat.ScriptRoll(ref random,100) < i.Args[0] :
+            i.Args.All(flags.Contains) && !i.FlagsOff!.Any(flags.Contains);
+        foreach (var op in EexMachine.Run(prefix,memory,Matches))
         {
             if (op.Code == 0x0a) ScriptWorld.ClearLocalFlags(flags,memory);
             else if (op.Code == 0x0b)
@@ -111,6 +135,6 @@ internal sealed class DeploymentScript
             else if (OpeningBattle.IsDeployment(op.Code)) selected.Add(op);
         }
         var layout = prefix with { Body = selected.ToArray() };
-        return cached = OpeningBattle.CanReadDeployment(layout) ? new(layout,states,variables) : null;
+        return cached = OpeningBattle.CanReadDeployment(layout) ? new(layout,states,variables,seed) : null;
     }
 }

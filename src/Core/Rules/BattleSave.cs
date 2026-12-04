@@ -42,6 +42,7 @@ internal sealed partial class BattleSession
         w.Write(originalDigest);
         w.Write(deployment.EntryFlags);
         foreach (int value in deployment.EntryVariables) w.Write(value);
+        if (deployment.EntryRandomState is uint seed) w.Write(seed);
         w.Write(Turn);
         w.Write(TurnLimit);
         w.Write(currentWeatherLevel);

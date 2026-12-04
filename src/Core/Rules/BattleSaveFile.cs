@@ -21,7 +21,7 @@ internal sealed class BattleAutosave
 
 internal static class BattleSaveFile
 {
-    private const int SaveVersion = 12;
+    private const int SaveVersion = 13;
     private const int MaxFileLength = 4*1024*1024;
 
     internal static void Write(string path, Action<BinaryWriter> writePayload)

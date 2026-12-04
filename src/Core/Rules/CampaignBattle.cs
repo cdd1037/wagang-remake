@@ -12,7 +12,7 @@ internal sealed partial class BattleSession
     private readonly string sourceDirectory;
     private (string Path,DateTime Modified,long Size,OpeningEvents? Events)? nextBattleFile;
     public bool CanEnterBattle => Outcome == BattleOutcome.Victory && !Aftermath.Ended &&
-        Aftermath.NextFile is int number && CampaignEvents(sourceDirectory,number)?.Deployment?.Select(Flags,World.Memory) != null;
+        Aftermath.NextFile is int number && CampaignEvents(sourceDirectory,number)?.Deployment?.Select(Flags,World.Memory,combat.RandomState) != null;
     public string BattleLabel { get; }
 
     private OpeningEvents? CampaignEvents(string directory,int number)
@@ -35,7 +35,7 @@ internal sealed partial class BattleSession
     public async Task<BattleSession?> EnterBattle(string directory,Func<SortiePlan,Task<int[]?>> choose)
     {
         if (Outcome != BattleOutcome.Victory || Aftermath.Ended || Aftermath.NextFile is not int number ||
-            CampaignEvents(directory,number) is not {} events || events.Deployment?.Select(Flags,World.Memory) is not {} deployment)
+            CampaignEvents(directory,number) is not {} events || events.Deployment?.Select(Flags,World.Memory,combat.RandomState) is not {} deployment)
             throw new InvalidOperationException("当前没有待进入的战场。");
         var prepare = deployment.Layout.Body.FirstOrDefault(i => i.Code == 0x4a);
         int[] persons;
@@ -56,7 +56,7 @@ internal sealed partial class BattleSession
         next.Flags.UnionWith(Flags.Where(flag => flag >= 256));
         next.Gold = Gold;
         next.Chronicle.AddRange(Chronicle);
-        next.combat.RandomState = combat.RandomState;
+        next.combat.RandomState = deployment.EntryRandomState ?? combat.RandomState;
         next.Aftermath = new AftermathProgress
         {
             ScriptNumber = number+1, Alignment = Aftermath.Alignment, SystemRecord = Aftermath.SystemRecord
@@ -118,6 +118,8 @@ internal sealed partial class ScriptWorld
 {
     internal void CopyCampaignTo(ScriptWorld next,IReadOnlyList<int> party)
     {
+        bool KeepsPerson(int id) => party.Contains(id) ||
+            next.battle.ScriptActor(id) is { Data.Side: 1 } && Field(id,16) == 0;
         next.Inventory.CopyFrom(Inventory);
         foreach (var (key,value) in values)
         {
@@ -130,13 +132,13 @@ internal sealed partial class ScriptWorld
         {
             int id = previous.Data.PersonId;
             // Generated enemies and allies are rebuilt from the new scenario's deployment.
-            if (next.battle.ScriptActor(id) != null && !party.Contains(id)) continue;
+            if (next.battle.ScriptActor(id) != null && !KeepsPerson(id)) continue;
             for (int f = 0; f <= 26; f++) next.values[FieldKey(id,f)] = Field(id,f)!.Value;
         }
         foreach (var actor in next.battle.Actors)
         {
             int id = actor.Data.PersonId;
-            if (party.Contains(id))
+            if (KeepsPerson(id))
             {
                 for (int f = 1; f <= 26; f++) next.SetField(id,f,Field(id,f)!.Value);
                 next.SetField(id,16,0);
@@ -145,6 +147,13 @@ internal sealed partial class ScriptWorld
                     battle.ScriptActor(id)?.Data.SpriteOverride ?? sprites[id]);
                 next.SetField(id,27,sprite);
                 next.battle.RestoreDeployment(actor);
+                if (actor.Data.Side == 1)
+                {
+                    // SetAI refuses a party member. Unit reset clears its target but keeps the slot's target point.
+                    actor.AiMode = 0;
+                    next.SetAiTarget(actor,null);
+                    actor.Destination = slots[actor.Data.Slot]?.Destination is {} point && next.battle.Map.Contains(point) ? point : null;
+                }
             }
             else
             {

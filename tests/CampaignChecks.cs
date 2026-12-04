@@ -395,7 +395,7 @@ internal static class CampaignChecks
     private static async Task CheckCampaignEntry(string directory,string savePath)
     {
         var pending = BattleSession.FromSave(directory,savePath);
-        foreach (int unusable in new[] {-1,10,199,200,49})
+        foreach (int unusable in new[] {-1,10,199,200})
         {
             pending.Aftermath.NextFile = unusable;
             Check(!pending.CanEnterBattle,$"unavailable campaign entry {unusable}");
@@ -414,6 +414,7 @@ internal static class CampaignChecks
         await CheckDeploymentFlags(directory);
         await CheckOpeningBranches(directory);
         await CheckVariableDeployment(directory);
+        await CheckRandomDeployment(directory);
     }
 
     internal static async Task CheckDeploymentFlags(string directory)
@@ -556,5 +557,78 @@ internal static class CampaignChecks
         }
         finally { File.Delete(path); }
         Console.WriteLine("Passed variable-backed reinforcement deployments and save restoration.");
+    }
+
+    internal static async Task CheckRandomDeployment(string directory)
+    {
+        var pending = new BattleSession(directory);
+        pending.ApplyStep(new(SceneOp.Victory));
+        pending.World.SetSortie([0]);
+        async Task<BattleSession> Enter(int number,uint seed)
+        {
+            pending.Aftermath.NextFile = number;
+            pending.combat.RandomState = seed;
+            Check(pending.CanEnterBattle && pending.CanEnterBattle && pending.combat.RandomState == seed,
+                "checking deployment does not advance campaign RNG");
+            var next = await pending.EnterBattle(directory,_ => throw new InvalidOperationException("Unexpected sortie menu."));
+            Check(next != null && next.combat.RandomState == seed && pending.combat.RandomState == seed,
+                "opening playback starts from the same random state as the formation");
+            return next!;
+        }
+        string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
+        try
+        {
+            foreach (var (seed,ally) in new[] { (2u,183),(5u,165) })
+            {
+                var battle = await Enter(49,seed);
+                Check(battle.Actor(ally).Position == (14,6),"S_24 selects its guest from the nested random branches");
+                Check(battle.Scene(battle.Events.Introduction,() => 0).First().Kind == SceneOp.FadeFromBlack,
+                    "S_24 reaches the map after deployment");
+                uint after = seed;
+                for (int i = 0; i < 3; i++) OpeningCombat.ScriptRoll(ref after,100);
+                Check(battle.combat.RandomState == after,"the opening consumes exactly three rolls");
+                battle.Save(path);
+                var loaded = BattleSession.FromSave(directory,path);
+                Check(loaded.Actor(ally).Position == (14,6) && loaded.combat.RandomState == after,
+                    "loading restores both the original random roster and the current RNG");
+            }
+
+            pending.World.SetField(19,1,200);
+            foreach (bool route in new[] { false,true })
+            {
+                if (route) pending.Flags.Add(803);
+                var battle = await Enter(61,2);
+                Check((battle.ScriptActor(20) == null) == route && pending.World.Field(19,1) == 200,
+                    "S_30 selects the route without writing portraits during preview");
+                _ = battle.Scene(battle.Events.Introduction,() => 0).First();
+                Check(battle.World.Field(19,1) == 159 && battle.World.Field(13,1) == 213 && battle.World.Memory.Variable(0) == 213,
+                    "S_30 applies both portrait transfers during playback");
+            }
+
+            pending.Flags.Add(827);
+            pending.World.SetField(14,16,0);
+            pending.World.SetField(14,18,47);
+            pending.World.SetField(14,23,40);
+            pending.World.SetField(14,24,2);
+            pending.World.SetField(14,25,0);
+            var combined = await Enter(73,5);
+            Check(combined.Actor(128).Position == (33,14) && combined.ScriptActor(26) == null,
+                "S_36 combines the campaign route with the random ally roster");
+            var guest = combined.Actor(14);
+            int armour = guest.Equipment(1);
+            Check(guest.Level == 47 && guest.AiMode == 0 && guest.Data.Side == 1 &&
+                armour == pending.World.Field(14,23),"a party member in an allied slot retains campaign level and gear");
+            using var steps = combined.Scene(combined.Events.Introduction,() => 0).GetEnumerator();
+            Check(steps.MoveNext() && steps.Current.Kind == SceneOp.FadeFromBlack &&
+                steps.MoveNext() && steps.Current.Kind == SceneOp.Music,"S_36 runs its post-map setup");
+            Check(guest.Data.ClassId == 8 && guest.Equipment(1) == armour &&
+                combined.World.Field(0,1) == 70,"post-map class and portrait writes run without reissuing deployment gear");
+            combined.Save(path);
+            var restoredGuest = BattleSession.FromSave(directory,path).Actor(14);
+            Check(restoredGuest.Level == 47 && restoredGuest.Data.ClassId == 8 && restoredGuest.Equipment(1) == 40 &&
+                restoredGuest.AiMode == 0,"the allied party member's class, gear and orders survive loading");
+        }
+        finally { File.Delete(path); }
+        Console.WriteLine("Passed random deployment, pre-map transfers and post-map setup.");
     }
 }

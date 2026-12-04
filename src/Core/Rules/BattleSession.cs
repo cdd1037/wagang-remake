@@ -133,7 +133,8 @@ internal sealed partial class BattleSession
         originalDigest = OriginalDigest(directory,number);
         itemRecords = StoredArchive.ReadEntry(System.IO.Path.Combine(directory,"data.wa"),1,104*25);
         Events = events ?? OpeningEvents.Load(directory,number);
-        deployment = formation ?? Events.Deployment?.Select() ?? throw new System.IO.InvalidDataException("当前条件无法生成战场部署。");
+        deployment = formation ?? Events.Deployment?.Select(randomState:(uint)Environment.TickCount) ??
+            throw new System.IO.InvalidDataException("当前条件无法生成战场部署。");
         int? focus = Events.Introduction.Body.FirstOrDefault(i => i.Code == 0x5c)?.Args[0];
         Opening = OpeningBattle.Load(directory,deployment.Layout,party,focus);
         BattleLabel = OfficerRecords.BattleName(directory,Opening.MapId);
@@ -147,7 +148,7 @@ internal sealed partial class BattleSession
         LoadKillWeights(engine);
         var scriptTables = new ScriptTables(engine,variables);
         scriptTables.FillUnassignedSkillHolders();
-        combat = OpeningCombat.Load(directory,Opening,scriptTables);
+        combat = OpeningCombat.Load(directory,Opening,scriptTables,deployment.EntryRandomState);
         movement = MovementRange.Load(directory);
         Conditions = Events.VictoryConditions;
         Goal = Events.Goal;
