@@ -186,7 +186,9 @@ internal sealed partial class OpeningCombat
         var source = units[attacker];
         var defender = units[target];
         // 0x4D3AD3 sets the attack stages after the technique has dealt its forced critical.
-        var hit = ApplyHit(source,defender,terrainA,terrainD,false,true,out _,true);
+        int countedSlot = scriptTables.PreviousStrikeTarget == 0 ? defender.Deployment.Slot : 255;
+        var hit = ApplyHit(source,defender,terrainA,terrainD,false,true,countedSlot,out _,true);
+        scriptTables.PreviousStrikeTarget = 0;
         var hits = new List<CombatHit> { hit };
         ApplyStrikeStatuses(source,hits,0);
         FinishPhysicalAttack(source,hits);
@@ -238,22 +240,30 @@ internal sealed partial class OpeningCombat
         bool counter, IReadOnlyList<CombatTarget> secondary, bool halfDamage, List<CombatHit> hits, bool secondSwing)
     {
         int first = hits.Count;
-        hits.Add(ApplyHit(attacker, defender, terrainA, terrainD, counter, null, out bool critical,secondSwing:secondSwing));
+        // 0x406173 stores the previous target's index. The new target list fills unused entries with FF.
+        int previous = scriptTables.PreviousStrikeTarget;
+        int countedSlot = previous == 0 ? defender.Deployment.Slot : previous <= secondary.Count
+            ? units[secondary[previous-1].PersonId].Deployment.Slot : 255;
+        hits.Add(ApplyHit(attacker, defender, terrainA, terrainD, counter, null,countedSlot,out bool critical,secondSwing:secondSwing));
+        countedSlot = defender.Deployment.Slot;
         foreach (var candidate in secondary)
         {
             var other = units[candidate.PersonId];
             if (other.Health > 0)
-                hits.Add(ApplyHit(attacker, other, terrainA, candidate.Terrain, counter, critical, out _,
+                hits.Add(ApplyHit(attacker, other, terrainA, candidate.Terrain, counter, critical,countedSlot,out _,
                     secondSwing:secondSwing,halfDamage:halfDamage) with { Secondary = true });
+            countedSlot = other.Deployment.Slot;
         }
+        scriptTables.PreviousStrikeTarget = secondary.Count;
         ApplyStrikeStatuses(attacker,hits,first);
     }
 
     private CombatHit ApplyHit(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
-        bool counter, bool? sharedCritical, out bool critical, bool forced = false, bool secondSwing = false, bool halfDamage = false)
+        bool counter, bool? sharedCritical, int countedSlot, out bool critical, bool forced = false, bool secondSwing = false, bool halfDamage = false)
     {
         int hitChance = PhysicalHitChance(attacker.Deployment.PersonId, defender.Deployment.PersonId, (defender.Status & 8) != 0);
         bool landed = forced || RollPercent() < hitChance;
+        if (landed) scriptTables.CountPhysicalHit(countedSlot);
         int damage = landed ? HitDamage(attacker, defender, terrainA, terrainD, counter, rollVariation:true,halfDamage:halfDamage) : 0;
         damage = FinishDamage(attacker, defender, damage);
         critical = sharedCritical ?? RollPercent() < (attacker.Gear.Effect(41).HasValue ? 100 : FollowupChance(attacker.Morale, defender.Morale));
@@ -328,6 +338,8 @@ internal sealed partial class OpeningCombat
         }
         if (counter) damage = Math.Max(1, damage * 3 / 4);
         if (halfDamage) damage = Math.Max(1, damage / 2);
+        if (!counter && !halfDamage && attacker.Gear.Effect(87).HasValue)
+            damage = (int)(unchecked((uint)damage * (10u+(uint)scriptTables.Grudge(attacker.Deployment.Slot))) / 10);
         if (!rollVariation) return damage;
         int roll = Roll(7);
         return Math.Max(1, damage + (roll > 2 ? roll - 2 : -roll));

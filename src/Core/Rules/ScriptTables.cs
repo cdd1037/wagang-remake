@@ -10,6 +10,7 @@ internal sealed class ScriptTables
     private const int Families = 0x43f4ac, RiverName = 0x48c44c, StrategyPowerTable = 0x43c35c;
     private const int GradeBonusCounter = 0x4cf2b8;
     private const int AttackAreas = 0x409191;
+    internal const int GrudgeCounters = 0x55a500, StrikeTargetIndex = 0x55a6cc;
     private readonly Dictionary<int,byte> original;
     private readonly Dictionary<int,int> changes;
 
@@ -41,6 +42,21 @@ internal sealed class ScriptTables
     internal byte Read(int address) => (byte)changes.GetValueOrDefault(address,original[address]);
     internal int MovementClass(int family) => Read(Families+family);
     internal int ClassAttackArea(int cls) => Read(AttackAreas+cls);
+    internal int Grudge(int slot) => (byte)changes.GetValueOrDefault(GrudgeCounters+slot);
+    internal void CountPhysicalHit(int slot) => changes[GrudgeCounters+slot] = Math.Min(255,Grudge(slot)+1);
+    internal int PreviousStrikeTarget
+    {
+        get => (byte)changes.GetValueOrDefault(StrikeTargetIndex);
+        set
+        {
+            changes[StrikeTargetIndex] = value;
+            for (int i = 1; i < 4; i++) changes.Remove(StrikeTargetIndex+i);
+        }
+    }
+    internal void ClearGrudge(int first,int end)
+    {
+        for (int slot = first; slot < end; slot++) changes.Remove(GrudgeCounters+slot);
+    }
     internal int StrategyPower(int spell) => (uint)spell < 66 ? Read(StrategyPowerTable+spell) : 0;
     internal string TerrainName(int id,string fallback)
     {

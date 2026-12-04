@@ -107,7 +107,8 @@ internal static class BattleScript
             switch (i.Code)
             {
                 // OpeningBattle consumed the deployment and map records when creating the roster.
-                case 0x44: case 0x45: case 0x46: case 0x47: case 0x48: case 0x4b:
+                case 0x44: battle.World.Tables.ClearGrudge(0,115); break;
+                case 0x45: case 0x46: case 0x47: case 0x48: case 0x4b:
                 case 0x27:
                     break;
                 case 0x08: battle.World.SetInteraction(a[0]); break;

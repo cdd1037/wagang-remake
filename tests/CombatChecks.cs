@@ -251,6 +251,55 @@ internal static class CombatChecks
             "a secondary kill sets the retreat event flag even when the primary survives");
     }
 
+    internal static void CheckGrudge(this BattleSession battle,string directory)
+    {
+        var combat = battle.combat;
+        var hero = battle.Actor(0);
+        var primary = battle.Actor(210);
+        var extra = battle.Actor(234);
+        hero.Position = (4,5);
+        primary.Position = (5,5);
+        extra.Position = (6,5);
+        hero.Status = 0;
+        primary.Status = extra.Status = 8;
+        battle.World.SetField(0,20,31); // Four-neighbor splash.
+        battle.World.SetField(0,23,46); // 天玉玲珑铠.
+        foreach (var target in new[] {primary,extra})
+        {
+            battle.World.SetField(target.Data.PersonId,7,9999);
+            combat.RestoreHealth(target.Data.PersonId);
+        }
+        int Preview() => combat.PreviewDamage(0,210,0,0);
+        var tables = battle.World.Tables;
+        int normal = Preview();
+        battle.World.Memory.Write(ScriptTables.GrudgeCounters+hero.Data.Slot,5,1);
+        Check(Preview() == normal*15/10 && tables.Grudge(primary.Data.Slot) == 0,"grudge forecast reads without counting a hit");
+        var hits = combat.Strike(0,210,0,0,1,0,allowCounter:false);
+        int swings = hits.Count(h => !h.Secondary);
+        Check(swings > 0 && hits.Count == 2*swings && tables.Grudge(primary.Data.Slot) == swings+1 &&
+            tables.Grudge(extra.Data.Slot) == swings-1,"splash credits the previous index, including across swings");
+        string save = Path.GetTempFileName();
+        try
+        {
+            battle.Save(save);
+            battle = BattleSession.FromSave(directory,save);
+        }
+        finally { File.Delete(save); }
+        tables = battle.World.Tables;
+        Check(tables.Grudge(hero.Data.Slot) == 5 && tables.PreviousStrikeTarget == 1,"grudge and strike cursor survive a save");
+        battle.combat.CanglongStrike(0,210,0,0);
+        Check(tables.Grudge(255) == 1 && tables.PreviousStrikeTarget == 0,"single target after splash credits the empty slot");
+        battle.AdvancePhase();
+        battle.StartPhaseEffects().ToArray();
+        Check(tables.Grudge(hero.Data.Slot) == 5,"friend phase keeps grudge");
+        battle.AdvancePhase();
+        battle.StartPhaseEffects().ToArray();
+        Check(tables.Grudge(hero.Data.Slot) == 0 && tables.Grudge(primary.Data.Slot) > 0,"enemy phase clears player-side slots");
+        battle.AdvancePhase();
+        battle.StartPhaseEffects().ToArray();
+        Check(tables.Grudge(primary.Data.Slot) == 0,"player phase clears enemy slots");
+    }
+
     internal static void CheckFormationStats(this BattleSession battle)
     {
         var hero = battle.Actor(0);

@@ -265,6 +265,8 @@ internal sealed partial class ScriptWorld
 
     private byte ReadByte(int at)
     {
+        if ((uint)(at-ScriptTables.GrudgeCounters) < 115 || at == ScriptTables.GrudgeCounters+255 ||
+            (uint)(at-ScriptTables.StrikeTargetIndex) < 4) return (byte)values.GetValueOrDefault(at);
         if ((uint)(at-ReactivationUsed) < 115) return (byte)values.GetValueOrDefault(at);
         if ((uint)(at-AssassinationMark) < 115) return (byte)AssassinationTurns(at-AssassinationMark);
         if ((uint)(at-AssassinationLink) < 115) return (byte)AssassinationCaster(at-AssassinationLink);

@@ -474,6 +474,8 @@ internal sealed partial class BattleSession
             int expired = combat.DecayBuffs(actor.Data.PersonId);
             if (expired != 0) yield return new(actor,PhaseEffect.BuffExpired,expired);
         }
+        if (Phase == OpeningPhase.Player) World.Tables.ClearGrudge(35,115);
+        else World.Tables.ClearGrudge(0,35);
         for (int slot = firstSlot; slot < pastLastSlot; slot++) variables.Remove(ScriptWorld.ReactivationUsed+slot);
         foreach (var change in AdvanceAssassinations(enemyTargets:Phase == OpeningPhase.Player))
             yield return change;
