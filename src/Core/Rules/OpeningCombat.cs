@@ -321,6 +321,11 @@ internal sealed partial class OpeningCombat
             damage += damage * (attacker.Gear.Effect(45) ?? 0)/100;
         else if (movementClass == 2)
             damage += damage * (attacker.Gear.Effect(88) ?? 0)/100;
+        if (attacker.Gear.Effect(89).HasValue && ChargeDistance != null)
+        {
+            int distance = ChargeDistance(attacker.Deployment.PersonId);
+            for (int i = 0; i < distance; i++) damage = (int)(unchecked((uint)damage*110)/100);
+        }
         if (counter) damage = Math.Max(1, damage * 3 / 4);
         if (halfDamage) damage = Math.Max(1, damage / 2);
         if (!rollVariation) return damage;

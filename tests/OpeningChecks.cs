@@ -189,6 +189,7 @@ internal static class OpeningChecks
         StartBattle(directory).CheckAttackAreas();
         StartBattle(directory).CheckFormationStats();
         RecoveryChecks.Run(directory);
+        CommandPathChecks.Run(directory);
         Console.WriteLine("Passed grouped attacks, piercing, follow-up, counter and growth playback records.");
         var magic = StartBattle(directory);
         magic.CheckStrategies();

@@ -188,6 +188,26 @@ public partial class BattleBoard
         [(8,"混乱"),(2,"麻痹"),(64,"迷失"),(32,"怯力"),(16,"中毒"),(4,"穷计")];
     private static readonly string[] BuffNames = ["攻击","防御","精神","反应","士气","移动"];
 
+    internal async Task ShowPathSkill(PathSkillEffect effect)
+    {
+        var unit = effect.Unit;
+        switch (effect)
+        {
+            case BoruoEffect { BuffChanged:true } boruo:
+                captions[unit] = (BuffNames[boruo.Stat]+"↑",Colors.Gold);
+                try { await PlayEffect(BuffEffects[boruo.Stat].Up,[unit],null); }
+                finally { captions.Remove(unit); QueueRedraw(); }
+                break;
+            case ForgingEffect forge:
+                if (forge.Leveled) await ShowEquipmentLevelUp(unit,forge.Slot == 0);
+                await ScriptAction(unit,1,false,false);
+                PlaySound(30);
+                await Hold(0.4);
+                EndPose(unit);
+                break;
+        }
+    }
+
     internal async Task ShowPhaseChange(PhaseChange change)
     {
         var unit = change.Actor;

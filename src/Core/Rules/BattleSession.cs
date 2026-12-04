@@ -97,6 +97,7 @@ internal sealed partial class BattleSession
     private readonly Dictionary<int,BattleActor> byId;
     private Dictionary<Cell,List<Cell>> paths = new();
     private Cell origin;
+    private IReadOnlyList<Cell> commandPath = [];
     private int startingFacing;
     private BattleActor? commandActor;
     public bool HasPendingMove(BattleActor actor) => Selected == actor && actor.Position != origin;
@@ -135,6 +136,7 @@ internal sealed partial class BattleSession
         currentWeatherLevel = Opening.WeatherLevel;
         Map = BattleMap.Load(directory, Opening.MapId);
         var engine = new NativeResources(System.IO.Path.Combine(directory,"wagan.wa"));
+        LoadKillWeights(engine);
         var scriptTables = new ScriptTables(engine,variables);
         scriptTables.FillUnassignedSkillHolders();
         combat = OpeningCombat.Load(directory,Opening,scriptTables);
@@ -149,6 +151,7 @@ internal sealed partial class BattleSession
         combat.CollectAreaTargets = CollectPhysicalTargets;
         combat.EatBunAfterStrike = EatBunAfterStrike;
         combat.FormationMembers = CountFormationMembers;
+        combat.ChargeDistance = ChargeDistance;
         if (number == 1) World.Memory.Set(4093,1); // R_00 opens the chronicle in chronological order.
         // 0x48 supplies the final equipment codes for each generated deployment.
         foreach (var group in Events.Introduction.Body.Where(i => i.Code == 0x48).GroupBy(i => i.Args[0]))
@@ -208,6 +211,7 @@ internal sealed partial class BattleSession
     public List<Cell>? PickDestination(Cell destination)
     {
         if (Input != PlayerInput.Move || Selected == null || !paths.TryGetValue(destination, out var path)) return null;
+        commandPath = path;
         Place(Selected, path);
         World.Memory.Set(10,0);
         Input = PlayerInput.Command;
@@ -240,18 +244,22 @@ internal sealed partial class BattleSession
             return;
         }
         if (Selected == null) return;
+        if (Input == PlayerInput.Command) SettleCommandKills();
         Selected.Position = origin;
         Selected.Facing = startingFacing;
         ClearSelection();
     }
 
-    public void FinishPlayerAction()
+    public IReadOnlyList<PathSkillEffect> FinishPlayerAction()
     {
-        if (Selected == null || Input is not (PlayerInput.Command or PlayerInput.Target)) return;
+        if (Selected == null || Input is not (PlayerInput.Command or PlayerInput.Target)) return [];
         Selected.Acted = true;
         commandActor = Selected;
         variables[ScriptWorld.ActingPerson] = Selected.Data.PersonId;
+        var effects = ApplyPathSkill(Selected);
+        SettleCommandKills();
         ClearSelection();
+        return effects;
     }
 
     private void ClearSelection()
@@ -259,6 +267,7 @@ internal sealed partial class BattleSession
         Selected = null;
         pendingCommand = null;
         paths.Clear();
+        commandPath = [];
         Input = PlayerInput.SelectUnit;
     }
 

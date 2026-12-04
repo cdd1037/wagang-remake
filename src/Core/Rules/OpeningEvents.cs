@@ -62,7 +62,6 @@ internal sealed class OpeningEvents
         var file = EexScenario.Load(directory,number,routine:(scene,index,title) => (number,scene,index,title) switch
         {
             (1,1,8 or 19 or 20,"奖能力") => EexSection.ResultBonus,
-            (1,1,14 or 16 or 18,"hpcur") => EexSection.DropsAtActionEnd,
             _ => null
         });
         return new OpeningEvents(file);

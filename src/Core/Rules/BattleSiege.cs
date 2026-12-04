@@ -6,16 +6,6 @@ namespace Wagang.Rules;
 
 internal sealed partial class BattleSession
 {
-    private void RecordCombatResult(BattleActor source,OpeningEventUnit[] before)
-    {
-        if (before.Any(u => u.Active && combat.Health(u.PersonId) == 0)) World.Memory.Set(10,1);
-        // Only S_00 replaces its hpcur script with this action-end sampler.
-        if (BattleNumber != 1 || !source.Data.PlayerControlled || Phase != OpeningPhase.Player) return;
-        var drops = OpeningDrops.Roll(before.Select(u => u with { HitPoints = combat.Health(u.PersonId) }), combat.Roll);
-        foreach (var (id,count) in new[]{(3007,drops.Heaven),(3008,drops.Earth),(3009,drops.Human)})
-            variables[id] = variables.GetValueOrDefault(id) + count;
-    }
-
     // wagan.wa 0x4D698E, orthogonal helpers precede diagonal helpers.
     private static readonly (int X, int Y)[] SiegeNeighbors =
         [(1,0),(-1,0),(0,1),(0,-1),(1,-1),(1,1),(-1,1),(-1,-1)];

@@ -96,7 +96,7 @@ internal sealed record EexSection(string Title, EexInstruction[] Conditions, Eex
     }
 
     // Local routines implemented by battle rules instead of emulating native memory pointers.
-    public const int ResultBonus = 0x100, DropsAtActionEnd = 0x101;
+    public const int ResultBonus = 0x100;
     private static void ReadBlock(BinaryReader file, long end, List<EexInstruction> body, Func<string,int?> nativeRoutine)
     {
         while (file.BaseStream.Position < end)

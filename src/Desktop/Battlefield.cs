@@ -304,7 +304,11 @@ public partial class Battlefield : VBoxContainer
 
     private async Task CompleteAction()
     {
-        game!.FinishPlayerAction();
+        foreach (var effect in game!.FinishPlayerAction())
+        {
+            if (!board.CellVisible(effect.Unit.Position)) FocusCell(effect.Unit.Position);
+            await board.ShowPathSkill(effect);
+        }
         await ResolveEvents();
         if (game.Stopped) return;
         if (!game.Actors.Any(a => a.Available) && await Dialog("结束回合", "结束所有部队的命令吗？", true))

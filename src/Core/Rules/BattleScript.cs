@@ -291,7 +291,6 @@ internal static class BattleScript
                 case 0x3b: break; // Recruitment is a town operation.
                 case 0x3e: battle.World.Equip(a,true); break;
                 case 0x52: battle.World.ChangeClass(a[0],a[1]); break;
-                case EexSection.DropsAtActionEnd: break; // BattleSession.RecordCombatResult sampled the defeated units at command exit.
                 case EexSection.ResultBonus: yield return new(SceneOp.ResultBonus); break;
                 default: throw Unsupported(i);
             }

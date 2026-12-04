@@ -127,6 +127,18 @@ internal sealed class CombatGear
 
     public int ScaleExperience(int points) => points*(byte)(100+Bonus(8))/100;
 
+    // 0x4D94C9 uses the stored experience byte, without a combat XP multiplier.
+    public bool Forge(int slot)
+    {
+        if (ids[slot] < 0 || experience[slot] == 255) return false;
+        if (++experience[slot] >= NextLevel(slot))
+        {
+            levels[slot]++;
+            experience[slot] = levels[slot] >= (IsTreasure(slot) ? 10 : 3) ? 255 : 0;
+        }
+        return true;
+    }
+
     // Apply the physical and strategy level-nine rules after calculating the eligible award.
     public void GainCombatExperience(int slot,int points) =>
         Gain(slot,levels[slot] >= 9 ? Math.Min(1,points) : points);
