@@ -253,7 +253,7 @@ public partial class Battlefield : VBoxContainer
     {
         if (await CancelCommandTarget()) return;
         pickingSiege = false;
-        if (game!.Input == PlayerInput.RepeatAttack) { await CompleteAction(); return; }
+        if (game!.Input is PlayerInput.RepeatAttack or PlayerInput.RepeatMove) { await CompleteAction(); return; }
         game.Cancel();
     }
 
@@ -287,11 +287,21 @@ public partial class Battlefield : VBoxContainer
                 else await ShowTerrain(pos);
                 break;
             case PlayerInput.Move:
+            case PlayerInput.RepeatMove:
                 var mover = game.Selected!;
+                bool movingAgain = game.Input == PlayerInput.RepeatMove;
+                if (movingAgain && (mover.Status & (8|0x40)) != 0)
+                {
+                    board.PlaySound(2);
+                    await Dialog("移动",(mover.Status & 8) != 0 ? "正处于混乱状态。" : "正处于迷失状态。");
+                    await CompleteAction();
+                    break;
+                }
                 var origin = mover.Position;
                 var path = game.PickDestination(pos);
                 if (path == null) break;
                 await board.Walk(mover,path,origin);
+                if (movingAgain) await CompleteAction();
                 break;
             case PlayerInput.Target:
             case PlayerInput.RepeatAttack:
@@ -310,9 +320,9 @@ public partial class Battlefield : VBoxContainer
         }
     }
 
-    private async Task FinishActionEffects()
+    private async Task FinishActionEffects(bool endingBattle = false)
     {
-        foreach (var effect in game!.FinishPlayerAction())
+        foreach (var effect in game!.FinishPlayerAction(endingBattle))
         {
             if (!board.CellVisible(effect.Unit.Position)) FocusCell(effect.Unit.Position);
             await board.ShowPathSkill(effect);
@@ -322,8 +332,13 @@ public partial class Battlefield : VBoxContainer
     private async Task CompleteAction()
     {
         await FinishActionEffects();
+        if (game!.Input == PlayerInput.RepeatMove)
+        {
+            FocusCell(game.Selected!.Position);
+            return;
+        }
         await ResolveEvents();
-        if (game!.Stopped) return;
+        if (game.Stopped) return;
         if (!game.Actors.Any(a => a.Available) && await Dialog("结束回合", "结束所有部队的命令吗？", true))
             await PlayPhases();
     }
@@ -465,7 +480,7 @@ public partial class Battlefield : VBoxContainer
             switch (step.Kind)
             {
                 case SceneOp.FinishAttack:
-                    await FinishActionEffects();
+                    await FinishActionEffects(endingBattle:true);
                     break;
                 case SceneOp.Sound:
                     board.ScriptSound(step.Person,step.Value);

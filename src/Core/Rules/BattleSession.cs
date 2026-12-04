@@ -20,7 +20,7 @@ internal enum UnitPresence : byte { Hidden = 1, OnMap, Retired }
 
 internal enum BattleOutcome { InProgress, Victory, Defeat }
 
-internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget, RepeatStrategy, RepeatAttack }
+internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget, RepeatStrategy, RepeatAttack, RepeatMove }
 
 internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
 {
@@ -100,8 +100,8 @@ internal sealed partial class BattleSession
     private IReadOnlyList<Cell> commandPath = [];
     private int startingFacing;
     private BattleActor? commandActor;
-    public bool HasPendingMove(BattleActor actor) => Selected == actor && actor.Position != origin;
-    public IEnumerable<Cell> MovementCells => Input == PlayerInput.Move ? paths.Keys : Enumerable.Empty<Cell>();
+    public bool HasPendingMove(BattleActor actor) => Input != PlayerInput.RepeatMove && Selected == actor && actor.Position != origin;
+    public IEnumerable<Cell> MovementCells => Input is PlayerInput.Move or PlayerInput.RepeatMove ? paths.Keys : Enumerable.Empty<Cell>();
     public IEnumerable<Cell> AttackCells
     {
         get
@@ -111,7 +111,7 @@ internal sealed partial class BattleSession
                 foreach (var cell in CommandTargetCells()) yield return cell;
                 yield break;
             }
-            if (Selected == null || Input is not (PlayerInput.Move or PlayerInput.Target or PlayerInput.RepeatAttack)) yield break;
+            if (Selected == null || Input is not (PlayerInput.Move or PlayerInput.RepeatMove or PlayerInput.Target or PlayerInput.RepeatAttack)) yield break;
             for (int y = 0; y < Map.Rows; y++)
                 for (int x = 0; x < Map.Columns; x++)
                     if (InRange(Selected, (x,y))) yield return (x,y);
@@ -210,7 +210,15 @@ internal sealed partial class BattleSession
 
     public List<Cell>? PickDestination(Cell destination)
     {
-        if (Input != PlayerInput.Move || Selected == null || !paths.TryGetValue(destination, out var path)) return null;
+        if (Input is not (PlayerInput.Move or PlayerInput.RepeatMove) || Selected == null ||
+            !paths.TryGetValue(destination, out var path) || (Selected.Status & (8|0x40)) != 0) return null;
+        if (Input == PlayerInput.RepeatMove)
+        {
+            // Staying or cancelling leaves the last recorded path in place for the second end-action hook.
+            if (path.Count > 0) { origin = Selected.Position; commandPath = path; }
+            Place(Selected,path);
+            return path;
+        }
         commandPath = path;
         Place(Selected, path);
         World.Memory.Set(10,0);
@@ -245,21 +253,29 @@ internal sealed partial class BattleSession
             return;
         }
         if (Selected == null) return;
-        if (Input is PlayerInput.RepeatStrategy or PlayerInput.RepeatAttack) { FinishPlayerAction(); return; }
+        if (Input is PlayerInput.RepeatStrategy or PlayerInput.RepeatAttack or PlayerInput.RepeatMove) { FinishPlayerAction(); return; }
         if (Input == PlayerInput.Command) SettleCommandKills();
         Selected.Position = origin;
         Selected.Facing = startingFacing;
         ClearSelection();
     }
 
-    public IReadOnlyList<PathSkillEffect> FinishPlayerAction()
+    public IReadOnlyList<PathSkillEffect> FinishPlayerAction(bool endingBattle = false)
     {
-        if (Selected == null || Input is not (PlayerInput.Command or PlayerInput.Target or PlayerInput.RepeatStrategy or PlayerInput.RepeatAttack)) return [];
+        if (Selected == null || Input is not (PlayerInput.Command or PlayerInput.Target or PlayerInput.RepeatStrategy or PlayerInput.RepeatAttack or PlayerInput.RepeatMove)) return [];
         if (Input == PlayerInput.RepeatStrategy) World.Tables.SecondCast = false;
-        Selected.Acted = true;
-        commandActor = Selected;
-        variables[ScriptWorld.ActingPerson] = Selected.Data.PersonId;
+        int person = Selected.Data.PersonId;
+        World.SetField(person,31,World.Field(person,31).GetValueOrDefault() | 6);
+        variables[ScriptWorld.ActingPerson] = person;
         var effects = ApplyPathSkill(Selected);
+        if (!endingBattle && Input != PlayerInput.RepeatMove && Selected.Active && combat.EquipmentEffect(person,82).HasValue)
+        {
+            ResetActionFlags(Selected);
+            paths = PathsFor(Selected,Selected.Movement,MovementFor(Selected));
+            Input = PlayerInput.RepeatMove;
+            return effects;
+        }
+        commandActor = Selected;
         SettleCommandKills();
         ClearSelection();
         return effects;
@@ -505,7 +521,7 @@ internal sealed partial class BattleSession
     {
         switch (step.Kind)
         {
-            case SceneOp.FinishAttack: FinishPlayerAction(); break;
+            case SceneOp.FinishAttack: FinishPlayerAction(endingBattle:true); break;
             case SceneOp.ChangeTerrain:
                 var cellChanged = (step.X,step.Y);
                 var change = step.TerrainEdit!.Value;

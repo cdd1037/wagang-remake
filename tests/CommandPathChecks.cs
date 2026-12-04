@@ -70,5 +70,25 @@ internal static class CommandPathChecks
             yuchi.EquipmentExperience(0) == 255,"锻造 raises the passed ally's treasure to its final level");
         Check(game.World.Memory.Variable(3009) == 2 && yuchi.MP == Math.Min(10,yuchi.MaxMP),
             "waiting does not pay for the previous kills again");
+
+        game.World.SetField(15,26,85); // 六军镜·阴阳
+        luo.Position = (4,5);
+        smith.Position = (5,5);
+        yuchi.Position = (7,5);
+        Move(luo,(6,5));
+        var firstPath = game.FinishPlayerAction().OfType<BoruoEffect>().Single();
+        Check(firstPath.Unit == smith && game.Input == PlayerInput.RepeatMove && !luo.Acted && !game.CanSave,
+            "the first path settles before the second move");
+        Check(game.PickDestination((8,5)) is { Count:2 },"second move gets its own movement budget");
+        var secondPath = game.FinishPlayerAction().OfType<BoruoEffect>().Single();
+        Check(secondPath.Unit == yuchi && luo.Position == (8,5) && luo.Acted && game.CanSave &&
+            (game.World.Field(15,31) & 6) == 6,"second move settles its own path then ends the action");
+        luo.Acted = false;
+        game.Select(luo);
+        game.PickDestination(luo.Position);
+        game.FinishPlayerAction();
+        Check(game.Input == PlayerInput.RepeatMove,"waiting in place still grants the extra move");
+        game.Cancel();
+        Check(luo.Acted && luo.Position == (8,5) && game.Selected == null,"declining the move ends the action in place");
     }
 }
