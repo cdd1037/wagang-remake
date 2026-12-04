@@ -59,6 +59,7 @@ internal sealed partial class OpeningCombat
     public int RawMorale(int pid) => RawStat(pid, MoraleStat);
 
     public int Stat(int pid, int stat) => units[pid].Stat(stat);
+    public int Spirit(int pid) => units[pid].Spirit;
 
     public int RollPercent() => Roll(100);
 
@@ -120,7 +121,8 @@ internal sealed partial class OpeningCombat
     {
         Combatant source = units[attacker];
         Combatant target = units[defender];
-        return source.Health == 0 ? 0 : Math.Min(target.Health, BaseDamage(source, target, terrainA, terrainD, false));
+        return source.Health == 0 ? 0 : FinishDamage(source, target,
+            HitDamage(source, target, terrainA, terrainD, counter:false, rollVariation:false));
     }
 
     public IReadOnlyList<CombatHit> Strike(int attacker, int defender, byte terrainA, byte terrainD,
@@ -234,14 +236,8 @@ internal sealed partial class OpeningCombat
     {
         int hitChance = PhysicalHitChance(attacker.Deployment.PersonId, defender.Deployment.PersonId, defenderConfused);
         bool landed = forced || RollPercent() < hitChance;
-        int damage = 0;
-        if (landed)
-        {
-            int baseDamage = BaseDamage(attacker, defender, terrainA, terrainD, counter);
-            int roll = Roll(7);
-            damage = Math.Min(defender.Health, Math.Max(1, baseDamage + (roll > 2 ? roll - 2 : -roll)));
-        }
-
+        int damage = landed ? HitDamage(attacker, defender, terrainA, terrainD, counter, rollVariation:true) : 0;
+        damage = FinishDamage(attacker, defender, damage);
         critical = sharedCritical ?? RollPercent() < (attacker.Gear.Effect(41).HasValue ? 100 : FollowupChance(attacker.Morale, defender.Morale));
         if (critical)
             damage = Math.Min(defender.Health, damage * 3 / 2);
@@ -249,6 +245,17 @@ internal sealed partial class OpeningCombat
         var before = Reading(target);
         defender.Health -= damage;
         return new CombatHit(attacker.Deployment.PersonId,target,before,defender.Health,critical);
+    }
+
+    // 0x4dc9e0 runs even on misses, before the caller's critical multiplier.
+    private int FinishDamage(Combatant attacker, Combatant defender, int damage)
+    {
+        int person = attacker.Deployment.PersonId;
+        if (person == scriptTables.SelfSacrificeHolder && attacker.Health < attacker.MaxHealth * 60 / 100)
+            damage = damage * 130 / 100;
+        else if (person == 19)
+            damage += attacker.Spirit * 15 / 100;
+        return Math.Min(defender.Health, damage);
     }
 
     public int PhysicalHitChance(int attacker, int defender, bool confused)
@@ -263,8 +270,10 @@ internal sealed partial class OpeningCombat
 
     private static bool IsRanged(Combatant unit) => unit.Deployment.Family is 4 or 5 or 15 or 23;
 
-    private int BaseDamage(Combatant attacker, Combatant defender, byte terrainA, byte terrainD, bool counter)
+    private int HitDamage(Combatant attacker, Combatant defender, byte terrainA, byte terrainD, bool counter, bool rollVariation)
     {
+        // 0x4d7e77 bypasses terrain, counter scaling and the damage roll for effect 85.
+        if (attacker.Gear.Effect(85) is int fixedDamage) return fixedDamage;
         int offense = attacker.Attack * TerrainModifier(attacker, terrainA) / 10;
         int defense = defender.Defense * TerrainModifier(defender, terrainD) / 10;
         int damage = Math.Max(1, attacker.Level + 35 + (offense - defense) / 2);
@@ -285,7 +294,10 @@ internal sealed partial class OpeningCombat
             damage += damage * (attacker.Gear.Effect(45) ?? 0)/100;
         else if (movementClass == 2)
             damage += damage * (attacker.Gear.Effect(88) ?? 0)/100;
-        return counter ? Math.Max(1, damage * 3 / 4) : damage;
+        if (counter) damage = Math.Max(1, damage * 3 / 4);
+        if (!rollVariation) return damage;
+        int roll = Roll(7);
+        return Math.Max(1, damage + (roll > 2 ? roll - 2 : -roll));
     }
 
     internal int TerrainPercent(int person,byte terrain) => TerrainModifier(units[person],terrain)*10;
@@ -349,7 +361,10 @@ internal sealed partial class OpeningCombat
         public int Experience { get; set; }
         public int Stat(int stat) => Math.Min(9999, (Stats[stat] + Gear.Bonus(stat))
             * (Buffs[stat] > 3 ? 120 : Buffs[stat] < 3 ? 80 : 100) / 100);
-        public int Attack => Stat(OpeningCombat.Attack);
+        private int CalibratedStat(int stat) => Gear.Effect(54).HasValue
+            ? Math.Max(Stat(OpeningCombat.Attack),Stat(2)) : Stat(stat);
+        public int Attack => CalibratedStat(OpeningCombat.Attack);
+        public int Spirit => CalibratedStat(2);
         public int Defense => Stat(OpeningCombat.Defense);
         public int Agility => Stat(OpeningCombat.Agility);
         public int Morale => Stat(MoraleStat);

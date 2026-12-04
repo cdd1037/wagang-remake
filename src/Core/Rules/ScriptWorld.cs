@@ -263,7 +263,7 @@ internal sealed partial class ScriptWorld
     private byte ReadByte(int at)
     {
         if (at >= EexMemory.ByteVars && at < EexMemory.EV)
-            return (byte)values.GetValueOrDefault(at,at-EexMemory.ByteVars < sprites.Length ? sprites[at-EexMemory.ByteVars] : 0);
+            return (byte)values.GetValueOrDefault(at,at-EexMemory.ByteVars < sprites.Length ? sprites[at-EexMemory.ByteVars] : native.ByteAt(at));
         if ((uint)(at-0x4aeb44) < 4) return (byte)(MapBuffer >> ((at-0x4aeb44)*8));
         if ((uint)(at-0x4b422c) < 4)
             return at == 0x4b422c ? (byte)battle.Map.Columns : at == 0x4b422d ? (byte)battle.Map.Rows : (byte)0;

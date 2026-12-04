@@ -20,4 +20,4 @@ Godot .NET 桌面重制工程。从落风麓之战的初始部署开始。安装
 
 桌面演出可按需单独检查。构建 `Wagang.sln` 后，开场音频用 `godot --headless --path src --fixed-fps 60 --script ../tests/opening_audio.gd`，战场界面用 `godot --path src --fixed-fps 60 --script ../tests/presentation.gd -- --skip-opening`。
 
-目前可从落风麓首战推进到汾水第四战。各战的可玩范围、已验证的剧情分支及待接入的策略、绝招和装备操作见[实现进度与待办](docs/implementation.md)。
+跨关入口按本地剧本的部署指令开放。核心回归已从落风麓首战推进到第五战两条胜利路线，接续 `R_05`。后续关卡的逐关验证、战斗规则与装备操作进度见[实现进度与待办](docs/implementation.md)。

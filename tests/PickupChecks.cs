@@ -1,0 +1,116 @@
+using Wagang.Rules;
+using static BattleFixture;
+
+internal static class PickupChecks
+{
+    private static BattleSession Stage(string directory,int number)
+    {
+        var battle = new BattleSession(directory,number,[new(0,15),new(8,15)]);
+        foreach (var unit in battle.Actors) unit.Presence = UnitPresence.Hidden;
+        battle.Actor(0).Presence = UnitPresence.OnMap;
+        return battle;
+    }
+
+    private static void MoveAndStrike(BattleSession battle,(int X,int Y) tile,int person)
+    {
+        var hero = battle.Actor(0);
+        var enemy = battle.Actor(person);
+        hero.Position = (tile.X,tile.Y-1);
+        enemy.Position = (tile.X+1,tile.Y);
+        enemy.Presence = UnitPresence.OnMap;
+        enemy.Status = 8;
+        battle.combat.LoseHealth(person,enemy.HP-1);
+        battle.World.Memory.Set(10,1);
+        battle.Select(hero);
+        Check(battle.PickDestination(tile) != null && battle.World.Memory.Variable(10) == 0,
+            $"landing {tile} starts a fresh defeat register");
+        battle.PickAttack();
+        battle.combat.RandomState = 512;
+        var hits = battle.Strike(hero,enemy);
+        Check(hits.Count > 0 && enemy.HP == 0 && battle.World.Memory.Variable(10) == 1,
+            "killing attack retains a zero-HP defender and sets the script defeat register");
+        battle.FinishPlayerAction();
+    }
+
+    internal static void Run(string directory)
+    {
+        foreach (bool lastPickup in new[] { false,true })
+        {
+            var battle = Stage(directory,7);
+            battle.Flags.Add(52); // The original ambush has lifted the two-bank casualty limit.
+            if (lastPickup) battle.Flags.UnionWith([21,22,23,24,25]);
+            MoveAndStrike(battle,(12,3),90);
+            var order = new List<string>();
+            foreach (var section in battle.CheckEvents())
+            {
+                order.Add(section.Title);
+                int previous = battle.Rewards.GetValueOrDefault(90);
+                var steps = Play(battle,section,1);
+                if (section.Title == "挖宝01")
+                    Check(steps.Count(s => s.Kind == SceneOp.Reward && s.Person == 0 && s.Value == 90) == 1 &&
+                        battle.Rewards.GetValueOrDefault(90) == previous+1,"S_03 pickup awards the actor exactly one item before spoils");
+                if (section.Title == "贾润甫登场") break;
+            }
+            Check(order.Count(s => s == "挖宝01") == 1 && battle.Flags.Contains(20) &&
+                battle.Rewards.GetValueOrDefault(90) >= 1,"S_03 last enemy tile award and one-shot flag");
+            Check(lastPickup ? battle.Flags.Contains(60) && battle.Actor(60).Active && !battle.Stopped :
+                battle.Outcome == BattleOutcome.Victory && !battle.Flags.Contains(60),
+                "S_03 requires the complete treasure set to unlock the reinforcement chain");
+        }
+        foreach (var (row,flag,item) in new[] { (10,29,65),(11,30,58) })
+        {
+            var battle = Stage(directory,89);
+            battle.Actor(131).Presence = UnitPresence.OnMap;
+            battle.Actor(131).Position = (15,8);
+            battle.World.Memory.Set(4004,row == 10 ? 1 : 0);
+            MoveAndStrike(battle,(29,row),129);
+            var order = new List<string>();
+            foreach (var section in battle.CheckEvents())
+            {
+                order.Add(section.Title);
+                if (section.Title == "战斗胜利") break;
+                Play(battle,section,1);
+            }
+            Check(order.SequenceEqual(["合并所有HP0撤退",row == 10 ? "挖宝02" : "挖宝03","战斗胜利"]) &&
+                battle.Flags.IsSupersetOf([32,flag]) && battle.Actor(131).Active &&
+                battle.Rewards.GetValueOrDefault(item) == (row == 10 ? 2 : 1),
+                $"S_44 inner keep retreat, tile reward and regional victory at row {row}: {string.Join(',',order)}");
+        }
+        {
+            var battle = Stage(directory,7);
+            battle.Flags.UnionWith([20,52,53]);
+            var soldier = battle.Actors.First(u => u.Data.Side >= 2 && u.Data.PersonId >= 200);
+            MoveAndStrike(battle,(12,3),soldier.Data.PersonId);
+            foreach (var section in battle.CheckEvents())
+            {
+                Check(section.Title != "挖宝01","a previously claimed tile does not pay twice");
+                Play(battle,section,1);
+            }
+            Check(soldier.Presence == UnitPresence.Retired && battle.Outcome == BattleOutcome.Victory,
+                "a defeated soldier without a named retreat leaves before the all-enemies victory");
+        }
+        {
+            var battle = Stage(directory,89);
+            battle.Actor(8).Presence = UnitPresence.OnMap;
+            battle.Actor(8).Position = (29,11); // A different ally occupies the other cache.
+            MoveAndStrike(battle,(29,10),129);
+            using var events = battle.CheckEvents().GetEnumerator();
+            Check(events.MoveNext() && events.Current.Title == "合并所有HP0撤退","retreat keeps priority over both caches");
+            Play(battle,events.Current,1);
+            Check(events.MoveNext() && events.Current.Title == "挖宝02","only the acting unit's landing defers victory");
+            Play(battle,events.Current,1);
+            Check(events.MoveNext() && events.Current.Title == "战斗胜利" && !battle.Flags.Contains(30),
+                "an unrelated occupied cache does not delay victory");
+        }
+        {
+            var battle = Stage(directory,89);
+            battle.Actor(131).Presence = UnitPresence.OnMap;
+            battle.Actor(131).Position = (2,16); // The loss of the friendly camp outranks the landing.
+            MoveAndStrike(battle,(29,10),129);
+            foreach (var section in battle.CheckEvents()) Play(battle,section,1);
+            Check(battle.Outcome == BattleOutcome.Defeat && !battle.Flags.Contains(29) &&
+                !battle.Rewards.ContainsKey(65),"a qualifying defeat keeps priority over the treasure");
+        }
+        Console.WriteLine("Passed S_03 and S_44 last-enemy tile pickups, retreat flags and conditional reinforcements.");
+    }
+}

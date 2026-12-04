@@ -189,6 +189,11 @@ public partial class BattleBoard
     internal async Task ShowPhaseChange(PhaseChange change)
     {
         var unit = change.Actor;
+        if (change.Effect == PhaseEffect.Mingjing)
+        {
+            await PlayEffect(0x2c,[unit],null);
+            return;
+        }
         if (change.AuraTargets is {} targets)
         {
             bool attack = change.Value == 0;

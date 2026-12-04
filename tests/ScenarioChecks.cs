@@ -27,6 +27,7 @@ internal static class ScenarioChecks
         var session = new BattleSession(directory);
         var world = session.World;
         var memory = world.Memory;
+        CheckOfficerSkills(directory,world);
         memory.Set(800,unchecked((int)0xcafebabe));
         memory.Set(801,0);
         memory.Calculate([1,0,2,5,800]);
@@ -86,7 +87,34 @@ internal static class ScenarioChecks
         Check(!idle.Play(() => 1).Any() && !idle.Finished,"town waits when no section qualifies");
 
         CheckScriptCommands(directory);
+        PickupChecks.Run(directory);
         Console.WriteLine($"Decoded {files} scenario files, {sections} sections, {jumps} jumps ({cross} across sections).");
+    }
+
+    private static void CheckOfficerSkills(string directory,ScriptWorld world)
+    {
+        var records = new OfficerRecords(directory,new(Path.Combine(directory,"wagan.wa")));
+        var hero = world.OfficerSkill(0,records);
+        Check(hero.Name.Contains("苍龙过阵枪") && hero.Text == records.Text(453),"fixed skill in the opening officer report");
+        Check(world.OfficerSkill(1,records) == ("无","") && world.Memory.Read(0x55ac04) == 0x4000,
+            "direct skill holder starts unassigned");
+        var town = world.Fork([]);
+        town.Tables.FillUnassignedSkillHolders();
+        town.Memory.Write(0x55ac04,1);
+        town.Memory.Set(3980,1);
+        Check(town.OfficerSkill(1,records).Name.Contains("三板斧") && town.OfficerSkill(1,records).Text == records.Text(450) &&
+            world.OfficerSkill(1,records) == ("无",""),"direct skill takes priority in the current town world");
+        town.SetField(25,17,41);
+        Check(town.OfficerSkill(25,records).Text == records.Text(486),"class unlocks 飞将军");
+        town.SetField(25,17,40);
+        Check(town.OfficerSkill(25,records) == ("无",""),"class change removes 飞将军");
+        town.Memory.Set(3223,0x103);
+        Check(town.OfficerSkill(24,records).Text == records.Text(465),"low byte of EV[3223] unlocks 贯石");
+        town.Memory.Set(3223,0x102);
+        Check(town.OfficerSkill(24,records) == ("无",""),"locked 贯石 has no description");
+        town.Memory.Set(3980,210);
+        var soldier = town.OfficerSkill(210,records);
+        Check(soldier.Name.Contains("舍命") && soldier.Text == "","generic officer can display the caption only");
     }
 
     private static void CheckScriptCommands(string directory)

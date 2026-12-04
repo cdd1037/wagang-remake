@@ -51,7 +51,7 @@ public partial class Battlefield
                     storyScene.Progress.View = board.CaptureTown();
                     battle.FinishStory(storyScene);
                 }
-                if (!storyScene.WaitsForInput || !battle.CanContinueStory || battle.Aftermath.Scene != previous) break;
+                if (!storyScene.HasTownActions || !battle.CanContinueStory || battle.Aftermath.Scene != previous) break;
                 fastStory = false;
                 storyScene = battle.BeginStory(directory);
             }

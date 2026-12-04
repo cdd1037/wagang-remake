@@ -86,7 +86,9 @@ internal sealed class AftermathScene
     internal bool Finished { get; private set; }
     private bool started;
     public string Title { get; private set; } = "";
-    public bool WaitsForInput => sections.Length > 0 && sections.All(s => s.Conditions.Any(i => i.Code is 7 or 0x2d));
+    private readonly EexSection? automaticSection;
+    public bool HasTownActions { get; }
+    public bool WaitsForInput => HasTownActions && automaticSection == null;
     public bool HasSortie => World.Field(0xc02,27) != 0 && sections.Any(s => s.Conditions.Any(i => i.Code == 7));
     public HashSet<int> ClickablePeople() => sections.SelectMany(s => s.Conditions).Where(i => i.Code == 0x2d)
         .Select(i => i.Resolve(World.Memory.Variable).Args[0] & 0xfff).ToHashSet();
@@ -118,6 +120,36 @@ internal sealed class AftermathScene
         if ((uint)Progress.Scene >= file.Scenes.Length) throw new InvalidDataException("剧情场景编号越界。");
         sections = file.Scenes[Progress.Scene];
         Title = sections.FirstOrDefault()?.Title ?? "";
+        HasTownActions = sections.Any(s => s.Conditions.Any(i => i.Code is 7 or 0x2d));
+        // A town can have both clickable people and flag-triggered events (e.g. 牛头沟).
+        if (HasTownActions && sections.Any(s => !s.Conditions.Any(i => i.Code is 7 or 0x2d)))
+        {
+            bool sortie = false;
+            automaticSection = EexMachine.Select(sections,i => Matches(i,() => 0,-1,ref sortie));
+        }
+    }
+
+    private bool Matches(EexInstruction raw,Func<int> answer,int clicked,ref bool sortie)
+    {
+        var test = raw.Resolve(World.Memory.Variable);
+        var a = test.Args;
+        switch (test.Code)
+        {
+            case 2: return true;
+            case 4: return (answer() == 1 ? 1 : 0) == a[0];
+            case 5: return a.All(Flags.Contains) && !test.FlagsOff!.Any(Flags.Contains);
+            case 7: bool pending = sortie; sortie = false; return pending;
+            case 0x13: return answer() == a[0];
+            case 0x2d: return clicked == (a[0] & 0xfff);
+            case 0x36: return a[1] == 15 && a[0] is >= 0x57 and <= 0x67
+                ? ScriptWorld.Compare(Items.GetValueOrDefault(a[0]),a[2],a[3]) : World.TestAttribute(a,false);
+            case 0x37: return ScriptWorld.Compare(a[0] switch { 0 => Gold, 1 => Variables.GetValueOrDefault(ScriptWorld.ScenarioCounter,Progress.ScriptNumber)/2, 2 => Progress.Alignment,
+                _ => throw BattleScript.Unsupported(test) },a[1],a[2]);
+            case 0x6e: return OpeningCombat.ScriptRoll(ref random,100) < a[0];
+            case 0x77: case 0x78: return World.ConditionWrite(test);
+            case 0x79: return World.Memory.Compare(a);
+            default: throw BattleScript.Unsupported(test);
+        }
     }
 
     public IEnumerable<EexInstruction> Play(Func<int> answer,int clicked = -1,bool sortie = false,int[]? optional = null)
@@ -131,30 +163,8 @@ internal sealed class AftermathScene
             if (party == null) yield break;
             World.SetSortie(party);
         }
-        bool Matches(EexInstruction raw)
-        {
-            var test = raw.Resolve(World.Memory.Variable);
-            var a = test.Args;
-            switch (test.Code)
-            {
-                case 2: return true;
-                case 4: return (answer() == 1 ? 1 : 0) == a[0];
-                case 5: return a.All(Flags.Contains) && !test.FlagsOff!.Any(Flags.Contains);
-                case 7: bool pending = sortie; sortie = false; return pending;
-                case 0x13: return answer() == a[0];
-                case 0x2d: return clicked == (a[0] & 0xfff);
-                case 0x36: return a[1] == 15 && a[0] is >= 0x57 and <= 0x67
-                    ? ScriptWorld.Compare(Items.GetValueOrDefault(a[0]),a[2],a[3]) : World.TestAttribute(a,false);
-                case 0x37: return ScriptWorld.Compare(a[0] switch { 0 => Gold, 1 => Variables.GetValueOrDefault(ScriptWorld.ScenarioCounter,Progress.ScriptNumber)/2, 2 => Progress.Alignment,
-                    _ => throw BattleScript.Unsupported(test) },a[1],a[2]);
-                case 0x6e: return OpeningCombat.ScriptRoll(ref random,100) < a[0];
-                case 0x77: case 0x78: return World.ConditionWrite(test);
-                case 0x79: return World.Memory.Compare(a);
-                default: throw BattleScript.Unsupported(test);
-            }
-        }
-
-        var section = EexMachine.Select(sections,Matches);
+        bool Test(EexInstruction op) => Matches(op,answer,clicked,ref sortie);
+        var section = automaticSection ?? EexMachine.Select(sections,Test);
         if (section == null)
         {
             if (sections.Length == 0) { FinishSection(true); }
@@ -162,7 +172,7 @@ internal sealed class AftermathScene
         }
         Title = section.Title;
         bool advance = sections.Length == 1, exit = false, endFile = false;
-        foreach (var op in EexMachine.Run(section,World.Memory,Matches))
+        foreach (var op in EexMachine.Run(section,World.Memory,Test))
         {
             var a = op.Args;
             switch (op.Code)

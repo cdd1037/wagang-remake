@@ -48,8 +48,8 @@ internal sealed record ScriptCheckpoint(int Turn, OpeningPhase Phase, IReadOnlyL
             0x77 => Battle.World.ConditionWrite(test),
             0x78 => Battle.World.ConditionWrite(test),
             0x43 => (TurnLimit > 0 && Turn > TurnLimit) || Battle.ScriptDefeat(Leader),
-            0x42 => !Units.Any(u => u.Active && u.Side >= 2) ||
-                Battle.ScriptActor(Battle.Opening.BossId) is { Data.Slot: >= 35 } boss && boss.Defeated,
+            0x42 => !Units.Any(u => u.OnMap && u.Side >= 2) ||
+                Battle.ScriptActor(Battle.Opening.BossId) is { Data.Slot: >= 35, Presence: UnitPresence.Retired },
             0x3f => Compare(Turn,a[0],a[1]),
             0x40 => (int)Phase == a[0],
             0x41 => Compare(Units.Count(u => u.OnMap && SideMatches(u.Side,a[0]) &&
@@ -287,7 +287,7 @@ internal static class BattleScript
                 case 0x3b: break; // Recruitment is a town operation.
                 case 0x3e: battle.World.Equip(a,true); break;
                 case 0x52: battle.World.ChangeClass(a[0],a[1]); break;
-                case EexSection.DropsAtActionEnd: break; // BattleSession.CollectDrops sampled the defeated units at command exit.
+                case EexSection.DropsAtActionEnd: break; // BattleSession.RecordCombatResult sampled the defeated units at command exit.
                 case EexSection.ResultBonus: yield return new(SceneOp.ResultBonus); break;
                 default: throw Unsupported(i);
             }

@@ -45,6 +45,52 @@ internal sealed class OfficerReading
 
 internal sealed partial class ScriptWorld
 {
+    // 0x4D3BD3 checks these direct holders before the EV list and fixed captions.
+    private static readonly (int Holder,int Caption)[] SpecialSkillCaptions =
+        [(0x55ac04,0x555700),(0x55ac40,0x5558c0),(0x55ac48,0x555860),(0x55ac44,0x555870),(0x55ac60,0x555900)];
+
+    internal (string Name,string Text) OfficerSkill(int person,OfficerRecords records)
+    {
+        int code = native.ByteAt(0x4dc100+person);
+        string name = native.TextAt(SkillCaption(person,ref code));
+        if (person >= 210) return (name,"");
+        bool active = code switch
+        {
+            0 => Memory.Read(0x55ac04) == 1,
+            1 => Memory.Read(0x55ac60) == 16,
+            2 => Memory.Read(0x55ac48) == 15,
+            0x24 => Field(person,17) == 41,
+            _ => code < 0xae
+        };
+        return (name,records.Text(active ? 450+code : 598));
+    }
+
+    private int SkillCaption(int person,ref int code)
+    {
+        foreach (var (holder,caption) in SpecialSkillCaptions)
+            if (Memory.Read(holder) == person) return caption;
+        if (code >= 0x36) code = 0xff;
+        for (int i = 0; i < 30; i++)
+            if (Memory.Variable(3970+i) == person)
+            {
+                code = 0x27+i;
+                return 0x5559a0+32*i;
+            }
+        if (person == 25)
+        {
+            code = Field(person,17) == 41 ? 0x24 : 0xff;
+            if (code == 0x24) return 0x555970;
+        }
+        if (person == 24)
+        {
+            code = (byte)Memory.Variable(3223) >= 3 ? 0x0f : 0xff;
+            if (code == 0x0f) return 0x555840;
+        }
+        for (int i = 0; i < 36; i++)
+            if (native.WordAt(0x4d3c4c+2*i) == person) return native.IntAt(0x4d8260+4*i);
+        return 0x555791;
+    }
+
     internal IEnumerable<int> PartyMembers() => Enumerable.Range(0,1024)
         .Where(id => Field(id,16) == 0 && PersonName(id).Length > 0);
 

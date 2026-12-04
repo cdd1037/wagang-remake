@@ -185,6 +185,7 @@ internal static class OpeningChecks
         Console.WriteLine("Passed grouped attacks, piercing, follow-up, counter and growth playback records.");
         var magic = StartBattle(directory);
         magic.CheckStrategies();
+        magic.CheckDamageModifiers(directory);
         Console.WriteLine("Passed terrain rejection and deferred strategy settlement.");
         return (field, clearedBattle ?? throw new InvalidOperationException("Missing victory checkpoint."));
     }

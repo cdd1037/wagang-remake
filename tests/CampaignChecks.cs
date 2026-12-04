@@ -47,6 +47,7 @@ internal static class CampaignChecks
             var backgrounds = new HashSet<int>();
             var figures = new HashSet<int>();
             var engine = new NativeResources(Path.Combine(directory,"wagan.wa"));
+            var officerRecords = new OfficerRecords(directory,engine);
             foreach (int first in new[] {1,2})
             foreach (int last in new[] {1,2})
             {
@@ -140,6 +141,7 @@ internal static class CampaignChecks
                     foreach (var e in secondBattle.CheckEvents()) Play(secondBattle,e,1);
                     Check(secondBattle.Outcome == BattleOutcome.Victory && secondBattle.CanContinueStory,"second victory handoff");
                     var nextStory = secondBattle.BeginStory(directory);
+                    Check(nextStory.World.OfficerSkill(13,officerRecords) == ("无",""),"Wang has no skill before the R_02 grant");
                     foreach (var op in nextStory.Play(() => 1)) { }
                     secondBattle.FinishStory(nextStory);
                     Check(nextStory.Title == "张大宾栽赃嫁祸" && secondBattle.Aftermath.Scene == 1 &&
@@ -188,7 +190,10 @@ internal static class CampaignChecks
                     Check(!secondBattle.BeginStory(directory).HasSortie,"sortie waits for the deployment conversation");
                     Visit(28);
                     Visit(28);
-                    Visit(sortie:true);
+                    var town = Visit(sortie:true);
+                    var sacrifice = town.World.OfficerSkill(13,officerRecords);
+                    Check(sacrifice.Name.Contains("舍命") && sacrifice.Text == officerRecords.Text(499) &&
+                        sacrifice.Text.Contains("30%"),"R_02 town officer report reads the granted skill and its description");
                     Check(Enumerable.Range(0,5).Select(i => secondBattle.World.Memory.Read(0x48b350+4*i))
                         .SequenceEqual(new uint[] {0,24,21,11,65535}),"R_02 forced sortie order");
                     Check(secondBattle.Aftermath.NextFile == 5 && secondBattle.Aftermath.Recruits.Contains(13),"R_02 sortie");
@@ -199,6 +204,7 @@ internal static class CampaignChecks
                             .SequenceEqual(new[] {0,24,21,11,13}),"S_02 sortie includes the late recruit");
                     third.Save(copyPath);
                     var defend = BattleSession.FromSave(directory,copyPath);
+                    Check(defend.World.OfficerSkill(13,officerRecords) == sacrifice,"S_02 officer report retains the town skill after reload");
                     foreach (var ev in defend.CheckEvents()) Play(defend,ev,2);
                     Check(defend.Flags.Contains(10) && !defend.Flags.Contains(11),"defend the pass route");
                     var invader = defend.Actors.First(a => a.Active && a.Data.Side >= 2);
@@ -212,6 +218,7 @@ internal static class CampaignChecks
                     third = BattleSession.FromSave(directory,copyPath);
                     Check(third.BattleNumber == 5 && third.Aftermath.ScriptNumber == 6 && third.TerrainChanges.Count(t => t.Patch == 0) == 6 &&
                         third.Terrain((5,12)) == 26,"third battle checkpoint");
+                    Check(third.World.Tables.SelfSacrificeHolder == 13,"R_02 grants 舍命 through deployment and reload");
                     var thirdFile = EexScenario.Load(directory,5);
                     foreach (string title in new[] {"谢映登VS殷岳","管毅VS石子海","王伯当VS石子天"})
                     {
@@ -267,6 +274,7 @@ internal static class CampaignChecks
                     var restoredFourth = BattleSession.FromSave(directory,copyPath);
                     Check(restoredFourth.BattleNumber == 7 && restoredFourth.Goal == fourth.Goal &&
                         restoredFourth.World.ReadSortie().SequenceEqual(selectedParty),"S_03 checkpoint");
+                    fourth.CheckMingjing();
                     foreach (var (route,commander) in new[] { (restoredFourth,10),(south,6) })
                     {
                         route.DefeatForCheck(commander);
@@ -278,6 +286,7 @@ internal static class CampaignChecks
                         Check(route.Outcome == BattleOutcome.Victory && route.BeginStory(directory).Progress.ScriptNumber == 8,
                             $"S_03 commander {commander} victory and R_04 handoff");
                     }
+                    await CheckFifthBattle(directory,restoredFourth,copyPath);
                     Console.WriteLine("Passed R_03 town selection, both S_03 openings, save, ambush and R_04 handoff.");
                     Console.WriteLine("Passed S_02 deployment, both opening routes, fire persistence, fort loss, three duels and victory.");
                     Console.WriteLine("Passed R_02 guest room, offerings, prison, room checkpoint and sortie.");
@@ -288,5 +297,118 @@ internal static class CampaignChecks
         }
         finally { File.Delete(savePath); File.Delete(copyPath); }
         Console.WriteLine("Passed player and victory save round-trips, deterministic phase recovery and corrupt save rejection.");
+    }
+
+    private static async Task CheckFifthBattle(string directory,BattleSession fourth,string savePath)
+    {
+        void Visit(BattleSession campaign,int answer = 1,int clicked = -1,int[]? optional = null)
+        {
+            var scene = campaign.BeginStory(directory);
+            Check(scene.WaitsForInput == (clicked >= 0 || optional != null),$"R_04 scene {scene.Progress.Scene} input mode");
+            if (clicked >= 0) Check(scene.ClickablePeople().Contains(clicked),"R_04 click target");
+            foreach (var _ in scene.Play(() => answer,clicked,optional != null,optional)) { }
+            Check(scene.Finished,$"R_04 scene {scene.Progress.Scene} interaction {clicked}");
+            campaign.FinishStory(scene);
+        }
+
+        Visit(fourth);
+        Visit(fourth);
+        fourth.Save(savePath);
+        var market = BattleSession.FromSave(directory,savePath);
+        market.Flags.Add(180);
+        Visit(market);
+        Check(market.Flags.Contains(182) && market.BeginStory(directory).WaitsForInput,
+            "R_04 flagged market event runs before waiting for another click");
+        Visit(fourth,clicked:523);
+        Check(fourth.Aftermath.Scene == 3,"R_04 leaving Niutougou");
+        fourth.Save(savePath);
+        foreach (int choice in new[] {1,2})
+        {
+            var route = BattleSession.FromSave(directory,savePath);
+            Visit(route,choice);
+            int partner = choice == 1 ? 13 : 21;
+            Check(route.Flags.Contains(710) == (choice == 1),"R_04 appeal for help");
+            Visit(route,clicked:24);
+            Visit(route,clicked:24);
+            var camp = route.BeginStory(directory);
+            int[] forced = [0,partner,4,10,6,16];
+            Check(camp.HasSortie && camp.World.SortiePlan().Maximum == 10 &&
+                camp.World.SortiePlan().Forced.SequenceEqual(forced),"R_04 forced sortie roster");
+            int[] optional = choice == 1 ? [24,11,12] : [24,11];
+            Visit(route,choice,optional:optional);
+            int[] party = [..forced,..optional];
+            Check(route.CanEnterBattle && route.World.ReadSortie().SequenceEqual(party),"R_04 chosen sortie order");
+            var fifth = await route.EnterBattle(directory,_ => throw new InvalidOperationException("Unexpected S_04 sortie selection.")) ??
+                throw new InvalidOperationException("Expected S_04.");
+            Play(fifth,fifth.Events.Introduction,choice);
+            foreach (var ev in fifth.CheckEvents()) Play(fifth,ev,1);
+            string goal = choice == 1 ? "抵达城内！" : "占领关隘！";
+            Check(fifth.Goal == goal && fifth.Actor(partner).Active && fifth.Flags.Contains(10) == (choice == 1),
+                "S_04 opening route and Zhu Neng's aid");
+            string checkpoint = savePath+".fifth";
+            try
+            {
+                fifth.Save(checkpoint);
+                var resumed = BattleSession.FromSave(directory,checkpoint);
+                Check(resumed.BattleNumber == 9 && resumed.Aftermath.ScriptNumber == 10 && resumed.Goal == goal &&
+                    resumed.World.ReadSortie().SequenceEqual(party) && resumed.Flags.SetEquals(fifth.Flags),
+                    "S_04 battle checkpoint");
+                void Poll()
+                {
+                    foreach (var ev in resumed.CheckEvents()) Play(resumed,ev,choice);
+                }
+                if (choice == 2)
+                {
+                    resumed.Actor(0).Position = (19,4);
+                    Poll();
+                    Check(resumed.Flags.Contains(12) && resumed.Flags.Contains(23),"S_04 ambush at the pass");
+                }
+                resumed.Actor(0).Position = (12,12);
+                Poll();
+                Check(resumed.Flags.Contains(choice == 1 ? 16 : 15),"S_04 escape or defeat the Sun brothers");
+                if (choice == 1)
+                {
+                    resumed.Actor(0).Position = (17,0);
+                    resumed.Actor(16).Position = (18,0);
+                    Poll();
+                    Check(resumed.Flags.Contains(17) && resumed.Flags.Contains(18),"S_04 both leaders escape");
+                }
+                else
+                {
+                    int seals = resumed.Rewards.GetValueOrDefault(97);
+                    resumed.DefeatForCheck(58);
+                    Poll();
+                    Check(resumed.Rewards.GetValueOrDefault(97) == seals+1,"S_04 Sun Dehu drops a promotion seal");
+                    resumed.DefeatForCheck(57);
+                    Poll();
+                }
+                Check(resumed.Outcome == BattleOutcome.Victory && resumed.Flags.Contains(604) &&
+                    resumed.BeginStory(directory).Progress.ScriptNumber == 10,"S_04 victory and R_05 handoff");
+            }
+            finally { File.Delete(checkpoint); }
+        }
+        Console.WriteLine("Passed R_04 Niutougou departure, both sortie rosters, S_04 saves, retreat, commander rewards and R_05 handoff.");
+        await CheckCampaignEntry(directory,savePath);
+    }
+
+    private static async Task CheckCampaignEntry(string directory,string savePath)
+    {
+        var pending = BattleSession.FromSave(directory,savePath);
+        foreach (int unusable in new[] {-1,10,199,200,89})
+        {
+            pending.Aftermath.NextFile = unusable;
+            Check(!pending.CanEnterBattle,$"unavailable campaign entry {unusable}");
+        }
+        pending.Aftermath.NextFile = 11;
+        pending.Aftermath.Ended = true;
+        Check(!pending.CanEnterBattle,"an ending closes the campaign entry");
+        pending.Aftermath.Ended = false;
+        Check(pending.CanEnterBattle,"later static deployment is available from the scenario data");
+        var sixth = await pending.EnterBattle(directory,_ => Task.FromResult<int[]?>([])) ??
+            throw new InvalidOperationException("Expected the data-driven S_05 deployment.");
+        sixth.Save(savePath);
+        Check(sixth.BattleNumber == 11 && sixth.World.ReadSortie().SequenceEqual([0]) &&
+            BattleSession.FromSave(directory,savePath).BattleNumber == 11,"later static deployment can be saved and loaded");
+        Console.WriteLine("Passed data-driven campaign entry and save restoration for S_05.");
     }
 }

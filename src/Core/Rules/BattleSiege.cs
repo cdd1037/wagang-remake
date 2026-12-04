@@ -15,10 +15,11 @@ internal sealed partial class BattleSession
         return new CombatTarget(extra.Data.PersonId, Terrain(extra.Position), (extra.Status & 8) != 0);
     }
 
-    internal void CollectDrops(OpeningEventUnit[] before)
+    private void RecordCombatResult(BattleActor source,OpeningEventUnit[] before)
     {
+        if (before.Any(u => u.Active && combat.Health(u.PersonId) == 0)) World.Memory.Set(10,1);
         // Only S_00 replaces its hpcur script with this action-end sampler.
-        if (BattleNumber != 1) return;
+        if (BattleNumber != 1 || !source.Data.PlayerControlled || Phase != OpeningPhase.Player) return;
         var drops = OpeningDrops.Roll(before.Select(u => u with { HitPoints = combat.Health(u.PersonId) }), combat.Roll);
         foreach (var (id,count) in new[]{(3007,drops.Heaven),(3008,drops.Earth),(3009,drops.Human)})
             variables[id] = variables.GetValueOrDefault(id) + count;
@@ -83,7 +84,7 @@ internal sealed partial class BattleSession
             hits.AddRange(combat.CounterOnly(target.Data.PersonId, leader.Data.PersonId,Terrain(target.Position),
                 Terrain(leader.Position), x, y, Behind(target,leader,x,y)));
         }
-        if (leader.Data.PlayerControlled && Phase == OpeningPhase.Player) CollectDrops(before);
+        RecordCombatResult(leader,before);
         RememberAttack(hits);
         return hits;
     }

@@ -92,7 +92,7 @@ internal sealed partial class BattleSession
         using var stream = new MemoryStream(BattleSaveFile.Read(path), writable: false);
         using var r = new BinaryReader(stream);
         int number = r.ReadInt32(), count = r.ReadInt32();
-        if ((number != 1 && !SupportedCampaignBattle(number)) || count < 0 || count > 15 || (count == 0) != (number == 1))
+        if ((number is < 1 or >= 200 || (number & 1) == 0) || count < 0 || count > 15 || (count == 0) != (number == 1))
             throw new InvalidDataException("存档出战队列无效。");
         var party = new Wagang.Original.SortieMember[count];
         var ids = new HashSet<int>();
@@ -103,7 +103,7 @@ internal sealed partial class BattleSession
                 throw new InvalidDataException("存档出战成员无效。");
             party[k] = new(person,level);
         }
-        var next = new BattleSession(directory,number,party);
+        var next = new BattleSession(directory,number,party,OpeningEvents.LoadCampaign(directory,number));
         if (!r.ReadBytes(32).AsSpan().SequenceEqual(next.originalDigest))
             throw new InvalidDataException("存档使用的战场剧本或原版规则数据与当前目录不同。");
         next.ReadState(r);
@@ -142,6 +142,7 @@ internal sealed partial class BattleSession
             for (int i = 0; i < count; i++) values.Add(r.ReadInt32(),r.ReadInt32());
         }
         ReadMap(variables);
+        World.Tables.FillUnassignedSkillHolders();
         ReadMap(rewards);
         int exits = Number(0,Map.Columns*Map.Rows);
         for (int i = 0; i < exits; i++) ExitCells.Add(ReadCell());

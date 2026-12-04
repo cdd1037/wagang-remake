@@ -10,7 +10,7 @@ internal sealed record BattleSpoils(int Gold,int[] Items);
 
 internal readonly record struct TerrainChange(Cell Cell,byte Patch,byte Before,byte After);
 
-internal enum PhaseEffect { Aura, StatusRecovery, Poison, TerrainHealing, BuffExpired }
+internal enum PhaseEffect { Aura, Mingjing, StatusRecovery, Poison, TerrainHealing, BuffExpired }
 internal readonly record struct PhaseChange(BattleActor Actor, PhaseEffect Effect, int Value,
     IReadOnlyList<BattleActor>? AuraTargets = null);
 
@@ -95,6 +95,7 @@ internal sealed partial class BattleSession
     private Dictionary<Cell,List<Cell>> paths = new();
     private Cell origin;
     private int startingFacing;
+    private BattleActor? commandActor;
     public bool HasPendingMove(BattleActor actor) => Selected == actor && actor.Position != origin;
     public IEnumerable<Cell> MovementCells => Input == PlayerInput.Move ? paths.Keys : Enumerable.Empty<Cell>();
     public IEnumerable<Cell> AttackCells
@@ -117,8 +118,9 @@ internal sealed partial class BattleSession
     private readonly SortieMember[] sortie;
     public BattleSession(string directory) : this(directory,1,[]) {}
 
-    private BattleSession(string directory,int number,SortieMember[] party,OpeningEvents? events = null)
+    internal BattleSession(string directory,int number,SortieMember[] party,OpeningEvents? events = null)
     {
+        sourceDirectory = System.IO.Path.GetFullPath(directory);
         BattleNumber = number;
         sortie = party;
         originalDigest = OriginalDigest(directory,number);
@@ -131,6 +133,7 @@ internal sealed partial class BattleSession
         Map = BattleMap.Load(directory, Opening.MapId);
         var engine = new NativeResources(System.IO.Path.Combine(directory,"wagan.wa"));
         var scriptTables = new ScriptTables(engine,variables);
+        scriptTables.FillUnassignedSkillHolders();
         combat = OpeningCombat.Load(directory,Opening,scriptTables);
         movement = MovementRange.Load(directory);
         Conditions = Events.VictoryConditions;
@@ -173,6 +176,7 @@ internal sealed partial class BattleSession
     {
         if (Input != PlayerInput.Move || Selected == null || !paths.TryGetValue(destination, out var path)) return null;
         Place(Selected, path);
+        World.Memory.Set(10,0);
         Input = PlayerInput.Command;
         return path;
     }
@@ -212,6 +216,7 @@ internal sealed partial class BattleSession
     {
         if (Selected == null || Input is not (PlayerInput.Command or PlayerInput.Target)) return;
         Selected.Acted = true;
+        commandActor = Selected;
         variables[ScriptWorld.ActingPerson] = Selected.Data.PersonId;
         ClearSelection();
     }
@@ -234,7 +239,7 @@ internal sealed partial class BattleSession
             Terrain(defender.Position), (defender.Status & 8) != 0, (attacker.Status & 8) != 0,
             dx, dy, Behind(attacker, defender, dx, dy), Behind(defender, attacker, -dx, -dy),
             allowCounter: (defender.Status & 0x20) == 0);
-        if (attacker.Data.PlayerControlled && Phase == OpeningPhase.Player) CollectDrops(field);
+        RecordCombatResult(attacker,field);
         RememberAttack(strikes);
         return strikes;
     }
@@ -292,6 +297,8 @@ internal sealed partial class BattleSession
 
     public (List<Cell> Path, BattleActor? Target) PlanAndMove(BattleActor actor)
     {
+        commandActor = actor;
+        World.Memory.Set(10,0);
         variables[ScriptWorld.ActingPerson] = actor.Data.PersonId;
         if (actor.AiMode == 0 && actor.Destination == null && AtPerson(actor.Data.TargetPerson) == null)
             actor.AiMode = 1;
@@ -369,6 +376,13 @@ internal sealed partial class BattleSession
                 int stat = actor.Data.PersonId == 42 ? 0 : 4;
                 foreach (var adjacent in targets) combat.SetBuff(adjacent.Data.PersonId,stat,6);
                 if (targets.Length > 0) yield return new(targets[0],PhaseEffect.Aura,stat,targets);
+            }
+            // 0x43C80A checks Wei Zheng against the deployment slot groups, including allied guests.
+            if (actor.Status != 0 && AtPerson(23) is {} wei && (actor.Data.Slot < 35) == (wei.Data.Slot < 35) &&
+                Math.Max(Math.Abs(actor.Position.X-wei.Position.X),Math.Abs(actor.Position.Y-wei.Position.Y)) == 1)
+            {
+                yield return new(actor,PhaseEffect.Mingjing,actor.Status & 0xfe);
+                actor.Status &= 1;
             }
             var recovered = OpeningAi.StartPhase(actor.Ai, combat.RawMorale(actor.Data.PersonId), combat.RollPercent,
                 combat.EquipmentEffect(actor.Data.PersonId,20).HasValue);

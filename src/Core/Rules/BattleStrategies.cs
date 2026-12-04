@@ -118,7 +118,7 @@ internal sealed partial class BattleSession
     {
         int casterId = caster.Data.PersonId, targetId = target.Data.PersonId;
         int power = spell.Id switch { 0 or 5 => 75, 2 or 10 => 50, 15 or 20 or 33 => 70, _ => 0 };
-        int damage = Math.Max(0,caster.Level + 45 + (combat.Stat(casterId,2)-combat.Stat(targetId,2))/3) * power/100;
+        int damage = Math.Max(0,caster.Level + 45 + (combat.Spirit(casterId)-combat.Spirit(targetId))/3) * power/100;
         damage = target.Data.ClassId switch
         {
             39 => damage * 9/10, 42 or 43 or 49 or 50 => damage * 11/10, 45 => damage * 13/10, _ => damage
@@ -131,7 +131,7 @@ internal sealed partial class BattleSession
 
     public int PreviewStrategyAmount(BattleActor caster,BattleStrategy spell,BattleActor target) => spell.Id switch
     {
-        39 => Math.Min(target.MaxHP-target.HP,60+combat.Stat(caster.Data.PersonId,2)/8),
+        39 => Math.Min(target.MaxHP-target.HP,60+combat.Spirit(caster.Data.PersonId)/8),
         0 or 2 or 5 or 10 or 15 or 20 or 33 => Math.Clamp(StrategyDamage(caster,spell,target),1,Math.Max(1,target.HP)),
         _ => 0
     };
@@ -140,7 +140,7 @@ internal sealed partial class BattleSession
     {
         int c = caster.Data.PersonId,t = target.Data.PersonId;
         if (spell.Id is 39 or 49 or 55 or 61 or 63 || (target.Status & 8) != 0) return 100;
-        int a = combat.Stat(c,2) + combat.Stat(c,4), b = Math.Max(3,combat.Stat(t,2)+combat.Stat(t,4));
+        int a = combat.Spirit(c) + combat.Stat(c,4), b = Math.Max(3,combat.Spirit(t)+combat.Stat(t,4));
         int chance = a >= 2*b ? 100 : a >= b ? 90+(a-b)*10/b
             : a >= b/2 ? 60+(a-b/2)*30/(b/2) : 30+Math.Max(0,a-b/3)*30/(b/3);
         chance = spell.Id switch
@@ -198,7 +198,7 @@ internal sealed partial class BattleSession
         if (cast.AbsorbedHealth != 0) combat.ChangeHealth(caster.Data.PersonId,cast.AbsorbedHealth);
         var growth = combat.RecordGrowth(results.Select(r => r.Person).Append(caster.Data.PersonId),
             () => combat.AwardStrategyExperience(caster.Data.PersonId,cast.Spell.Side,results));
-        if (caster.Data.PlayerControlled) CollectDrops(before);
+        RecordCombatResult(caster,before);
         pendingCast = null;
         return growth;
     }
@@ -209,7 +209,7 @@ internal sealed partial class BattleSession
         switch (spell.Id)
         {
             case 39:
-                int heal = 60 + combat.Stat(caster.Data.PersonId,2)/8;
+                int heal = 60 + combat.Spirit(caster.Data.PersonId)/8;
                 if (combat.Stat(pid,4) > combat.Roll(200)) heal += combat.Roll(6)+5;
                 heal = Math.Min(heal,target.MaxHP-target.HP);
                 return new(target,heal,$"兵力 +{heal}");

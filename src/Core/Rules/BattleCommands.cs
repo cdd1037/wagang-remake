@@ -133,7 +133,7 @@ internal sealed partial class BattleSession
                 lowerAttack = target.Buff(0) > 0;
                 hit = combat.CanglongStrike(actor.Data.PersonId,target.Data.PersonId,Terrain(actor.Position),Terrain(dest));
                 variables[ScriptWorld.CombatPerson] = actor.Data.PersonId;
-                CollectDrops(field);
+                RecordCombatResult(actor,field);
                 result = $"{SpecialMoveName(actor)}\n{target.Data.Name}　兵力 −{hit.Value.Damage}";
                 break;
         }

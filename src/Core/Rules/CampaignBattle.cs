@@ -9,16 +9,33 @@ namespace Wagang.Rules;
 
 internal sealed partial class BattleSession
 {
-    internal static bool SupportedCampaignBattle(int number) => number is 3 or 5 or 7;
+    private readonly string sourceDirectory;
+    private (string Path,DateTime Modified,long Size,OpeningEvents? Events)? nextBattleFile;
     public bool CanEnterBattle => Outcome == BattleOutcome.Victory && !Aftermath.Ended &&
-        Aftermath.NextFile is int number && SupportedCampaignBattle(number);
+        Aftermath.NextFile is int number && CampaignEvents(sourceDirectory,number) != null;
     public string BattleLabel { get; }
+
+    private OpeningEvents? CampaignEvents(string directory,int number)
+    {
+        if (number <= 1 || number >= 200 || (number & 1) == 0) return null;
+        var file = new FileInfo(Path.Combine(directory,EexScenario.FileName(number)));
+        if (!file.Exists) return null;
+        if (nextBattleFile is {} cached && cached.Path == file.FullName &&
+            cached.Modified == file.LastWriteTimeUtc && cached.Size == file.Length) return cached.Events;
+
+        OpeningEvents? events;
+        try { events = OpeningEvents.LoadCampaign(directory,number); }
+        catch (InvalidDataException) { events = null; }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
+        nextBattleFile = (file.FullName,file.LastWriteTimeUtc,file.Length,events);
+        return events;
+    }
 
     public async Task<BattleSession?> EnterBattle(string directory,Func<SortiePlan,Task<int[]?>> choose)
     {
-        if (!CanEnterBattle) throw new InvalidOperationException("当前没有待进入的战场。");
-        int number = Aftermath.NextFile!.Value;
-        var events = OpeningEvents.Load(directory,number);
+        if (Outcome != BattleOutcome.Victory || Aftermath.Ended || Aftermath.NextFile is not int number ||
+            CampaignEvents(directory,number) is not {} events) throw new InvalidOperationException("当前没有待进入的战场。");
         var prepare = events.Introduction.Body.FirstOrDefault(i => i.Code == 0x4a);
         int[] persons;
         if (prepare == null) persons = World.ReadSortie();
@@ -64,9 +81,36 @@ internal sealed partial class BattleSession
 
     public IEnumerable<EexSection> CheckEvents()
     {
-        // 0x44c601 polls at most once per section. Some low-priority maintenance sections always qualify.
-        for (int poll = 0; poll < Events.PollCount && PendingEvent() is {} section; poll++)
-            yield return section;
+        var actor = commandActor;
+        commandActor = null;
+        var landing = actor?.Position;
+        var unlocked = new HashSet<EexSection>();
+        IEnumerable<EexSection> Poll()
+        {
+            // 0x44c601 bounds each poll because some maintenance sections always qualify.
+            for (int i = 0; i < Events.PollCount && !Stopped; i++)
+            {
+                var cell = actor is { Active: true, Data.Side: < 2 } && actor.Position == landing ? landing : null;
+                var section = Events.Check(Checkpoint(),cell,unlocked);
+                if (section == null) yield break;
+                var flag = Events.PickupFlag(section,cell);
+                unlocked.Remove(section);
+                yield return section;
+                if (flag is int written && Flags.Contains(written))
+                    unlocked.UnionWith(Events.UnlockedByPickup(Checkpoint(),written));
+            }
+        }
+        foreach (var section in Poll()) yield return section;
+        if (Stopped) yield break;
+        // 0x44cc03 removes casualties still on the map after their scripted retreat events.
+        bool removed = false;
+        foreach (var unit in Actors.Where(u => u.Presence == UnitPresence.OnMap && u.HP == 0).OrderBy(u => u.Data.Slot))
+        {
+            ApplyStep(new(SceneOp.Retire,unit.Data.PersonId));
+            removed = true;
+        }
+        if (removed)
+            foreach (var section in Poll()) yield return section;
     }
 }
 

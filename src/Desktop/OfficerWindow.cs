@@ -105,12 +105,10 @@ internal partial class OfficerWindow : Window
         for (int i=0;i<5;i++) layout.Text(statIds[i],actor.RawStat(i).ToString(),align:HorizontalAlignment.Right);
         layout.Frame(layout.Bounds(1446));
         if (id < 210)
-        {
             layout.Text(1446,records.Text(922+id),true);
-            var skill = records.Skill(id);
-            layout.Frame(layout.Bounds(1444),skill.Name);
-            layout.Text(1445,skill.Text,true);
-        }
+        var skill = actor.World.OfficerSkill(id,records);
+        layout.Frame(layout.Bounds(1444),skill.Name);
+        layout.Text(1445,skill.Text,true);
         if (actor.World.Field(id,16) == 0)
             layout.Text(1486,$"出阵数  {actor.World.Field(id,14)}  撤退数  {actor.World.Field(id,15)}",align:HorizontalAlignment.Center);
         layout.Frame(new(91,25,100,169));

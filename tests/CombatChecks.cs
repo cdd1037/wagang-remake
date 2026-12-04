@@ -1,9 +1,106 @@
+using Wagang.Original;
 using Wagang.Rules;
 using static BattleFixture;
 
 internal static class CombatChecks
 {
     internal static void DefeatForCheck(this BattleSession battle, int person) => battle.combat.LoseHealth(person,battle.Actor(person).HP);
+
+    internal static void CheckDamageModifiers(this BattleSession battle,string directory)
+    {
+        const int wang = 13, luo = 19, target = 59;
+        OpeningCombat Deploy(int person)
+        {
+            var sortie = OpeningBattle.Load(directory,battle.Events.Introduction,[new(person,10)]);
+            return OpeningCombat.Load(directory,sortie,battle.World.Tables,42);
+        }
+        var combat = Deploy(wang);
+        Check(battle.World.Tables.SelfSacrificeHolder == 1024,"standalone entry has no 舍命 holder");
+        battle.World.Memory.Set(3980,wang);
+        combat.SetScriptField(target,7,9999);
+        combat.RestoreHealth(target);
+        int Preview(int person) => combat.PreviewDamage(person,target,0,0);
+        int baseDamage = Preview(wang);
+        int threshold = combat.MaxHealth(wang)*60/100;
+        combat.LoseHealth(wang,combat.Health(wang)-threshold);
+        Check(Preview(wang) == baseDamage,"舍命 excludes the exact threshold");
+        combat.LoseHealth(wang,1);
+        Check(baseDamage >= 4 && Preview(wang) == baseDamage*130/100,"舍命 increases the physical forecast below the threshold");
+        combat.LoseHealth(target,combat.Health(target)-1);
+        Check(Preview(wang) == 1,"舍命 damage capped at remaining HP");
+
+        combat.RestoreHealth(target);
+        combat.SetScriptField(wang,20,21); // 墨阳剑
+        combat.SetScriptField(wang,21,1);
+        Check(Preview(wang) == 60*130/100,"fixed damage still receives 舍命");
+        battle.World.Memory.Set(3980,1024);
+        combat.SetScriptField(wang,21,10);
+        Check(combat.PreviewDamage(wang,target,1,9) == 168,"墨阳剑 level ten ignores terrain and base damage");
+        combat.AddStat(wang,3,1000);
+        int distance = Enumerable.Range(1,5).First(dx => combat.CanReach(wang,dx,0));
+        var counter = combat.CounterOnly(wang,target,1,9,distance,0,null).Single();
+        Check(counter.Damage == (counter.Critical ? 252 : 168),"fixed counter damage skips counter scaling and random variation");
+
+        combat = Deploy(luo);
+        combat.AddStat(luo,0,300);
+        combat.SetScriptField(luo,26,55); // 阵谱 takes the higher battle attack and spirit.
+        combat.AddStat(target,3,1000);
+        int spirit = combat.Stat(luo,0);
+        Check(spirit > combat.Stat(luo,2) && combat.Spirit(luo) == spirit,"阵谱 calibrates the spirit used for 智将");
+        combat.SetScriptField(target,7,9999);
+        combat.RestoreHealth(target);
+        combat.RandomState = 42; // The first percent roll is 81.
+        Check(combat.PhysicalHitChance(luo,target,false) < 81,"智将 miss fixture");
+        var hit = combat.Strike(luo,target,0,0,false,false,1,0,allowCounter:false).First();
+        int extra = spirit*15/100;
+        Check(hit.Damage == (hit.Critical ? extra*3/2 : extra),"智将 adds calibrated spirit on a miss before critical damage");
+    }
+
+    internal static void CheckMingjing(this BattleSession battle)
+    {
+        var wei = battle.Actor(23);
+        var hero = battle.Actor(0);
+        foreach (var actor in battle.Actors)
+        {
+            if (actor != wei && actor != hero) actor.Presence = UnitPresence.Hidden;
+            actor.Status = 0;
+            for (int stat = 0; stat < 6; stat++) battle.combat.SetBuff(actor.Data.PersonId,stat,3);
+        }
+        wei.Position = (5,5);
+        hero.Position = (4,4);
+        hero.Status = 0x7f;
+        int hp = hero.HP;
+        var seed = battle.combat.RandomState;
+        using (var changes = battle.StartPhaseEffects().GetEnumerator())
+        {
+            Check(changes.MoveNext() && changes.Current == new PhaseChange(hero,PhaseEffect.Mingjing,0x7e)
+                && hero.Status == 0x7f,"Mingjing shows the cure on the diagonal ally before clearing ailments");
+            while (changes.MoveNext())
+                Check(changes.Current.Effect != PhaseEffect.Poison,"Mingjing prevents the poison tick");
+        }
+        Check(hero.Status == 1 && hero.HP >= hp && battle.combat.RandomState == seed,
+            "Mingjing preserves bit zero and bypasses natural recovery rolls");
+
+        bool Cured(BattleActor target)
+        {
+            target.Status = 0x7e;
+            return battle.StartPhaseEffects().ToArray().Any(c => c.Effect == PhaseEffect.Mingjing && c.Actor == target);
+        }
+        Check(!Cured(wei),"Wei Zheng cannot cure himself");
+        hero.Position = (3,5);
+        Check(!Cured(hero),"Mingjing excludes units two cells away");
+        hero.Position = (5,4);
+        hero.Data = hero.Data with { Side = 1, Slot = 34 };
+        Check(Cured(hero),"Mingjing includes allied guests");
+        hero.Data = hero.Data with { Slot = 35 };
+        Check(!Cured(hero),"Mingjing excludes the opposite deployment group");
+        hero.Data = hero.Data with { Slot = 34 };
+        wei.Presence = UnitPresence.Hidden;
+        Check(!Cured(hero),"hidden Wei Zheng cannot cure allies");
+        wei.Presence = UnitPresence.OnMap;
+        battle.DefeatForCheck(23);
+        Check(!Cured(hero),"zero-HP Wei Zheng cannot cure allies before retirement");
+    }
 
     internal static void CheckPhysicalPlayback(this BattleSession battle)
     {

@@ -106,18 +106,6 @@ internal sealed class OfficerRecords
     public int Price(int id) => items[id * 25 + 19] == 255 ? -1 : items[id * 25 + 19] * 100;
     public int StrategyIcon(int id) => strategies[id * 70 + 16];
 
-    public (string Name, string Text) Skill(int person)
-    {
-        // S_00 precedes the story assignments of the dynamic skill holders.
-        for (int i = 0; i < 36; i++)
-            if (engine.WordAt(0x4d3c4c + i * 2) == person)
-            {
-                int code = engine.ByteAt(0x4dc100 + person);
-                return (engine.TextAt(engine.IntAt(0x4d8260 + i * 4)), code is >= 3 and < 0x36 ? Text(450 + code) : "");
-            }
-        return ("无", "");
-    }
-
     public byte[] Indexed(string file, int id, int limit)
     {
         using var stream = File.OpenRead(Path.Combine(directory, file));
