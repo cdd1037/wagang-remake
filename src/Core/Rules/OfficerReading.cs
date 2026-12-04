@@ -44,9 +44,8 @@ internal sealed class OfficerReading
             int mp = Field(8) + (Equipment(2) switch { 67 => 15, 68 => 30, _ => 0 });
             uint scaled = unchecked((uint)mp * (uint)World.Memory.Variable(3257)) / 100;
             stat = unchecked(stat + (int)scaled - World.Memory.Variable(3451));
-            return Math.Clamp(unchecked(stat+gear!.Bonus(i)),0,9999);
         }
-        return stat+gear!.Bonus(i);
+        return gear!.EquippedStat(i,stat);
     }
     internal int Stat(int i) => Unit?.Stat(i) ?? BaseStat(i);
     internal int RawStat(int i) => Field(9+i);

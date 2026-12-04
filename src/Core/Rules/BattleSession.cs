@@ -148,6 +148,7 @@ internal sealed partial class BattleSession
         combat.PartyGrowthContext = GrowthContext;
         combat.CollectAreaTargets = CollectPhysicalTargets;
         combat.EatBunAfterStrike = EatBunAfterStrike;
+        combat.FormationMembers = CountFormationMembers;
         if (number == 1) World.Memory.Set(4093,1); // R_00 opens the chronicle in chronological order.
         // 0x48 supplies the final equipment codes for each generated deployment.
         foreach (var group in Events.Introduction.Body.Where(i => i.Code == 0x48).GroupBy(i => i.Args[0]))

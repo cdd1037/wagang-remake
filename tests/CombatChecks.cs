@@ -251,6 +251,48 @@ internal static class CombatChecks
             "a secondary kill sets the retreat event flag even when the primary survives");
     }
 
+    internal static void CheckFormationStats(this BattleSession battle)
+    {
+        var hero = battle.Actor(0);
+        var ally = battle.Actor(35);
+        var enemy = battle.Actor(210);
+        hero.Position = (4,5);
+        enemy.Position = (5,5);
+        ally.Position = (3,4);
+        hero.Status = ally.Status = enemy.Status = 0;
+        battle.World.SetField(0,17,46);
+        battle.World.SetField(35,17,46);
+        battle.World.SetField(210,17,46); // Same family, opposite slot group.
+        battle.World.SetField(0,2,350);
+        foreach (var unit in new[] {hero,enemy})
+        {
+            battle.World.SetField(unit.Data.PersonId,7,3000);
+            battle.combat.RestoreHealth(unit.Data.PersonId);
+        }
+        int Attack() => battle.combat.PreviewDamage(0,210,0,0);
+        int Defense() => battle.combat.PreviewDamage(210,0,0,0);
+        ally.Status = 8;
+        int alone = Attack(), exposed = Defense();
+        ally.Status = 0;
+        Check(Attack() > alone && Defense() < exposed,"狄骑 gains attack and defense from a diagonal friendly slot");
+        ally.Status = 0x40;
+        Check(Attack() == alone && Defense() == exposed,"lost and confused neighbors are excluded");
+
+        battle.World.SetField(0,17,18);
+        battle.World.SetField(35,17,20);
+        battle.World.SetField(0,20,25);
+        battle.World.SetField(0,5,160);
+        battle.World.SetField(210,5,130);
+        Check(hero.BaseStat(3) == 200,"八卦宣花斧 adds 25 percent of base agility");
+        int chance = battle.combat.PhysicalHitChance(0,210,false);
+        ally.Status = 0;
+        Check(battle.combat.PhysicalHitChance(0,210,false) > chance && hero.Stat(3) == 200,
+            "武师 gets formation agility for physical hit rate while its officer stat stays at 200");
+        battle.World.SetField(0,20,24);
+        battle.World.SetField(0,6,160);
+        Check(hero.BaseStat(4) == 192,"瓦面金装锏 adds 20 percent of base morale");
+    }
+
     internal static void CheckPhysicalPlayback(this BattleSession battle)
     {
         var hero = battle.Actor(0);

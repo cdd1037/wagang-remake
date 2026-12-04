@@ -118,6 +118,13 @@ internal sealed class CombatGear
         return result;
     }
 
+    public int EquippedStat(int stat,int baseValue)
+    {
+        int bonus = Bonus(stat);
+        if (stat is 3 or 4) bonus = baseValue*bonus/100;
+        return Math.Clamp(unchecked(baseValue+bonus),0,9999);
+    }
+
     public int ScaleExperience(int points) => points*(byte)(100+Bonus(8))/100;
 
     // Apply the physical and strategy level-nine rules after calculating the eligible award.

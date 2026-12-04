@@ -174,7 +174,7 @@ internal sealed partial class OpeningCombat
         var hits = new List<CombatHit>(2 * (1 + secondary.Count));
         AddVolley(attacker,defender,terrainA,terrainD,counter,secondary,halfDamage,hits,false);
         int chance = attacker.Gear.Effect(84).HasValue ? 100 :
-            counter ? 0 : FollowupChance(attacker.Agility,defender.Agility);
+            counter ? 0 : FollowupChance(FormationStat(attacker,Agility),FormationStat(defender,Agility));
         if (RollPercent() < chance && defender.Health > 0)
             AddVolley(attacker,defender,terrainA,terrainD,counter,secondary,halfDamage,hits,true);
         FinishPhysicalAttack(attacker,hits);
@@ -291,7 +291,7 @@ internal sealed partial class OpeningCombat
         var target = units[defender];
         if (IsRanged(source) && target.Gear.Effect(56).HasValue) return 0;
         if (confused) return 100;
-        int chance = Math.Min(100,HitChance(source.Agility,target.Agility) + (source.Gear.Effect(39) ?? 0));
+        int chance = Math.Min(100,HitChance(FormationStat(source,Agility),FormationStat(target,Agility)) + (source.Gear.Effect(39) ?? 0));
         return Math.Max(0,chance - (target.Gear.Effect(53) ?? 0) - (target.Gear.Effect(55) ?? 0));
     }
 
@@ -301,8 +301,8 @@ internal sealed partial class OpeningCombat
     {
         // 0x4d7e77 bypasses terrain, counter scaling and the damage roll for effect 85.
         if (attacker.Gear.Effect(85) is int fixedDamage) return fixedDamage;
-        int offense = attacker.Attack * TerrainModifier(attacker, terrainA) / 10;
-        int defense = defender.Defense * TerrainModifier(defender, terrainD) / 10;
+        int offense = FormationStat(attacker,Attack) * TerrainModifier(attacker, terrainA) / 10;
+        int defense = FormationStat(defender,Defense) * TerrainModifier(defender, terrainD) / 10;
         int damage = Math.Max(1, attacker.Level + 35 + (offense - defense) / 2);
         // The current matchup jump table starts at 0x4D2140.
         damage = (attacker.Deployment.Family, defender.Deployment.Family) switch
@@ -387,14 +387,13 @@ internal sealed partial class OpeningCombat
         public CombatGear Gear { get; } = gear;
         public int Level { get; set; }
         public int Experience { get; set; }
-        public int Stat(int stat) => Math.Min(9999, (Stats[stat] + Gear.Bonus(stat))
+        public int BaseStat(int stat) => Gear.EquippedStat(stat,Stats[stat]);
+        public int Stat(int stat) => Math.Min(9999, BaseStat(stat)
             * (Buffs[stat] > 3 ? 120 : Buffs[stat] < 3 ? 80 : 100) / 100);
         private int CalibratedStat(int stat) => Gear.Effect(54).HasValue
             ? Math.Max(Stat(OpeningCombat.Attack),Stat(2)) : Stat(stat);
         public int Attack => CalibratedStat(OpeningCombat.Attack);
         public int Spirit => CalibratedStat(2);
-        public int Defense => Stat(OpeningCombat.Defense);
-        public int Agility => Stat(OpeningCombat.Agility);
         public int Morale => Stat(MoraleStat);
         public int BaseHealth { get; set; } = baseHealth;
         public int BaseMagic { get; set; } = baseMagic;
