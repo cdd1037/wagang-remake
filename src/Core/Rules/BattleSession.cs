@@ -136,6 +136,9 @@ internal sealed partial class BattleSession
         currentWeatherLevel = Opening.WeatherLevel;
         Map = BattleMap.Load(directory, Opening.MapId);
         var engine = new NativeResources(System.IO.Path.Combine(directory,"wagan.wa"));
+        // 0x4359F5 reads the low byte of each coordinate. Area 3 visits all twelve pairs.
+        for (int i = 0; i < strategyAreaOffsets.Length; i++)
+            strategyAreaOffsets[i] = (engine.ByteAt(0x48df68+8*i),engine.ByteAt(0x48df6c+8*i));
         LoadKillWeights(engine);
         var scriptTables = new ScriptTables(engine,variables);
         scriptTables.FillUnassignedSkillHolders();
@@ -338,7 +341,7 @@ internal sealed partial class BattleSession
                     8 => 40,
                     _ => 5
                 };
-                if (spell.Area != 0)
+                if (StrategyArea(caster,spell) != 0)
                 {
                     var nearby = ExtraStrategyTargets(caster,from,spell,target).ToArray();
                     score += nearby.Length == 0 ? -4 : 3 * nearby.Count(unit => unit.Status != 0);

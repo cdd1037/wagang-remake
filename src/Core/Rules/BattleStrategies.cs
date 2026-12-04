@@ -16,13 +16,31 @@ internal sealed record StrategyImpact(BattleActor Unit, int HealthChange, string
     public int BunHealing { get; internal set; }
 }
 internal readonly record struct WeatherChange(int Level,int Kind,bool Changed);
-internal sealed record StrategyCast(BattleActor Caster, BattleStrategy Spell, IReadOnlyList<StrategyImpact> Impacts,
-    WeatherChange? Weather = null)
+internal sealed record StrategyPass(IReadOnlyList<StrategyImpact> Impacts)
 {
     public StrategyImpact[] SettlementOrder { get; } = Impacts.OrderBy(i => i.Unit.Position.Y)
         .ThenBy(i => i.Unit.Position.X).ToArray();
-    public int AbsorbedHealth => Spell.Id == 20 ? -SettlementOrder[0].HealthChange : 0;
-    public int AbsorbedMagic => Spell.Id == 22 ? -SettlementOrder[0].MagicChange : 0;
+}
+internal sealed record StrategyCast(BattleActor Caster,BattleStrategy Spell,IReadOnlyList<StrategyImpact> Impacts,
+    WeatherChange? Weather = null,bool Repeats = false)
+{
+    public StrategyPass First { get; } = new(Impacts);
+    public StrategyPass? Second { get; internal set; }
+    internal OpeningEventUnit[]? BeforeRepeat { get; set; }
+    internal List<(int Person,bool Killed,bool Hurt)> Awards { get; } = [];
+    // The native drain reads slot zero of the final pass, including a zero left by a fallen target.
+    private StrategyImpact? DrainResult
+    {
+        get
+        {
+            var first = First.SettlementOrder.FirstOrDefault();
+            if (Second == null) return first;
+            var final = Second.SettlementOrder.FirstOrDefault();
+            return final?.Unit == first?.Unit ? final : null;
+        }
+    }
+    public int AbsorbedHealth => Spell.Id == 20 ? -(DrainResult?.HealthChange ?? 0) : 0;
+    public int AbsorbedMagic => Spell.Id == 22 ? -(DrainResult?.MagicChange ?? 0) : 0;
 }
 
 internal sealed record BattleStrategy(int Id, string Name, int Effect, int Side, int Range, int Area, int Mp,int Icon,
@@ -50,6 +68,7 @@ internal sealed record BattleStrategy(int Id, string Name, int Effect, int Side,
 internal sealed partial class BattleSession
 {
     internal readonly BattleStrategy[] strategies;
+    private readonly Cell[] strategyAreaOffsets = new Cell[12];
     private int currentWeatherLevel;
     private StrategyCast? pendingCast;
     private static readonly byte[,] WeatherTable =
@@ -132,6 +151,16 @@ internal sealed partial class BattleSession
     // wagan.wa 0x5281C0 preserves the map-wide code. Only Su Lie receives the override.
     public static int EffectiveCastRange(BattleActor caster,BattleStrategy spell) =>
         caster.Data.PersonId == 35 && spell.Range != 10 ? 13 : spell.Range;
+
+    private bool HasLieMo(BattleActor caster)
+    {
+        for (int slot=3985; slot<=3988; slot++)
+            if (World.Memory.Variable(slot) == caster.Data.PersonId) return true;
+        return false;
+    }
+
+    internal int StrategyArea(BattleActor caster,BattleStrategy spell) => HasLieMo(caster)
+        ? spell.Area switch { 0 => 1, 1 => 2, 2 => 3, _ => 6 } : spell.Area;
 
     public bool CanCastAt(BattleActor caster,Cell from,BattleStrategy spell,BattleActor target)
     {
@@ -270,19 +299,21 @@ internal sealed partial class BattleSession
         combat.RollPercent() < SpellHitChance(caster,spell,target);
 
     // The native area builder adds neighbours after the primary target in this order (0x435D6C).
-    private static IEnumerable<Cell> ExtraStrategyCells(int area,Cell from,Cell target)
+    private IEnumerable<Cell> ExtraStrategyCells(int area,Cell from,Cell target)
     {
         int dx = target.X-from.X, dy = target.Y-from.Y;
-        if (area is 1 or 2)
+        if (area is 1 or 2 or 3)
         {
-            for (int y=-1; y<=1; y++)
-            for (int x=-1; x<=1; x++)
-                if ((x != 0 || y != 0) && (area == 2 || x == 0 || y == 0))
-                    yield return (target.X+x,target.Y+y);
+            for (int i=0; i<4*area; i++)
+            {
+                var offset = strategyAreaOffsets[i];
+                yield return (unchecked((byte)(target.X+offset.X)),unchecked((byte)(target.Y+offset.Y)));
+            }
         }
-        else if (area == 5)
+        else if (area is 5 or 6 && (dx != 0 || dy != 0))
         {
-            for (int step=1; step<=5; step++)
+            int length = area == 5 ? 5 : 2;
+            for (int step=1; step<=length; step++)
                 yield return (target.X+step*Math.Sign(dx),target.Y+step*Math.Sign(dy));
         }
         else if (area == 10 && Math.Max(Math.Abs(dx),Math.Abs(dy)) == 1)
@@ -304,7 +335,7 @@ internal sealed partial class BattleSession
     {
         // AI evaluates a cast from each reachable cell before actually moving the caster.
         var center = target == caster ? from : target.Position;
-        foreach (var cell in ExtraStrategyCells(spell.Area,from,center))
+        foreach (var cell in ExtraStrategyCells(StrategyArea(caster,spell),from,center))
         {
             var unit = cell == from ? caster : cell == caster.Position ? null : At(cell);
             if (unit != null && (unit.Data.Side >= 2) == (target.Data.Side >= 2)) yield return unit;
@@ -325,23 +356,36 @@ internal sealed partial class BattleSession
         if (spell.Id == 57) variables[ScriptWorld.ReactivationUsed+caster.Data.Slot] = 1;
         if (spell.Id is >= 58 and <= 60)
             return pendingCast = new(caster,spell,[],WeatherForStrategy(spell.Id));
-        var targets = spell.Id == 14 ? HurricaneTargets(caster,spell) :
-            ExtraStrategyTargets(caster,caster.Position,spell,target).Where(u => SuitableStrategyTerrain(caster,spell,u)).Prepend(target);
+        IEnumerable<BattleActor> targets = spell.Id switch
+        {
+            14 => HurricaneTargets(caster,spell),
+            61 or 62 or 63 => [caster],
+            _ => ExtraStrategyTargets(caster,caster.Position,spell,target).Where(u => SuitableStrategyTerrain(caster,spell,u)).Prepend(target)
+        };
         if (caster != target) caster.Face(caster.Position,target.Position);
         var impacts = targets.Select(unit => RollImpact(caster,spell,unit)).ToArray();
-        var cast = new StrategyCast(caster,spell,impacts);
-        PlanStrategyBuns(cast);
+        bool repeats = HasLieMo(caster) && spell.Id is <= 13 or >= 15 and <= 22 or >= 31 and <= 37 or 46 or 47 or 65;
+        var cast = new StrategyCast(caster,spell,impacts,Repeats:repeats);
+        PlanStrategyBuns(spell,cast.First);
         return pendingCast = cast;
     }
 
-    public IReadOnlyList<GrowthChange> FinishCast(StrategyCast cast)
+    internal StrategyPass? BeginRepeat(StrategyCast cast)
     {
-        if (!ReferenceEquals(cast,pendingCast)) return [];
-        var before = EventUnits();
-        var caster = cast.Caster;
-        if (cast.Weather is { Changed:true } weather) UpdateWeather(weather.Level);
-        var results = new List<(int Person,bool Killed,bool Hurt)>();
-        foreach (var hit in cast.SettlementOrder)
+        if (!ReferenceEquals(cast,pendingCast) || !cast.Repeats || cast.Second != null) return null;
+        cast.BeforeRepeat = EventUnits();
+        ApplyStrategyPass(cast,cast.First);
+        // 0x4231BD and 0x4235DB reroll the whole sorted list, even slots reduced to zero HP.
+        var impacts = cast.First.SettlementOrder.Select(hit => RollImpact(cast.Caster,cast.Spell,hit.Unit))
+            .Where(hit => hit.Unit.Active).ToArray();
+        cast.Second = new(impacts);
+        PlanStrategyBuns(cast.Spell,cast.Second);
+        return cast.Second;
+    }
+
+    private void ApplyStrategyPass(StrategyCast cast,StrategyPass pass)
+    {
+        foreach (var hit in pass.SettlementOrder)
         {
             var unit = hit.Unit;
             int pid = unit.Data.PersonId;
@@ -351,7 +395,7 @@ internal sealed partial class BattleSession
             unit.Status &= ~hit.ClearedStatus;
             if (hit.BunHealing > 0) EatBun(unit,hit.BunHealing);
             if (hit.Reactivates) ResetActionFlags(unit);
-            if (hit.MarksAssassination) World.MarkAssassination(unit.Data.Slot,caster.Data.Slot);
+            if (hit.MarksAssassination) World.MarkAssassination(unit.Data.Slot,cast.Caster.Data.Slot);
             for (int stat = 0; stat < 6; stat++)
             {
                 if ((hit.RaisedStats & (1 << stat)) != 0) combat.ChangeBuff(pid,stat,true);
@@ -359,8 +403,19 @@ internal sealed partial class BattleSession
             }
             // 八阵 stores healing as negative damage and compares that amount as unsigned for EXP.
             bool formationHeal = cast.Spell.Id == 38 && hit.HealthChange > 0;
-            results.Add((pid,unit.HP == 0 || formationHeal,hit.HealthChange < 0 || hit.MagicChange < 0 || formationHeal));
+            cast.Awards.Add((pid,unit.HP == 0 || formationHeal,hit.HealthChange < 0 || hit.MagicChange < 0 || formationHeal));
         }
+    }
+
+    public IReadOnlyList<GrowthChange> FinishCast(StrategyCast cast)
+    {
+        if (!ReferenceEquals(cast,pendingCast)) return [];
+        BeginRepeat(cast);
+        var before = cast.BeforeRepeat ?? EventUnits();
+        var caster = cast.Caster;
+        if (cast.Weather is { Changed:true } weather) UpdateWeather(weather.Level);
+        ApplyStrategyPass(cast,cast.Second ?? cast.First);
+        var results = cast.Awards;
         combat.ChangeMagic(caster.Data.PersonId,-StrategyCost(caster,cast.Spell,caster.Position));
         if (cast.AbsorbedHealth != 0) combat.ChangeHealth(caster.Data.PersonId,cast.AbsorbedHealth);
         if (cast.AbsorbedMagic != 0) combat.ChangeMagic(caster.Data.PersonId,cast.AbsorbedMagic);

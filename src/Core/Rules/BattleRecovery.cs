@@ -16,11 +16,11 @@ internal sealed partial class BattleSession
     }
 
     // Range strategies allocate shared inventory in native row/column settlement order.
-    private void PlanStrategyBuns(StrategyCast cast)
+    private void PlanStrategyBuns(BattleStrategy spell,StrategyPass pass)
     {
-        if (cast.Spell.Id == 62) return; // 暝思 pays HP as a cost.
+        if (spell.Id == 62) return; // 暝思 pays HP as a cost.
         int stock = rewards.GetValueOrDefault(BunItem);
-        foreach (var hit in cast.SettlementOrder)
+        foreach (var hit in pass.SettlementOrder)
         {
             var unit = hit.Unit;
             int hp = unit.HP + hit.HealthChange;

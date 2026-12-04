@@ -807,65 +807,79 @@ public partial class BattleBoard
         presenting = true;
         try
         {
-            foreach (var impact in cast.Impacts) Stand(impact.Unit,impact.Unit.Facing);
-            staged[caster] = new(UnitSheet.Special,4,false);
-            PlaySound(8);
-            await Hold(0.4);
-            PlaySound(39);
-            captions[caster] = (cast.Spell.Name,Colors.White);
-            await Hold(1.0);
-            captions.Clear();
-            Stand(caster,caster.Facing);
-            focus(target);
-            void Impact(IEnumerable<StrategyImpact> impacts)
+            var pass = cast.First;
+            await ShowCastPass(caster,cast,pass,target,focus,changeWeather);
+            if (session!.BeginRepeat(cast) is {} second)
             {
-                foreach (var result in impacts)
-                {
-                    if (result.HealthChange < 0 && cast.Spell.Id != 62) React(result.Unit,result.Unit.Facing,true);
-                    bool healing = result.HealthChange > 0 || result.MagicChange > 0;
-                    captions[result.Unit] = (result.Description,healing ? Colors.LightGreen : Colors.White);
-                }
-            }
-            int id = effects.Engine.ByteAt(0x4866c0+cast.Spell.Id);
-            if (cast.Weather is {} weather)
-            {
-                if (weather.Changed)
-                {
-                    PlaySound(134);
-                    await Hold(1.5);
-                    if (session!.WeatherKind != weather.Kind) await changeWeather(weather.Kind);
-                }
-                else await PlayEffect(0x2d,[caster],null);
-            }
-            else if (cast.Spell.Id == 38)
-            {
-                await PlayEffect(id,[target],null);
-                foreach (var group in cast.Impacts.GroupBy(hit => hit.FormationOutcome).OrderBy(g => g.Key))
-                    await PlayEffect(FormationEffects[group.Key],group.Select(hit => hit.Unit),() => Impact(group));
-            }
-            else
-                await PlayEffect(id,cast.Impacts.Select(impact => impact.Unit),() => Impact(cast.Impacts));
-            await Hold(0.35);
-            captions.Clear();
-            foreach (var hit in cast.SettlementOrder)
-            {
-                if (hit.HealthChange == 0 && hit.MagicChange == 0) continue;
-                if (!CellVisible(hit.Unit.Position)) focus(hit.Unit);
-                await ShowGauge(hit.Unit,caster,hit.Unit.HP,hit.Unit.MP,hit.Unit.HP+hit.HealthChange,hit.Unit.MP+hit.MagicChange);
-                if (hit.BunHealing != 0)
-                {
-                    var damaged = hit.Unit.Reading with { HP = hit.Unit.HP+hit.HealthChange, MP = hit.Unit.MP+hit.MagicChange };
-                    await ShowAutomaticBun(hit.Unit,damaged,hit.BunHealing);
-                }
+                staged.Clear();
+                focus(caster);
+                pass = second;
+                await ShowCastPass(caster,cast,pass,target,focus,changeWeather);
             }
             if (!CellVisible(caster.Position)) focus(caster);
-            var self = cast.Impacts.FirstOrDefault(hit => hit.Unit == caster);
+            var self = pass.Impacts.FirstOrDefault(hit => hit.Unit == caster);
             int casterHP = caster.HP + (self?.HealthChange ?? 0), casterMP = caster.MP + (self?.MagicChange ?? 0);
             int paid = Math.Max(0,casterMP-session!.StrategyCost(caster,cast.Spell,caster.Position));
             await ShowGauge(caster,target,casterHP,casterMP,Math.Min(caster.MaxHP,casterHP+cast.AbsorbedHealth),
                 Math.Min(caster.MaxMP,paid+cast.AbsorbedMagic));
         }
         finally { ClearPresentation(); }
+    }
+
+    private async Task ShowCastPass(BattleActor caster,StrategyCast cast,StrategyPass pass,BattleActor target,
+        Action<BattleActor> focus,Func<int,Task> changeWeather)
+    {
+        foreach (var impact in pass.Impacts) Stand(impact.Unit,impact.Unit.Facing);
+        staged[caster] = new(UnitSheet.Special,4,false);
+        PlaySound(8);
+        await Hold(0.4);
+        PlaySound(39);
+        captions[caster] = (cast.Spell.Name,Colors.White);
+        await Hold(1.0);
+        captions.Clear();
+        Stand(caster,caster.Facing);
+        focus(target);
+        void Impact(IEnumerable<StrategyImpact> impacts)
+        {
+            foreach (var result in impacts)
+            {
+                if (result.HealthChange < 0 && cast.Spell.Id != 62) React(result.Unit,result.Unit.Facing,true);
+                bool healing = result.HealthChange > 0 || result.MagicChange > 0;
+                captions[result.Unit] = (result.Description,healing ? Colors.LightGreen : Colors.White);
+            }
+        }
+        int id = effects.Engine.ByteAt(0x4866c0+cast.Spell.Id);
+        if (cast.Weather is {} weather)
+        {
+            if (weather.Changed)
+            {
+                PlaySound(134);
+                await Hold(1.5);
+                if (session!.WeatherKind != weather.Kind) await changeWeather(weather.Kind);
+            }
+            else await PlayEffect(0x2d,[caster],null);
+        }
+        else if (cast.Spell.Id == 38)
+        {
+            await PlayEffect(id,[target],null);
+            foreach (var group in pass.Impacts.GroupBy(hit => hit.FormationOutcome).OrderBy(g => g.Key))
+                await PlayEffect(FormationEffects[group.Key],group.Select(hit => hit.Unit),() => Impact(group));
+        }
+        else
+            await PlayEffect(id,pass.Impacts.Select(impact => impact.Unit),() => Impact(pass.Impacts));
+        await Hold(0.35);
+        captions.Clear();
+        foreach (var hit in pass.SettlementOrder)
+        {
+            if (hit.HealthChange == 0 && hit.MagicChange == 0) continue;
+            if (!CellVisible(hit.Unit.Position)) focus(hit.Unit);
+            await ShowGauge(hit.Unit,caster,hit.Unit.HP,hit.Unit.MP,hit.Unit.HP+hit.HealthChange,hit.Unit.MP+hit.MagicChange);
+            if (hit.BunHealing != 0)
+            {
+                var damaged = hit.Unit.Reading with { HP = hit.Unit.HP+hit.HealthChange, MP = hit.Unit.MP+hit.MagicChange };
+                await ShowAutomaticBun(hit.Unit,damaged,hit.BunHealing);
+            }
+        }
     }
 
     internal async Task ShowItem(BattleActor user, BattleActor target, int id, int type, string outcome,

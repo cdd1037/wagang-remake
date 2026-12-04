@@ -199,6 +199,7 @@ internal static class OpeningChecks
         var magic = StartBattle(directory);
         magic.CheckStrategies();
         ElementStrategyChecks.Run(directory);
+        RepeatedStrategyChecks.Run(directory);
         EightFormationsChecks.Run(directory);
         AilmentStrategyChecks.Run(directory);
         MagicStrategyChecks.Run(directory);

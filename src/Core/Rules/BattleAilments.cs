@@ -36,7 +36,7 @@ internal sealed partial class BattleSession
 
     private int ScoreOffensiveArea(BattleActor caster,Cell from,BattleStrategy spell,BattleActor target,int score)
     {
-        if (spell.Area == 0) return score;
+        if (StrategyArea(caster,spell) == 0) return score;
         bool hasExtra = false;
         foreach (var unit in ExtraStrategyTargets(caster,from,spell,target))
         {

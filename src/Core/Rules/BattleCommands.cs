@@ -17,7 +17,7 @@ internal sealed partial class BattleSession
     private BattleCommand? pendingCommand;
     public BattleCommandKind? TargetKind => pendingCommand?.Kind;
     public int StrategyCursorArea => Input == PlayerInput.CommandTarget &&
-        pendingCommand is { Kind: BattleCommandKind.Strategy } spell ? strategies[spell.Id].Area : 0;
+        Selected is {} actor && pendingCommand is { Kind: BattleCommandKind.Strategy } spell ? StrategyArea(actor,strategies[spell.Id]) : 0;
 
     public string ItemName(int id)
     {
