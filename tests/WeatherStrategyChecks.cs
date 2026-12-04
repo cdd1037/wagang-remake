@@ -1,0 +1,55 @@
+using Wagang.Rules;
+using static BattleFixture;
+
+internal static class WeatherStrategyChecks
+{
+    internal static void Run(string directory)
+    {
+        var battle = new BattleSession(directory);
+        var caster = battle.Actor(0);
+        caster.Presence = UnitPresence.OnMap;
+        battle.World.SetField(0,8,200);
+        battle.combat.ChangeMagic(0,200);
+        battle.World.SetField(0,23,51); // 节约 MP halves the actual cost.
+
+        void Cast(int id,WeatherChange expected)
+        {
+            var spell = battle.strategies[id];
+            spell.LearningLevels[caster.Data.ClassId] = 1;
+            caster.Acted = false;
+            battle.Select(caster);
+            battle.PickDestination(caster.Position);
+            int shown = battle.WeatherKind, mp = caster.MP, exp = caster.Experience, weapon = caster.EquipmentExperience(0);
+            uint seed = battle.combat.RandomState;
+            Check(battle.SelectCommand(new(BattleCommandKind.Strategy,id)) == null,"select "+spell.Name);
+            var cast = battle.UseCommand(caster.Position).Cast!;
+            Check(cast.Weather == expected && cast.Impacts.Count == 0 && battle.combat.RandomState == seed &&
+                battle.WeatherKind == shown && caster.MP == mp,"weather cast waits for presentation without a hit roll");
+            if (expected.Changed) OpeningCombat.ScriptRoll(ref seed,8);
+            battle.FinishCast(cast);
+            battle.FinishCast(cast);
+            battle.FinishPlayerAction();
+            Check(battle.WeatherKind == expected.Kind && battle.combat.RandomState == seed &&
+                caster.MP == mp-spell.Mp/2 && caster.Experience == exp+20 && caster.EquipmentExperience(0) == weapon+3 &&
+                caster.Acted,"weather strategy settles once, including when the level already matches");
+        }
+
+        Cast(60,new(1,1,false)); // S_00 starts at the first cloudy level of climate 2.
+        Cast(58,new(5,3,true));
+        battle.combat.RandomState = 0;
+        for (int i = 0; i < 3; i++) battle.AdvancePhase(); // From storm level 5 to storm level 4.
+        string save = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
+        try
+        {
+            var checkpoint = (battle.combat.RandomState,caster.MP,caster.Experience,caster.EquipmentExperience(0));
+            battle.Save(save);
+            battle = BattleSession.FromSave(directory,save);
+            caster = battle.Actor(0);
+            Check(battle.WeatherKind == 3 &&
+                (battle.combat.RandomState,caster.MP,caster.Experience,caster.EquipmentExperience(0)) == checkpoint,"storm checkpoint");
+            Cast(58,new(5,3,true)); // Equal displayed weather, distinct saved level.
+            Cast(59,new(0,0,true));
+        }
+        finally { File.Delete(save); }
+    }
+}

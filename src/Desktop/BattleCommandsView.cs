@@ -136,15 +136,16 @@ public partial class Battlefield
         PositionCommandPanel();
     }
 
-    private async Task BeginCommand(BattleCommand choice)
+    private async Task<bool> BeginCommand(BattleCommand choice)
     {
-        if (game!.SelectCommand(choice) is string error) await Dialog("部队命令",error);
-        else if (choice.Kind == BattleCommandKind.Strategy && choice.Id is 14 or 61 or 63)
+        if (game!.SelectCommand(choice) is string error)
         {
-            // 飓风 scans opposing slots. Like the self buffs it bypasses the map picker.
-            await ResolveCommandTarget(game.Selected!.Position);
-            return;
+            await Dialog("部队命令",error);
+            return false;
         }
+        if (choice.Kind == BattleCommandKind.Strategy && BattleSession.SkipsStrategyPicker(choice.Id))
+            await ResolveCommandTarget(game.Selected!.Position);
+        return true;
     }
 
     private async Task PickCommand(BattleCommandKind kind)
@@ -156,12 +157,19 @@ public partial class Battlefield
             await BeginCommand(new(kind,actor.Equipment(2)));
             return;
         }
-        bool isItem = kind != BattleCommandKind.Strategy;
-        if (!isItem && (actor.Status & 4) != 0)
+        if (kind == BattleCommandKind.Strategy && (actor.Status & 4) != 0)
         {
             await Dialog("策略","正处于穷计状态。");
             return;
         }
+        while (await ChooseCommandEntry(kind,actor) is int id)
+            if (await BeginCommand(new(kind,id)) || kind != BattleCommandKind.Strategy) break;
+    }
+
+    private async Task<int?> ChooseCommandEntry(BattleCommandKind kind,BattleActor actor)
+    {
+        var game = this.game!;
+        bool handover = kind == BattleCommandKind.Handover, isItem = kind != BattleCommandKind.Strategy;
         var rows = new List<(int Id,string Name,string Effect,int Number,bool Enabled,int Icon)>();
         if (handover)
         {
@@ -252,7 +260,7 @@ public partial class Battlefield
         int? picked = await answer.Task;
         picker.Hide();
         picker.QueueFree();
-        if (picked is int idPicked) await BeginCommand(new(kind,idPicked));
+        return picked;
     }
 
     private async Task<bool> CancelCommandTarget()
@@ -277,6 +285,7 @@ public partial class Battlefield
             if (target == actor || (target == null && inRange)) return true;
             if (!inRange || target?.Data.Side >= 2) board.PlaySound(2);
         }
+        if (game.TargetKind == BattleCommandKind.Strategy && target == null && game.AttackCells.Contains(pos)) return true;
         var before = (HP:target?.HP ?? 0, MP:target?.MP ?? 0, Level:target?.Level ?? 0, Sprite:target?.Data.Sprite ?? 0);
         var result = game.UseCommand(pos);
         if (!result.Completed)

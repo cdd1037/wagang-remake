@@ -10,17 +10,22 @@ internal sealed partial class BattleSession
         31 or 32 => 8, 33 or 34 => 16, 35 or 36 => 2, 37 => 4, _ => 0
     };
 
+    private int RolledStrategyDamage(BattleActor caster,BattleStrategy spell,BattleActor target)
+    {
+        if (!SpellHits(caster,spell,target)) return 0;
+        int roll = combat.Roll(7);
+        return Math.Max(1,StrategyDamage(caster,spell,target) + (roll > 2 ? roll-2 : -roll));
+    }
+
     private StrategyImpact RollOffensiveImpact(BattleActor caster,BattleStrategy spell,BattleActor target)
     {
         // 0x42363D rolls the ailment first. Poison and paralysis then roll damage independently at 0x4236B6.
         int status = StrategyAilment(spell.Id);
         if (status != 0 && !SpellHits(caster,spell,target)) status = 0;
         int loss = 0;
-        if (spell.Id is not (31 or 32 or 37) && SpellHits(caster,spell,target))
+        if (spell.Id is not (31 or 32 or 37))
         {
-            int r = combat.Roll(7);
-            int damage = Math.Max(1,StrategyDamage(caster,spell,target) + (r>2 ? r-2 : -r));
-            loss = Math.Min(target.HP,damage);
+            loss = Math.Min(target.HP,RolledStrategyDamage(caster,spell,target));
             if (loss == target.HP) status = 0;
         }
         string description = status switch { 2 => "麻痹", 4 => "穷计", 8 => "混乱", 16 => "中毒", _ => "" };

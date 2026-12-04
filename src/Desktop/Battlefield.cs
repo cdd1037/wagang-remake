@@ -333,7 +333,12 @@ public partial class Battlefield : VBoxContainer
             foreach (var change in game.StartPhaseEffects())
             {
                 if (!board.CellVisible(change.Actor.Position)) FocusCell(change.Actor.Position);
-                await board.ShowPhaseChange(change);
+                if (change.Effect == PhaseEffect.Assassination)
+                {
+                    await board.ShowScriptDamage(change.Actor,change.Value);
+                    await messages.Talk($"{change.Actor.Data.Name}被暗杀了！！",true,1,SkipCaption,isNotice:true);
+                }
+                else await board.ShowPhaseChange(change);
             }
             if (game.Stopped || game.Phase == OpeningPhase.Player) break;
             while (game.AutomaticOrder().FirstOrDefault() is { } actor)
@@ -370,8 +375,19 @@ public partial class Battlefield : VBoxContainer
     {
         FocusCell(caster.Position);
         IReadOnlyList<GrowthChange> growth;
-        try { await board.ShowCast(caster,cast,target,actor => FocusCell(actor.Position)); }
-        finally { growth = game!.FinishCast(cast); }
+        async Task ChangeWeather(int kind)
+        {
+            await board.ShowWeatherTransition(GetNode<TextureRect>("%Weather"),kind);
+            castingWeather = kind;
+            UpdateWeather();
+        }
+        try { await board.ShowCast(caster,cast,target,actor => FocusCell(actor.Position),ChangeWeather); }
+        finally
+        {
+            castingWeather = null;
+            growth = game!.FinishCast(cast);
+            if (cast.Weather.HasValue) UpdateWeather();
+        }
         await board.ShowGrowth(growth,target);
     }
 

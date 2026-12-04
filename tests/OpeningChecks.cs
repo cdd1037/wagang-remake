@@ -188,8 +188,13 @@ internal static class OpeningChecks
         var magic = StartBattle(directory);
         magic.CheckStrategies();
         ElementStrategyChecks.Run(directory);
+        EightFormationsChecks.Run(directory);
         AilmentStrategyChecks.Run(directory);
+        MagicStrategyChecks.Run(directory);
         StatStrategyChecks.Run(directory);
+        ReactivationChecks.Run(directory);
+        WeatherStrategyChecks.Run(directory);
+        AssassinationChecks.Run(directory);
         magic.CheckDamageModifiers(directory);
         Console.WriteLine("Passed terrain rejection and deferred strategy settlement.");
         return (field, clearedBattle ?? throw new InvalidOperationException("Missing victory checkpoint."));

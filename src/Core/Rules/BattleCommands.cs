@@ -58,8 +58,13 @@ internal sealed partial class BattleSession
                 var spell = strategies[command.Id];
                 if (!KnowsCommandStrategy(actor,spell) || !SupportsStrategy(spell)) return "无法使用该策略。";
                 if (actor.MP < StrategyCost(actor,spell,actor.Position)) return "ＭＰ不足。";
+                if (spell.Id == 62 && actor.HP < 3) return "ＨＰ不足。";
+                if (spell.Id == 57 && UsedReactivation(actor)) return "不能再用了！";
                 if (spell.Effect == 0 && WeatherKind > 1 && combat.EquipmentEffect(actor.Data.PersonId,50) == null)
                     return "在恶劣天气时无法使用。";
+                if (spell.Side == 0 && !SkipsStrategyPicker(spell.Id) &&
+                    !Actors.Any(u => u.Active && (u.Data.Side >= 2) != (actor.Data.Side >= 2) && InCommandRange(actor,command,u.Position)))
+                    return "范围内没有敌军部队。";
                 break;
             case BattleCommandKind.Special:
                 if (SpecialMoveName(actor) == null) return "无法施展绝招。";
@@ -79,7 +84,7 @@ internal sealed partial class BattleSession
         {
             BattleCommandKind.Handover => OpeningCombat.InRange(1,x,y),
             BattleCommandKind.Item => OpeningCombat.InRange(1,x,y,true),
-            BattleCommandKind.Strategy when command.Id == 14 => dest == actor.Position,
+            BattleCommandKind.Strategy when SkipsStrategyPicker(command.Id) => dest == actor.Position,
             BattleCommandKind.Strategy => OpeningCombat.InRange(EffectiveCastRange(actor,strategies[command.Id]),x,y,strategies[command.Id].Side == 1),
             _ => InRange(actor,dest)
         };
@@ -125,8 +130,13 @@ internal sealed partial class BattleSession
                 break;
             case BattleCommandKind.Strategy:
                 var spell = strategies[action.Id];
-                if (spell.Id != 14 && friendly != (spell.Side == 1)) return new(false,"不能对这支部队使用。");
-                if (spell.Id != 14 && !SuitableStrategyTerrain(actor,spell,target))
+                if (!SkipsStrategyPicker(spell.Id) && friendly != (spell.Side == 1)) return new(false,"不能对这支部队使用。");
+                if (spell.Id is 44 or 45 or 57 && actor == target)
+                {
+                    Cancel();
+                    return new(false,"不能对自己使用。",ReopenStrategies:true);
+                }
+                if (!SkipsStrategyPicker(spell.Id) && !SuitableStrategyTerrain(actor,spell,target))
                 {
                     Cancel();
                     return new(false,"不能在这里使用。",ReopenStrategies:true);

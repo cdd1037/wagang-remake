@@ -639,7 +639,10 @@ public partial class BattleBoard
         finally { ClearPresentation(); }
     }
 
-    internal async Task ShowCast(BattleActor caster, StrategyCast cast, BattleActor target, Action<BattleActor> focus)
+    private static readonly int[] FormationEffects = [8,0x19,0x1a,0x1b,0x17,0x21,0x11,10];
+
+    internal async Task ShowCast(BattleActor caster, StrategyCast cast, BattleActor target, Action<BattleActor> focus,
+        Func<int,Task> changeWeather)
     {
         presenting = true;
         try
@@ -654,28 +657,48 @@ public partial class BattleBoard
             captions.Clear();
             Stand(caster,caster.Facing);
             focus(target);
-            void Impact()
+            void Impact(IEnumerable<StrategyImpact> impacts)
             {
-                foreach (var result in cast.Impacts)
+                foreach (var result in impacts)
                 {
-                    if (result.HealthChange < 0) React(result.Unit,result.Unit.Facing,true);
-                    captions[result.Unit] = (result.Description,result.HealthChange > 0 ? Colors.LightGreen : Colors.White);
+                    if (result.HealthChange < 0 && cast.Spell.Id != 62) React(result.Unit,result.Unit.Facing,true);
+                    bool healing = result.HealthChange > 0 || result.MagicChange > 0;
+                    captions[result.Unit] = (result.Description,healing ? Colors.LightGreen : Colors.White);
                 }
             }
             int id = effects.Engine.ByteAt(0x4866c0+cast.Spell.Id);
-            await PlayEffect(id,cast.Impacts.Select(impact => impact.Unit),Impact);
+            if (cast.Weather is {} weather)
+            {
+                if (weather.Changed)
+                {
+                    PlaySound(134);
+                    await Hold(1.5);
+                    if (session!.WeatherKind != weather.Kind) await changeWeather(weather.Kind);
+                }
+                else await PlayEffect(0x2d,[caster],null);
+            }
+            else if (cast.Spell.Id == 38)
+            {
+                await PlayEffect(id,[target],null);
+                foreach (var group in cast.Impacts.GroupBy(hit => hit.FormationOutcome).OrderBy(g => g.Key))
+                    await PlayEffect(FormationEffects[group.Key],group.Select(hit => hit.Unit),() => Impact(group));
+            }
+            else
+                await PlayEffect(id,cast.Impacts.Select(impact => impact.Unit),() => Impact(cast.Impacts));
             await Hold(0.35);
             captions.Clear();
             foreach (var hit in cast.SettlementOrder)
             {
-                if (hit.HealthChange == 0) continue;
+                if (hit.HealthChange == 0 && hit.MagicChange == 0) continue;
                 if (!CellVisible(hit.Unit.Position)) focus(hit.Unit);
-                await ShowGauge(hit.Unit,caster,hit.Unit.HP,hit.Unit.MP,hit.Unit.HP+hit.HealthChange,hit.Unit.MP);
+                await ShowGauge(hit.Unit,caster,hit.Unit.HP,hit.Unit.MP,hit.Unit.HP+hit.HealthChange,hit.Unit.MP+hit.MagicChange);
             }
             if (!CellVisible(caster.Position)) focus(caster);
-            int casterHP = caster.HP + (cast.Impacts.FirstOrDefault(hit => hit.Unit == caster)?.HealthChange ?? 0);
-            await ShowGauge(caster,target,casterHP,caster.MP,Math.Min(caster.MaxHP,casterHP+cast.AbsorbedHealth),
-                Math.Max(0,caster.MP-session!.StrategyCost(caster,cast.Spell,caster.Position)));
+            var self = cast.Impacts.FirstOrDefault(hit => hit.Unit == caster);
+            int casterHP = caster.HP + (self?.HealthChange ?? 0), casterMP = caster.MP + (self?.MagicChange ?? 0);
+            int paid = Math.Max(0,casterMP-session!.StrategyCost(caster,cast.Spell,caster.Position));
+            await ShowGauge(caster,target,casterHP,casterMP,Math.Min(caster.MaxHP,casterHP+cast.AbsorbedHealth),
+                Math.Min(caster.MaxMP,paid+cast.AbsorbedMagic));
         }
         finally { ClearPresentation(); }
     }
@@ -812,6 +835,14 @@ public partial class BattleBoard
         var centres = cells.Select(cell => Pixel(cell)+TileSize/2)
             .Where(p => InVisibleMap(GetGlobalTransform()*p)).ToArray();
         if (centres.Length == 0) return;
+        await PlayEffectFrames(id,this,centres,impact);
+    }
+
+    internal Task ShowWeatherTransition(Control pane,int kind) =>
+        PlayEffectFrames(0x34+kind,pane,[pane.Size/2],null);
+
+    private async Task PlayEffectFrames(int id,Node parent,Vector2[] centres,Action? impact)
+    {
         var animation = effects.Get(id);
         var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Desktop/BattleEffect.gdshader") };
         material.SetShaderParameter("palette_lookup",effects.Lookup);
@@ -819,7 +850,7 @@ public partial class BattleBoard
             TextureFilter=TextureFilterEnum.Nearest }).ToArray();
         try
         {
-            foreach (var sprite in sprites) AddChild(sprite);
+            foreach (var sprite in sprites) parent.AddChild(sprite);
             for (int i=0; i<animation.Frames.Length; i++)
             {
                 var frame = animation.Frames[i];

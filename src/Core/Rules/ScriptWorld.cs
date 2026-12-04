@@ -11,6 +11,7 @@ internal sealed partial class ScriptWorld
     internal const int ScenarioCounter = 0x4b0777;
     internal void SetInteraction(int value) => values[0x4b0772] = (ushort)value;
     internal const int AttackSlots = 0x4927f0;
+    internal const int ReactivationUsed = 0x55af00;
     internal const int ActingPerson = 0x4b5df0, CombatPerson = 0x4b5df4;
     private const int GoldAddress = 0x4b077c;
     private const int Units = 0x4b2c50, MapBuffer = 0x02000000;
@@ -263,6 +264,9 @@ internal sealed partial class ScriptWorld
 
     private byte ReadByte(int at)
     {
+        if ((uint)(at-ReactivationUsed) < 115) return (byte)values.GetValueOrDefault(at);
+        if ((uint)(at-AssassinationMark) < 115) return (byte)AssassinationTurns(at-AssassinationMark);
+        if ((uint)(at-AssassinationLink) < 115) return (byte)AssassinationCaster(at-AssassinationLink);
         if (at >= EexMemory.ByteVars && at < EexMemory.EV)
             return (byte)values.GetValueOrDefault(at,at-EexMemory.ByteVars < sprites.Length ? sprites[at-EexMemory.ByteVars] : native.ByteAt(at));
         if ((uint)(at-0x4aeb44) < 4) return (byte)(MapBuffer >> ((at-0x4aeb44)*8));
@@ -334,6 +338,7 @@ internal sealed partial class ScriptWorld
             return;
         }
         if ((Tables.Contains(at) && Tables.Contains(at+width-1)) ||
+            (at >= AssassinationMark && (long)at+width <= AssassinationLink+115) ||
             (at >= 0x48b350 && (long)at+width <= 0x48b350+16*4) ||
             (at >= 0x4b09db && (long)at+width <= 0x4b09ec+64) ||
             (at >= EexMemory.ByteVars && (long)at+width <= EexMemory.EV) ||

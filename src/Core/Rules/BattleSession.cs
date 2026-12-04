@@ -10,7 +10,7 @@ internal sealed record BattleSpoils(int Gold,int[] Items);
 
 internal readonly record struct TerrainChange(Cell Cell,byte Patch,byte Before,byte After);
 
-internal enum PhaseEffect { Aura, Mingjing, StatusRecovery, Poison, TerrainHealing, BuffExpired }
+internal enum PhaseEffect { Aura, Mingjing, StatusRecovery, Poison, TerrainHealing, BuffExpired, Assassination }
 internal readonly record struct PhaseChange(BattleActor Actor, PhaseEffect Effect, int Value,
     IReadOnlyList<BattleActor>? AuraTargets = null);
 
@@ -299,6 +299,16 @@ internal sealed partial class BattleSession
             {
                 score = target.HP*5 <= target.MaxHP*2 ? spell.Id switch { 40 => 55, 43 => 60, _ => 50 } : 0;
             }
+            else if (spell.Id == 22)
+                score = caster.MP <= caster.MaxMP/5 && target.MP >= 30 ? 20 : 0;
+            else if (spell.Id is 44 or 45 or 62)
+            {
+                // 0x4395AE uses the undiscounted MP cost again when scoring these spells.
+                if (target.MP > target.MaxMP/5 || caster.MP < spell.Mp) continue;
+                if (target.Data.Family == 9) score = 1;
+                else if (OffensiveStat(target) == 2 || combat.EquipmentEffect(target.Data.PersonId,64).HasValue) score = 12;
+                else score = target.Data.Family == 0 ? 6 : 0;
+            }
             else if (spell.Id is 46 or 47)
             {
                 score = target.Status switch
@@ -323,7 +333,7 @@ internal sealed partial class BattleSession
                     Math.Max(Math.Abs(target.Position.X-caster.Position.X),Math.Abs(target.Position.Y-caster.Position.Y)) > 1) score += 10;
                 score = ScoreOffensiveArea(caster,from,spell,target,score);
             }
-            else if (spell.Id is 31 or 32)
+            else if (spell.Id is 21 or 31 or 32)
             {
                 if (SpellHitChance(caster,spell,target) < 35) continue;
                 score = ScoreOffensiveArea(caster,from,spell,target,target.HP*5 >= target.MaxHP*4 ? 30 : 15);
@@ -332,6 +342,11 @@ internal sealed partial class BattleSession
             {
                 if (target.Data.Family is not (8 or 9 or 10 or 11 or 18 or 19 or 20) || SpellHitChance(caster,spell,target) < 60) continue;
                 score = target.HP*5 >= target.MaxHP*4 ? 22 : 15;
+            }
+            else if (spell.Id == 57)
+            {
+                if (target.AiMode is 2 or 3) continue;
+                score = target.Data.Family switch { 9 => 0, 0 or 19 => 15, 5 => 10+combat.Roll(4), 8 => 10, _ => combat.Roll(5) };
             }
             else continue; // 说词 and 聚气 are outside the native AI's scored strategy set.
             if (score <= 0) continue;
@@ -402,16 +417,29 @@ internal sealed partial class BattleSession
         if (Phase == OpeningPhase.Player)
         {
             Turn++;
-            if (Turn <= TurnLimit) AdvanceWeather();
+            if (Turn <= TurnLimit) UpdateWeather();
         }
+    }
+
+    private bool UsedReactivation(BattleActor caster) => variables.GetValueOrDefault(ScriptWorld.ReactivationUsed+caster.Data.Slot) != 0;
+
+    private void ResetActionFlags(BattleActor unit)
+    {
+        int flags = World.Field(unit.Data.PersonId,31).GetValueOrDefault();
+        if ((flags & 6) != 0) World.SetField(unit.Data.PersonId,31,flags & ~6);
     }
 
     public IEnumerable<PhaseChange> StartPhaseEffects()
     {
         if (Stopped || Phase == OpeningPhase.Friend) yield break;
-        foreach (var actor in Actors.Where(a => a.Active && ((a.Data.Side >= 2) == (Phase == OpeningPhase.Enemy))))
+        int firstSlot = Phase == OpeningPhase.Player ? 0 : 35;
+        int pastLastSlot = Phase == OpeningPhase.Player ? 35 : 115;
+        var ownSide = Actors.Where(a => a.Active && a.Data.Slot >= firstSlot && a.Data.Slot < pastLastSlot)
+            .OrderBy(a => a.Data.Slot).ToArray();
+        var poisoned = new List<(BattleActor Actor,int Damage)>();
+        foreach (var actor in ownSide)
         {
-            actor.Acted = false;
+            ResetActionFlags(actor);
             // 0x401118 runs per deployment slot, before that slot's own recovery and buff decay.
             variables[ScriptWorld.CombatPerson] = actor.Data.PersonId;
             if (actor.Data.PersonId == 42 || actor.Data.Family == 16)
@@ -435,13 +463,24 @@ internal sealed partial class BattleSession
             int removed = actor.Status & ~recovered.Status;
             actor.Status = recovered.Status;
             if (removed != 0) yield return new(actor,PhaseEffect.StatusRecovery,removed);
-            int before = actor.HP;
-            combat.ChangeHealth(actor.Data.PersonId,recovered.Hp-before);
-            if (actor.HP != before) yield return new(actor,PhaseEffect.Poison,before);
-            before = actor.HP;
-            int expired = combat.RecoverOnTerrain(actor.Data.PersonId,Terrain(actor.Position));
-            if (actor.HP != before) yield return new(actor,PhaseEffect.TerrainHealing,before);
+            int expired = combat.DecayBuffs(actor.Data.PersonId);
             if (expired != 0) yield return new(actor,PhaseEffect.BuffExpired,expired);
+            if (recovered.Hp < actor.HP) poisoned.Add((actor,actor.HP-recovered.Hp));
+        }
+        for (int slot = firstSlot; slot < pastLastSlot; slot++) variables.Remove(ScriptWorld.ReactivationUsed+slot);
+        foreach (var change in AdvanceAssassinations(enemyTargets:Phase == OpeningPhase.Player))
+            yield return change;
+        foreach (var (actor,damage) in poisoned)
+        {
+            int before = actor.HP;
+            combat.ChangeHealth(actor.Data.PersonId,-damage);
+            yield return new(actor,PhaseEffect.Poison,before);
+        }
+        foreach (var actor in ownSide)
+        {
+            int before = actor.HP;
+            combat.RecoverOnTerrain(actor.Data.PersonId,Terrain(actor.Position));
+            if (actor.HP != before) yield return new(actor,PhaseEffect.TerrainHealing,before);
         }
     }
 
@@ -524,6 +563,7 @@ internal sealed partial class BattleSession
             case SceneOp.Retire:
                 var departing = Actor(step.Person);
                 if (departing.Presence != UnitPresence.OnMap) break;
+                World.CancelAssassinations(departing.Data.Slot);
                 departing.Presence = UnitPresence.Retired;
                 departing.Status = 0;
                 if (step.Value != 1 && World.Field(step.Person,16) == 0)

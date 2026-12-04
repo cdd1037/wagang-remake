@@ -92,6 +92,7 @@ internal partial class OfficerWindow : Window
         var status = BattleBoard.StatusNames.Where(pair => (actor.Status & pair.Bit) != 0).Select(pair => pair.Name).ToList();
         foreach (int i in new[]{0,2,1,3,4})
             if (actor.Buff(i) != 3) status.Add(Stats[i]+(actor.Buff(i)>3 ? "增加" : "减少"));
+        if (actor.Unit is {} unit && actor.World.AssassinationTurns(unit.Data.Slot) > 0) status.Add("暗杀");
         if (status.Count == 0) status.Add("正常");
         if (actor.Acted) status.Add("行动完毕");
         layout.Frame(layout.Bounds(1443));

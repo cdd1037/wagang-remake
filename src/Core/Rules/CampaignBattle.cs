@@ -121,7 +121,8 @@ internal sealed partial class ScriptWorld
         foreach (var (key,value) in values)
         {
             if (key is ActingPerson or CombatPerson or ScenarioCounter || (uint)(key-Units) < 115*36 || (uint)(key-AttackSlots) < 5 ||
-                (uint)(key-MapBuffer) < 1600+85*85 || (uint)(key-0x55a500) < 115) continue;
+                (uint)(key-MapBuffer) < 1600+85*85 || (uint)(key-0x55a500) < 115 ||
+                (uint)(key-ReactivationUsed) < 115 || (uint)(key-AssassinationMark) < 230) continue;
             next.values[key] = value;
         }
         foreach (var previous in battle.Actors)

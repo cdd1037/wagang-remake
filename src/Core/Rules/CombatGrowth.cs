@@ -209,12 +209,17 @@ internal sealed partial class OpeningCombat
         u.Gear.Gain(0,weapon);
     }
 
-    public int RecoverOnTerrain(int pid, int terrain)
+    public void RecoverOnTerrain(int pid, int terrain)
+    {
+        var u = units[pid];
+        int percent = terrain switch { 18 => 25, 19 or 20 or 22 => 20, 21 => 15, _ => 0 };
+        ChangeHealth(pid,u.MaxHealth * percent / 100);
+    }
+
+    public int DecayBuffs(int pid)
     {
         var u = units[pid];
         int expired = 0;
-        int percent = terrain switch { 18 => 25, 19 or 20 or 22 => 20, 21 => 15, _ => 0 };
-        ChangeHealth(pid,u.MaxHealth * percent / 100);
         int halfMorale = u.Raw[MoraleStat]/2; // 0x43C798 and 0x43C77C both pass zero to GetAbility.
         int recovery = u.Gear.Effect(20).HasValue ? 100 : halfMorale;
         for (int i = 0; i < u.Buffs.Length; i++)

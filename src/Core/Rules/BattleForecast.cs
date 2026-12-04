@@ -41,6 +41,8 @@ internal sealed partial class BattleSession
         if (!CanCastAt(source,source.Position,spell,target)) return null;
         int amount = PreviewStrategyAmount(source,spell,target);
         int hit = SpellHitChance(source,spell,target,forecast:true);
+        if (spell.Id == 22) return new(0,-amount,"损伤",amount,hit);
+        if (spell.Id == 62) return new(-MeditationHealth(source),amount,spell.EffectName,amount,Support:true);
         if (spell.Side == 1)
             return new(spell.Effect == 19 ? amount : 0,spell.Effect == 20 ? amount : 0,spell.EffectName,
                 spell.Effect is 19 or 20 ? amount : null,hit,true);

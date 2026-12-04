@@ -25,6 +25,7 @@ public partial class Battlefield
     private Window smallWindow = null!;
     private BattleMiniature miniature = null!;
     private int weatherKind = -1, weatherFrame, readyIndex, readyTurn;
+    private int? castingWeather;
     private bool autoMinimap,autoMaximize,levelDetail;
     private int dialogSkin;
 
@@ -230,9 +231,10 @@ public partial class Battlefield
     private void UpdateWeather()
     {
         if (game == null || chromeArt == null) return;
-        if (weatherKind!=game.WeatherKind)
+        int kind = castingWeather ?? game.WeatherKind;
+        if (weatherKind!=kind)
         {
-            weatherKind=game.WeatherKind;
+            weatherKind=kind;
             weatherFrame=0;
         }
         var weather=GetNode<TextureRect>("%Weather");

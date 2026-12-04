@@ -8,12 +8,20 @@ using Cell = (int X, int Y);
 namespace Wagang.Rules;
 
 internal sealed record StrategyImpact(BattleActor Unit, int HealthChange, string Description,
-    int AppliedStatus = 0, int RaisedStats = 0, int LoweredStats = 0, int ClearedStatus = 0);
-internal sealed record StrategyCast(BattleActor Caster, BattleStrategy Spell, IReadOnlyList<StrategyImpact> Impacts)
+    int AppliedStatus = 0, int RaisedStats = 0, int LoweredStats = 0, int ClearedStatus = 0, int MagicChange = 0)
+{
+    public int FormationOutcome { get; init; }
+    public bool Reactivates { get; init; }
+    public bool MarksAssassination { get; init; }
+}
+internal readonly record struct WeatherChange(int Level,int Kind,bool Changed);
+internal sealed record StrategyCast(BattleActor Caster, BattleStrategy Spell, IReadOnlyList<StrategyImpact> Impacts,
+    WeatherChange? Weather = null)
 {
     public StrategyImpact[] SettlementOrder { get; } = Impacts.OrderBy(i => i.Unit.Position.Y)
         .ThenBy(i => i.Unit.Position.X).ToArray();
     public int AbsorbedHealth => Spell.Id == 20 ? -SettlementOrder[0].HealthChange : 0;
+    public int AbsorbedMagic => Spell.Id == 22 ? -SettlementOrder[0].MagicChange : 0;
 }
 
 internal sealed record BattleStrategy(int Id, string Name, int Effect, int Side, int Range, int Area, int Mp,int Icon,
@@ -49,11 +57,30 @@ internal sealed partial class BattleSession
     };
 
     public int WeatherKind => WeatherTable[Opening.Climate,currentWeatherLevel];
-    private void AdvanceWeather()
+    private void UpdateWeather(int level = 6)
     {
+        int roll = combat.Roll(8); // 0x449F91 draws even when setting an explicit level.
+        if (level < 6)
+        {
+            currentWeatherLevel = level;
+            return;
+        }
         int position = currentWeatherLevel + 1;
-        position += Math.Sign(combat.Roll(8) - position);
+        position += Math.Sign(roll - position);
         currentWeatherLevel = (position + 5) % 6;
+    }
+
+    private WeatherChange WeatherForStrategy(int id)
+    {
+        // 0x44A1F9 searches backwards for precipitation, forwards for clear or cloudy skies.
+        for (int i = 0; i < 6; i++)
+        {
+            int level = id == 58 ? 5-i : i;
+            int kind = WeatherTable[Opening.Climate,level];
+            if (id == 58 ? kind >= 2 : kind == id-59)
+                return new(level,kind,level != currentWeatherLevel);
+        }
+        throw new InvalidDataException("气候表缺少对应天气。");
     }
 
     public IReadOnlyList<BattleStrategy> LearnedStrategies(BattleActor actor) =>
@@ -93,7 +120,10 @@ internal sealed partial class BattleSession
     }
 
     internal static bool SupportsStrategy(BattleStrategy spell) =>
-        spell.Id is >= 0 and <= 20 or >= 23 and <= 37 or >= 39 and <= 43 or >= 46 and <= 56 or 61 or 63;
+        spell.Id is >= 0 and <= 63;
+
+    // These native handlers select the acting unit directly or operate on the whole map.
+    internal static bool SkipsStrategyPicker(int id) => id is 14 or >= 58 and <= 63;
 
     // wagan.wa 0x5281C0 preserves the map-wide code. Only Su Lie receives the override.
     public static int EffectiveCastRange(BattleActor caster,BattleStrategy spell) =>
@@ -101,14 +131,15 @@ internal sealed partial class BattleSession
 
     public bool CanCastAt(BattleActor caster,Cell from,BattleStrategy spell,BattleActor target)
     {
+        if (spell.Id == 57 && UsedReactivation(caster)) return false;
         if (!caster.Active || !target.Active || (caster.Status & (4|8|0x40)) != 0 ||
             caster.MP < StrategyCost(caster,spell,from) || !SupportsStrategy(spell)) return false;
+        if (spell.Id == 62 && caster.HP < 3) return false;
         if (!(caster.Data.PlayerControlled ? KnowsCommandStrategy(caster,spell) : Learned(caster,spell))) return false;
-        if (spell.Id == 14) return target == caster;
+        if (SkipsStrategyPicker(spell.Id)) return target == caster && EligibleStrategyTarget(caster,spell,target);
         bool ally = (caster.Data.Side >= 2) == (target.Data.Side >= 2);
         if (ally != (spell.Side == 1)) return false;
         var dest = target == caster ? from : target.Position;
-        if (spell.Id is 61 or 63 && caster != target) return false;
         if (!OpeningCombat.InRange(EffectiveCastRange(caster,spell),dest.X-from.X,dest.Y-from.Y,ally)) return false;
         int pid = caster.Data.PersonId;
         if (spell.Effect == 0 && WeatherKind > 1 && combat.EquipmentEffect(pid,50) == null) return false;
@@ -118,6 +149,10 @@ internal sealed partial class BattleSession
 
     private bool EligibleStrategyTarget(BattleActor caster,BattleStrategy spell,BattleActor target)
     {
+        if (spell.Id == 22) return caster.AiMode == 7 || (caster.MP & 255) != caster.MaxMP;
+        if (spell.Id is 44 or 45 or 57)
+            return caster != target && (caster.AiMode == 7 ||
+                (target.Data.Side != 0 && (World.Field(target.Data.PersonId,31).GetValueOrDefault() & 6) != 0));
         if (caster.Data.PlayerControlled) return true;
         return spell.Id switch
         {
@@ -192,8 +227,11 @@ internal sealed partial class BattleSession
 
     public int PreviewStrategyAmount(BattleActor caster,BattleStrategy spell,BattleActor target) => spell.Id switch
     {
+        22 => Math.Min(target.MP,Math.Max(1,StrategyDamage(caster,spell,target))),
+        44 or 45 => Math.Min(spell.Mp,target.MaxMP-target.MP),
+        62 => Math.Min(MeditationHealth(target)/2,target.MaxMP-target.MP),
         >= 39 and <= 43 => HealingAmount(caster,spell,target,preview:true),
-        >= 0 and <= 20 or >= 33 and <= 36 => Math.Clamp(StrategyDamage(caster,spell,target),1,Math.Max(1,target.HP)),
+        >= 0 and <= 20 or >= 33 and <= 36 or 38 => Math.Clamp(StrategyDamage(caster,spell,target),1,Math.Max(1,target.HP)),
         _ => 0
     };
 
@@ -201,13 +239,14 @@ internal sealed partial class BattleSession
     {
         int c = caster.Data.PersonId,t = target.Data.PersonId;
         if (t == 137 || !EligibleStrategyTarget(caster,spell,target)) return 0; // 杜伏威·金刚, 0x43B7B9
-        if (spell.Id is >= 39 and <= 43 or >= 46 and <= 56 or 61 or 63 || ((target.Status & 8) != 0 && spell.Id != 9)) return 100;
+        if (spell.Id == 21) return target.Data.Side != 0 && t < 210 ? 0 : 100;
+        if (spell.Id is >= 38 and <= 57 or 61 or 63 || ((target.Status & 8) != 0 && spell.Id != 9)) return 100;
         int a = combat.Spirit(c) + combat.Stat(c,4), b = Math.Max(3,combat.Spirit(t)+combat.Stat(t,4));
         int chance = a >= 2*b ? 100 : a >= b ? 90+(a-b)*10/b
             : a >= b/2 ? 60+(a-b/2)*30/(b/2) : 30+Math.Max(0,a-b/3)*30/(b/3);
         chance = spell.Id switch
         {
-            1 or 2 or 6 or 7 or 11 or 13 or 14 or 16 or 23 or 25 or 33 => chance*9/10,
+            1 or 2 or 6 or 7 or 11 or 13 or 14 or 16 or 22 or 23 or 25 or 33 => chance*9/10,
             3 or 8 or 18 or 24 or 26 or 27 or 29 or 31 or 34 or 35 or 37 => chance*4/5,
             4 or 20 or 28 or 30 or 36 => chance*3/5,
             32 => chance/2,
@@ -277,11 +316,14 @@ internal sealed partial class BattleSession
 
     private StrategyCast CastStrategy(BattleActor caster,BattleStrategy spell,BattleActor target)
     {
+        if (pendingCast != null) throw new InvalidOperationException("上一次策略尚未结算。");
+        variables[ScriptWorld.CombatPerson] = caster.Data.PersonId;
+        if (spell.Id == 57) variables[ScriptWorld.ReactivationUsed+caster.Data.Slot] = 1;
+        if (spell.Id is >= 58 and <= 60)
+            return pendingCast = new(caster,spell,[],WeatherForStrategy(spell.Id));
         var targets = spell.Id == 14 ? HurricaneTargets(caster,spell) :
             ExtraStrategyTargets(caster,caster.Position,spell,target).Where(u => SuitableStrategyTerrain(caster,spell,u)).Prepend(target);
         if (caster != target) caster.Face(caster.Position,target.Position);
-        if (pendingCast != null) throw new InvalidOperationException("上一次策略尚未结算。");
-        variables[ScriptWorld.CombatPerson] = caster.Data.PersonId;
         var impacts = targets.Select(unit => RollImpact(caster,spell,unit)).ToArray();
         return pendingCast = new(caster,spell,impacts);
     }
@@ -291,23 +333,30 @@ internal sealed partial class BattleSession
         if (!ReferenceEquals(cast,pendingCast)) return [];
         var before = EventUnits();
         var caster = cast.Caster;
+        if (cast.Weather is { Changed:true } weather) UpdateWeather(weather.Level);
         var results = new List<(int Person,bool Killed,bool Hurt)>();
         foreach (var hit in cast.SettlementOrder)
         {
             var unit = hit.Unit;
             int pid = unit.Data.PersonId;
             combat.ChangeHealth(pid,hit.HealthChange);
+            if (hit.MagicChange != 0) combat.ChangeMagic(pid,hit.MagicChange);
             unit.Status |= hit.AppliedStatus;
             unit.Status &= ~hit.ClearedStatus;
+            if (hit.Reactivates) ResetActionFlags(unit);
+            if (hit.MarksAssassination) World.MarkAssassination(unit.Data.Slot,caster.Data.Slot);
             for (int stat = 0; stat < 6; stat++)
             {
                 if ((hit.RaisedStats & (1 << stat)) != 0) combat.ChangeBuff(pid,stat,true);
                 if ((hit.LoweredStats & (1 << stat)) != 0) combat.ChangeBuff(pid,stat,false);
             }
-            results.Add((pid,unit.HP == 0,hit.HealthChange < 0));
+            // 八阵 stores healing as negative damage and compares that amount as unsigned for EXP.
+            bool formationHeal = cast.Spell.Id == 38 && hit.HealthChange > 0;
+            results.Add((pid,unit.HP == 0 || formationHeal,hit.HealthChange < 0 || hit.MagicChange < 0 || formationHeal));
         }
         combat.ChangeMagic(caster.Data.PersonId,-StrategyCost(caster,cast.Spell,caster.Position));
         if (cast.AbsorbedHealth != 0) combat.ChangeHealth(caster.Data.PersonId,cast.AbsorbedHealth);
+        if (cast.AbsorbedMagic != 0) combat.ChangeMagic(caster.Data.PersonId,cast.AbsorbedMagic);
         var growth = combat.RecordGrowth(results.Select(r => r.Person).Append(caster.Data.PersonId),
             () => combat.AwardStrategyExperience(caster.Data.PersonId,cast.Spell.Side,results,
                 emptyHurricane: cast.Spell.Id == 14 && results.Count == 0));
@@ -316,11 +365,26 @@ internal sealed partial class BattleSession
         return growth;
     }
 
+    private static int MeditationHealth(BattleActor target) => Math.Clamp(target.HP-1,0,50);
+
     private StrategyImpact RollImpact(BattleActor caster,BattleStrategy spell,BattleActor target)
     {
-        int pid = target.Data.PersonId;
         switch (spell.Id)
         {
+            case 21:
+                return SpellHits(caster,spell,target) ? new(target,0,"暗杀") { MarksAssassination = true } : new(target,0,"未命中");
+            case 57:
+                return SpellHits(caster,spell,target) ? new(target,0,"再次行动") { Reactivates = true } : new(target,0,"未命中");
+            case 22:
+                int damage = RolledStrategyDamage(caster,spell,target);
+                int drained = Math.Min(target.MP,damage);
+                return new(target,0,damage == 0 ? "未命中" : $"策略值 −{drained}",MagicChange:-drained);
+            case 44 or 45 or 62:
+                int hpCost = spell.Id == 62 ? MeditationHealth(target) : 0;
+                int gain = PreviewStrategyAmount(caster,spell,target);
+                return new(target,-hpCost,hpCost > 0 ? $"兵力 −{hpCost}　策略值 +{gain}" : $"策略值 +{gain}",MagicChange:gain);
+            case 38:
+                return RollEightFormations(caster,spell,target);
             case >= 39 and <= 43:
                 int heal = HealingAmount(caster,spell,target,preview:false);
                 return new(target,heal,$"兵力 +{heal}");
