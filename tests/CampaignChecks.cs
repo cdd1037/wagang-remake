@@ -413,6 +413,7 @@ internal static class CampaignChecks
         Console.WriteLine("Passed data-driven campaign entry and save restoration for S_05.");
         await CheckDeploymentFlags(directory);
         await CheckOpeningBranches(directory);
+        await CheckVariableDeployment(directory);
     }
 
     internal static async Task CheckDeploymentFlags(string directory)
@@ -513,5 +514,47 @@ internal static class CampaignChecks
         }
         finally { File.Delete(path); }
         Console.WriteLine("Passed forward deployment jumps and delayed battle objectives.");
+    }
+
+    internal static async Task CheckVariableDeployment(string directory)
+    {
+        var pending = new BattleSession(directory);
+        pending.ApplyStep(new(SceneOp.Victory));
+        pending.World.SetSortie([0]);
+        pending.World.Memory.Set(3941,498);
+        pending.World.Memory.Set(3943,500);
+        pending.World.Memory.Set(3945,502);
+        string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
+        try
+        {
+            foreach (var (number,cell) in new[] { (109,(4,2)),(111,(28,6)),(113,(8,3)),(115,(12,27)) })
+            {
+                pending.Aftermath.NextFile = number;
+                Check(pending.CanEnterBattle,"variable-backed reinforcement roster is available");
+                var battle = await pending.EnterBattle(directory,_ => throw new InvalidOperationException("Unexpected sortie menu."));
+                Check(battle!.Actor(498).Data.Slot == 15 && battle.Actor(500).Data.Slot == 16 &&
+                    battle.Actor(500).Position == cell && battle.Actor(502).Data.Slot == 17,
+                    "sparse rows use their scripted coordinates and consecutive runtime slots");
+                if (number != 111) continue;
+                Check(battle.Actor(28).Data.Slot == 18 && battle.Actor(406).Data.Slot == 19,
+                    "later fixed allies coexist with all selected reinforcements");
+                battle.World.Memory.Set(3943,499);
+                battle.Save(path);
+                var restored = BattleSession.FromSave(directory,path);
+                Check(restored.World.Memory.Variable(3943) == 499 && restored.Actor(500).Position == cell &&
+                    restored.ScriptActor(499) == null,"save restores the entry roster independently of live EVs");
+            }
+            pending.Aftermath.NextFile = 111;
+            pending.World.Memory.Set(3941,500);
+            Check(!pending.CanEnterBattle,"duplicate resolved person IDs invalidate the cached formation");
+            pending.World.Memory.Set(3941,1024);
+            Check(!pending.CanEnterBattle,"out-of-range reinforcement is rejected before entry");
+            pending.World.Memory.Set(3941,0);
+            var reduced = await pending.EnterBattle(directory,_ => throw new InvalidOperationException("Unexpected sortie menu."));
+            Check(reduced!.ScriptActor(498) == null && reduced.Actor(500).Data.Slot == 15 &&
+                reduced.Actor(28).Data.Slot == 17,"zero skips the reinforcement and changing EVs rebuilds the formation");
+        }
+        finally { File.Delete(path); }
+        Console.WriteLine("Passed variable-backed reinforcement deployments and save restoration.");
     }
 }

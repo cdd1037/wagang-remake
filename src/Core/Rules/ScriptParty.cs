@@ -66,9 +66,14 @@ internal sealed partial class ScriptWorld
 
     internal void ClearLocal(HashSet<int> flags)
     {
-        flags.RemoveWhere(flag => flag < 256);
         Memory.Write(0x55ac06,0,2);
-        Memory.Write(0x55e9d4,1);
+        ClearLocalFlags(flags,Memory);
+    }
+
+    internal static void ClearLocalFlags(HashSet<int> flags,EexMemory memory)
+    {
+        flags.RemoveWhere(flag => flag < 256);
+        memory.Write(0x55e9d4,1);
     }
 
     internal int PartyLevel()

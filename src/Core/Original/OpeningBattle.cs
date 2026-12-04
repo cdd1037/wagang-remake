@@ -50,10 +50,12 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
             {
                 if ((uint)op.Args[0] >= 15 || !slots.Add(op.Args[0])) return false;
             }
-            else if (op.Code != 0x48 && !single.Add(op.Code)) return false;
+            else if (op.Code is not (0x46 or 0x47 or 0x48) && !single.Add(op.Code)) return false;
             if (op.Code == 0x27 && op.Args[0] != 3) return false;
         }
-        return single.Contains(0x27) && single.Contains(0x45) && slots.Contains(0) && slots.Max() == slots.Count-1;
+        if (!single.Contains(0x27) || !single.Contains(0x45) || !slots.Contains(0) || slots.Max() != slots.Count-1) return false;
+        var persons = new HashSet<int>();
+        return RosterRows(intro,false).Concat(RosterRows(intro,true)).All(row => (uint)row[0] < 1024 && persons.Add(row[0]));
     }
 
     public static OpeningBattle Load(string directory,EexSection intro,SortieMember[] party,int? initialFocus = null)
@@ -89,8 +91,8 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         var levels = party.Select(member => member.Level).Order().ToArray();
         int cut = levels.Length/4;
         int battleLevel = Math.Max(1,levels.Skip(cut).Take(levels.Length-2*cut).Sum()/(levels.Length-2*cut)+levelOffset);
-        if (intro.Body.FirstOrDefault(i => i.Code == 0x46) is {} allies) ReadDeployments(allies.Args,units,false,battleLevel);
-        if (intro.Body.FirstOrDefault(i => i.Code == 0x47) is {} enemies) ReadDeployments(enemies.Args,units,true,battleLevel);
+        ReadDeployments(intro,units,false,battleLevel);
+        ReadDeployments(intro,units,true,battleLevel);
         int focus = initialFocus ?? intro.Body.FirstOrDefault(i => i.Code == 0x5c)?.Args[0] ?? party[0].Person;
         if (!units.ContainsKey(focus)) focus = party[0].Person;
         int mapId = Args(0x27)[4];
@@ -131,18 +133,29 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         return graphic < 43 ? graphic*3+Math.Min(side,2) : graphic+86;
     }
 
-    private static void ReadDeployments(int[] roster, Dictionary<int, Deployment> units, bool enemy, int battleLevel)
+    private static IEnumerable<ArraySegment<int>> RosterRows(EexSection intro,bool enemy)
     {
         int stride = enemy ? 12 : 11;
+        var rows = new ArraySegment<int>[enemy ? 80 : 20];
+        foreach (var op in intro.Body.Where(i => i.Code == (enemy ? 0x47 : 0x46)))
+            for (int k = 0; k < rows.Length; k++)
+            {
+                int offset = k*stride;
+                // A blank entry leaves that deployment slot untouched by this instruction.
+                if (op.Args[offset] != 65535) rows[k] = new(op.Args,offset,stride);
+            }
+        return rows.Where(row => row.Count != 0);
+    }
+
+    private static void ReadDeployments(EexSection intro,Dictionary<int, Deployment> units,bool enemy,int battleLevel)
+    {
         int hiddenIndex = enemy ? 2 : 1;
-        int count = enemy ? 80 : 20;
         int slot = enemy ? 35 : 15;
-        for (int i = 0; i < count; i++)
+        foreach (var args in RosterRows(intro,enemy))
         {
-            var args = roster.AsSpan(i*stride,stride);
             int pid = args[0];
-            if (pid == 0xffff)
-                continue;
+            if ((uint)pid >= 1024 || units.ContainsKey(pid))
+                throw new InvalidDataException($"部署中的人物编号 {pid} 越界或重复。");
             int ai = args[hiddenIndex + 6];
             int levelAdjustment = args[hiddenIndex + 4];
             int target = args[hiddenIndex + 7];

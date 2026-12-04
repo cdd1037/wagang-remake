@@ -10,12 +10,13 @@ internal sealed record EexInstruction(int Offset, int Code, int[] Args, string T
 {
     internal EexSection? JumpSection { get; set; }
     internal int JumpTo { get; set; } = -1;
+    internal int VariableIndexAt(int argument) => 0xfffe - Args[argument];
 
     internal EexInstruction Resolve(Func<int,int> variable)
     {
         if (Indirect == null) return this;
         var values = (int[])Args.Clone();
-        foreach (int i in Indirect) values[i] = variable(0xfffe - Args[i]);
+        foreach (int i in Indirect) values[i] = variable(VariableIndexAt(i));
         return this with { Args = values, Indirect = null };
     }
 }

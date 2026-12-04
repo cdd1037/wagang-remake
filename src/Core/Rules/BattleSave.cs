@@ -41,6 +41,7 @@ internal sealed partial class BattleSession
         foreach (var member in sortie) { w.Write(member.Person); w.Write(member.Level); }
         w.Write(originalDigest);
         w.Write(deployment.EntryFlags);
+        foreach (int value in deployment.EntryVariables) w.Write(value);
         w.Write(Turn);
         w.Write(TurnLimit);
         w.Write(currentWeatherLevel);

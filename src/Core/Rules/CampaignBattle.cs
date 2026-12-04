@@ -12,7 +12,7 @@ internal sealed partial class BattleSession
     private readonly string sourceDirectory;
     private (string Path,DateTime Modified,long Size,OpeningEvents? Events)? nextBattleFile;
     public bool CanEnterBattle => Outcome == BattleOutcome.Victory && !Aftermath.Ended &&
-        Aftermath.NextFile is int number && CampaignEvents(sourceDirectory,number)?.Deployment?.Select(Flags) != null;
+        Aftermath.NextFile is int number && CampaignEvents(sourceDirectory,number)?.Deployment?.Select(Flags,World.Memory) != null;
     public string BattleLabel { get; }
 
     private OpeningEvents? CampaignEvents(string directory,int number)
@@ -35,7 +35,7 @@ internal sealed partial class BattleSession
     public async Task<BattleSession?> EnterBattle(string directory,Func<SortiePlan,Task<int[]?>> choose)
     {
         if (Outcome != BattleOutcome.Victory || Aftermath.Ended || Aftermath.NextFile is not int number ||
-            CampaignEvents(directory,number) is not {} events || events.Deployment?.Select(Flags) is not {} deployment)
+            CampaignEvents(directory,number) is not {} events || events.Deployment?.Select(Flags,World.Memory) is not {} deployment)
             throw new InvalidOperationException("当前没有待进入的战场。");
         var prepare = deployment.Layout.Body.FirstOrDefault(i => i.Code == 0x4a);
         int[] persons;
@@ -152,8 +152,7 @@ internal sealed partial class ScriptWorld
                 next.RefreshActor(actor);
             }
         }
-        next.Memory.Set(10,0);
-        next.Memory.Write(0x55e9d4,0);
+        next.Memory.ResetBattleVariables();
         next.SetSortie(party);
     }
 }
