@@ -21,6 +21,7 @@ internal sealed class PartyInventory
         slots.Select((piece,index) => (Slot:index,Piece:piece)).Where(row => row.Piece.Id != 255);
     internal StoredItem At(int slot) => (uint)slot < slots.Count ? slots[slot] : StoredItem.Empty;
     internal void ClearSlot(int slot) => slots[slot] = StoredItem.Empty;
+    internal void ReplaceSlot(int slot,StoredItem piece) => slots[slot] = piece;
     internal IReadOnlyDictionary<int,int> Counts()
     {
         var counts = new Dictionary<int,int>(Stacks);
@@ -47,6 +48,13 @@ internal sealed class PartyInventory
         int free = slots.FindIndex(piece => piece.Id == 255);
         if (free < 0) slots.Add(item);
         else slots[free] = item;
+    }
+
+    internal bool TryReceive(StoredItem item)
+    {
+        if (item.Id < 87 && Equipment.Count() >= Capacity) return false;
+        Receive(item);
+        return true;
     }
 
     internal bool RemoveFirst(int id)

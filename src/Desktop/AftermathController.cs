@@ -41,7 +41,7 @@ public partial class Battlefield
                         try
                         {
                             if (clicked == EquipAction) await ShowTownEquipment(storyScene);
-                            else await ShowTownShop(storyScene,storyScene.OpenShop(clicked == BuyAction));
+                            else await ShowTownShop(storyScene.OpenShop(clicked == BuyAction));
                         }
                         finally
                         {
@@ -133,8 +133,13 @@ public partial class Battlefield
                     await Dialog(scene.Title,op.Code == 0x6a ? "游戏结束" : "全剧终");
                     break;
                 case 0x3d:
-                    if (!fastStory) await Dialog("获得道具",$"得到了{battle.ItemName(op.Args[0])}！");
+                    if (!fastStory)
+                    {
+                        await Dialog("获得道具",$"得到了{battle.ItemName(op.Args[0])}！");
+                        await ShowStackLimit(scene.World,op.Args[0]);
+                    }
                     break;
+                case 0x3b: break;
                 case 0x14:
                     if (!fastStory) await ShowScript(op.Text);
                     break;
@@ -153,6 +158,7 @@ public partial class Battlefield
                     break;
                 default: await board.StoryCommand(op,() => fastStory,scene.World.Portrait,scene.Graphic); break;
             }
+            if (scene.IncomingEquipment is {} piece) await ShowOverflowShop(scene.World,piece);
         }
         await Walk();
     }

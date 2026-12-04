@@ -9,14 +9,21 @@ namespace Wagang.Desktop;
 
 public partial class Battlefield
 {
-    private async Task ShowTownShop(AftermathScene scene,TownShop shop)
+    private Task ShowOverflowShop(ScriptWorld world,StoredItem piece) => ShowTownShop(world.OpenOverflowShop(piece));
+
+    private async Task ShowTownShop(TownShop shop)
     {
         var layout = chromeArt!.Layout(shop.Buying ? 327 : 329,decorate:false);
         var window = new Window { Visible = false,Exclusive = true };
         AddChild(window);
         layout.SetUpWindow(window,Theme);
         var done = new TaskCompletionSource();
-        void Close() => done.TrySetResult();
+        string? receipt = null;
+        void Close()
+        {
+            shop.Close();
+            done.TrySetResult();
+        }
         window.CloseRequested += Close;
         window.WindowInput += input =>
         {
@@ -29,10 +36,13 @@ public partial class Battlefield
         layout.AddChild(body);
         var heading = new HBoxContainer();
         body.AddChild(heading);
-        string merchant = shop.Merchant < 1024 ? scene.World.PersonName(shop.Merchant) : "";
+        string merchant = shop.Merchant < 1024 ? shop.World.PersonName(shop.Merchant) : "";
         heading.AddChild(new Label { Text = merchant,SizeFlagsHorizontal = SizeFlags.ExpandFill });
         var cash = new Label();
         heading.AddChild(cash);
+        if (shop.Incoming is {} piece)
+            body.AddChild(new Label { Text = $"仓库已满。卖出一件武具可处理新到的{OfficerData.ItemName(piece.Id)}，直接关闭将放弃此件。",
+                AutowrapMode = TextServer.AutowrapMode.WordSmart });
         var tabs = new TabContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         body.AddChild(tabs);
         var equipment = new VBoxContainer { Name = "武器店" };
@@ -40,16 +50,17 @@ public partial class Battlefield
         tabs.AddChild(equipment);
         tabs.AddChild(items);
         void ShowCash() => cash.Text = $"现金　{shop.Cash}";
-        var refreshEquipment = BuildWeaponShop(equipment,scene,shop,ShowCash);
+        var refreshEquipment = BuildWeaponShop(equipment,shop,ShowCash,message => { receipt = message; Close(); });
         var refreshItems = BuildItemShop(items,shop,ShowCash);
         tabs.TabChanged += tab => { if (tab == 0) refreshEquipment(); else refreshItems(); };
-        var close = new Button { Text = "结束",SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
+        var close = new Button { Text = shop.Incoming.HasValue ? "放弃新武具" : "结束",SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
         body.AddChild(close);
         close.Pressed += Close;
         refreshEquipment();
         window.PopupCentered();
         try { await done.Task; }
         finally { window.Hide(); window.QueueFree(); }
+        if (receipt != null) await Dialog("卖出",receipt);
     }
 
     private Action BuildItemShop(VBoxContainer body,TownShop shop,Action showCash)
@@ -136,9 +147,9 @@ public partial class Battlefield
         return () => RefreshList(selected);
     }
 
-    private Action BuildWeaponShop(VBoxContainer body,AftermathScene scene,TownShop shop,Action showCash)
+    private Action BuildWeaponShop(VBoxContainer body,TownShop shop,Action showCash,Action<string> finishSale)
     {
-        var world = scene.World;
+        var world = shop.World;
         var bag = world.Inventory;
         var people = new OptionButton { Visible = shop.Buying,SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         if (shop.Buying)
@@ -174,7 +185,7 @@ public partial class Battlefield
         body.AddChild(status);
         var confirm = new Button { Text = shop.Buying ? "确认买进并装备" : "确认卖出",SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
         body.AddChild(confirm);
-        int selected = -1;
+        int selected = shop.Incoming.HasValue ? TownShop.IncomingSlot : -1;
         StoredItem piece = StoredItem.Empty;
         void Select()
         {
@@ -186,7 +197,7 @@ public partial class Battlefield
                 : shop.Buying ? shop.PurchaseRefusal(person,piece.Id) : shop.Price(piece.Id,piece.Level) < 0 ? "此武具无法卖出。" : null;
             confirm.Disabled = reason != null;
             status.Text = reason ?? "";
-            if (!shop.Buying || row == null || person < 0 || !scene.CanWear(person,piece)) return;
+            if (!shop.Buying || row == null || person < 0 || !shop.Fits(person,piece)) return;
             int slot = world.ItemSlot(piece.Id);
             var old = world.WornItem(person,slot);
             var p = new OfficerReading(world,person);
@@ -210,8 +221,9 @@ public partial class Battlefield
                 int id = item.Id, price = shop.Price(id,item.Level);
                 bool grows = world.ItemSlot(id) < 2;
                 int held = counts.GetValueOrDefault(id);
-                bool fits = Person() >= 0 && scene.CanWear(Person(),item);
+                bool fits = Person() >= 0 && shop.Fits(Person(),item);
                 string name = OfficerData.ItemName(id), kind = OfficerData.ItemKind(id);
+                if (key == TownShop.IncomingSlot) name += "（新到）";
                 string magnitude = OfficerData.ItemMagnitude(id,grows ? item.Level : null);
                 string cost = price < 0 ? "---" : price.ToString();
                 string[] cells = shop.Buying ? [name,kind,fits ? "○" : "×",magnitude,held.ToString(),(held+worn!.GetValueOrDefault(id)).ToString(),cost]
@@ -226,6 +238,7 @@ public partial class Battlefield
                 {
                     row.SetText(i,cells[i]);
                     if (price < 0 || shop.Buying && (!fits || shop.Cash < price)) row.SetCustomColor(i,Colors.Gray);
+                    else if (key == TownShop.IncomingSlot) row.SetCustomColor(i,Colors.DarkBlue);
                 }
                 if (selection == null || key == preferred) selection = row;
             }
@@ -252,8 +265,11 @@ public partial class Battlefield
                 if (sale.Fruit is int fruit)
                     message += sale.FruitCredit > 0 ? $"{OfficerData.ItemName(fruit)}已满，折价 {sale.FruitCredit}。"
                         : $"获赠{OfficerData.ItemName(fruit)}。";
+                if (shop.Incoming is {} incoming && selected != TownShop.IncomingSlot)
+                    message += $"{OfficerData.ItemName(incoming.Id)}已入库。";
             }
             board.PlaySound(shop.Buying ? 9 : 10);
+            if (shop.Closed) { finishSale(message); return; }
             Refresh();
             status.Text = message;
         };

@@ -82,6 +82,7 @@ internal sealed partial class AftermathScene
     internal HashSet<int> Flags { get; }
     internal Dictionary<int,int> Variables { get; }
     internal ScriptWorld World { get; }
+    internal StoredItem? IncomingEquipment { get; private set; }
     internal BattleSession Owner => battle;
     internal bool Finished { get; private set; }
     private bool started;
@@ -231,11 +232,25 @@ internal sealed partial class AftermathScene
                     yield return op;
                     Finished = true;
                     yield break;
+                case 0x3b when a[1] is 255 or 65535:
+                    foreach (var piece in World.LeaveParty(a[0],Progress.Recruits))
+                    {
+                        IncomingEquipment = piece;
+                        yield return op;
+                        IncomingEquipment = null;
+                    }
+                    break;
                 case 0x3b:
                     World.Join(a,Progress.Recruits,ref random);
                     break;
                 case 0x3d:
-                    if ((uint)a[0] < 104) { World.GrantItem(a[0],a[1]); yield return op; }
+                    if ((uint)a[0] < 104)
+                    {
+                        IncomingEquipment = World.OfferGift(a[0],a[1]);
+                        yield return op;
+                        IncomingEquipment = null;
+                        World.RecordCollection(a[0]);
+                    }
                     break;
                 case 0x6f: World.RemoveItem(a[0]); break;
                 case 0x67:

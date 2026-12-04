@@ -476,10 +476,10 @@ public partial class Battlefield : VBoxContainer
         int choice = 0;
         foreach (var step in game!.Scene(e,() => choice))
         {
-            if (skipOpening && step.Kind is not (SceneOp.Move or SceneOp.Music or SceneOp.DuelClose or SceneOp.Choice or SceneOp.CellEffect))
+            if (skipOpening && step.Kind is not (SceneOp.Move or SceneOp.Music or SceneOp.DuelClose or SceneOp.Choice
+                or SceneOp.CellEffect or SceneOp.Reward or SceneOp.Spoils))
             {
-                if (step.Kind == SceneOp.Spoils) game.AwardSpoils(step.Spoils!);
-                else if (step.Kind == SceneOp.ResultBonus) game.ResultBonus();
+                if (step.Kind == SceneOp.ResultBonus) game.ResultBonus();
                 else game.ApplyStep(step);
                 continue;
             }
@@ -492,14 +492,21 @@ public partial class Battlefield : VBoxContainer
                     board.ScriptSound(step.Person,step.Value);
                     break;
                 case SceneOp.Reward:
-                    if (step.Person >= 0)
+                    if (!skipOpening && step.Person >= 0)
                     {
                         var recipient = game.Actor(step.Person);
                         FocusCell(recipient.Position);
                         await board.ShowReceivedItem(recipient,step.Value);
                     }
-                    game.ApplyStep(step);
-                    await Dialog("获得道具",$"得到了{game.ItemName(step.Value)}！");
+                    if (!skipOpening) await Dialog("获得道具",$"得到了{game.ItemName(step.Value)}！");
+                    if (game.World.OfferGift(step.Value,step.ItemLevel) is {} incoming) await ShowOverflowShop(game.World,incoming);
+                    else if (!skipOpening) await ShowStackLimit(game.World,step.Value);
+                    game.World.RecordCollection(step.Value);
+                    break;
+                case SceneOp.Spoils:
+                    var spoils = step.Spoils!;
+                    if (!skipOpening) await board.ShowSpoils(spoils);
+                    foreach (var piece in game.DistributeSpoils(spoils)) await ShowOverflowShop(game.World,piece);
                     break;
                 case SceneOp.Defeat:
                     game.ApplyStep(step);
@@ -607,11 +614,6 @@ public partial class Battlefield : VBoxContainer
                 case SceneOp.ResultBonus:
                     if (game!.ResultBonus() is string bonus) await Dialog("能力提升",bonus);
                     break;
-                case SceneOp.Spoils:
-                    var spoils = step.Spoils!;
-                    await board.ShowSpoils(spoils);
-                    game.AwardSpoils(spoils);
-                    break;
                 case SceneOp.FlashArea:
                     game!.ApplyStep(step);
                     await ShowGoalArea();
@@ -633,6 +635,9 @@ public partial class Battlefield : VBoxContainer
             Refresh();
         }
     }
+
+    private Task ShowStackLimit(ScriptWorld world,int item) => world.Inventory.Stacks.GetValueOrDefault(item) >= 255
+        ? Dialog("获得道具",$"注意！{game!.ItemName(item)}的数量已达到上限！") : Task.CompletedTask;
 
     private async Task<int> ScriptChoice(int person,string text,bool useMinimap = true)
     {

@@ -652,14 +652,20 @@ internal sealed partial class BattleSession
         new(baseGold + 700 + 100 * World.PartyLevel(),slots.Where(slot => (uint)slot.Id < 104)
             .Select(slot => World.RewardItem(slot.Id,slot.Level,World.Field(0,18)!.Value)).ToArray());
 
+    // Without a sale window, continue with the same outcome as closing each offer.
     public void AwardSpoils(BattleSpoils spoils)
     {
-        foreach (var piece in spoils.Items) World.RecordCollection(piece.Id);
+        foreach (var _ in DistributeSpoils(spoils)) { }
+    }
+
+    public IEnumerable<StoredItem> DistributeSpoils(BattleSpoils spoils)
+    {
         Gold = Math.Min(9999999, Gold + spoils.Gold);
         var lines = new List<string>{ $"酬金　{spoils.Gold}" };
         foreach (var piece in spoils.Items)
         {
-            World.Inventory.Receive(piece);
+            if (!World.Inventory.TryReceive(piece)) yield return piece;
+            World.RecordCollection(piece.Id);
             lines.Add(ItemName(piece.Id) + "　×1");
         }
         VictoryText = string.Join("\n",lines);

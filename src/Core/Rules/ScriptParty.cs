@@ -78,24 +78,25 @@ internal sealed partial class ScriptWorld
         return levels.Length == 0 ? 1 : Math.Max(1,levels.Sum()/levels.Length);
     }
 
+    internal IEnumerable<StoredItem> LeaveParty(int id,HashSet<int> members)
+    {
+        if ((uint)id >= 1024) yield break;
+        if (Field(id,16) == 0)
+            for (int slot = 0; slot < 3; slot++)
+            {
+                var item = WornItem(id,slot);
+                if (item.Id < 104 && !Inventory.TryReceive(item)) yield return item;
+                EquipSlot(id,slot,255,255,255);
+            }
+        SetField(id,16,255);
+        members.Remove(id);
+    }
+
     internal void Join(int[] a,HashSet<int> members,ref uint random)
     {
         int id = a[0];
         if ((uint)id >= 1024) return;
         bool joined = Field(id,16) == 0;
-        if (a[1] is 255 or 65535)
-        {
-            if (joined)
-                for (int slot = 0; slot < 3; slot++)
-                {
-                    var item = WornItem(id,slot);
-                    if (item.Id < 104) Inventory.Receive(item);
-                    EquipSlot(id,slot,255,255,255);
-                }
-            SetField(id,16,255);
-            members.Remove(id);
-            return;
-        }
         if (a[1] is not (0 or 1)) throw new InvalidDataException($"未知入队方式 {a[1]}。");
         if (!joined && a[1] == 0)
         {
@@ -159,11 +160,16 @@ internal sealed partial class ScriptWorld
         if (items[item*25+0x18] != 0) battle.SystemFile?.WriteByte(item+3,1);
     }
 
-    internal void GrantItem(int item,int level)
+    internal StoredItem? OfferGift(int item,int level)
     {
         var piece = RewardItem(item,level);
+        return Inventory.TryReceive(piece) ? null : piece;
+    }
+
+    internal void GrantItem(int item,int level)
+    {
+        OfferGift(item,level);
         RecordCollection(item);
-        Inventory.Receive(piece);
     }
 
     internal StoredItem WornItem(int person,int slot) => new(Field(person,20+3*slot)!.Value,
