@@ -201,6 +201,7 @@ internal static class OpeningChecks
         ElementStrategyChecks.Run(directory);
         RepeatedStrategyChecks.Run(directory);
         TownShopChecks.Run(directory);
+        WarehouseChecks.Run(directory);
         EightFormationsChecks.Run(directory);
         AilmentStrategyChecks.Run(directory);
         MagicStrategyChecks.Run(directory);

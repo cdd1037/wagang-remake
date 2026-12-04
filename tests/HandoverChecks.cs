@@ -15,8 +15,10 @@ internal static class HandoverChecks
         fan.Position = (1,2);
         recipient.Position = (2,3);
         battle.World.SetField(recipient.Data.PersonId,26,255);
-        battle.ScriptBag[47] = 2;
-        battle.ScriptBag[87] = 200;
+        var inventory = battle.World.Inventory;
+        battle.World.GrantItem(47,1);
+        battle.World.GrantItem(47,1);
+        inventory.Stacks[87] = 200;
         Check(!battle.CanHandover(fan),"Fan Hu's enable check omits 47 and consumables");
         void Command(BattleActor unit)
         {
@@ -45,9 +47,9 @@ internal static class HandoverChecks
         battle.World.SetField(0,26,64);
         battle.combat.RestoreHealth(0);
         Target(64);
-        battle.ScriptBag[53] = 198;
+        for (int i=0;i<198;i++) battle.World.GrantItem(53,1);
         Check(!battle.UseCommand(fan.Position).Completed && hero.Equipment(2) == 64 && !hero.Acted,"full warehouse preserves item and turn");
-        battle.ScriptBag.Remove(53);
+        while (inventory.RemoveFirst(53)) { }
         Check(battle.UseCommand(fan.Position).HandoverItemId == 64 && hero.Equipment(2) < 0 &&
             hero.HP == hero.MaxHP && battle.Rewards[64] == 1,"return equipped item to Fan Hu");
         battle.FinishPlayerAction();
@@ -58,15 +60,15 @@ internal static class HandoverChecks
         Target(47);
         Check(battle.ForecastAt(recipient.Position)?.Effect == "冲锋攻击","extended effect handover forecast");
         battle.Cancel();
-        Check(battle.ScriptBag[47] == 2 && !fan.Acted,"cancelling Fan Hu preserves the warehouse");
+        Check(battle.Rewards[47] == 2 && !fan.Acted,"cancelling Fan Hu preserves the warehouse");
         Target(47);
         Check(battle.UseCommand(recipient.Position).HandoverItemId == 47 && recipient.Equipment(2) == 47 &&
-            battle.ScriptBag[47] == 1,"Fan Hu gives one copy across a diagonal");
+            battle.Rewards[47] == 1,"Fan Hu gives one copy across a diagonal");
         battle.FinishPlayerAction();
         Command(recipient);
         Target(47);
         Check(battle.UseCommand(hero.Position).HandoverItemId == 47 && hero.Equipment(2) == 47 &&
-            recipient.Equipment(2) < 0 && battle.ScriptBag[47] == 1,"ordinary direct handover");
+            recipient.Equipment(2) < 0 && battle.Rewards[47] == 1,"ordinary direct handover");
         battle.FinishPlayerAction();
         string save = Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".wgb");
         try

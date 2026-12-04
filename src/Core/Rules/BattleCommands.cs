@@ -29,7 +29,7 @@ internal sealed partial class BattleSession
     public int ItemIcon(int id) => itemRecords[id*25+20];
     private int ItemValue(int id) => itemRecords[id*25+21];
     public IEnumerable<int> Consumables() =>
-        rewards.Where(p => p.Value > 0 && p.Key is >= 87 and <= 103).Select(p => p.Key).Order();
+        World.Inventory.Stacks.Where(p => p.Value > 0).Select(p => p.Key).Order();
     public string ItemEffect(int id) => ItemType(id) switch
     {
         63 => ItemValue(id) == 255 ? "恢复全部兵力" : $"恢复兵力 {ItemValue(id)}",
@@ -60,7 +60,7 @@ internal sealed partial class BattleSession
                 if (!CanHandover(actor) || !HandoverItems(actor).Contains(command.Id)) return "没有可交出的辅助装备。";
                 break;
             case BattleCommandKind.Item:
-                if (!CanUseItemType(command.Id) || rewards.GetValueOrDefault(command.Id) < 1) return "没有可使用的道具。";
+                if (!CanUseItemType(command.Id) || World.Inventory.Stacks.GetValueOrDefault(command.Id) < 1) return "没有可使用的道具。";
                 break;
             case BattleCommandKind.Strategy:
                 if ((actor.Status & 4) != 0) return "正处于穷计状态。";
@@ -132,12 +132,12 @@ internal sealed partial class BattleSession
                 break;
             case BattleCommandKind.Item:
                 if (!friendly) return new(false,"这是敌军部队。");
-                if (rewards.GetValueOrDefault(action.Id) < 1) return new(false,"没有可使用的道具。");
+                if (World.Inventory.Stacks.GetValueOrDefault(action.Id) < 1) return new(false,"没有可使用的道具。");
                 if (ItemGrowthRefusal(ItemType(action.Id),target) is {} refusal) return new(false,refusal);
                 string? effect = ApplyItem(action.Id,target);
                 if (effect == null) return new(false,"该项能力已经达到100，不能再提升了。");
                 itemOutcome = effect;
-                if (--rewards[action.Id] == 0) rewards.Remove(action.Id);
+                World.Inventory.RemoveFirst(action.Id);
                 actor.Face(actor.Position,dest);
                 result = $"{actor.Data.Name}使用{ItemName(action.Id)}\n{target.Data.Name}　{effect}";
                 break;

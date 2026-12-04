@@ -49,8 +49,7 @@ internal sealed partial class ScriptWorld
     internal bool InStory => pending != null;
     internal int Gold { get => pending == null ? battle.Gold : storyGold; set { if (pending == null) battle.SetScriptGold(value); else storyGold = Math.Clamp(value,0,9999999); } }
     private int storyGold;
-    private Dictionary<int,int>? storyBag;
-    internal void UseStoryItems(Dictionary<int,int> bag) => storyBag = bag;
+    internal PartyInventory Inventory { get; } = new();
     internal ScriptTables Tables { get; }
     internal EexMemory Memory { get; }
 
@@ -88,6 +87,7 @@ internal sealed partial class ScriptWorld
         speakers = source.speakers;
         this.values = values;
         pending = [];
+        Inventory.CopyFrom(source.Inventory);
         storyGold = source.Gold;
         Memory = new(values,ReadByte,Write);
     }
@@ -95,6 +95,7 @@ internal sealed partial class ScriptWorld
     internal ScriptWorld Fork(Dictionary<int,int> values) => new(this,values);
     internal void CommitFields(ScriptWorld destination)
     {
+        destination.Inventory.CopyFrom(Inventory);
         foreach (var (key,value) in pending!) destination.SetField(key.Person,key.Field,value);
     }
 
@@ -219,7 +220,7 @@ internal sealed partial class ScriptWorld
         int value;
         if (attr <= 6) value = Field(id,attr+2)!.Value;
         else if (attr == 7) value = inBattle ? Field(id,33) ?? 255 : 255;
-        else if (attr == 15 && id is >= 0x57 and <= 0x67) value = battle.Rewards.GetValueOrDefault(id);
+        else if (attr == 15 && id is >= 0x57 and <= 0x67) value = Inventory.Stacks.GetValueOrDefault(id);
         else return false;
         return Compare(value,a[2],a[3]);
     }
@@ -277,7 +278,9 @@ internal sealed partial class ScriptWorld
             return at == 0x4b422c ? (byte)battle.Map.Columns : at == 0x4b422d ? (byte)battle.Map.Rows : (byte)0;
         if (Tables.Contains(at)) return Tables.Read(at);
         if ((uint)(at-GoldAddress) < 4) return (byte)(Gold >> (8*(at-GoldAddress)));
-        if ((uint)(at-0x4b09db) < 17) return (byte)(storyBag ?? battle.ScriptBag).GetValueOrDefault(0x57+at-0x4b09db);
+        if ((uint)(at-PartyInventory.Address) < PartyInventory.Capacity*3)
+            return Inventory.ReadByte(at-PartyInventory.Address);
+        if ((uint)(at-0x4b09db) < 17) return (byte)Inventory.Stacks.GetValueOrDefault(0x57+at-0x4b09db);
         if ((uint)(at-0x4b09ec) < 64) return (byte)values.GetValueOrDefault(at,
             at == 0x4b09ec ? 1 : at >= 0x4b09f0 && (at & 3) < 2 ? 255 : 0);
         if ((uint)(at-AttackSlots) < 5 || (uint)(at-HelperAttackSlots) < 5)
@@ -343,17 +346,25 @@ internal sealed partial class ScriptWorld
         if ((Tables.Contains(at) && Tables.Contains(at+width-1)) ||
             (at >= AssassinationMark && (long)at+width <= AssassinationLink+115) ||
             (at >= 0x48b350 && (long)at+width <= 0x48b350+16*4) ||
-            (at >= 0x4b09db && (long)at+width <= 0x4b09ec+64) ||
+            (at >= PartyInventory.Address && (long)at+width <= 0x4b09ec+64) ||
             (at >= EexMemory.ByteVars && (long)at+width <= EexMemory.EV) ||
             (at >= 0x44c2de && (long)at+width <= 0x44c2e3) ||
             (at >= MapBuffer+1600 && (long)at+width <= MapBuffer+1600+battle.Map.Rows*battle.Map.Columns))
         {
             for (int i = 0; i < width; i++)
             {
+                int offset = at+i-PartyInventory.Address;
+                if ((uint)offset < PartyInventory.Capacity*3 && offset%3 == 0 && (byte)(value >> (8*i)) is >= 87 and < 255)
+                    throw new InvalidDataException("剧本写入的仓库武具编号无效。");
+            }
+            for (int i = 0; i < width; i++)
+            {
                 int b = (byte)(value >> (8*i));
-                if ((uint)(at+i-0x4b09db) < 17)
+                if ((uint)(at+i-PartyInventory.Address) < PartyInventory.Capacity*3)
+                    Inventory.WriteByte(at+i-PartyInventory.Address,b);
+                else if ((uint)(at+i-0x4b09db) < 17)
                 {
-                    var bag = storyBag ?? battle.ScriptBag;
+                    var bag = Inventory.Stacks;
                     int item = 0x57+at+i-0x4b09db;
                     if (b == 0) bag.Remove(item); else bag[item] = b;
                 }
@@ -390,7 +401,6 @@ internal sealed partial class BattleSession
                 u.Position.Y >= Math.Min(y1,y2) && u.Position.Y <= Math.Max(y1,y2)) yield return u;
     }
 
-    internal Dictionary<int,int> ScriptBag => rewards;
     internal void RefreshCombatClass(BattleActor actor,ReadOnlySpan<byte> cls) => combat.RefreshClass(actor.Data,cls);
 
     internal void SetNextScript(int value)

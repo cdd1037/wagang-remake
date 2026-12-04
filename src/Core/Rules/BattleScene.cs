@@ -33,4 +33,5 @@ internal enum SceneOp
 internal readonly record struct TerrainEdit(byte Patch,byte Terrain,bool Undo,bool WriteOnUndo);
 
 internal sealed record SceneStep(SceneOp Kind, int Person = -1, int X = -1, int Y = -1,
-    int Value = 0, string Text = "", int[]? Items = null,TerrainEdit? TerrainEdit = null);
+    int Value = 0, string Text = "", int[]? Items = null,TerrainEdit? TerrainEdit = null,
+    int ItemLevel = 0,BattleSpoils? Spoils = null);

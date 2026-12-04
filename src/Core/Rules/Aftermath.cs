@@ -75,7 +75,7 @@ internal sealed partial class AftermathScene
     private readonly BattleSession battle;
     private uint random;
     internal int Gold => World.Gold;
-    internal Dictionary<int,int> Items { get; }
+    internal Dictionary<int,int> Items => World.Inventory.Stacks;
     internal List<ChronicleEntry> History { get; } = [];
     internal uint RandomState => random;
     internal AftermathProgress Progress { get; }
@@ -102,7 +102,6 @@ internal sealed partial class AftermathScene
         if ((uint)number >= 200 || (number & 1) != 0) throw new InvalidDataException("当前剧本需要战场入口。");
         this.battle = battle;
         random = battle.ScriptRandomState;
-        Items = new(battle.Rewards);
         Progress = previous.Copy();
         if (previous.NextFile.HasValue) { Progress.Scene = 0; Progress.Source = []; Progress.View = null; }
         Progress.ScriptNumber = number;
@@ -111,7 +110,6 @@ internal sealed partial class AftermathScene
         Variables = new(variables);
         if (previous.NextFile.HasValue || previous.Source.Length == 0) Variables[ScriptWorld.ScenarioCounter] = number;
         World = battle.World.Fork(Variables);
-        World.UseStoryItems(Items);
         var file = battle.StoryFile(path,number);
         if (Progress.Source.Length != 0 && !Progress.Source.AsSpan().SequenceEqual(file.Digest))
             throw new InvalidDataException("存档使用的剧情剧本与当前目录不同。");
@@ -233,10 +231,10 @@ internal sealed partial class AftermathScene
                     Finished = true;
                     yield break;
                 case 0x3b:
-                    World.Join(a,Progress.Recruits,Items,ref random);
+                    World.Join(a,Progress.Recruits,ref random);
                     break;
                 case 0x3d:
-                    if ((uint)a[0] < 104) { BattleSession.GrantItem(Items,a[0]); yield return op; }
+                    if ((uint)a[0] < 104) { World.GrantItem(a[0],a[1]); yield return op; }
                     break;
                 case 0x6f: World.RemoveItem(a[0]); break;
                 case 0x67:
@@ -286,8 +284,6 @@ internal sealed partial class BattleSession
         foreach (var entry in story.History) entry.ApplyTo(Chronicle);
         Aftermath = story.Progress.Copy();
         Gold = story.Gold;
-        rewards.Clear();
-        foreach (var (id,count) in story.Items) rewards[id] = count;
         combat.RandomState = story.RandomState;
     }
 }

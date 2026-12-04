@@ -33,6 +33,37 @@ internal sealed partial class BattleSession
 internal sealed partial class AftermathScene
 {
     internal bool TownToolbar => World.Field(0xc02,27) != 0;
+    internal bool InventoryChanged { get; set; }
+    internal bool CanChangeEquipment => !started && WaitsForInput && TownToolbar && !Flags.Contains(0xf1);
+
+    internal bool CanWear(int person,StoredItem piece) => piece.Id is >= 0 and < 87 &&
+        World.CanEquip(person,World.Field(person,17)!.Value,piece.Id,World.ItemSlot(piece.Id));
+
+    internal bool Wear(int person,int index)
+    {
+        if (!CanChangeEquipment || !World.EquipmentParty().Contains(person)) return false;
+        var bag = World.Inventory;
+        var piece = bag.At(index);
+        if (!CanWear(person,piece)) return false;
+        int slot = World.ItemSlot(piece.Id);
+        var previous = World.WornItem(person,slot);
+        bag.ClearSlot(index);
+        if (previous.Id != 255) bag.Receive(previous);
+        World.EquipSlot(person,slot,piece.Id,piece.Level,piece.Experience);
+        InventoryChanged = true;
+        return true;
+    }
+
+    internal bool TakeOff(int person,int slot)
+    {
+        if (!CanChangeEquipment || (uint)slot > 2 || !World.EquipmentParty().Contains(person)) return false;
+        var piece = World.WornItem(person,slot);
+        if (piece.Id == 255 || World.Inventory.Equipment.Count() >= PartyInventory.Capacity) return false;
+        World.Inventory.Receive(piece);
+        World.EquipSlot(person,slot,255,0,0);
+        InventoryChanged = true;
+        return true;
+    }
     internal bool CanShop(bool buying) => !started && WaitsForInput && TownToolbar &&
         !Flags.Contains(buying ? 0xf2 : 0xf3);
 
@@ -44,9 +75,10 @@ internal sealed partial class AftermathScene
         return new(this,buying,stock.Merchant,stock.Items);
     }
 
-    // A confirmed trade is a checkpoint in the same town, with no click or sortie event.
-    internal void FinishShopping(TownView? view)
+    // Town inventory changes commit at the same checkpoint without consuming a scripted event.
+    internal void FinishInventoryChanges(TownView? view)
     {
+        if (!InventoryChanged || started) return;
         Progress.View = view;
         started = true;
         Finished = true;
@@ -58,7 +90,6 @@ internal sealed class TownShop(AftermathScene scene,bool buying,int merchant,int
 {
     internal int Merchant => merchant;
     internal bool Buying => buying;
-    internal bool Changed { get; private set; }
     internal int Cash => scene.Gold;
     internal IEnumerable<int> Items => buying ? stock : scene.Items.Where(p => p.Key is >= 87 and <= 103 && p.Value > 0)
         .Select(p => p.Key).Order();
@@ -82,7 +113,7 @@ internal sealed class TownShop(AftermathScene scene,bool buying,int merchant,int
         int remaining = Held(item)+quantity;
         if (remaining == 0) scene.Items.Remove(item); else scene.Items[item] = remaining;
         scene.World.Gold = (int)Math.Clamp(Cash-(long)quantity*Price(item),0,9999999);
-        Changed = true;
+        scene.InventoryChanged = true;
         return true;
     }
 }

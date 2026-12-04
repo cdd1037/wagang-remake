@@ -190,9 +190,9 @@ public partial class Battlefield
             var button = name == "出征" ? GetNode<Button>("%TownSortie") : commands.GetNodeOrNull<Button>(name);
             if (button == null)
             {
-                bool trade = name is "买进" or "卖出";
-                button = new Button { Name = name,Disabled = !trade,TooltipText = trade ? name : $"{name}（尚未接入）" };
-                if (trade) button.Pressed += () => townInput?.TrySetResult(name == "买进" ? BuyAction : SellAction);
+                int action = name switch { "买进" => BuyAction,"卖出" => SellAction,_ => EquipAction };
+                button = new Button { Name = name,TooltipText = name };
+                button.Pressed += () => townInput?.TrySetResult(action);
                 commands.AddChild(button);
             }
             button.CustomMinimumSize = new(50,50);

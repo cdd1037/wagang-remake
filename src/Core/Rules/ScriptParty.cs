@@ -78,7 +78,7 @@ internal sealed partial class ScriptWorld
         return levels.Length == 0 ? 1 : Math.Max(1,levels.Sum()/levels.Length);
     }
 
-    internal void Join(int[] a,HashSet<int> members,Dictionary<int,int> bag,ref uint random)
+    internal void Join(int[] a,HashSet<int> members,ref uint random)
     {
         int id = a[0];
         if ((uint)id >= 1024) return;
@@ -88,8 +88,8 @@ internal sealed partial class ScriptWorld
             if (joined)
                 for (int slot = 0; slot < 3; slot++)
                 {
-                    int item = Field(id,20+3*slot)!.Value;
-                    if (item < 104) bag[item] = bag.GetValueOrDefault(item)+1;
+                    var item = WornItem(id,slot);
+                    if (item.Id < 104) Inventory.Receive(item);
                     EquipSlot(id,slot,255,255,255);
                 }
             SetField(id,16,255);
@@ -128,12 +128,7 @@ internal sealed partial class ScriptWorld
     internal bool RemoveItem(int item)
     {
         if ((uint)item >= 104) return false;
-        var bag = storyBag ?? battle.ScriptBag;
-        if (bag.GetValueOrDefault(item) > 0)
-        {
-            if (--bag[item] == 0) bag.Remove(item);
-            return true;
-        }
+        if (Inventory.RemoveFirst(item)) return true;
         if (item >= 0x57) return false;
         for (int person = 0; person < 1024; person++)
         {
@@ -147,6 +142,25 @@ internal sealed partial class ScriptWorld
         }
         return false;
     }
+
+    internal StoredItem RewardItem(int item,int level,int? officerLevel = null)
+    {
+        int type = items[item*25+17];
+        if (type >= 18) return new(item,255,255);
+        bool treasure = (type & 1) != 0;
+        int maximum = treasure ? 10 : 3;
+        int rank = level is 0 or 65535 ? CombatGear.IssueLevel(treasure,officerLevel ?? PartyLevel())
+            : Math.Min((byte)level,maximum);
+        return new(item,rank,rank == maximum ? 255 : 0);
+    }
+
+    internal void GrantItem(int item,int level) => Inventory.Receive(RewardItem(item,level));
+
+    internal StoredItem WornItem(int person,int slot) => new(Field(person,20+3*slot)!.Value,
+        slot < 2 ? Field(person,21+3*slot)!.Value : 255,slot < 2 ? Field(person,22+3*slot)!.Value : 255);
+
+    internal IEnumerable<int> EquipmentParty() => Enumerable.Range(0,32).Select(i => (int)native.ByteAt(0x4dbdb0+i))
+        .Where(person => Field(person,16) == 0);
 
     private void RecruitGear(int id,int slot,int level)
     {
@@ -163,7 +177,7 @@ internal sealed partial class ScriptWorld
         }
     }
 
-    private void EquipSlot(int id,int slot,int item,int level,int xp)
+    internal void EquipSlot(int id,int slot,int item,int level,int xp)
     {
         int field = 20+slot*3;
         SetField(id,field,item);
@@ -175,13 +189,14 @@ internal sealed partial class ScriptWorld
     internal bool CanEquip(int id,int cls,int item,int slot)
     {
         int kind = items[item*25+17];
-        int category = kind < 14 ? 0 : kind < 18 ? 1 : kind is < 63 or > 80 ? 2 : 3;
-        if (category != slot) return false;
+        if (ItemSlot(item) != slot) return false;
         if (slot < 2) return id == Memory.Variable(3979) || classes[cls*27+9+kind] != 0;
         int family = cls <= 38 ? cls/3 : cls-26, restriction = items[item*25+23];
         return id != 11 && (restriction == 255 || restriction == family ||
             (item == 76 && family is 8 or 9 or 18 or 24));
     }
+
+    internal int ItemSlot(int item) => items[item*25+17] switch { < 14 => 0, < 18 => 1, < 63 or > 80 => 2, _ => 3 };
 
     internal void ChangeClass(int id,int cls)
     {
@@ -209,7 +224,7 @@ internal sealed partial class ScriptWorld
             if (rank is 0 or 65535)
             {
                 int level = Field(id,18)!.Value;
-                rank = max == 10 ? level/7+1 : level < 48 ? level%18/6+1 : 3;
+                rank = CombatGear.IssueLevel(max == 10,level);
             }
             rank = Math.Min(rank,max);
             EquipSlot(id,slot,item,rank,rank == max ? 255 : 0);

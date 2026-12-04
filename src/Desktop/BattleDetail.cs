@@ -6,7 +6,7 @@ namespace Wagang.Desktop;
 
 internal static class BattleDetail
 {
-    public static void Item(Window owner,BattleChromeArt art,OfficerRecords records,int id)
+    public static void Item(Window owner,BattleChromeArt art,OfficerRecords records,int id,int? level = null,int experience = 0)
     {
         var layout = art.Layout(167);
         var dialog = Open(owner,layout,"道具情报");
@@ -16,7 +16,15 @@ internal static class BattleDetail
         layout.Text(1023,records.ItemKind(id));
         layout.Text(1018,price < 0 ? "---" : price.ToString());
         layout.Text(1025,records.ItemUse(id));
-        layout.Text(1455,records.ItemMagnitude(id,null));
+        layout.Text(1455,records.ItemMagnitude(id,level));
+        if (level.HasValue)
+        {
+            layout.Text(1451,"Lv");
+            layout.Text(1452,level.Value.ToString());
+            layout.Text(1453,"Exp");
+            int maximum = 100+(records.IsTreasure(id) ? 50 : 0)+(level == 9 ? 100 : 0);
+            layout.Meter(art,1381,experience,maximum,5);
+        }
         layout.Frame(layout.Bounds(1070));
         layout.Text(1070,records.Text(id),true);
         // Each column of static family names is enabled by its class equipment permission.

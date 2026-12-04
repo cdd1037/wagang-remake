@@ -36,11 +36,13 @@ internal sealed class CombatGear
             }
             if (id < 0 || id >= 104) continue;
             ids[slot] = id;
-            levels[slot] = IsTreasure(slot) ? Math.Min(unit.Level/7 + 1,10)
-                : unit.Level >= 48 ? 3 : unit.Level%18/6 + 1;
+            levels[slot] = IssueLevel(IsTreasure(slot),unit.Level);
         }
         if (unit.Accessory is >= 0 and < 104) ids[2] = unit.Accessory;
     }
+
+    internal static int IssueLevel(bool treasure,int officerLevel) => treasure ? Math.Min(officerLevel/7+1,10)
+        : officerLevel >= 48 ? 3 : officerLevel%18/6+1;
 
     internal void Write(BinaryWriter writer)
     {
@@ -88,10 +90,10 @@ internal sealed class CombatGear
     private int Field(int slot, int offset) => items[ids[slot]*25 + offset];
     private bool IsTreasure(int slot) => (Field(slot,17) & 1) != 0;
 
-    private int SpecialValue(int slot)
+    private int SpecialValue(int item,int level)
     {
-        int scale = Field(slot,18) switch { 24 or 25 or 26 => levels[slot]+1, 85 => levels[slot]+4, _ => 1 };
-        return Field(slot,22)*scale;
+        int scale = items[item*25+18] switch { 24 or 25 or 26 => level+1, 85 => level+4, _ => 1 };
+        return items[item*25+22]*scale;
     }
 
     public int? Effect(int effect)
@@ -99,7 +101,7 @@ internal sealed class CombatGear
         int? value = null;
         for (int slot = 0; slot < 2; slot++)
             if (ids[slot] >= 0 && IsTreasure(slot) && Field(slot,18) == effect)
-                value = SpecialValue(slot) & 255;
+                value = SpecialValue(ids[slot],levels[slot]) & 255;
         return ids[2] >= 0 && Field(2,17) == effect ? Field(2,21) : value;
     }
 
@@ -109,20 +111,21 @@ internal sealed class CombatGear
         28 => 4, 20 or 29 => 5, 30 => 6, 32 => 7, 31 => 8, _ => -1
     };
 
-    public int Bonus(int stat)
+    internal int ItemBonus(int item,int level,int slot,int stat)
     {
-        int result = 0;
-        for (int slot = 0; slot < 2; slot++)
-        {
-            if (ids[slot] < 0) continue;
-            if (BonusStat(Field(slot,17)) == stat)
-                result += Math.Min(255, Field(slot,21) + (levels[slot]-1)*Field(slot,23));
-            if (IsTreasure(slot) && Field(slot,18) >= 18 && BonusStat(Field(slot,18)) == stat)
-                result += SpecialValue(slot);
-        }
-        if (ids[2] >= 0 && BonusStat(Field(2,17)) == stat) result += Field(2,21);
-        return result;
+        if (item is < 0 or 255) return 0;
+        int row = 25*item, kind = items[row+17];
+        int bonus = 0;
+        if (BonusStat(kind) == stat)
+            bonus = slot == 2 ? items[row+21] : Math.Min(255,items[row+21]+(level-1)*items[row+23]);
+        int effect = items[row+18];
+        if (slot < 2 && (kind & 1) != 0 && effect >= 18 && BonusStat(effect) == stat)
+            bonus += SpecialValue(item,level);
+        return bonus;
     }
+
+    public int Bonus(int stat) => ItemBonus(ids[0],levels[0],0,stat) + ItemBonus(ids[1],levels[1],1,stat)
+        + ItemBonus(ids[2],levels[2],2,stat);
 
     public int EquippedStat(int stat,int baseValue)
     {

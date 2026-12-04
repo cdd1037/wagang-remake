@@ -6,7 +6,7 @@ using Cell = (int X, int Y);
 
 namespace Wagang.Rules;
 
-internal sealed record BattleSpoils(int Gold,int[] Items);
+internal sealed record BattleSpoils(int Gold,StoredItem[] Items);
 
 internal readonly record struct TerrainChange(Cell Cell,byte Patch,byte Before,byte After);
 
@@ -90,8 +90,7 @@ internal sealed partial class BattleSession
     public BattleOutcome Outcome { get; private set; }
     public bool Stopped => Outcome != BattleOutcome.InProgress;
     public HashSet<int> Flags { get; } = new();
-    public IReadOnlyDictionary<int, int> Rewards => rewards;
-    private readonly Dictionary<int, int> rewards = new();
+    public IReadOnlyDictionary<int,int> Rewards => World.Inventory.Counts();
     private readonly MovementRange movement;
     internal readonly OpeningCombat combat;
     private readonly Dictionary<int,BattleActor> byId;
@@ -624,7 +623,7 @@ internal sealed partial class BattleSession
                 RepeatGoalFlash = area[4] is 0 or 0xffff;
                 break;
             case SceneOp.Chronicle: ChronicleEntry.FromScript(step.Value,step.Text).ApplyTo(Chronicle); break;
-            case SceneOp.Reward: GrantItem(rewards,step.Value); break;
+            case SceneOp.Reward: World.GrantItem(step.Value,step.ItemLevel); break;
             case SceneOp.RestoreParty:
                 foreach (var a in Actors.Where(a=>a.Active))
                 {
@@ -647,24 +646,18 @@ internal sealed partial class BattleSession
         return $"{hero.Data.Name}　{names[bonus.Stat]}提升 {bonus.Amount}";
     }
 
-    public BattleSpoils PrepareSpoils(int baseGold, int[] slots) =>
-        new(baseGold + 700 + 100 * World.PartyLevel(),
-            slots.Where(id => (uint)id < itemRecords.Length / 25).ToArray());
-
-    internal static void GrantItem(Dictionary<int,int> bag,int item)
-    {
-        int count = bag.GetValueOrDefault(item);
-        if (item < 87 || count < 255) bag[item] = count+1;
-    }
+    public BattleSpoils PrepareSpoils(int baseGold,(int Id,int Level)[] slots) =>
+        new(baseGold + 700 + 100 * World.PartyLevel(),slots.Where(slot => (uint)slot.Id < 104)
+            .Select(slot => World.RewardItem(slot.Id,slot.Level,World.Field(0,18)!.Value)).ToArray());
 
     public void AwardSpoils(BattleSpoils spoils)
     {
         Gold = Math.Min(9999999, Gold + spoils.Gold);
         var lines = new List<string>{ $"酬金　{spoils.Gold}" };
-        foreach (int id in spoils.Items)
+        foreach (var piece in spoils.Items)
         {
-            GrantItem(rewards,id);
-            lines.Add(ItemName(id) + "　×1");
+            World.Inventory.Receive(piece);
+            lines.Add(ItemName(piece.Id) + "　×1");
         }
         VictoryText = string.Join("\n",lines);
     }

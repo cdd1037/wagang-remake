@@ -176,13 +176,14 @@ public partial class Battlefield
         var rows = new List<(int Id,string Name,string Effect,int Number,bool Enabled,int Icon)>();
         if (handover)
         {
+            var counts = game.Rewards;
             foreach (int id in game.HandoverItems(actor))
-                rows.Add((id,game.ItemName(id),OfficerData.ItemUse(id),game.Rewards[id],true,game.ItemIcon(id)));
+                rows.Add((id,game.ItemName(id),OfficerData.ItemUse(id),counts[id],true,game.ItemIcon(id)));
         }
         else if (isItem)
         {
             foreach (int id in game.Consumables())
-                rows.Add((id,game.ItemName(id),game.ItemEffect(id),game.Rewards[id],BattleSession.CanUseItemType(id),game.ItemIcon(id)));
+                rows.Add((id,game.ItemName(id),game.ItemEffect(id),game.World.Inventory.Stacks[id],BattleSession.CanUseItemType(id),game.ItemIcon(id)));
         }
         else
         {

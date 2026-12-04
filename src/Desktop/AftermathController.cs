@@ -36,15 +36,18 @@ public partial class Battlefield
                 {
                     clicked = await PickTownAction(storyScene);
                     if (clicked == LeaveTownView) break;
-                    if (clicked is BuyAction or SellAction)
+                    if (clicked is BuyAction or SellAction or EquipAction)
                     {
-                        var shop = storyScene.OpenShop(clicked == BuyAction);
-                        try { await ShowTownShop(storyScene,shop); }
+                        try
+                        {
+                            if (clicked == EquipAction) await ShowTownEquipment(storyScene);
+                            else await ShowTownShop(storyScene,storyScene.OpenShop(clicked == BuyAction));
+                        }
                         finally
                         {
-                            if (shop.Changed) storyScene.FinishShopping(board.CaptureTown());
+                            if (storyScene.InventoryChanged) storyScene.FinishInventoryChanges(board.CaptureTown());
                         }
-                        if (shop.Changed) storyScene = battle.BeginStory(directory);
+                        if (storyScene.InventoryChanged) storyScene = battle.BeginStory(directory);
                         continue;
                     }
                 }
@@ -83,7 +86,7 @@ public partial class Battlefield
         }
     }
 
-    private const int LeaveTownView = -2, SortieAction = -3, BuyAction = -4, SellAction = -5;
+    private const int LeaveTownView = -2, SortieAction = -3, BuyAction = -4, SellAction = -5, EquipAction = -6;
     private TaskCompletionSource<int>? townInput;
 
     private async Task<int> PickTownAction(AftermathScene scene)

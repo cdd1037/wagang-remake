@@ -54,7 +54,6 @@ internal sealed partial class BattleSession
         World.CopyCampaignTo(next.World,persons);
         next.Flags.UnionWith(Flags.Where(flag => flag >= 256));
         next.Gold = Gold;
-        foreach (var p in rewards) next.rewards.Add(p.Key,p.Value);
         next.Chronicle.AddRange(Chronicle);
         next.combat.RandomState = combat.RandomState;
         next.Aftermath = new AftermathProgress
@@ -118,6 +117,7 @@ internal sealed partial class ScriptWorld
 {
     internal void CopyCampaignTo(ScriptWorld next,IReadOnlyList<int> party)
     {
+        next.Inventory.CopyFrom(Inventory);
         foreach (var (key,value) in values)
         {
             if (key is ActingPerson or CombatPerson or ScenarioCounter || (uint)(key-Units) < 115*36 || (uint)(key-AttackSlots) < 5 ||

@@ -37,7 +37,7 @@ internal static class RecoveryChecks
 
         game.World.SetField(24,26,81);
         game.World.Memory.Set(3223,3);
-        game.ScriptBag[87] = 1;
+        game.World.Inventory.Stacks[87] = 1;
         game.combat.ChangeMagic(24,255);
         enemy.Status = 0;
         int mp = archer.MP;

@@ -13,7 +13,7 @@ public partial class Battlefield
     {
         var battle = game!;
         var world = storyScene?.World ?? battle.World;
-        var bag = storyScene?.Items.AsEnumerable() ?? battle.Rewards;
+        var bag = world.Inventory;
         var records = OfficerData;
         var tabs = new TabContainer();
         var icons = new Dictionary<int,Texture2D?>();
@@ -31,14 +31,16 @@ public partial class Battlefield
             tabs.AddChild(list);
             list.CreateItem();
             DialogLayout.BindReportRows(list,(item,_) =>
-                BattleDetail.Item(list.GetWindow(),chromeArt!,records,item.GetMetadata(0).AsInt32()));
+                BattleDetail.Item(list.GetWindow(),chromeArt!,records,item.GetMetadata(0).AsInt32(),
+                    item.GetMetadata(1).VariantType == Variant.Type.Int ? item.GetMetadata(1).AsInt32() : null,
+                    item.GetMetadata(2).AsInt32()));
             return list;
         }
 
         var gear = List("武具一览",["名称","持有者","属性","效果","Lv","Exp","特殊效果"],[104,76,48,56,36,44,66]);
         var items = List("道具一览",["名称","库存","功效","效果"],[108,44,120,56]);
 
-        void Row(Tree list,int id,params ReadOnlySpan<string> values)
+        TreeItem Row(Tree list,int id,params ReadOnlySpan<string> values)
         {
             var item = list.CreateItem(list.GetRoot());
             StripeRow(list,item,item.GetIndex());
@@ -49,21 +51,23 @@ public partial class Battlefield
                 icons[icon] = texture = OriginalArt.Bitmap(records.ItemIcons.Read(2,100+2*icon),keyIndexZero:true);
             if (texture != null) item.SetIcon(0,texture);
             for (int i=0;i<values.Length;i++) item.SetText(i+1,values[i]);
+            return item;
         }
 
         void Gear(int id,string owner,int? level,int? exp)
         {
-            int type = battle.ItemType(id);
-            Row(gear,id,owner,records.ItemKind(id),records.ItemMagnitude(id,level),
+            var row = Row(gear,id,owner,records.ItemKind(id),records.ItemMagnitude(id,level),
                 level?.ToString() ?? "--",exp == 255 ? "MAX" : exp?.ToString() ?? "--",
-                type < 18 && (type & 1) != 0 ? "有" : "无");
+                records.IsTreasure(id) ? "有" : "无");
+            if (level is int rank) row.SetMetadata(1,rank);
+            row.SetMetadata(2,exp ?? 0);
         }
-        foreach (var (id,count) in bag.Where(pair => pair.Value > 0).OrderBy(pair => pair.Key))
+        foreach (var (id,count) in bag.Stacks.Where(pair => pair.Value > 0).OrderBy(pair => pair.Key))
+            Row(items,id,count.ToString(),records.ItemUse(id),records.ItemMagnitude(id,null));
+        foreach (var piece in bag.Equipment.OrderBy(piece => piece.Id))
         {
-            if (id is >= 87 and <= 103)
-                Row(items,id,count.ToString(),records.ItemUse(id),records.ItemMagnitude(id,null));
-            else if ((uint)id < 104)
-                Gear(id,count > 1 ? $"仓库 ×{count}" : "仓库",null,null);
+            bool grows = battle.ItemType(piece.Id) < 18;
+            Gear(piece.Id,"仓库",grows ? piece.Level : null,grows ? piece.Experience : null);
         }
         var party = world.PartyMembers().ToArray();
         for (int slot=0;slot<3;slot++)
@@ -76,8 +80,7 @@ public partial class Battlefield
         }
         var layout = chromeArt!.Layout(325);
         layout.Place(layout.Bounds(1029),tabs);
-        int stored = bag.Where(entry => entry.Key is >= 0 and < 87 && entry.Value > 0).Sum(entry => entry.Value);
-        layout.Text(2000,$"{stored}/200",align:HorizontalAlignment.Center);
+        layout.Text(2000,$"{bag.Equipment.Count()}/{PartyInventory.Capacity}",align:HorizontalAlignment.Center);
         return ShowReport(layout);
     }
 

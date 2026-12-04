@@ -75,6 +75,7 @@ internal sealed class OfficerRecords
         return restriction == 255 || restriction == family || (id == 76 && family is 8 or 9 or 18 or 24);
     }
     public int ItemIcon(int id) => items[id * 25 + 20];
+    public bool IsTreasure(int id) => items[id*25+17] < 18 && (items[id*25+17] & 1) != 0;
     public string ItemKind(int id)
     {
         int type = items[id*25+17];

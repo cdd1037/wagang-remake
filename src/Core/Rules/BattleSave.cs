@@ -53,7 +53,8 @@ internal sealed partial class BattleSession
             foreach (var (k,v) in values.OrderBy(p => p.Key)) { w.Write(k); w.Write(v); }
         }
         Map(variables);
-        Map(rewards);
+        Map(World.Inventory.Stacks);
+        World.Inventory.WriteEquipment(w);
         w.Write(ExitCells.Count);
         foreach (var (x,y) in ExitCells.Order()) { w.Write(x); w.Write(y); }
         w.Write(TerrainChanges.Count);
@@ -89,7 +90,7 @@ internal sealed partial class BattleSession
 
     public static BattleSession FromSave(string directory,string path)
     {
-        using var stream = new MemoryStream(BattleSaveFile.Read(path), writable: false);
+        using var stream = new MemoryStream(BattleSaveFile.Read(path,out int version), writable: false);
         using var r = new BinaryReader(stream);
         int number = r.ReadInt32(), count = r.ReadInt32();
         if ((number is < 1 or >= 200 || (number & 1) == 0) || count < 0 || count > 15 || (count == 0) != (number == 1))
@@ -106,7 +107,7 @@ internal sealed partial class BattleSession
         var next = new BattleSession(directory,number,party,OpeningEvents.LoadCampaign(directory,number));
         if (!r.ReadBytes(32).AsSpan().SequenceEqual(next.originalDigest))
             throw new InvalidDataException("存档使用的战场剧本或原版规则数据与当前目录不同。");
-        next.ReadState(r);
+        next.ReadState(r,version);
         next.Outcome = (BattleOutcome)r.ReadByte();
         next.Phase = (OpeningPhase)r.ReadByte();
         if (!Enum.IsDefined(next.Outcome) || !Enum.IsDefined(next.Phase) || !next.CanSave)
@@ -117,7 +118,7 @@ internal sealed partial class BattleSession
         return next;
     }
 
-    private void ReadState(BinaryReader r)
+    private void ReadState(BinaryReader r,int version)
     {
         int Number(int min,int max)
         {
@@ -143,7 +144,17 @@ internal sealed partial class BattleSession
         }
         ReadMap(variables);
         World.Tables.FillUnassignedSkillHolders();
-        ReadMap(rewards);
+        var stacks = World.Inventory.Stacks;
+        ReadMap(stacks);
+        foreach (var (id,count) in stacks.ToArray())
+        {
+            if ((uint)id >= 104 || count < 0 || (version >= 9 && id < 87))
+                throw new InvalidDataException("存档中的库存记录无效。");
+            if (id >= 87) continue;
+            World.Inventory.ImportEquipment(World.RewardItem(id,1),count);
+            stacks.Remove(id);
+        }
+        if (version >= 9) World.Inventory.ReadEquipment(r);
         int exits = Number(0,Map.Columns*Map.Rows);
         for (int i = 0; i < exits; i++) ExitCells.Add(ReadCell());
         int changes = Number(0,65536);

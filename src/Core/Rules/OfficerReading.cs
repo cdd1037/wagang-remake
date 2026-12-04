@@ -50,6 +50,16 @@ internal sealed class OfficerReading
     internal int Stat(int i) => Unit?.Stat(i) ?? BaseStat(i);
     internal int RawStat(int i) => Field(9+i);
     internal int Equipment(int slot) => Field(20+slot*3);
+    internal int EquipmentChange(int slot,StoredItem piece,int stat)
+    {
+        // 0x4692FD converts and rounds each item's percentage before taking the difference.
+        int Contribution(int id,int level)
+        {
+            int bonus = gear!.ItemBonus(id,level,slot,stat);
+            return stat is 3 or 4 ? Field(2+stat)*bonus/100 : bonus;
+        }
+        return Contribution(piece.Id,piece.Level)-Contribution(Equipment(slot),EquipmentLevel(slot));
+    }
     internal int EquipmentLevel(int slot) => slot < 2 ? Field(21+slot*3) : 0;
     internal int EquipmentExperience(int slot) => Field(22+slot*3);
     internal int EquipmentNextLevel(int slot) => Unit?.EquipmentNextLevel(slot) ?? gear!.NextLevel(slot);

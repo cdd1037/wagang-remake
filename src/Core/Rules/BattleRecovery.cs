@@ -19,7 +19,7 @@ internal sealed partial class BattleSession
     private void PlanStrategyBuns(BattleStrategy spell,StrategyPass pass)
     {
         if (spell.Id == 62) return; // 暝思 pays HP as a cost.
-        int stock = rewards.GetValueOrDefault(BunItem);
+        int stock = World.Inventory.Stacks.GetValueOrDefault(BunItem);
         foreach (var hit in pass.SettlementOrder)
         {
             var unit = hit.Unit;

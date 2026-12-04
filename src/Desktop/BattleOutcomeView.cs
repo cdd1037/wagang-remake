@@ -313,7 +313,7 @@ public partial class BattleBoard
         float top = middle-size+(award.Items.Length < 3 ? 96 : 0);
         for (int i=0;i<revealedItems;i++)
         {
-            int id = award.Items[i];
+            int id = award.Items[i].Id;
             var rect = new Rect2(center.X-120,top+i*96,240,48);
             Chrome.DrawTiledPanel(this,rect);
             DrawTexture(effects.Item(id),rect.Position+new Vector2(16,8));

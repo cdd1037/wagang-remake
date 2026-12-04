@@ -27,7 +27,7 @@ internal static class BattleFixture
                     choice = answer;
                     break;
                 case SceneOp.ResultBonus: game.ResultBonus(); break;
-                case SceneOp.Spoils: game.AwardSpoils(game.PrepareSpoils(step.Value,step.Items!)); break;
+                case SceneOp.Spoils: game.AwardSpoils(step.Spoils!); break;
                 default: game.ApplyStep(step); break;
             }
         }

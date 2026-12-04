@@ -32,7 +32,7 @@ internal static class TownShopChecks
         var seller = scene.OpenShop(false);
         Check(seller.Price(87) == regular*3/4 && seller.Trade(87,3),"sales keep their regular price");
         int expected = cash-2*price+3*seller.Price(87);
-        scene.FinishShopping(scene.Progress.View);
+        scene.FinishInventoryChanges(scene.Progress.View);
         Check(battle.Aftermath.Scene == 1 && battle.Gold == expected && battle.Rewards[87] == 96 &&
             !shop.Trade(87,1),"closing the shop commits the trade without consuming a town event");
         string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".wgb");
@@ -43,8 +43,8 @@ internal static class TownShopChecks
             Check(loaded.BeginStory(directory).Items[87] == 96 && loaded.Gold == expected,"trade survives a town checkpoint");
         }
         finally { File.Delete(path); }
-        battle.ScriptBag[87] = 255;
-        battle.AwardSpoils(new(0,[87]));
+        battle.World.Inventory.Stacks[87] = 255;
+        battle.AwardSpoils(new(0,[new(87,255,255)]));
         Check(battle.Rewards[87] == 255 && battle.Gold == expected,"a capped scenario reward preserves cash and stock");
 
         for (int person=0; person<26; person++) battle.World.SetField(person,16,255);

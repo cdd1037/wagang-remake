@@ -474,7 +474,7 @@ public partial class Battlefield : VBoxContainer
         {
             if (skipOpening && step.Kind is not (SceneOp.Move or SceneOp.Music or SceneOp.DuelClose or SceneOp.Choice or SceneOp.CellEffect))
             {
-                if (step.Kind == SceneOp.Spoils) game.AwardSpoils(game.PrepareSpoils(step.Value,step.Items!));
+                if (step.Kind == SceneOp.Spoils) game.AwardSpoils(step.Spoils!);
                 else if (step.Kind == SceneOp.ResultBonus) game.ResultBonus();
                 else game.ApplyStep(step);
                 continue;
@@ -604,7 +604,7 @@ public partial class Battlefield : VBoxContainer
                     if (game!.ResultBonus() is string bonus) await Dialog("能力提升",bonus);
                     break;
                 case SceneOp.Spoils:
-                    var spoils = game!.PrepareSpoils(step.Value,step.Items!);
+                    var spoils = step.Spoils!;
                     await board.ShowSpoils(spoils);
                     game.AwardSpoils(spoils);
                     break;

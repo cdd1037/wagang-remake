@@ -63,13 +63,13 @@ internal static class OfficerTalentChecks
         town.SetField(10,16,255);
         uint seed = 1, expected = seed;
         int lucky = OpeningCombat.ScriptRoll(ref expected,5);
-        town.Join([10,0,0],[],[],ref seed);
+        town.Join([10,0,0],[],ref seed);
         int cls = town.Field(10,17)!.Value;
         int levels = town.Field(10,18)!.Value;
         var control = world.Fork([]);
         control.SetField(10,16,255);
         uint other = Enumerable.Range(2,100).Select(i => (uint)i).First(s => OpeningCombat.ScriptRoll(ref s,5) != lucky);
-        control.Join([10,0,0],[],[],ref other);
+        control.Join([10,0,0],[],ref other);
         Check(seed == expected && levels > 0 && control.Field(10,17) == cls &&
             town.Field(10,2+lucky)-control.Field(10,2+lucky) == levels,
             "recruiting Sheng rolls once and carries the lucky stat through all starting levels");

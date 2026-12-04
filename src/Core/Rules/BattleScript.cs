@@ -227,7 +227,7 @@ internal static class BattleScript
                     if ((uint)a[0] < 104)
                     {
                         var recipient = a[2] is 0 or 0xffff ? null : battle.RewardRecipient(a[3]);
-                        yield return new(SceneOp.Reward,Person:recipient?.Data.PersonId ?? -1,Value:a[0]);
+                        yield return new(SceneOp.Reward,Person:recipient?.Data.PersonId ?? -1,Value:a[0],ItemLevel:a[1]);
                     }
                     break;
                 case 0x49: break; // The 0x59 reward screen has already closed.
@@ -271,7 +271,7 @@ internal static class BattleScript
                         yield return new(SceneOp.Action,a[0],a[2],a[3],a[1]);
                     break;
                 case 0x51: yield return new(SceneOp.RestoreParty); break;
-                case 0x59: yield return new(SceneOp.Spoils,Value:a[0],Items:[a[1],a[3],a[5]]); break;
+                case 0x59: yield return new(SceneOp.Spoils,Spoils:battle.PrepareSpoils(a[0],[(a[1],a[2]),(a[3],a[4]),(a[5],a[6])])); break;
                 case 0x5b:
                     yield return new(SceneOp.FlashArea,Items:a);
                     break;
