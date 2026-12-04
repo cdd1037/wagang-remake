@@ -40,6 +40,7 @@ internal sealed partial class BattleSession
         w.Write(sortie.Length);
         foreach (var member in sortie) { w.Write(member.Person); w.Write(member.Level); }
         w.Write(originalDigest);
+        w.Write(deployment.EntryFlags);
         w.Write(Turn);
         w.Write(TurnLimit);
         w.Write(currentWeatherLevel);
@@ -107,9 +108,10 @@ internal sealed partial class BattleSession
                 throw new InvalidDataException("存档出战成员无效。");
             party[k] = new(person,level);
         }
-        var next = new BattleSession(directory,number,party,OpeningEvents.LoadCampaign(directory,number));
-        if (!r.ReadBytes(32).AsSpan().SequenceEqual(next.originalDigest))
+        if (!r.ReadBytes(32).AsSpan().SequenceEqual(OriginalDigest(directory,number)))
             throw new InvalidDataException("存档使用的战场剧本或原版规则数据与当前目录不同。");
+        var events = OpeningEvents.LoadCampaign(directory,number);
+        var next = new BattleSession(directory,number,party,events,formation:events.Deployment!.Restore(r));
         next.ReadState(r);
         next.Outcome = (BattleOutcome)r.ReadByte();
         next.Phase = (OpeningPhase)r.ReadByte();
@@ -167,7 +169,11 @@ internal sealed partial class BattleSession
         foreach (var a in Actors)
         {
             Number(a.Data.PersonId,a.Data.PersonId);
-            a.Position = ReadCell();
+            Cell position = (r.ReadInt32(),r.ReadInt32());
+            // Original deployments can station an actor outside the visible map (e.g. S_44).
+            if (position != (a.Data.X,a.Data.Y) && !Map.Contains(position))
+                throw new InvalidDataException("存档中的单位位置超出地图范围。");
+            a.Position = position;
             a.Facing = Number(0,3);
             a.Status = Number(0,255);
             a.Portrait = Number(0,65535);

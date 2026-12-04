@@ -395,7 +395,7 @@ internal static class CampaignChecks
     private static async Task CheckCampaignEntry(string directory,string savePath)
     {
         var pending = BattleSession.FromSave(directory,savePath);
-        foreach (int unusable in new[] {-1,10,199,200,89})
+        foreach (int unusable in new[] {-1,10,199,200,49})
         {
             pending.Aftermath.NextFile = unusable;
             Check(!pending.CanEnterBattle,$"unavailable campaign entry {unusable}");
@@ -411,5 +411,58 @@ internal static class CampaignChecks
         Check(sixth.BattleNumber == 11 && sixth.World.ReadSortie().SequenceEqual([0]) &&
             BattleSession.FromSave(directory,savePath).BattleNumber == 11,"later static deployment can be saved and loaded");
         Console.WriteLine("Passed data-driven campaign entry and save restoration for S_05.");
+        await CheckDeploymentFlags(directory);
+    }
+
+    internal static async Task CheckDeploymentFlags(string directory)
+    {
+        var pending = new BattleSession(directory);
+        pending.ApplyStep(new(SceneOp.Victory));
+        pending.World.SetSortie([0]);
+        pending.Aftermath.NextFile = 89;
+        string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
+        try
+        {
+            foreach (bool enabled in new[] { false,true })
+            {
+                if (enabled) pending.Flags.Add(803);
+                Check(pending.CanEnterBattle,"flag-dependent deployment is available");
+                var next = await pending.EnterBattle(directory,_ => throw new InvalidOperationException("Unexpected sortie choice.")) ??
+                    throw new InvalidOperationException("Expected S_44.");
+                int present = enabled ? 21 : 20, absent = enabled ? 20 : 21;
+                Check(next.ScriptActor(present) != null && next.ScriptActor(absent) == null,"S_44 selects one allied roster");
+                if (enabled) next.Flags.Remove(803);
+                else next.Flags.Add(803);
+                next.Save(path);
+                var restored = BattleSession.FromSave(directory,path);
+                Check(restored.Flags.Contains(803) != enabled && restored.ScriptActor(present) != null &&
+                    restored.ScriptActor(absent) == null,"loading uses entry flags for the roster and live flags for gameplay");
+                restored.AdvancePhase();
+                restored.AdvancePhase();
+                _ = restored.StartPhaseEffects().ToArray();
+                Check(restored.Actor(224).Position == (14,29) && !restored.AutomaticOrder().Contains(restored.Actor(224)),
+                    "S_44 preserves its off-map deployment without scheduling that unit for an action");
+            }
+            pending.Aftermath.NextFile = 77;
+            foreach (bool enabled in new[] { false,true })
+            {
+                if (enabled) pending.Flags.Add(272);
+                var next = await pending.EnterBattle(directory,_ => throw new InvalidOperationException("Unexpected sortie choice."));
+                Check(next!.Actor(46).Equipment(0) == (enabled ? 11 : 33),"S_38 issues the weapon from the selected branch");
+            }
+            // Distinct routes have different sortie menus. Conflicting route flags cannot supply a single menu.
+            pending.Aftermath.NextFile = 59;
+            pending.Flags.Add(855);
+            Check(pending.CanEnterBattle,"one S_29 route supplies a sortie menu");
+            pending.World.SetField(15,16,0);
+            pending.World.SetField(18,16,0);
+            var sortie = await pending.EnterBattle(directory,_ => Task.FromResult<int[]?>([]));
+            Check(sortie!.World.ReadSortie().Contains(15) && !sortie.World.ReadSortie().Contains(18),
+                "S_29 uses the route's forced member when preparing the sortie");
+            pending.Flags.Add(854);
+            Check(!pending.CanEnterBattle,"conflicting S_29 routes do not reuse a cached formation");
+        }
+        finally { File.Delete(path); }
+        Console.WriteLine("Passed flag-dependent campaign deployment and save restoration.");
     }
 }

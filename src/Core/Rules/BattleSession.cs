@@ -119,10 +119,12 @@ internal sealed partial class BattleSession
 
     internal int BattleNumber { get; }
     private readonly SortieMember[] sortie;
+    private readonly BattleDeployment deployment;
     internal SystemRecordFile? SystemFile { get; set; }
     public BattleSession(string directory,SystemRecordFile? systemFile = null) : this(directory,1,[],systemFile:systemFile) {}
 
-    internal BattleSession(string directory,int number,SortieMember[] party,OpeningEvents? events = null,SystemRecordFile? systemFile = null)
+    internal BattleSession(string directory,int number,SortieMember[] party,OpeningEvents? events = null,SystemRecordFile? systemFile = null,
+        BattleDeployment? formation = null)
     {
         SystemFile = systemFile;
         sourceDirectory = System.IO.Path.GetFullPath(directory);
@@ -131,7 +133,9 @@ internal sealed partial class BattleSession
         originalDigest = OriginalDigest(directory,number);
         itemRecords = StoredArchive.ReadEntry(System.IO.Path.Combine(directory,"data.wa"),1,104*25);
         Events = events ?? OpeningEvents.Load(directory,number);
-        Opening = OpeningBattle.Load(directory,Events.Introduction,party);
+        deployment = formation ?? Events.Deployment?.Select() ?? throw new System.IO.InvalidDataException("当前条件无法生成战场部署。");
+        int? focus = Events.Introduction.Body.FirstOrDefault(i => i.Code == 0x5c)?.Args[0];
+        Opening = OpeningBattle.Load(directory,deployment.Layout,party,focus);
         BattleLabel = OfficerRecords.BattleName(directory,Opening.MapId);
         strategies = BattleStrategy.Load(directory);
         currentWeatherLevel = Opening.WeatherLevel;
@@ -162,7 +166,7 @@ internal sealed partial class BattleSession
         combat.ChargeDistance = ChargeDistance;
         if (number == 1) World.Memory.Set(4093,1); // R_00 opens the chronicle in chronological order.
         // 0x48 supplies the final equipment codes for each generated deployment.
-        foreach (var group in Events.Introduction.Body.Where(i => i.Code == 0x48).GroupBy(i => i.Args[0]))
+        foreach (var group in deployment.Layout.Body.Where(i => i.Code == 0x48).GroupBy(i => i.Args[0]))
             if (ScriptActor(group.Key) is { Data.Slot: >= 15 }) World.Equip(group.Last().Args,true);
         Map.ScriptTerrain = World.Terrain;
     }
@@ -299,7 +303,7 @@ internal sealed partial class BattleSession
         Input = PlayerInput.SelectUnit;
     }
 
-    private bool CanActAutomatically(BattleActor actor) => actor.Active && actor.AiMode != 7 &&
+    private bool CanActAutomatically(BattleActor actor) => actor.Active && Map.Contains(actor.Position) && actor.AiMode != 7 &&
         (actor.Status & (8|0x40)) == 0 && (LiveField(actor,31).GetValueOrDefault() & 6) == 0;
 
     public IEnumerable<BattleActor> AutomaticOrder()
@@ -308,7 +312,7 @@ internal sealed partial class BattleSession
         bool friends = Phase == OpeningPhase.Friend;
         do
         {
-            var units = Actors.Where(a => a.Presence == UnitPresence.OnMap && (a.Data.Slot < 35) == friends)
+            var units = Actors.Where(a => a.Presence == UnitPresence.OnMap && Map.Contains(a.Position) && (a.Data.Slot < 35) == friends)
                 .OrderBy(a => a.Data.Slot).Select(a => a.Ai);
             var order = OpeningAi.ActionOrder(units,pos => Terrain(pos)).ToArray();
             variables.Remove(ScriptWorld.ReorderAi);
@@ -427,7 +431,7 @@ internal sealed partial class BattleSession
         if (Stopped || Phase == OpeningPhase.Friend) yield break;
         int firstSlot = Phase == OpeningPhase.Player ? 0 : 35;
         int pastLastSlot = Phase == OpeningPhase.Player ? 35 : 115;
-        var ownSide = Actors.Where(a => a.Active && a.Data.Slot >= firstSlot && a.Data.Slot < pastLastSlot)
+        var ownSide = Actors.Where(a => a.Active && Map.Contains(a.Position) && a.Data.Slot >= firstSlot && a.Data.Slot < pastLastSlot)
             .OrderBy(a => a.Data.Slot).ToArray();
         foreach (var actor in ownSide)
         {

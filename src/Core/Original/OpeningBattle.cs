@@ -31,6 +31,8 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
     // Deployment modes to runtime action modes, wagan.wa 0x48e380.
     internal static readonly byte[] AiModes = [3, 1, 2, 0, 0, 4, 4];
 
+    internal static bool IsDeployment(int code) => code is 0x27 or 0x45 or 0x46 or 0x47 or 0x48 or 0x4a or 0x4b;
+
     internal static bool CanReadDeployment(EexSection intro)
     {
         // Deployment is built before playback and rebuilt on load. Both must read the same layout.
@@ -42,7 +44,7 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         {
             var op = body[k];
             if (op.SkipTo > k && op.Code != 2) conditionalEnd = Math.Max(conditionalEnd,op.SkipTo);
-            if (op.Code is not (0x27 or 0x45 or 0x46 or 0x47 or 0x48 or 0x4a or 0x4b)) continue;
+            if (!IsDeployment(op.Code)) continue;
             if (k < conditionalEnd || op.Indirect != null) return false;
             if (op.Code == 0x4b)
             {
@@ -54,7 +56,7 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         return single.Contains(0x27) && single.Contains(0x45) && slots.Contains(0) && slots.Max() == slots.Count-1;
     }
 
-    public static OpeningBattle Load(string directory,EexSection intro,SortieMember[] party)
+    public static OpeningBattle Load(string directory,EexSection intro,SortieMember[] party,int? initialFocus = null)
     {
         int[] Args(int op) => intro.Body.First(i => i.Code == op).Args;
         string data = Path.Combine(directory, "data.wa");
@@ -89,7 +91,8 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         int battleLevel = Math.Max(1,levels.Skip(cut).Take(levels.Length-2*cut).Sum()/(levels.Length-2*cut)+levelOffset);
         if (intro.Body.FirstOrDefault(i => i.Code == 0x46) is {} allies) ReadDeployments(allies.Args,units,false,battleLevel);
         if (intro.Body.FirstOrDefault(i => i.Code == 0x47) is {} enemies) ReadDeployments(enemies.Args,units,true,battleLevel);
-        int focus = intro.Body.FirstOrDefault(i => i.Code == 0x5c)?.Args[0] ?? party[0].Person;
+        int focus = initialFocus ?? intro.Body.FirstOrDefault(i => i.Code == 0x5c)?.Args[0] ?? party[0].Person;
+        if (!units.ContainsKey(focus)) focus = party[0].Person;
         int mapId = Args(0x27)[4];
         var result = new List<OpeningUnit>();
         foreach ((int pid, Deployment unit) in units)

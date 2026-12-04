@@ -44,7 +44,7 @@ internal static class AutosaveChecks
             }
             catch (InvalidDataException) { }
             Check(BattleSession.FromSave(directory,latest).Turn == 6,"rejecting an oversized payload preserves the previous checkpoint");
-            foreach (byte version in new byte[] { 8,9,11 })
+            foreach (byte version in new byte[] { 9,10,12 })
             {
                 using (var file = File.OpenWrite(latest)) { file.Position = 4; file.WriteByte(version); }
                 try

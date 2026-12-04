@@ -113,14 +113,16 @@ internal static class EexMachine
     }
 
     // A new enumerator owns its branch history. Resuming after a choice reads the answer and live state.
-    internal static IEnumerable<EexInstruction> Run(EexSection section,EexMemory memory,
+    internal static IEnumerable<EexInstruction> Run(EexSection section,EexMemory? memory,
         Func<EexInstruction,bool> test)
     {
+        EexMemory ScriptMemory() => memory ?? throw new InvalidDataException("部署分支需要剧本内存。");
         var last = new List<bool> {true};
         var finishing = new HashSet<int>();
         for (int pc = 0; pc < section.Body.Length;)
         {
-            var op = section.Body[pc++].Resolve(memory.Variable);
+            var op = section.Body[pc++];
+            if (op.Indirect != null) op = op.Resolve(ScriptMemory().Variable);
             if (op.JumpTo >= 0)
             {
                 if (last.Count > 1)
@@ -148,7 +150,7 @@ internal static class EexMachine
                     yield return new EexInstruction(op.Offset,0x12,[0,65535],"是\n否");
                     enter = test(op);
                 }
-                else enter = op.Code == 2 || (op.Code == 0x79 ? memory.Compare(op.Args) : test(op));
+                else enter = op.Code == 2 || (op.Code == 0x79 ? ScriptMemory().Compare(op.Args) : test(op));
                 if (op.Code != 3) last[^1] = enter;
                 if (enter) last.Add(true);
                 else pc = op.SkipTo;
@@ -157,7 +159,7 @@ internal static class EexMachine
             if (op.Code is 2 or 0x10) continue;
             if (op.Code == 0x77)
             {
-                try { memory.Calculate(op.Args); }
+                try { ScriptMemory().Calculate(op.Args); }
                 catch (InvalidDataException e) { throw new InvalidDataException($"{section.Title} 0x{op.Offset:X}：{e.Message}",e); }
                 continue;
             }

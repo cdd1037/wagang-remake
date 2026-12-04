@@ -20,6 +20,7 @@ internal sealed class OpeningEvents
     private readonly HashSet<EexSection> victoryExits = new();
     public int PollCount => scripted.Length;
     public EexSection Introduction { get; }
+    internal DeploymentScript? Deployment { get; }
     public EexSection AfterVictory { get; }
     public string VictoryConditions { get; }
     public string Goal { get; }
@@ -31,6 +32,7 @@ internal sealed class OpeningEvents
             !scenes[0][0].Body.Any(i => i.Code == 0x19) || !scenes[0][0].Body.Any(i => i.Code == 0x1a))
             throw new InvalidDataException($"{EexScenario.FileName(file.Number)} 的战场部署暂不支持。");
         Introduction = scenes[0][0];
+        Deployment = DeploymentScript.Read(Introduction);
         AfterVictory = scenes[2][0];
         VictoryConditions = Introduction.Body.First(i => i.Code == 0x19).Text;
         Goal = Introduction.Body.First(i => i.Code == 0x1a).Text;
@@ -70,7 +72,7 @@ internal sealed class OpeningEvents
     internal static OpeningEvents LoadCampaign(string directory,int number)
     {
         var events = Load(directory,number);
-        if (!OpeningBattle.CanReadDeployment(events.Introduction))
+        if (events.Deployment == null)
             throw new InvalidDataException($"{EexScenario.FileName(number)} 的部署需要动态执行开场剧本。");
         return events;
     }

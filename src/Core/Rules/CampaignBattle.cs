@@ -12,7 +12,7 @@ internal sealed partial class BattleSession
     private readonly string sourceDirectory;
     private (string Path,DateTime Modified,long Size,OpeningEvents? Events)? nextBattleFile;
     public bool CanEnterBattle => Outcome == BattleOutcome.Victory && !Aftermath.Ended &&
-        Aftermath.NextFile is int number && CampaignEvents(sourceDirectory,number) != null;
+        Aftermath.NextFile is int number && CampaignEvents(sourceDirectory,number)?.Deployment?.Select(Flags) != null;
     public string BattleLabel { get; }
 
     private OpeningEvents? CampaignEvents(string directory,int number)
@@ -35,14 +35,15 @@ internal sealed partial class BattleSession
     public async Task<BattleSession?> EnterBattle(string directory,Func<SortiePlan,Task<int[]?>> choose)
     {
         if (Outcome != BattleOutcome.Victory || Aftermath.Ended || Aftermath.NextFile is not int number ||
-            CampaignEvents(directory,number) is not {} events) throw new InvalidOperationException("当前没有待进入的战场。");
-        var prepare = events.Introduction.Body.FirstOrDefault(i => i.Code == 0x4a);
+            CampaignEvents(directory,number) is not {} events || events.Deployment?.Select(Flags) is not {} deployment)
+            throw new InvalidOperationException("当前没有待进入的战场。");
+        var prepare = deployment.Layout.Body.FirstOrDefault(i => i.Code == 0x4a);
         int[] persons;
         if (prepare == null) persons = World.ReadSortie();
         else
         {
             var staging = World.Fork(new(variables));
-            staging.ConfigureBattleSortie(prepare.Resolve(World.Memory.Variable).Args);
+            staging.ConfigureBattleSortie(prepare.Args);
             var plan = staging.SortiePlan();
             int[]? optional = plan.Optional.Length == 0 ? [] : await choose(plan);
             if (optional == null) return null;
@@ -50,7 +51,7 @@ internal sealed partial class BattleSession
         }
         if (persons.Length == 0) throw new InvalidDataException("进入战场时出战队列为空。");
         var party = persons.Select(p => new SortieMember(p,World.Field(p,18)!.Value)).ToArray();
-        var next = new BattleSession(directory,number,party,events,SystemFile);
+        var next = new BattleSession(directory,number,party,events,SystemFile,deployment);
         World.CopyCampaignTo(next.World,persons);
         next.Flags.UnionWith(Flags.Where(flag => flag >= 256));
         next.Gold = Gold;

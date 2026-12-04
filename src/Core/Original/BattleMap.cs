@@ -8,6 +8,7 @@ internal sealed class BattleMap
     public const int TileSize = 48;
     public int Columns { get; }
     public int Rows { get; }
+    internal bool Contains((int X,int Y) cell) => (uint)cell.X < Columns && (uint)cell.Y < Rows;
     private readonly byte[] terrain;
     private readonly byte[] tiles;
     private readonly byte[] palette;

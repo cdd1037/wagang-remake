@@ -43,7 +43,7 @@ internal sealed class MovementRange
         IReadOnlySet<(int X, int Y)> enemies)
     {
         var destinations = new Dictionary<(int X, int Y), List<(int X, int Y)>>();
-        if (!InBounds(map,origin))
+        if (!map.Contains(origin))
             return destinations;
 
         destinations.Add(origin, []);
@@ -88,15 +88,12 @@ internal sealed class MovementRange
         return path;
     }
 
-    private static bool InBounds(BattleMap map,Cell cell) =>
-        (uint)cell.X < (uint)map.Columns && (uint)cell.Y < (uint)map.Rows;
-
     private static HashSet<Cell> ControlZones(BattleMap map,MovementProfile mover,IReadOnlySet<Cell> enemies)
     {
         var zones = new HashSet<Cell>();
         if (mover.IgnoreControl) return zones;
         foreach (var enemy in enemies)
-            if (InBounds(map,enemy))
+            if (map.Contains(enemy))
                 foreach (var d in Directions) zones.Add((enemy.X+d.X,enemy.Y+d.Y));
         return zones;
     }
@@ -114,7 +111,7 @@ internal sealed class MovementRange
             foreach (var d in Directions)
             {
                 Cell next = (cell.X+d.X,cell.Y+d.Y);
-                if (!InBounds(map,next) || costs.ContainsKey(next) || enemies?.Contains(next) == true) continue;
+                if (!map.Contains(next) || costs.ContainsKey(next) || enemies?.Contains(next) == true) continue;
                 byte cost = TerrainCost(map,next,mover);
                 if (cost == Impassable || cost > budget-priority.Cost) continue;
                 // Discovery order breaks ties when scoring AI destinations.
@@ -144,7 +141,7 @@ internal sealed class MovementRange
 
     internal List<Cell> ScriptedPath(BattleMap map,Cell start,Cell goal,MovementProfile mover,IReadOnlySet<Cell> enemies)
     {
-        if (!InBounds(map,goal) || goal == start) return [];
+        if (!map.Contains(goal) || goal == start) return [];
         var zones = ControlZones(map,mover,enemies);
         var costs = Flood(map,start,mover,255,enemies,zones,c => c == goal);
         if (costs.ContainsKey(goal)) return Trace(map,start,goal,mover,costs,zones);
@@ -155,7 +152,7 @@ internal sealed class MovementRange
     // 0x438308 floods from the leader; 0x437E2E descends that field from the acting unit.
     internal Cell? Approach(BattleMap map,Cell start,Cell goal,MovementProfile mover,int budget,IReadOnlySet<Cell> enemies)
     {
-        if (start == goal || !InBounds(map,goal) || TerrainCost(map,goal,mover) == Impassable) return null;
+        if (start == goal || !map.Contains(goal) || TerrainCost(map,goal,mover) == Impassable) return null;
         var zones = ControlZones(map,mover,enemies);
         var costs = Flood(map,goal,mover,255,enemies,zones,c => c == start);
         if (!costs.ContainsKey(start) && zones.Count != 0) costs = Flood(map,goal,mover,255,enemies,null,c => c == start);

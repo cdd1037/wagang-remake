@@ -20,7 +20,7 @@ internal sealed partial class BattleSession
             target = null;
         }
         var mover = MovementFor(actor);
-        var enemies = Actors.Where(a => a.Active && (a.Data.Side < 2) != (actor.Data.Side < 2))
+        var enemies = Actors.Where(a => a.Active && Map.Contains(a.Position) && (a.Data.Side < 2) != (actor.Data.Side < 2))
             .OrderBy(a => a.Data.Slot).ToArray();
         var occupied = enemies.Select(a => a.Position).ToHashSet();
         Cell point = actor.Destination ?? (0,0);
