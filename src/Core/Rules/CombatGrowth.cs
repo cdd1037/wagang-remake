@@ -186,9 +186,10 @@ internal sealed partial class OpeningCombat
             int points = hit.Damage > 0 && hit.RemainingHP == 0 ? BattleKillExperience(difference,hit.Defender)
                 : difference > 0 ? Math.Min(100,8+difference*2) : Math.Max(1,8+difference);
             exp = Math.Max(exp,points);
-            weapon = Math.Max(weapon, hit.Damage == 0 ? 1 : difference < 0 ? 2 : 3);
+            bool damaged = hit.Damage > 0 || hit.MagicLoss > 0;
+            weapon = Math.Max(weapon, damaged ? difference < 0 ? 2 : 3 : 1);
             if (target.Deployment.Side == 0)
-                target.Gear.GainCombatExperience(1,target.Gear.ScaleExperience(hit.Damage == 0 ? 1 : difference > 0 ? 3 : 4));
+                target.Gear.GainCombatExperience(1,target.Gear.ScaleExperience(damaged ? difference > 0 ? 3 : 4 : 1));
         }
         if (!attacker.Deployment.PlayerControlled) return;
         AddExperience(attacker,exp);

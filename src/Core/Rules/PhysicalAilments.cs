@@ -5,14 +5,15 @@ namespace Wagang.Rules;
 internal sealed partial class OpeningCombat
 {
     // 0x405889 resolves ordinary ailments after rolling damage for the whole swing.
-    private void ApplyStrikeStatuses(Combatant attacker,List<CombatHit> hits,int first)
+    private void ApplyStrikeStatuses(Combatant attacker,List<CombatHit> hits,int first,AttackTechnique? technique)
     {
         bool nightmare = false;
         for (int i = first; i < hits.Count; i++)
         {
+            ApplyTechniqueEffect(technique,hits,first,i);
             var hit = hits[i];
             var target = units[hit.Defender];
-            if (hit.Damage > 0 && !target.Gear.Effect(57).HasValue)
+            if ((hit.Damage > 0 || hit.MagicLoss > 0) && !target.Gear.Effect(57).HasValue)
             {
                 target.Status |= RollStrikeAilments(attacker);
                 nightmare |= attacker.Deployment.PersonId == 67;

@@ -74,7 +74,7 @@ internal sealed partial class BattleSession
         while (attacker.Active && CanAttack(attacker,defender))
         {
             attacker.Face(attacker.Position,defender.Position);
-            var volley = combat.Strike(attacker.Data.PersonId,defender.Data.PersonId,Terrain(attacker.Position),
+            var volley = combat.CommandStrike(attacker.Data.PersonId,defender.Data.PersonId,Terrain(attacker.Position),
                 Terrain(defender.Position),defender.Position.X-attacker.Position.X,defender.Position.Y-attacker.Position.Y);
             if (volley.Count == 0) break;
             hits.AddRange(volley);

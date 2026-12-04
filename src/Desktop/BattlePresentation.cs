@@ -607,6 +607,12 @@ public partial class BattleBoard
                 int end=start+1;
                 while (end<hits.Count && hits[end].Secondary) end++;
                 var main = hits[start];
+                if (main.Technique is {} technique)
+                {
+                    focus(session.Actor(main.Attacker));
+                    dimField = true;
+                    await ShowOpeningBanner(technique.Name());
+                }
                 focus(session.Actor(main.Defender));
                 dimField = special is { Banner:true } && special.Move != SpecialMove.Intimidate;
                 if (special?.Move == SpecialMove.ThreeAxes)
@@ -624,6 +630,7 @@ public partial class BattleBoard
                 {
                     var hit = hits[i];
                     var unit = session.Actor(hit.Defender);
+                    if (hit.MovementLowered) await ShowSpecialBuffs([new(unit,5,false)],focus);
                     var damaged = hit.Before with { HP = hit.RemainingHP };
                     var spent = damaged with { MP = damaged.MP-hit.MagicLoss };
                     if (hit.MagicLoss > 0) await ShowGauge(unit,session.Actor(hit.Attacker),damaged,spent);

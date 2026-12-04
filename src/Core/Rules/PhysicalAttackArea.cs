@@ -9,6 +9,9 @@ internal sealed partial class BattleSession
     // 0x435D6C takes the orthogonal cells clockwise first, then the diagonals.
     private static readonly Cell[] AttackNeighbors =
         [(0,-1),(1,0),(0,1),(-1,0),(1,-1),(1,1),(-1,1),(-1,-1)];
+    private static readonly (Cell First,Cell Second)[] SweepOffsets =
+        [((-1,0),(1,0)),((0,-1),(0,1)),((-1,0),(1,0)),((0,1),(0,-1)),
+         ((0,1),(-1,0)),((0,-1),(-1,0)),((1,0),(0,-1)),((0,1),(1,0))];
 
     private IReadOnlyList<CombatTarget> CollectPhysicalTargets(int attacker,int defender,int area)
     {
@@ -29,6 +32,16 @@ internal sealed partial class BattleSession
             int count = area == 1 ? 4 : 8;
             for (int i = 0; i < count; i++)
                 Add((center.X + AttackNeighbors[i].X,center.Y + AttackNeighbors[i].Y));
+        }
+        else if (area == 10)
+        {
+            int direction = Array.IndexOf(AttackNeighbors,(center.X-source.Position.X,center.Y-source.Position.Y));
+            if (direction >= 0)
+            {
+                var (a,b) = SweepOffsets[direction];
+                Add((center.X+a.X,center.Y+a.Y));
+                Add((center.X+b.X,center.Y+b.Y));
+            }
         }
         else if (area is 4 or 5 or 6 or 12)
         {

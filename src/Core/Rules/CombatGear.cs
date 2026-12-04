@@ -78,6 +78,12 @@ internal sealed class CombatGear
     public int Movement(int classPoints) => Math.Min(255,classPoints+Bonus(7));
     public int Level(int slot) => levels[slot];
     public int Experience(int slot) => experience[slot];
+    internal void LowerLevel(int slot)
+    {
+        if (levels[slot] <= 0) return;
+        levels[slot]--;
+        if (experience[slot] == 255) experience[slot] = 0;
+    }
     public int NextLevel(int slot) => IsTreasure(slot) ? (levels[slot] == 9 ? 250 : 150) : 100;
     private int Field(int slot, int offset) => items[ids[slot]*25 + offset];
     private bool IsTreasure(int slot) => (Field(slot,17) & 1) != 0;

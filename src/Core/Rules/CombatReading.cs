@@ -14,6 +14,8 @@ internal readonly record struct CombatHit(int Attacker,int Defender,CombatReadin
 {
     public int Damage => Before.HP-RemainingHP;
     public int MagicLoss { get; init; }
+    public AttackTechnique? Technique { get; init; }
+    public bool MovementLowered { get; init; }
     public int BunHealing { get; init; }
     public GrowthChange? LifeDrain { get; init; }
 }
