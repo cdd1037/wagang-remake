@@ -33,10 +33,6 @@ internal static class AiObjectiveChecks
             battle.Save(path);
             var saved = BattleSession.FromSave(directory,path).Actor(35);
             Check(saved.Data.TargetPerson == 0 && saved.Destination == (8,7),"save both the active person and stored point");
-            // V9 used the same payload layout but the point took priority over the stale slot.
-            using (var stream = File.OpenWrite(path)) { stream.Position = 4; stream.WriteByte(9); }
-            var legacy = BattleSession.FromSave(directory,path).Actor(35);
-            Check(legacy.Data.TargetPerson == -1 && legacy.Destination == (8,7),"older point order survives migration");
         }
         finally { File.Delete(path); }
 

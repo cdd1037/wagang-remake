@@ -113,12 +113,4 @@ internal sealed class PartyInventory
             slots.Add(piece);
         }
     }
-
-    // Version 8 stored counts without individual levels or experience.
-    internal void ImportEquipment(StoredItem piece,int count)
-    {
-        if (count < 0 || (long)slots.Count+count > 4*1024*1024/3)
-            throw new InvalidDataException("旧存档中的武具数量无效。");
-        slots.AddRange(Enumerable.Repeat(piece,count));
-    }
 }

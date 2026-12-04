@@ -370,7 +370,6 @@ public partial class Battlefield
         }
     }
 
-    // The file chooser preserves access to individually named .wgb files made by earlier releases.
     private async Task<string?> PickNamedSave(string folder,bool writing)
     {
         var picker = new FileDialog

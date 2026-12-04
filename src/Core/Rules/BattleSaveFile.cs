@@ -49,14 +49,15 @@ internal static class BattleSaveFile
         finally { File.Delete(temporary); }
     }
 
-    internal static byte[] Read(string path,out int version)
+    internal static byte[] Read(string path)
     {
         using var file = File.OpenRead(path);
         using var header = new BinaryReader(file);
         if (file.Length is < 72 or > MaxFileLength || !header.ReadBytes(4).AsSpan().SequenceEqual("WGBS"u8))
             throw new InvalidDataException("文件不是有效的重制版战场存档。");
-        version = header.ReadInt32();
-        if (version is < 8 or > SaveVersion) throw new InvalidDataException("此战场存档版本不受支持。");
+        int version = header.ReadInt32();
+        if (version != SaveVersion)
+            throw new InvalidDataException($"此战场存档为第 {version} 版，当前仅支持第 {SaveVersion} 版。");
         byte[] checksum = header.ReadBytes(32);
         byte[] payload = header.ReadBytes(checked((int)(file.Length-file.Position)));
         if (!checksum.AsSpan().SequenceEqual(SHA256.HashData(payload))) throw new InvalidDataException("战场存档已损坏。");

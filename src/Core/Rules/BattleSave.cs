@@ -93,7 +93,7 @@ internal sealed partial class BattleSession
 
     public static BattleSession FromSave(string directory,string path)
     {
-        using var stream = new MemoryStream(BattleSaveFile.Read(path,out int version), writable: false);
+        using var stream = new MemoryStream(BattleSaveFile.Read(path), writable: false);
         using var r = new BinaryReader(stream);
         int number = r.ReadInt32(), count = r.ReadInt32();
         if ((number is < 1 or >= 200 || (number & 1) == 0) || count < 0 || count > 15 || (count == 0) != (number == 1))
@@ -110,7 +110,7 @@ internal sealed partial class BattleSession
         var next = new BattleSession(directory,number,party,OpeningEvents.LoadCampaign(directory,number));
         if (!r.ReadBytes(32).AsSpan().SequenceEqual(next.originalDigest))
             throw new InvalidDataException("存档使用的战场剧本或原版规则数据与当前目录不同。");
-        next.ReadState(r,version);
+        next.ReadState(r);
         next.Outcome = (BattleOutcome)r.ReadByte();
         next.Phase = (OpeningPhase)r.ReadByte();
         if (!Enum.IsDefined(next.Outcome) || !Enum.IsDefined(next.Phase) || !next.CanSave)
@@ -122,7 +122,7 @@ internal sealed partial class BattleSession
         return next;
     }
 
-    private void ReadState(BinaryReader r,int version)
+    private void ReadState(BinaryReader r)
     {
         int Number(int min,int max)
         {
@@ -130,14 +130,6 @@ internal sealed partial class BattleSession
             return value >= min && value <= max ? value : throw new InvalidDataException("战场存档数值超出范围。");
         }
         Cell ReadCell() => (Number(0,Map.Columns-1),Number(0,Map.Rows-1));
-        Cell? ReadDestination()
-        {
-            if (!r.ReadBoolean()) return null;
-            if (version >= 10) return ReadCell();
-            // Old saves copied the deployment words before checking whether SetAI accepted the point.
-            Cell point = ((byte)r.ReadInt32(),(byte)r.ReadInt32());
-            return point.X < Map.Columns && point.Y < Map.Rows ? point : null;
-        }
         Turn = Number(1,9999);
         TurnLimit = Number(Turn,9999);
         currentWeatherLevel = Number(0,5);
@@ -155,18 +147,15 @@ internal sealed partial class BattleSession
             for (int i = 0; i < count; i++) values.Add(r.ReadInt32(),r.ReadInt32());
         }
         ReadMap(variables);
-        World.Tables.FillUnassignedSkillHolders();
+        if (!variables.ContainsKey(3980)) throw new InvalidDataException("存档缺少舍命持有者记录。");
         var stacks = World.Inventory.Stacks;
         ReadMap(stacks);
-        foreach (var (id,count) in stacks.ToArray())
+        foreach (var (id,count) in stacks)
         {
-            if ((uint)id >= 104 || count < 0 || (version >= 9 && id < 87))
+            if (id is < 87 or >= 104 || count < 0)
                 throw new InvalidDataException("存档中的库存记录无效。");
-            if (id >= 87) continue;
-            World.Inventory.ImportEquipment(World.RewardItem(id,1),count);
-            stacks.Remove(id);
         }
-        if (version >= 9) World.Inventory.ReadEquipment(r);
+        World.Inventory.ReadEquipment(r);
         int exits = Number(0,Map.Columns*Map.Rows);
         for (int i = 0; i < exits; i++) ExitCells.Add(ReadCell());
         int changes = Number(0,65536);
@@ -186,11 +175,9 @@ internal sealed partial class BattleSession
             a.Presence = (UnitPresence)r.ReadByte();
             if (!Enum.IsDefined(a.Presence)) throw new InvalidDataException("存档单位出场状态无效。");
             a.AiMode = Number(0,255);
-            a.Destination = ReadDestination();
+            a.Destination = r.ReadBoolean() ? ReadCell() : null;
             combat.ReadUnit(r,a.Data.PersonId);
             World.RefreshActor(a);
-            // Before v10 a point order took precedence but could leave a stale target slot in the save.
-            if (version < 10 && a.Destination.HasValue && a.Data.TargetPerson >= 0) World.SetAiTarget(a,null);
         }
         combat.RandomState = r.ReadUInt32();
     }

@@ -30,7 +30,7 @@ internal sealed class ScriptTables
     }
 
     internal ScriptTables Fork(Dictionary<int,int> values) => new(original,values);
-    // The standalone battle entry skips R_00's initialization. Older saves can omit these EVs too.
+    // The standalone battle entry skips R_00's initialization.
     internal void FillUnassignedSkillHolders()
     {
         for (int i = 3970; i <= 3999; i++) changes.TryAdd(i,1024);
