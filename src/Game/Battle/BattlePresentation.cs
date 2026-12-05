@@ -266,6 +266,7 @@ public partial class BattleBoard
                 await PlayEffect(change.Effect == PhaseEffect.AttackAura ? 0x22 : 0x25,targets,null);
             foreach (var hit in impacts)
             {
+                if (hit.Amount == 0 && change.Effect is (PhaseEffect.HealthAura or PhaseEffect.MagicAura)) continue;
                 string text = change.Effect switch
                 {
                     PhaseEffect.HealthAura => $"兵力 +{hit.Amount}",
