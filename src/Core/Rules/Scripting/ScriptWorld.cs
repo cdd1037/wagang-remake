@@ -29,6 +29,7 @@ internal sealed partial class ScriptWorld
         var bytes = battle.Data.People[person][..13];
         return OriginalText.ReadField(bytes);
     }
+    internal string PersonDisplayName(int person) => string.Concat(PersonName(person).Where(c => !char.IsAsciiDigit(c)));
     internal int Speaker(string name) => speakers.GetValueOrDefault(name,-1);
     internal string ItemTypeName(int type) => OfficerRecords.ItemEffectName(native,type);
     internal void SetPortraitFlags(int value)

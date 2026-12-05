@@ -21,7 +21,7 @@ internal sealed class OfficerReading
     }
 
     private int Field(int index) => World.Field(Id,index)!.Value;
-    internal string Name => string.Concat(World.PersonName(Id).Where(c => !char.IsAsciiDigit(c)));
+    internal string Name => World.PersonDisplayName(Id);
     internal int ClassId => Field(17);
     internal int Family => ClassId < 39 ? ClassId/3 : ClassId-26;
     internal int Level => Field(18);

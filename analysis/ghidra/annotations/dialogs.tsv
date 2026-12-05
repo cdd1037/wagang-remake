@@ -53,12 +53,14 @@ wagan.wa	0x42cb0c	label	TextLineDelaySelectorByTrailByte	针对首字节 A1，�
 wagan.wa	0x42cb6d	function	ShowBattlePortraitDialogue	0x42D5F1 在模式 3 且人物号小于 0x400 时由 0x42D618 用三项实参调用。独立栈帧负责战场头像对白，保存背景、准备大头像和两侧饰条、显示文字并等待。0x42D5CB 弹出 ESI，转 0x42D351 清除绘制状态，在 0x42D363 返回，实参由调用方清理。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x42d08b	comment		战斗头像框调用补丁绘制入口，传入 (X−64,Y−85) 和 544×256。数值为内部画框参数。	analysis/review/dialogue/findings.md
 wagan.wa	0x42d196	comment		战斗对白在条件满足时加载 mark.wa 第 5 号标记，素材尺寸 24×24。	analysis/review/dialogue/findings.md
+wagan.wa	0x42d249	comment		战场头像对白绘制姓名前调用 0x407757，过滤姓名中的 ASCII 数字。	analysis/review/dialogue/findings.md#对白姓名中的数字
 wagan.wa	0x42d5e1	label	DialogueWaitModeCases	0x42D50D 使用的四项 DWORD 对话延时跳表。模式 0／1／2 分别向 0x42C646 传 15／10／20 等待量，模式 3 走 0x42C733 的输入等待。Godot settings.gd 给不等点击的对话计算 1.5／1.0／2.0 秒。	wagang-godot/game/src/core/settings.gd
 wagan.wa	0x42d5f1	function	ShowStoryPortraitDialogue	剧情头像对白入口。根据角色位置与左右状态选择头像及正文位置，使用 120×120 原始头像与两条侧饰。	analysis/review/dialogue/findings.md
 wagan.wa	0x42d763	comment		比较角色 Y 与 (H−40)/2 以选择布局。左右状态另行决定正文和头像横向位置。	analysis/review/dialogue/findings.md
 wagan.wa	0x42d936	comment		剧情头像框传入 (X,Y−32) 和 512×256。底层画框还会增加边缘尺寸。	analysis/review/dialogue/findings.md
 wagan.wa	0x42d95f	comment		头像取自 sge.wa，位图资源编号为 301 加头像编号。	analysis/review/dialogue/findings.md
 wagan.wa	0x42d96a	label	DialogueAlternateWaitModeCases	0x42DD45 以 0–3 的模式值访问的四项对话延时跳表，分支地址依次为 0x42DD4C、0x42DD58、0x42DD64、0x42DD70，前三项也传 15／10／20，模式 3 走 0x42C733 的输入等待。	wagang-godot/game/src/core/settings.gd
+wagan.wa	0x42d9fd	comment		剧情头像对白绘制姓名前调用 0x407757，过滤姓名中的 ASCII 数字。例如人物 1002「杀手02」显示为「杀手」。	analysis/review/dialogue/findings.md#对白姓名中的数字
 wagan.wa	0x42da98	comment		剧情框依次加载 mark.wa 第 2、3 号位图，两幅侧饰均为 8×80。	analysis/review/dialogue/findings.md
 wagan.wa	0x42de12	function	ShowPortraitChoiceBox	显示 480×128 的剧情选项框，左侧加载 sge.wa 的 120×120 大头像，右侧最多三项，显示完再进入鼠标轮询。返回有效选项的零基序号。脚本入口 0x411F60 将其加一后保存。	wagang-godot/docs/eex.md
 wagan.wa	0x42e2db	comment		鼠标坐标需落在文字区 X 起点起算的 288 像素内，Y 需落在某一行起点起算的 18 像素内。相邻行起点间距 20 像素，留出两像素不命中。命中时贴回该行高亮。	wagang-godot/docs/rules.md

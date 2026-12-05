@@ -255,7 +255,7 @@ public partial class GameShell
             if (actor == null || (!retreat && !board.OnPresentedMap(actor))) return Task.CompletedTask;
             viewport.FocusDialogue(board.PresentedPosition(actor));
         }
-        string name = person < 0 ? "" : (storyScene?.World ?? game.World).PersonName(person);
+        string name = person < 0 ? "" : (storyScene?.World ?? game.World).PersonDisplayName(person);
         double hold = waitForDialogue || messageSpeed == 3 ? -1 : messageSpeed switch { 0 => 1.5, 1 => 1, 2 => 2, _ => 0 };
         return messages.Talk(text,messageSpeed == 0,hold,SkipCaption,person:person,name:name,
             portrait:PersonFace(person),story:storyScene != null);
