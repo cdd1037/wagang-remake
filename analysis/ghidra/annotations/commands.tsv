@@ -26,6 +26,7 @@ wagan.wa	0x43d538	function	RunPlayerMoveSelection	0x4D2865 记录受令人物，
 wagan.wa	0x43d544	comment		记录受令人物的补丁跳回此处，初始化选点用坐标，接着检查单位所属槽和行动状态。 此处及下一次调用均进入 0x45F710 初始化坐标；上游补丁 0x4D2875 直接跳回这里。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x43d5f8	comment		恢复移动范围计算，使用刚得到的移动力和单位当前坐标调用 0x438308。 调用 0x438308 前压入单位 +6 的坐标指针。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x43d6aa	comment		移动选点的坐标低字节为 FF 时记结果码 2，经跳表到 0x43D8CD 请求 SE1。0x43D982 清范围并重绘，0x43D9F1 返回 0。0x43DE55 立即退回玩家回合，不打开命令窗或提交步数。	game/wagan.wa#0x43d6aa
+wagan.wa	0x43d877	comment		有效槽 0–114 中，非模式 7 或行动字节带 0x80 的普通单位走结果码 1。左键首次选中已画好移动与普攻范围，此处继续等下一次地图点击。右键返回坐标 FF 并播放 SE1；再左键则显示「这是非受控部队」，然后清范围、返回 0。敌军和非受控友军共用此分支。	game/wagan.wa#0x43d877
 wagan.wa	0x43d9c6	comment		结果码 3（常规流程点击本单位所在格）请求 SE0 并直接返回 1，跳过走格和置位。结果码 4 才从 0x43D9F8 生成路径并执行，其他结果清 EAX 后返回。	game/wagan.wa#0x43d9c6
 wagan.wa	0x43daab	comment		实际走完后传掩码 4 给 0x442718，在单位 +0x0D 提交移动位。此时坐标、朝向已经在走格过程中修改，行动位 2 仍由命令收尾另行处理。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x43db16	comment		选敌 AL 为 FF 时检查连续攻击本地计数 [EBP-0x10]。首次选敌取消直返 0x43DC1F，不转向也不撤回走路；第二次取消转 0x43DC08，0x4D0D62 清相关标志并以掩码 6 结束行动。	game/wagan.wa#0x43db16
@@ -52,6 +53,7 @@ wagan.wa	0x442718	function	UpdateBattleActionFlags	把传入掩码经 0x43EF91 �
 wagan.wa	0x443070	function	ReadFamilyTerrainMoveCost	从兵种家族记录 +0x1E 和地形索引取一字节移动消耗。踏破连营寻找可落脚空格时沿用此表。 以地形编号的低字节索引兵种家族记录 +0x1E。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x44e465	comment		0x44E418 的选中单位命令流程返回后，此处把玩家回合局部的选择槽重置为 FF。返回值为 0 时，阶段常态通过 0x44E5E3 → 0x44E6E4 回到 0x44E1E1 自由选人。移动取消和命令窗撤回共用这条外层回路。	game/wagan.wa#0x44e465
 wagan.wa	0x44e4fc	comment		自由选人时右键按当前格分流：有部队打开武将情报，空地设置命令 6 以询问结束回合。 模式值 2 时用 0x435884 查部队；空地结束回合的提示串 0x48E120 为“结束所有部队的命令吗？”。	game/wagan.wa#0x44e4fc
+wagan.wa	0x44e53e	comment		自由选人右键在场单位，按人物号直接开武将情报。左键走 0x44E418 的移动选点入口，其中 0x43DDE3 只在情报窗原已可见时同步其内容。	game/wagan.wa#0x44e53e
 wagan.wa	0x4553be	comment		选号模式 3（同组策略）或 4 令同组标志为 1，0x455431 将它作为旗标传给射程遍历 0x436586，后者在 0x4365F5 测试最低位并先收集原点。模式 2 不加原点。组别按单位槽是否小于 35 判定。	wagang-godot/docs/rules.md
 wagan.wa	0x455479	comment		搜索范围内找不到要求阵营的部队时显示相应提示并结束本轮选点。 目标码 0xFF 时使用 0x48E2FC 或 0x48E314，原文分别说范围内没有我军或敌军部队。	wagang-godot/game/src/battle/battle_input.gd
 wagan.wa	0x45547f	comment		射程扫描返回 FF 时提示「范围内没有我军部队。」或「范围内没有敌军部队。」，清选点循环标志并走公共清理，返回 FF。通过扫描才等待实际地图点击。	wagang-godot/docs/rules.md

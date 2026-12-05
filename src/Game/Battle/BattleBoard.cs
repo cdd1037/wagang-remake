@@ -18,6 +18,8 @@ public partial class BattleBoard : Control
     private const int RangeRadius = 3;
     private readonly StyleBoxFlat moveRange = RangeStyle(Color.Color8(132, 76, 139, 140),
         Color.Color8(199, 152, 214), 1);
+    private readonly StyleBoxFlat nonPlayerMoveRange = RangeStyle(Color.Color8(205, 193, 171, 80),
+        Color.Color8(222, 211, 191, 195), 1);
     private readonly StyleBoxFlat attackPreview = RangeStyle(Colors.Transparent, Color.Color8(214, 30, 12), 2);
     private readonly StyleBoxFlat attackPreviewInner = RangeStyle(Colors.Transparent, Color.Color8(255, 111, 42), 2, inset: 2);
     private readonly StyleBoxFlat attackRim = RangeStyle(Colors.Transparent, Color.Color8(244, 117, 98), 1);
@@ -199,10 +201,11 @@ public partial class BattleBoard : Control
         }
         if (!presenting)
         {
+            var movementStyle = session.Selected is { Data.Side: not 0, AiMode: not 7 } ? nonPlayerMoveRange : moveRange;
             foreach (var cell in session.MovementCells)
-                DrawStyleBox(moveRange, RangeRect(cell));
+                DrawStyleBox(movementStyle, RangeRect(cell));
 
-            bool choosingMove = session.Input is PlayerInput.Move or PlayerInput.RepeatMove;
+            bool choosingMove = session.ShowsMovementRange;
             foreach (var cell in session.AttackCells)
             {
                 var rect = RangeRect(cell);

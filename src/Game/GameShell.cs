@@ -88,8 +88,8 @@ public partial class GameShell : VBoxContainer
             forecastCell = (x,y);
             UpdateForecast();
             cell.Text = x < 0 || game == null ? "" : $"({x},{y}) {TerrainName((x,y))}";
-            if (!busy && game?.Input == PlayerInput.SelectUnit && x >= 0)
-                officerWindow?.Follow(game.At((x,y)));
+            if (!busy && game is { Input: PlayerInput.SelectUnit or PlayerInput.Move or PlayerInput.PreviewRange } battle && x >= 0)
+                officerWindow?.Follow(battle.At((x,y)));
         };
         var config = new ConfigFile();
         string project = OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("res://") : Path.GetDirectoryName(OS.GetExecutablePath())!;

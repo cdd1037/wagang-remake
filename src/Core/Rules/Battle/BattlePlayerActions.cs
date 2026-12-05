@@ -12,7 +12,8 @@ internal sealed partial class BattleSession
     private int startingFacing;
     private BattleActor? commandActor;
     public bool HasPendingMove(BattleActor actor) => Input != PlayerInput.RepeatMove && Selected == actor && actor.Position != origin;
-    public IEnumerable<Cell> MovementCells => Input is PlayerInput.Move or PlayerInput.RepeatMove ? paths.Keys : Enumerable.Empty<Cell>();
+    public bool ShowsMovementRange => Input is PlayerInput.Move or PlayerInput.RepeatMove or PlayerInput.PreviewRange;
+    public IEnumerable<Cell> MovementCells => ShowsMovementRange ? paths.Keys : Enumerable.Empty<Cell>();
     public IEnumerable<Cell> AttackCells
     {
         get
@@ -22,7 +23,7 @@ internal sealed partial class BattleSession
                 foreach (var cell in CommandTargetCells()) yield return cell;
                 yield break;
             }
-            if (Selected == null || Input is not (PlayerInput.Move or PlayerInput.RepeatMove or PlayerInput.Target or PlayerInput.RepeatAttack)) yield break;
+            if (Selected == null || (!ShowsMovementRange && Input is not (PlayerInput.Target or PlayerInput.RepeatAttack))) yield break;
             for (int y = 0; y < Map.Rows; y++)
                 for (int x = 0; x < Map.Columns; x++)
                     if (InRange(Selected, (x,y))) yield return (x,y);
@@ -49,13 +50,14 @@ internal sealed partial class BattleSession
 
     public void Select(BattleActor actor)
     {
-        if (Stopped || Phase != OpeningPhase.Player || Input != PlayerInput.SelectUnit || !actor.Available) return;
+        if (Stopped || Phase != OpeningPhase.Player || Input != PlayerInput.SelectUnit || !actor.Active) return;
         Selected = actor;
         World.RememberRangeUnit(actor);
         origin = actor.Position;
         startingFacing = actor.Facing;
         paths = PathsFor(actor, actor.Movement,MovementFor(actor));
-        Input = PlayerInput.Move;
+        Input = actor.Available && (LiveField(actor,31).GetValueOrDefault() & 0x80) == 0
+            ? PlayerInput.Move : PlayerInput.PreviewRange;
     }
 
     public List<Cell>? PickDestination(Cell destination)

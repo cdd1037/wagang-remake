@@ -213,11 +213,16 @@ internal sealed partial class BattleSession
         }
     }
 
-    internal IEnumerable<(EexSection? Section,BattleActor? Retiring)> CheckEventsWithRetirements()
+    internal IEnumerable<(EexSection? Section,BattleActor? Retiring)> CheckEventsWithRetirements(BattleActor? cancelledCommand = null)
     {
-        var actor = commandActor;
+        var actor = cancelledCommand ?? commandActor;
         commandActor = null;
         if (Stopped) yield break;
+        if (cancelledCommand != null)
+        {
+            if (cancelledCommand.Presence != UnitPresence.OnMap) yield break;
+            variables[ScriptWorld.ActingPerson] = cancelledCommand.Data.PersonId;
+        }
         if (TimedOut)
         {
             yield return (Timeout,null);
@@ -241,7 +246,7 @@ internal sealed partial class BattleSession
             }
         }
         foreach (var section in Poll()) yield return (section,null);
-        if (Stopped) yield break;
+        if (Stopped || cancelledCommand != null) yield break;
         // 0x44cc03 removes casualties still on the map after their scripted retreat events.
         bool removed = false;
         foreach (var unit in Actors.Where(u => u.Presence == UnitPresence.OnMap && u.HP == 0).OrderBy(u => u.Data.Slot))

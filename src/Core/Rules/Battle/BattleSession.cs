@@ -10,7 +10,7 @@ internal readonly record struct TerrainChange(Cell Cell,byte Patch,byte Before,b
 
 internal enum BattleOutcome { InProgress, Victory, Defeat }
 
-internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget, RepeatStrategy, RepeatAttack, RepeatMove }
+internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget, RepeatStrategy, RepeatAttack, RepeatMove, PreviewRange }
 
 internal sealed partial class BattleSession
 {

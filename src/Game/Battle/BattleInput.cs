@@ -45,7 +45,14 @@ public partial class GameShell
         if (await CancelCommandTarget()) return;
         pickingSiege = false;
         if (game!.Input is PlayerInput.RepeatAttack or PlayerInput.RepeatMove) { await CompleteAction(); return; }
+        var selected = game.Selected;
+        if (game.Input == PlayerInput.PreviewRange) board.PlaySound(1);
         game.Cancel();
+        if (selected != null && game.Selected == null)
+        {
+            board.QueueRedraw();
+            await ResolveEvents(selected);
+        }
     }
 
     private Task StartSiege()
@@ -73,9 +80,29 @@ public partial class GameShell
         switch (game.Input)
         {
             case PlayerInput.SelectUnit:
-                if (actor?.Available == true) game.Select(actor);
-                else if (actor != null) await Inspect(actor);
+                if (actor != null)
+                {
+                    board.PlaySound(0);
+                    game.Select(actor);
+                    officerWindow?.Follow(actor);
+                }
                 else await ShowTerrain(pos);
+                break;
+            case PlayerInput.PreviewRange:
+                var preview = game.Selected!;
+                string refusal = preview switch
+                {
+                    { Data.Slot: >= 35 } or { AiMode: not 7 } => "这是非受控部队",
+                    _ when (game.LiveField(preview,31).GetValueOrDefault() & 0x80) != 0 => "这是非受控部队",
+                    _ when (preview.Status & 8) != 0 => "正处于混乱状态。",
+                    _ when (preview.Status & 0x40) != 0 => "正处于迷失状态。",
+                    _ => "已经行动完毕。"
+                };
+                board.PlaySound(2);
+                await Dialog("移动",refusal);
+                game.Cancel();
+                board.QueueRedraw();
+                await ResolveEvents(preview);
                 break;
             case PlayerInput.Move:
             case PlayerInput.RepeatMove:

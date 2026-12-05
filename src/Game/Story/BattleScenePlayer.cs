@@ -9,9 +9,9 @@ namespace Wagang.Game;
 
 public partial class GameShell
 {
-    private async Task ResolveEvents()
+    private async Task ResolveEvents(BattleActor? cancelledCommand = null)
     {
-        foreach (var (section,retiring) in game!.CheckEventsWithRetirements())
+        foreach (var (section,retiring) in game!.CheckEventsWithRetirements(cancelledCommand))
         {
             if (section != null) await PlayScene(section);
             else
