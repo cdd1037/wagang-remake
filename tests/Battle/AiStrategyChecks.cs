@@ -7,7 +7,10 @@ internal static class AiStrategyChecks
     {
         CheckHealingPriority(directory);
         CheckDrainPriority(directory);
+        CheckMissedDamagePriority(directory);
         CheckDuplicateTarget(directory);
+        CheckPhysicalTargetTie(directory);
+        CheckHealingTargetTie(directory);
     }
 
     private static void CheckHealingPriority(string directory)
@@ -49,6 +52,37 @@ internal static class AiStrategyChecks
         }
     }
 
+    private static void CheckMissedDamagePriority(string directory)
+    {
+        var battle = LoadS23(directory);
+        var caster = battle.Actor(182);
+        var target = battle.Actor(51);
+        PlaceForStrategy(battle,caster,target,(7,5));
+        battle.AdvancePhase();
+
+        const uint seed = 9;
+        uint rollState = seed;
+        int roll = CombatEngine.ScriptRoll(ref rollState,100);
+        foreach (var (id,position,expected) in new[] { (35,(7,5),true), (36,(6,5),false) })
+        {
+            target.Position = position;
+            foreach (var spell in battle.strategies)
+                spell.LearningLevels[caster.Data.ClassId] = (byte)(spell.Id == id ? 1 : 0);
+            var candidate = battle.strategies[id];
+            Check(battle.CanCastAt(caster,caster.Position,candidate,target) &&
+                roll >= battle.SpellHitChance(caster,candidate,target),"the strategy is legal and its damage forecast misses");
+            battle.WriteLiveField(caster,31,0);
+            battle.combat.RandomState = seed;
+            var plan = battle.PlanAndMove(caster);
+            if (expected)
+                Check(battle.PlannedStrategy == id && plan.Target == target,
+                    "a missed damage forecast preserves the ranged trap's strategy score");
+            else
+                Check(battle.PlannedStrategy == null,
+                    "the empty area penalty still removes an adjacent trench after a missed forecast");
+        }
+    }
+
     private static void CheckDuplicateTarget(string directory)
     {
         var battle = LoadS23(directory);
@@ -77,6 +111,55 @@ internal static class AiStrategyChecks
             Check((plan.Target == guest && battle.PlannedStrategy == 57) == eligible,
                 "AI schedules 战备 according to the selected guest slot");
         }
+    }
+
+    private static void CheckPhysicalTargetTie(string directory)
+    {
+        var battle = new CampaignSession(directory,1,[new(0,20),new(8,20),new(21,20)]);
+        var attacker = battle.Actor(133);
+        var first = battle.Actor(8);
+        var second = battle.Actor(21);
+        PlaceForStrategy(battle,attacker,second,(5,4));
+        first.Presence = UnitPresence.OnMap;
+        first.Position = (6,5);
+        foreach (var target in new[] { first,second })
+        {
+            battle.World.SetField(target.Data.PersonId,17,0);
+            battle.WriteLiveField(target,33,1);
+        }
+        battle.AdvancePhase();
+        battle.AdvancePhase();
+
+        Check(battle.PlanAndMove(attacker).Target == second && battle.PlannedStrategy == null,
+            "an equal physical attack score prefers north over an earlier deployment slot to the east");
+        battle.WriteLiveField(attacker,31,0);
+        (first.Position,second.Position) = (second.Position,first.Position);
+        Check(battle.PlanAndMove(attacker).Target == first,"exchanging positions exchanges the preferred physical target");
+    }
+
+    private static void CheckHealingTargetTie(string directory)
+    {
+        var battle = new CampaignSession(directory,37,[new(0,45)]);
+        var healer = battle.Actor(65);
+        var first = battle.Actors.Single(actor => actor.Data.Slot == 36);
+        var second = battle.Actors.Single(actor => actor.Data.Slot == 37);
+        PlaceForStrategy(battle,healer,second,(5,4));
+        first.Presence = UnitPresence.OnMap;
+        first.Position = (6,5);
+        battle.WriteLiveField(first,33,1);
+        battle.WriteLiveField(second,33,1);
+        battle.WriteLiveField(healer,34,17);
+        battle.AdvancePhase();
+        battle.AdvancePhase();
+
+        Check(battle.PlanAndMove(healer).Target == second && battle.PlannedStrategy == 40,
+            "an equal score for 痊愈 prefers north over an earlier deployment slot to the east");
+        battle.WriteLiveField(healer,31,0);
+        (first.Position,second.Position) = (second.Position,first.Position);
+        Check(battle.PlanAndMove(healer).Target == first,"exchanging positions exchanges the preferred healing target");
+        battle.WriteLiveField(healer,31,0);
+        battle.WriteLiveField(first,33,first.MaxHP - 1);
+        Check(battle.PlanAndMove(healer).Target == second,"the higher healing score wins regardless of range order");
     }
 
     private static CampaignSession LoadS23(string directory)

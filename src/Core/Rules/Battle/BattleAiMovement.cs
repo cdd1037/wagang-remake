@@ -118,7 +118,8 @@ internal sealed partial class CampaignSession
             return score;
         }
         return BattleAi.Choose(actor.Ai,enemies.Select(a => a.Ai).ToArray(),reachable.Keys,
-            (a,pos,d) => combat.CanReach(a.Id,d.Position.X-pos.X,d.Position.Y-pos.Y),Score,pos => Terrain(pos),
+            (a,pos,d) => combat.CanReach(a.Id,d.Position.X-pos.X,d.Position.Y-pos.Y),
+            Score,combat.RangeCode(actor.Data.BattleId),pos => Terrain(pos),
             pos => (actor.Status & 4) == 0 ? ChooseSpell(actor,pos,spells) : null,bonuses,
             Math.Max(0,TerrainPercent(actor)/10-10),forbidden);
     }

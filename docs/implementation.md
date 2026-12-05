@@ -26,6 +26,8 @@
 
 - **单体治疗。** 按原版 `0x4395AE` 给负伤主目标的「医疗」「痊愈」「救护」分别打 50、55、60 分。`S_18` 裴仁基守备样本中，同侧目标剩 1 兵力，MP 充足时选「救护」，余 17 MP 时选「痊愈」，余 6 MP 时选「医疗」。[原版评分入口](../analysis/ghidra/annotations/movement.tsv#L45) · [重制检查](../tests/Battle/AiStrategyChecks.cs)
 - **暗算。** 预计无法击破时，施术者缺兵力加 5 分，达到负伤门槛再加 10 分。`S_23` 谢天豹的固定随机样本中，兵力高于负伤门槛 1 点时选「陷阱」，达到门槛时选「暗算」。[原版评分入口](../analysis/ghidra/annotations/movement.tsv#L45) · [重制选策](../src/Core/Rules/Battle/BattleAiActions.cs#L88)
+- **伤害估算落空。** 按原版 `0x4398A4` 保留 1 分基础分，再计算策略和范围修正。`S_23` 谢天豹对两格外的杨广估算「陷阱」时，命中率 70%、首抽 72，原版隔离评分仍保留 `1+10=11` 分。重制在同一受控条件下会选中「陷阱」。「濠壑」估算落空且没有附加目标时，若主目标相邻，范围扣分仍会让候选出局。实际施策另行抽样。[原版评分入口](../analysis/ghidra/annotations/movement.tsv#L45) · [重制检查](../tests/Battle/AiStrategyChecks.cs)
+- **同分目标。** 普攻或同一策略的候选目标同分时，按施术或攻击位置的射程格序决定。开篇普攻与 `S_18`「痊愈」的北、东对照中，交换两人的部署站位后都选北格，评分较高的目标仍优先。策略保留既有的逐目标评分和抽数顺序，只在分数相等时比较射程格序。[原版正交遍历](../analysis/ghidra/annotations/movement.tsv#L22) · [重制射程格序](../src/Core/Rules/Combat/AttackCommand.cs#L23) · [重制检查](../tests/Battle/AiStrategyChecks.cs)
 - **同名单位的行动位。** 「战备」「开导」「诫谕」检查选中目标自己的部署槽。`S_23` 受控样本中，友军伍云召移动后可成为目标，我军同名槽的行动位不参与判断。[原版可用性入口](../analysis/ghidra/annotations/combat.tsv#L61) · [重制目标检查](../src/Core/Rules/Combat/BattleStrategies.cs#L184)
 
 ## 奖励、旗标与事件

@@ -69,7 +69,7 @@ internal static class BattleAi
         IReadOnlyList<AiUnit> hostiles,
         IEnumerable<Cell> reachable,
         Func<AiUnit, (int X, int Y), AiUnit, bool> inRange,
-        Func<AiUnit,int> physicalScore,
+        Func<AiUnit,int> physicalScore,int attackRange,
         Func<Cell,int> terrain, Func<Cell,AiCast?> bestCast, IReadOnlyDictionary<Cell,int> bonuses,
         int terrainBonus, Cell? forbidden)
     {
@@ -90,7 +90,8 @@ internal static class BattleAi
                 if (value > 1 && (target.Status & Fear) == 0
                     && inRange(target, target.Position, unit with { Position = cell }))
                     value--;
-                if (value > score)
+                if (value > score || (value == score && chosen is {} current &&
+                    CombatEngine.PrecedesInRange(attackRange,cell,target.Position,current.Position)))
                 {
                     score = value;
                     chosen = target;

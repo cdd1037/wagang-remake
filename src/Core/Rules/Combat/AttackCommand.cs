@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Cell = (int X,int Y);
@@ -16,8 +17,20 @@ internal sealed partial class CombatEngine
         return code == 10 || (uint)code < RangeCells.Length && RangeCells[code].Contains((dx,dy));
     }
 
-    internal static System.ReadOnlySpan<Cell> OrderedOffsets(int code) =>
+    internal static ReadOnlySpan<Cell> OrderedOffsets(int code) =>
         (uint)code < AttackOffsets.Length ? AttackOffsets[code] : [];
+
+    internal static bool PrecedesInRange(int code,Cell center,Cell candidate,Cell current)
+    {
+        if (candidate == center || current == center)
+            return candidate == center && current != center;
+        if (code == 10)
+            return candidate.Y < current.Y || (candidate.Y == current.Y && candidate.X < current.X);
+
+        var offsets = OrderedOffsets(code);
+        return offsets.IndexOf((candidate.X-center.X,candidate.Y-center.Y)) <
+            offsets.IndexOf((current.X-center.X,current.Y-center.Y));
+    }
 
     private static Cell[][] BuildAttackOffsets()
     {

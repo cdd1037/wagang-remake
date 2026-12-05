@@ -44,6 +44,7 @@ internal sealed partial class CampaignSession
     private AiCast? ChooseSpell(BattleActor caster, Cell from, IReadOnlyList<BattleStrategy> spells)
     {
         AiCast? best = null;
+        Cell PositionOf(BattleActor unit) => unit == caster ? from : unit.Position;
         foreach (var spell in spells)
         foreach (var target in Actors)
         {
@@ -93,7 +94,7 @@ internal sealed partial class CampaignSession
             else if (spell.Id is >= 0 and <= 8 or >= 10 and <= 13 or >= 15 and <= 20 or >= 33 and <= 36)
             {
                 int damage = RolledStrategyDamage(caster,spell,target,from);
-                if (damage == 0) continue;
+                // 0x4398A4 starts missed forecasts at 1 before strategy and area modifiers.
                 score = damage >= target.HP ? 76 : damage*10 >= target.MaxHP*3 ? 30 : damage*10 >= target.MaxHP ? 10 : 1;
                 if (damage < target.HP && spell.Id == 20 && caster.HP < caster.MaxHP)
                     score += BattleAi.IsWounded(caster.Ai) ? 15 : 5;
@@ -120,7 +121,10 @@ internal sealed partial class CampaignSession
             else continue; // 说词 and 聚气 are outside the native AI's scored strategy set.
             if (score <= 0) continue;
             if (World.AiTarget(caster) == target) score += 10;
-            if (!best.HasValue || score > best.Value.Score) best = new(target.Data.BattleId,spell.Id,score);
+            if (best is not {} previous || score > previous.Score ||
+                (score == previous.Score && spell.Id == previous.Strategy &&
+                 CombatEngine.PrecedesInRange(EffectiveCastRange(caster,spell),from,PositionOf(target),PositionOf(Actor(previous.Target)))))
+                best = new(target.Data.BattleId,spell.Id,score);
         }
         return best;
     }
