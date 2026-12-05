@@ -119,7 +119,9 @@ public partial class GameShell : VBoxContainer
         fieldCursor.Position = fieldCursor.GetGlobalMousePosition();
         bool townHand = townInput != null && !townReport && storyScene!.World.TownInteractionEnabled &&
             GetViewport().GuiGetHoveredControl() == board && board.TownFigureAt(board.GetLocalMousePosition()) is > 0;
-        fieldCursor.Texture = cursorFrames[townHand ? 3 : messages.CursorFrame];
+        int narrationFrame = board.NarrationCursorFrame;
+        int cursorFrame = narrationFrame == 0 ? messages.CursorFrame : narrationFrame;
+        fieldCursor.Texture = cursorFrames[townHand ? 3 : cursorFrame];
         if (!fieldCursor.Visible)
         {
             Input.MouseMode = Input.MouseModeEnum.Hidden;

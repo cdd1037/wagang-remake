@@ -43,6 +43,8 @@ wagan.wa	0x41eec0	function	FindPersonIdByExactName	按编号 0–1023 顺序比�
 wagan.wa	0x41ef20	function	GetPersonNameAddress	返回人物记录 +8 的姓名地址；姓名查找将此地址交给逐字节字符串比较。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x42b7c6	function	RunEndingPresentationAndClose	EEX 0x0F 记录结局位后的调用入口。停止两种声音，切换界面后调用 0x431290 展示演职员画面，再经 0x42B5F0 转到关闭流程。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x42be64	comment		标题图的绘制区域是 640×400，左上角位于客户区 (0,40)。	analysis/review/round2/title/findings.md
+wagan.wa	0x42c733	function	WaitForManualPresentationClick	旁白及具名对白的手动确认循环。先请求指针槽 10 并清理已有点击，确认后再次清理并请求恢复槽 0。	analysis/ghidra/UI.md#牧龙谷旁白的点击与光标
+wagan.wa	0x42c81e	comment		画面内每三个 100 毫秒单位对指针槽号异或 1，交替使用槽 10 和 11。上方工具栏区域使用槽 12 的系统箭头。	analysis/ghidra/UI.md#牧龙谷旁白的点击与光标
 wagan.wa	0x42c8b0	function	DrawDialogueTextLine	逐字绘制当前行，遇到换行或字符串结束时停止。逐字间隔按计时刻度轮询输入，点击可清除当前行的剩余延迟。	analysis/review/dialogue/findings.md
 wagan.wa	0x42c8f9	comment		逐字绘制时，若 0x42C56B 返回非零则只清掉本次单行绘制的延迟标志。旁白遇 LF 后调用方在下一次 0x42C8B0 仍传 1，下一行重新开始逐字等待。	wagang-godot/docs/rules.md
 wagan.wa	0x42c9e4	comment		已绘制 GBK A1 A2「、」后，若逐字延迟仍有效且剩余首字节非零，再等待一个 50 毫秒单位。剩余首字节为 LF 时也执行。本地 R_03 0x2755 含「王勇、谢科、樊虎」。	wagang-godot/docs/rules.md

@@ -29,6 +29,9 @@ public partial class BattleBoard
     private int townAlignment, captionClicks;
     private RouteMeterFlash meterFlash;
     private bool readingCaption, dimNextCaption;
+    private ulong? captionWaitStarted;
+    internal int NarrationCursorFrame => captionWaitStarted is ulong start
+        ? 1+(int)((Time.GetTicksMsec()-start)/300%2) : 0;
     private float captionShade;
     private Texture2D[] meterTiles = [];
     private HBoxContainer? townCommands;
@@ -199,17 +202,31 @@ public partial class BattleBoard
                 int clicks = captionClicks;
                 foreach (char ch in parts[line])
                 {
+                    if (!fast() && clicks == captionClicks) await Hold(0.05);
                     caption += ch;
-                    if (speed != 0 && !fast() && clicks == captionClicks) await Hold(0.05);
                 }
             }
             QueueRedraw();
             if (!Flag(3) || fast()) return;
             int initial = captionClicks;
-            int ticks = speed switch { 0 => 5, 1 => 10, _ => 20 };
-            while (!fast() && initial == captionClicks && (manual || speed == 3 || ticks-- > 0)) await Hold(0.1);
+            if (manual || speed == 3)
+            {
+                // 0x42C733 alternates the two wait cursors every three 100 ms ticks.
+                captionWaitStarted = Time.GetTicksMsec();
+                while (!fast() && initial == captionClicks)
+                    await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            }
+            else
+            {
+                int ticks = speed switch { 0 => 5, 1 => 10, _ => 20 };
+                while (!fast() && initial == captionClicks && ticks-- > 0) await Hold(0.1);
+            }
         }
-        finally { readingCaption = false; }
+        finally
+        {
+            captionWaitStarted = null;
+            readingCaption = false;
+        }
     }
 
     internal async Task ShowAlignment(int value,int mode)
