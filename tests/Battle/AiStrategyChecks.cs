@@ -30,6 +30,11 @@ internal static class AiStrategyChecks
             var plan = battle.PlanAndMove(caster);
             Check(plan.Target == target && battle.PlannedStrategy == expected,
                 $"S_18 healer picks the highest affordable single-target heal with {mp} MP");
+            var seed = battle.combat.RandomState;
+            Check(battle.AiPreviewRange(caster).Contains(target.Position) &&
+                battle.ForecastAiAction(caster,target) is { Support:true, HealthChange:>0 } &&
+                caster.MP == mp && target.HP == 1 && battle.combat.RandomState == seed,
+                "strategy preview shows the intended healing without changing HP, MP or RNG");
         }
     }
 

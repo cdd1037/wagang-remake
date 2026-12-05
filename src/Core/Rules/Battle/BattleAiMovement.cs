@@ -5,12 +5,21 @@ using Cell = (int X,int Y);
 
 namespace Wagang.Rules;
 
+internal sealed record AiMovement(List<Cell> Path, IReadOnlyCollection<Cell>? MovementCells, AiDecision Decision,
+    bool EndsGoalOrder);
+
 internal sealed partial class CampaignSession
 {
     public (List<Cell> Path,BattleActor? Target) PlanAndMove(BattleActor actor)
     {
+        var move = PlanAiMovement(actor);
+        return move == null ? ([],null) : (move.Path,CommitAiMovement(actor,move));
+    }
+
+    public AiMovement? PlanAiMovement(BattleActor actor)
+    {
         PlannedStrategy = null;
-        if (!CanActAutomatically(actor)) return ([],null);
+        if (!CanActAutomatically(actor)) return null;
         World.Memory.Set(10,0);
         var target = World.AiTarget(actor);
         if (actor.Data.TargetPerson >= 0 && target?.Presence != UnitPresence.OnMap)
@@ -27,6 +36,7 @@ internal sealed partial class CampaignSession
         bool scripted = (LiveField(actor,31).GetValueOrDefault() & 0x80) != 0;
         List<Cell> path;
         var choice = new AiDecision(actor.Position,null);
+        IReadOnlyCollection<Cell>? movementCells = null;
         if (scripted)
             path = actor.AiMode is 0 or 4 ? movement.ScriptedPath(Map,actor.Position,target?.Position ?? point,mover,occupied) : [];
         else
@@ -34,22 +44,29 @@ internal sealed partial class CampaignSession
             var reachable = PathsFor(actor,actor.AiMode == 2 ? 0 : actor.Movement,mover);
             choice = ChooseAiMove(actor,target,point,mover,enemies,occupied,reachable);
             path = reachable[choice.Destination];
+            movementCells = reachable.Keys;
         }
-        Place(actor,path);
-        // 0x440252 runs before the physical attack gate. A fleeing unit can fight on arrival.
-        if (target == null && actor.AiMode is 0 or 4 && actor.Position == point) actor.AiMode = 3;
-        if (scripted) return (path,null);
+        var destination = path.Count > 0 ? path[^1] : actor.Position;
+        return new(path,movementCells,choice,target == null && actor.AiMode is 0 or 4 && destination == point);
+    }
 
-        PlannedStrategy = choice.StrategyId;
-        var victim = choice.TargetId is int id ? Actor(id) : null;
+    public BattleActor? CommitAiMovement(BattleActor actor,AiMovement move)
+    {
+        Place(actor,move.Path);
+        // 0x440252 runs before the physical attack gate. A fleeing unit can fight on arrival.
+        if (move.EndsGoalOrder) actor.AiMode = 3;
+        if (move.MovementCells == null) return null;
+
+        PlannedStrategy = move.Decision.StrategyId;
+        var victim = move.Decision.TargetId is int id ? Actor(id) : null;
         if (PlannedStrategy == null && actor.AiMode != 4) victim = FindPhysicalTarget(actor,actor.Position,victim);
-        if (path.Count != 0 || victim != null)
+        if (move.Path.Count != 0 || victim != null)
         {
             commandActor = actor;
             variables[ScriptWorld.ActingPerson] = actor.Data.PersonId;
-            WriteLiveField(actor,31,LiveField(actor,31).GetValueOrDefault() | 2 | (path.Count == 0 ? 0 : 4));
+            WriteLiveField(actor,31,LiveField(actor,31).GetValueOrDefault() | 2 | (move.Path.Count == 0 ? 0 : 4));
         }
-        return (path,victim);
+        return victim;
     }
 
     private AiDecision ChooseAiMove(BattleActor actor,BattleActor? target,Cell point,MovementProfile mover,

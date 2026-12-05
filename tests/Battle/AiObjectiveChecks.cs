@@ -58,9 +58,11 @@ internal static class AiObjectiveChecks
         Order(6,65535,14,7);
         battle.WriteLiveField(escort,31,0x80);
         battle.Map.ScriptTerrain = (_,y) => (byte)(y == 7 ? 0 : 255);
-        var scripted = battle.PlanAndMove(escort);
+        var scripted = battle.PlanAiMovement(escort)!;
+        Check(scripted.MovementCells == null && escort.Position == (2,7),"a forced trip has no preview and has not moved yet");
+        var scriptedTarget = battle.CommitAiMovement(escort,scripted);
         Check(scripted.Path.Contains(enemy.Position) && escort.Position == (14,7) && escort.AiMode == 3 &&
-            scripted.Target == null && !escort.Acted,"a forced trip crosses the blocked corridor without a combat action");
+            scriptedTarget == null && !escort.Acted,"a forced trip crosses the blocked corridor without a combat action");
 
         var field = new CampaignSession(directory,45,[new(0,20),new(8,20)]);
         Play(field,field.Events.Introduction,1);
@@ -77,8 +79,16 @@ internal static class AiObjectiveChecks
             field.PlannedStrategy == null && !defender.Acted,"fear leaves the passive defender in place without polling a landing event");
         defender.Status = 0;
         field.combat.RandomState = 512;
-        var recovered = field.PlanAndMove(defender);
-        Check(recovered.Path.LastOrDefault() == (24,18) && recovered.Target == attacker &&
+        var recovered = field.PlanAiMovement(defender)!;
+        Check(defender.Position == (26,17) && !defender.Acted && recovered.MovementCells!.Contains((24,18)) &&
+            !field.AiPreviewRange(defender).Contains(attacker.Position),"move preview uses the origin, before movement or action flags");
+        var attackTarget = field.CommitAiMovement(defender,recovered);
+        Check(recovered.Path.LastOrDefault() == (24,18) && attackTarget == attacker &&
             field.PlannedStrategy == null && defender.Acted,"without fear the same defender moves and attacks");
+        var seed = field.combat.RandomState;
+        int hp = attacker.HP;
+        Check(field.AiPreviewRange(defender).Contains(attacker.Position) &&
+            field.ForecastAiAction(defender,attacker) is { HitChance:not null } &&
+            field.combat.RandomState == seed && attacker.HP == hp,"attack preview uses the destination without resolving combat");
     }
 }

@@ -28,6 +28,7 @@
 
 ### 战场 AI
 
+- **行动预览。** 友军、敌军自动走格前显示移动范围和起点的普攻射程，出手前显示最终站位的普攻或施策射程，再高亮目标并显示预测。每段约 0.4 秒，左右键可跳过，剧本强制移动只聚焦起点。[自动回合调度](../src/Game/Battle/BattleTurnController.cs#L96) · [战场回归](../tests/Battle/AiObjectiveChecks.cs)
 - **单体治疗。** 按原版 `0x4395AE` 给负伤主目标的「医疗」「痊愈」「救护」分别打 50、55、60 分。`S_18` 裴仁基守备样本中，同侧目标剩 1 兵力，MP 充足时选「救护」，余 17 MP 时选「痊愈」，余 6 MP 时选「医疗」。[原版评分入口](../analysis/ghidra/annotations/movement.tsv#L45) · [重制检查](../tests/Battle/AiStrategyChecks.cs)
 - **暗算。** 预计无法击破时，施术者缺兵力加 5 分，达到负伤门槛再加 10 分。`S_23` 谢天豹的固定随机样本中，兵力高于负伤门槛 1 点时选「陷阱」，达到门槛时选「暗算」。[原版评分入口](../analysis/ghidra/annotations/movement.tsv#L45) · [重制选策](../src/Core/Rules/Battle/BattleAiActions.cs#L88)
 - **伤害估算落空。** 按原版 `0x4398A4` 保留 1 分基础分，再计算策略和范围修正。`S_23` 谢天豹对两格外的杨广估算「陷阱」时，命中率 70%、首抽 72，原版隔离评分仍保留 `1+10=11` 分。重制在同一受控条件下会选中「陷阱」。「濠壑」估算落空且没有附加目标时，若主目标相邻，范围扣分仍会让候选出局。实际施策另行抽样。[原版评分入口](../analysis/ghidra/annotations/movement.tsv#L45) · [重制检查](../tests/Battle/AiStrategyChecks.cs)

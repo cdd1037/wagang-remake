@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Cell = (int X,int Y);
 
 namespace Wagang.Rules;
 
@@ -19,9 +21,7 @@ internal sealed partial class CampaignSession
         if (Input is PlayerInput.Target or PlayerInput.RepeatAttack || special)
         {
             if (special ? target.Data.Side < 2 || !InCommandRange(source,pendingCommand!,cell) : !CanAttack(source,target)) return null;
-            int hp = combat.PreviewDamage(source.Data.BattleId,target.Data.BattleId,Terrain(source.Position),Terrain(cell),special);
-            int chance = combat.PhysicalHitChance(source.Data.BattleId,target.Data.BattleId,(target.Status & 8) != 0,special);
-            return new(-hp,0,"损伤",hp,chance);
+            return ForecastPhysicalAttack(source,target,special);
         }
         if (Input != PlayerInput.CommandTarget || pendingCommand == null || !InCommandRange(source,pendingCommand,cell))
             return null;
@@ -39,6 +39,37 @@ internal sealed partial class CampaignSession
         }
         var spell = strategies[pendingCommand.Id];
         if (spell.Id == 14) return null; // 飓风 scans opposing slots without selecting an individual enemy.
+        return ForecastStrategy(source,spell,target);
+    }
+
+    public IEnumerable<Cell> AiPreviewRange(BattleActor actor)
+    {
+        if (PlannedStrategy is not int id) return PhysicalRangeCells(actor);
+        // The AI overlay uses the strategy record, before any cast-time range override.
+        return StrategyPreviewRange(actor.Position,strategies[id].Range);
+    }
+
+    private IEnumerable<Cell> StrategyPreviewRange(Cell center,int range)
+    {
+        if (range == 0xff) yield break;
+        for (int y = 0; y < Map.Rows; y++)
+            for (int x = 0; x < Map.Columns; x++)
+                if (CombatEngine.InRange(range,x-center.X,y-center.Y)) yield return (x,y);
+    }
+
+    public BattleForecast? ForecastAiAction(BattleActor source,BattleActor target) => PlannedStrategy is int id
+        ? ForecastStrategy(source,strategies[id],target)
+        : CanAttack(source,target) ? ForecastPhysicalAttack(source,target) : null;
+
+    private BattleForecast ForecastPhysicalAttack(BattleActor source,BattleActor target,bool special = false)
+    {
+        int hp = combat.PreviewDamage(source.Data.BattleId,target.Data.BattleId,Terrain(source.Position),Terrain(target.Position),special);
+        int chance = combat.PhysicalHitChance(source.Data.BattleId,target.Data.BattleId,(target.Status & 8) != 0,special);
+        return new(-hp,0,"损伤",hp,chance);
+    }
+
+    private BattleForecast? ForecastStrategy(BattleActor source,BattleStrategy spell,BattleActor target)
+    {
         if (!CanCastAt(source,source.Position,spell,target)) return null;
         int amount = PreviewStrategyAmount(source,spell,target);
         int hit = SpellHitChance(source,spell,target,forecast:true);

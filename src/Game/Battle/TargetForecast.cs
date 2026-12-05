@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Wagang.Rules;
+using Cell = (int X,int Y);
 
 namespace Wagang.Game;
 
@@ -9,10 +12,12 @@ public partial class GameShell
 {
     private ColorRect forecastPanel = null!;
     private BattleActor? hoveredUnit;
+    private BattleActor? forecastSource;
     private BattleForecast? forecast;
     private (int X,int Y) forecastCell = (-1,-1);
     private CanvasLayer reportLayer = null!;
     private TaskCompletionSource<bool>? closeTerrain;
+    private TaskCompletionSource<bool>? actionPreviewWait;
     private Font sceneFont => chromeArt!.SceneFont;
     private ShaderMaterial fieldMaterial = null!;
 
@@ -101,10 +106,19 @@ public partial class GameShell
 
     private void UpdateForecast()
     {
-        hoveredUnit = !busy && storyScene == null && game is { Stopped:false, Phase:BattlePhase.Player }
+        if (actionPreviewWait != null) return;
+        var unit = !busy && storyScene == null && game is { Stopped:false, Phase:BattlePhase.Player }
             && game.Input != PlayerInput.Command && forecastCell.X >= 0 ? game.At(forecastCell) : null;
-        forecast = hoveredUnit != null && (!pickingSiege || game!.CanSiege(game.Selected!,hoveredUnit))
+        var action = unit != null && (!pickingSiege || game!.CanSiege(game.Selected!,unit))
             ? game!.ForecastAt(forecastCell) : null;
+        ShowUnitReport(unit,action,action == null ? null : game!.Selected);
+    }
+
+    private void ShowUnitReport(BattleActor? unit,BattleForecast? action = null,BattleActor? source = null)
+    {
+        hoveredUnit = unit;
+        forecast = action;
+        forecastSource = source;
         forecastPanel.Visible = hoveredUnit != null;
         if (hoveredUnit == null) return;
         PositionForecast();
@@ -114,9 +128,48 @@ public partial class GameShell
     private void PositionForecast()
     {
         if (hoveredUnit == null) return;
-        var bounds = board.UnitPanelBounds(hoveredUnit,forecast == null ? null : game!.Selected,2);
+        var bounds = board.UnitPanelBounds(hoveredUnit,forecastSource,2);
         forecastPanel.Position = board.GetGlobalTransform()*bounds.Position;
         forecastPanel.Scale = board.Scale;
+    }
+
+    private async Task ShowActionPreview(CampaignSession battle,BattleActor actor,
+        IReadOnlyCollection<Cell>? movement = null,BattleActor? target = null,bool moved = false)
+    {
+        var range = battle.AiPreviewRange(actor).ToArray();
+        int? facing = target != null && battle.PlannedStrategy == null
+            ? BattleActor.Direction(actor.Position,target.Position,actor.Facing) : null;
+        try
+        {
+            board.SetActionPreview(actor,range:target != null ? range : null,facing:facing);
+            if (!moved) ShowUnitReport(actor);
+            if (!await WaitForActionPreview()) return;
+
+            if (target == null) board.SetActionPreview(actor,movement,range);
+            else
+            {
+                if (!board.CellVisible(target.Position)) viewport.BringCellIntoView(target.Position);
+                board.SetActionPreview(actor,range:[target.Position],facing:facing);
+                ShowUnitReport(target,battle.ForecastAiAction(actor,target),actor);
+            }
+            await WaitForActionPreview();
+        }
+        finally
+        {
+            board.SetActionPreview(null);
+            ShowUnitReport(null);
+        }
+    }
+
+    private async Task<bool> WaitForActionPreview()
+    {
+        var wait = new TaskCompletionSource<bool>();
+        var timer = GetTree().CreateTimer(0.4);
+        void Finish() => wait.TrySetResult(true);
+        timer.Timeout += Finish;
+        actionPreviewWait = wait;
+        try { return await wait.Task; }
+        finally { actionPreviewWait = null; timer.Timeout -= Finish; }
     }
 
     private async Task ShowTerrain((int X,int Y) cell)
@@ -163,6 +216,13 @@ public partial class GameShell
 
     public override void _Input(InputEvent input)
     {
+        if (actionPreviewWait != null && input is InputEventMouseButton
+            { Pressed:true, ButtonIndex:MouseButton.Left or MouseButton.Right })
+        {
+            GetViewport().SetInputAsHandled();
+            actionPreviewWait.TrySetResult(false);
+            return;
+        }
         if (closeTerrain == null) return;
         if (input is InputEventMouseButton { Pressed:true } || input.IsActionPressed("ui_cancel") || input.IsActionPressed("ui_accept"))
         {

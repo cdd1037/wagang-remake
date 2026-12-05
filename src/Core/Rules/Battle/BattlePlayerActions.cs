@@ -24,10 +24,16 @@ internal sealed partial class CampaignSession
                 yield break;
             }
             if (Selected == null || (!ShowsMovementRange && Input is not (PlayerInput.Target or PlayerInput.RepeatAttack))) yield break;
-            for (int y = 0; y < Map.Rows; y++)
-                for (int x = 0; x < Map.Columns; x++)
-                    if (InRange(Selected, (x,y))) yield return (x,y);
+            foreach (var cell in PhysicalRangeCells(Selected)) yield return cell;
         }
+    }
+
+    private IEnumerable<Cell> PhysicalRangeCells(BattleActor actor)
+    {
+        if ((actor.Status & 0x20) != 0) yield break;
+        for (int y = 0; y < Map.Rows; y++)
+            for (int x = 0; x < Map.Columns; x++)
+                if (InRange(actor,(x,y))) yield return (x,y);
     }
 
     private MovementProfile MovementFor(BattleActor actor)

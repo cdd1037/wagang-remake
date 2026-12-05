@@ -95,19 +95,27 @@ public partial class GameShell
             }
             foreach (var actor in game.AutomaticOrder())
             {
+                var battle = game;
+                if (battle.PlanAiMovement(actor) is not {} move) continue;
                 var origin = actor.Position;
-                var (path,target) = game.PlanAndMove(actor);
-                if (path.Count > 0 || target != null)
+                bool moved = move.Path.Count > 0;
+                if (moved)
+                {
+                    FocusCell(origin);
+                    if (move.MovementCells is {} cells) await ShowActionPreview(battle,actor,movement:cells);
+                }
+                var target = battle.CommitAiMovement(actor,move);
+                if (moved) await board.Walk(actor,move.Path,origin,followPath:true);
+                if (target != null)
                 {
                     FocusCell(actor.Position);
-                    await board.Walk(actor,path,origin);
-                    if (target != null && game.PlannedStrategy != null)
+                    await ShowActionPreview(battle,actor,target:target,moved:moved);
+                    if (battle.PlannedStrategy != null)
                     {
-                        if (game.ExecutePlannedStrategy(actor,target) is { } cast)
+                        if (battle.ExecutePlannedStrategy(actor,target) is { } cast)
                             await PresentCast(actor,target,cast);
                     }
-                    else if (target != null)
-                        await Fight(actor,target,game.CanAiSiege(actor,target));
+                    else await Fight(actor,target,battle.CanAiSiege(actor,target));
                 }
                 if (actor.Acted) await ResolveEvents();
                 if (game.Stopped) return;

@@ -28,6 +28,8 @@ public partial class BattleBoard : Control
     private readonly StyleBoxFlat goalRange = RangeStyle(Color.Color8(247, 178, 32, 158));
     private readonly record struct SheetKey(int Sprite, UnitSheet Kind = UnitSheet.Move,
         bool Acted = false, bool Poison = false, int Tone = 0, int MaskOffset = 0, bool MirrorMask = false);
+    private sealed record ActionPreview(BattleActor Actor, IReadOnlyCollection<(int X,int Y)>? Movement,
+        IReadOnlyList<(int X,int Y)>? Range, int? Facing);
     private readonly Dictionary<SheetKey, Texture2D> sheets = [];
     private readonly Dictionary<int,Texture2D> terrainPatches = [];
     private string mapDirectory = "";
@@ -52,6 +54,7 @@ public partial class BattleBoard : Control
     private Texture2D areaCursor = null!;
     private (int X, int Y) hovered = (-1, -1);
     private ActorPose? animated;
+    private ActionPreview? actionPreview;
     private bool goalVisible;
 
     public event Action<int, int, bool>? CellPressed;
@@ -107,6 +110,7 @@ public partial class BattleBoard : Control
         movementSprites = sprites;
         hovered = (-1, -1);
         animated = null;
+        actionPreview = null;
         BindPresentation(directory, palette);
         goalVisible = false;
         QueueRedraw();
@@ -152,6 +156,13 @@ public partial class BattleBoard : Control
         hovered = cell;
         QueueRedraw();
         CellHovered?.Invoke(cell.Item1, cell.Item2);
+    }
+
+    internal void SetActionPreview(BattleActor? actor, IReadOnlyCollection<(int X,int Y)>? movement = null,
+        IReadOnlyList<(int X,int Y)>? range = null,int? facing = null)
+    {
+        actionPreview = actor == null ? null : new(actor,movement,range,facing);
+        QueueRedraw();
     }
 
     public override void _GuiInput(InputEvent @event)
@@ -201,12 +212,15 @@ public partial class BattleBoard : Control
         }
         if (!presenting)
         {
-            var movementStyle = session.Selected is { Data.Side: not 0, AiMode: not 7 } ? nonPlayerMoveRange : moveRange;
-            foreach (var cell in session.MovementCells)
+            var movementStyle = actionPreview != null || session.Selected is { Data.Side: not 0, AiMode: not 7 }
+                ? nonPlayerMoveRange : moveRange;
+            var movement = actionPreview == null ? session.MovementCells : actionPreview.Movement ?? [];
+            foreach (var cell in movement)
                 DrawStyleBox(movementStyle, RangeRect(cell));
 
-            bool choosingMove = session.ShowsMovementRange;
-            foreach (var cell in session.AttackCells)
+            bool choosingMove = actionPreview == null ? session.ShowsMovementRange : actionPreview.Movement != null;
+            var range = actionPreview == null ? session.AttackCells : actionPreview.Range ?? [];
+            foreach (var cell in range)
             {
                 var rect = RangeRect(cell);
                 if (choosingMove)
@@ -226,8 +240,11 @@ public partial class BattleBoard : Control
             foreach (var exit in session.ExitCells)
                 DrawStyleBox(goalRange, RangeRect(exit));
         DrawTerrainMarks(this,Vector2.Zero);
-        if (!presenting && animated == null && hovered.X >= 0)
-            DrawMapCursor(session.StrategyCursorArea);
+        if (!presenting && animated == null)
+        {
+            if (actionPreview is {} preview) DrawTexture(cursor,Pixel(preview.Actor.Position));
+            else if (hovered.X >= 0) DrawMapCursor(session.StrategyCursorArea);
+        }
         ClearScrolledTitleShade();
         var movingAboveShade = techniqueMasked && animated is {} walk ? session.Actor(walk.PersonId) : null;
         foreach (var actor in session.Actors)
@@ -332,7 +349,8 @@ public partial class BattleBoard : Control
         return Walk(actor, path, origin);
     }
 
-    internal async Task Walk(BattleActor actor, IReadOnlyList<(int X, int Y)> path, (int X, int Y) origin)
+    internal async Task Walk(BattleActor actor, IReadOnlyList<(int X, int Y)> path, (int X, int Y) origin,
+        bool followPath = false)
     {
         if (session is not {} bound || path.Count == 0) return;
         // 0x44239C uses the mounted-family table (distinct from the footstep sound table).
@@ -346,6 +364,7 @@ public partial class BattleBoard : Control
             if (bound != session)
                 return;
 
+            if (followPath && !CellVisible(next)) Camera?.BringCellIntoView(next);
             int facing = BattleActor.Direction(from,next,actor.Facing);
             Vector2 start = Pixel(from);
             Vector2 direction = (Pixel(next) - start) / Tile;
@@ -417,9 +436,10 @@ public partial class BattleBoard : Control
             DrawStagePose(actor, action);
             return;
         }
+        var preview = actionPreview?.Actor == actor ? actionPreview : null;
         var pose = animated is { } walking && walking.PersonId == actor.Data.BattleId
             ? walking
-            : new ActorPose(actor.Data.BattleId, Pixel(PresentedPosition(actor)), PresentedFacing(actor), -1,
+            : new ActorPose(actor.Data.BattleId, Pixel(PresentedPosition(actor)), preview?.Facing ?? PresentedFacing(actor), -1,
                 session!.Map.TerrainAt(PresentedPosition(actor).X,PresentedPosition(actor).Y));
         int phase = (int)(idleBeat & 7);
         bool idle = pose.Step < 0;
@@ -429,9 +449,10 @@ public partial class BattleBoard : Control
         bool weak = idle && (strikeReadings.TryGetValue(actor,out var reading)
             ? reading.HP < reading.MaxHP/5 : actor.HP < actor.MaxHP/5);
         bool mirror = pose.Facing == 1 && !weak;
-        var sheet = ActorSheet(actor,terrain:pose.Terrain,mirror:mirror,acted:idle && actor.Acted,poison:poison);
+        bool acted = actor.Acted && preview == null;
+        var sheet = ActorSheet(actor,terrain:pose.Terrain,mirror:mirror,acted:idle && acted,poison:poison);
         if (sheet == null) return;
-        bool still = idle && (actor.Acted || session!.HasPendingMove(actor));
+        bool still = idle && (acted || session!.HasPendingMove(actor));
         // 0x43E572 selects the weak pair before the still/directional rows.
         int frame = weak ? 9 : still ? 6 + direction : 2 * direction;
         if (!idle) frame += pose.Step;
