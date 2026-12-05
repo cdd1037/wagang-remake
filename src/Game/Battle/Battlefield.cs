@@ -105,10 +105,8 @@ public partial class Battlefield : VBoxContainer
         var previous = game;
         try
         {
-            string optionsPath = Path.Combine(path,"savedata","Niuniu.wa");
             var systemFile = entering ? previous!.SystemFile! :
-                new SystemRecordFile(optionsPath,ProjectSettings.GlobalizePath("user://Niuniu.wa"));
-            bool importDisplaySettings = !systemFile.HasLocalCopy;
+                new SystemRecordFile(ProjectSettings.GlobalizePath("user://Niuniu.wa"));
             var next = entering ? await previous!.EnterBattle(path,plan => ChooseSortie(plan,previous.World,previous.Aftermath.NextFile!.Value/2)) :
                 restored ?? new BattleSession(path,systemFile);
             if (next == null) return;
@@ -116,11 +114,10 @@ public partial class Battlefield : VBoxContainer
             var map = next.Map;
             using var image = Image.CreateFromData(map.Columns * 48,map.Rows * 48,false,Image.Format.Rgb8,map.RenderRgb());
             var texture = ImageTexture.CreateFromImage(image);
-            byte[] options = LoadDisplayOptions(systemFile,importDisplaySettings);
-            messageSpeed = Math.Clamp((int)options[4],0,3);
-            waitForDialogue = (options[2] & 8) != 0;
-            int moveSpeed = options[3] <= 2 ? options[3] : 1;
-            board.Bind(next, MovementSprites.Open(path), path, moveSpeed, (options[2] & 0x10) != 0);
+            var options = LoadDisplayOptions();
+            messageSpeed = options.MessageSpeed;
+            waitForDialogue = options.WaitForDialogue;
+            board.Bind(next, MovementSprites.Open(path), path, options.MoveSpeed, options.Sound);
             GetNode<TextureRect>("%MapImage").Texture = texture;
             game = next;
             SetBattleExtent(new Vector2I(image.GetWidth(),image.GetHeight()));
@@ -132,7 +129,7 @@ public partial class Battlefield : VBoxContainer
             officerWindow = null;
             officerRecords = null;
             dialogueFaces.Clear();
-            board.BindMusic(path,(options[2] & 0x20) != 0,next.Music);
+            board.BindMusic(path,options.Music,next.Music);
             BindCommandArt(path);
             BindChrome(path,next,options);
             var marks = new NativeResources(Path.Combine(path,"mark.wa"));
