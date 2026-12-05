@@ -10,6 +10,10 @@ internal readonly record struct CombatTarget(int PersonId, byte Terrain);
 
 internal sealed partial class CombatEngine
 {
+    internal const int DefaultEnemyStatPercent = 100;
+    internal const int MinEnemyStatPercent = 1;
+    internal const int MaxEnemyStatPercent = 1000;
+
     private const int TerrainCount = 30;
     private const int Attack = 0;
     private const int Defense = 1;
@@ -20,6 +24,7 @@ internal sealed partial class CombatEngine
     private readonly Dictionary<int, Combatant> units = new();
     private uint randomState;
     private readonly ScriptTables scriptTables;
+    internal int EnemyStatPercent { get; set; } = DefaultEnemyStatPercent;
     internal ScriptWorld? World { get; set; }
     internal Func<int,int>? CriticalText { private get; set; }
     private readonly int bossId;
@@ -406,7 +411,7 @@ internal sealed partial class CombatEngine
             return 90 + (agility - target) * 10 / target;
         int half = target / 2;
         if (agility >= half)
-            return 60 + (agility - half) * 30 / half;
+            return 60 + (agility - half) * 30 / Math.Max(1,half);
         int third = target / 3;
         return 30 + Math.Max(0, agility - third) * 30 / Math.Max(1, third);
     }
@@ -442,12 +447,15 @@ internal sealed partial class CombatEngine
             int value = Gear.EquippedStat(stat,Stats[stat]);
             return combat.World?.PairedStat(Deployment.PersonId,stat,value) ?? value;
         }
-        public int Stat(int stat) => Math.Min(9999, BaseStat(stat)
+        public int ScaleStat(int value) => Deployment.Side >= 2
+            ? (int)((long)value*combat.EnemyStatPercent/100) : value;
+        public int StatBeforeDifficulty(int stat) => Math.Min(9999, BaseStat(stat)
             * (Buffs[stat] > 3 ? 120 : Buffs[stat] < 3 ? 80 : 100) / 100);
+        public int Stat(int stat) => ScaleStat(StatBeforeDifficulty(stat));
         private int CalibratedStat(int stat) => Gear.Effect(54).HasValue
-            ? Math.Max(Stat(CombatEngine.Attack),Stat(2)) : Stat(stat);
-        public int Attack => CalibratedStat(CombatEngine.Attack);
-        public int Spirit => CalibratedStat(2);
+            ? Math.Max(StatBeforeDifficulty(CombatEngine.Attack),StatBeforeDifficulty(2)) : StatBeforeDifficulty(stat);
+        public int AttackBeforeDifficulty => CalibratedStat(CombatEngine.Attack);
+        public int Spirit => ScaleStat(CalibratedStat(2));
         public int Morale => Stat(MoraleStat);
         public int BaseHealth { get; set; } = baseHealth;
         public int BaseMagic { get; set; } = baseMagic;

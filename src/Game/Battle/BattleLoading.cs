@@ -14,6 +14,7 @@ public partial class GameShell
     {
         var options = LoadDisplayOptions();
         BindInterface(path,options);
+        next.combat.EnemyStatPercent = enemyStatPercent;
         board.Bind(next, MovementSprites.Open(path), path, options.MoveSpeed, options.Sound);
         game = next;
         next.combat.SuppressCharacterExperience = suppressCharacterExperience;

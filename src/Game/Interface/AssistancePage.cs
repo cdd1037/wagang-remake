@@ -10,9 +10,11 @@ public partial class GameShell
     private const string SuppressCharacterExperienceKey = "suppress_character_experience";
     private const string IgnoreSaveRestrictionsKey = "ignore_save_restrictions";
     private const string ControlAlliesKey = "control_allies";
+    private const string EnemyStatPercentKey = "enemy_stat_percent";
     private bool suppressCharacterExperience;
     private bool ignoreSaveRestrictions;
     private bool controlAllies;
+    private int enemyStatPercent;
     private PanelContainer? assistanceNotice;
     private Timer? assistanceNoticeTimer;
 
@@ -22,6 +24,8 @@ public partial class GameShell
         suppressCharacterExperience = config.GetValue(AssistanceSection,SuppressCharacterExperienceKey,false).AsBool();
         ignoreSaveRestrictions = config.GetValue(AssistanceSection,IgnoreSaveRestrictionsKey,false).AsBool();
         controlAllies = config.GetValue(AssistanceSection,ControlAlliesKey,false).AsBool();
+        enemyStatPercent = (int)Math.Clamp(config.GetValue(AssistanceSection,EnemyStatPercentKey,
+            CombatEngine.DefaultEnemyStatPercent).AsInt64(),CombatEngine.MinEnemyStatPercent,CombatEngine.MaxEnemyStatPercent);
     }
 
     private void SaveAssistanceSettings()
@@ -30,6 +34,7 @@ public partial class GameShell
         config.SetValue(AssistanceSection,SuppressCharacterExperienceKey,suppressCharacterExperience);
         config.SetValue(AssistanceSection,IgnoreSaveRestrictionsKey,ignoreSaveRestrictions);
         config.SetValue(AssistanceSection,ControlAlliesKey,controlAllies);
+        config.SetValue(AssistanceSection,EnemyStatPercentKey,enemyStatPercent);
         if (config.Save(SettingsFile) != Error.Ok) GD.PushWarning("无法保存辅助设置。");
     }
 
@@ -49,7 +54,7 @@ public partial class GameShell
     private void ShowAssistancePage(Window owner,Action? titleQuickLoad)
     {
         var window = new Window { Name = "AssistancePage", Title = "辅助", Visible = false, Exclusive = true,
-            Theme = Theme, ContentScaleSize = new(210,144) };
+            Theme = Theme, ContentScaleSize = new(210,180) };
         owner.AddChild(window);
         var margins = new MarginContainer();
         foreach (string side in new[]{ "left", "right", "top", "bottom" })
@@ -88,7 +93,29 @@ public partial class GameShell
             Refresh();
         },tooltip:"在我军回合手动指挥友军。");
 
-        void Close() { window.Hide(); window.QueueFree(); }
+        const string difficultyHint = "按百分比调整敌军五维。";
+        var difficultyRow = new HBoxContainer();
+        rows.AddChild(difficultyRow);
+        difficultyRow.AddChild(new Label { Text = "敌军属性倍率", TooltipText = difficultyHint,
+            MouseFilter = MouseFilterEnum.Pass, SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        var difficulty = new SpinBox { Name = "EnemyStatPercent", MinValue = CombatEngine.MinEnemyStatPercent,
+            MaxValue = CombatEngine.MaxEnemyStatPercent, Step = 1, Value = enemyStatPercent, Suffix = "%",
+            TooltipText = difficultyHint, CustomMinimumSize = new(88,0) };
+        difficultyRow.AddChild(difficulty);
+        difficulty.ValueChanged += value =>
+        {
+            enemyStatPercent = (int)value;
+            if (game != null) game.combat.EnemyStatPercent = enemyStatPercent;
+            SaveAssistanceSettings();
+            Refresh();
+        };
+
+        void Close()
+        {
+            difficulty.Apply();
+            window.Hide();
+            window.QueueFree();
+        }
         void Quick(bool writing)
         {
             Close();

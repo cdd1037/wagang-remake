@@ -38,7 +38,7 @@ internal sealed partial class CombatEngine
 
     private int FormationStat(Combatant unit,int stat)
     {
-        int value = stat == Attack ? unit.Attack : unit.Stat(stat);
+        int value = stat == Attack ? unit.AttackBeforeDifficulty : unit.StatBeforeDifficulty(stat);
         int cls = unit.Deployment.ClassId;
         bool formed = stat switch
         {
@@ -47,7 +47,8 @@ internal sealed partial class CombatEngine
             Agility => cls is >= 18 and <= 20,
             _ => false
         };
-        if (!formed || FormationMembers == null) return value;
-        return value + value*15*FormationMembers(unit.Deployment.BattleId)/100;
+        if (formed && FormationMembers != null)
+            value += value*15*FormationMembers(unit.Deployment.BattleId)/100;
+        return unit.ScaleStat(value);
     }
 }

@@ -20,7 +20,11 @@ internal sealed partial class CombatEngine
     public int EquipmentLevel(int pid, int slot) => units[pid].Gear.Level(slot);
     public int EquipmentExperience(int pid,int slot) => units[pid].Gear.Experience(slot);
     public int EquipmentNextLevel(int pid,int slot) => units[pid].Gear.NextLevel(slot);
-    public int BaseStat(int pid,int stat) => units[pid].BaseStat(stat);
+    public int BaseStat(int pid,int stat)
+    {
+        var unit = units[pid];
+        return unit.ScaleStat(unit.BaseStat(stat));
+    }
     public int RangeCode(int pid) => units[pid].Range;
     public int RawStat(int pid, int stat) => units[pid].Raw[stat];
     public int Buff(int pid, int stat) => units[pid].Buffs[stat];
