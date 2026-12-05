@@ -26,6 +26,19 @@ func fail(reason: String) -> void:
     push_error(reason)
     quit(1)
 
+func click_dialog_close(window: Window) -> bool:
+    var close := window.find_child("CloseButton", true, false) as Button
+    if not close or not close.is_visible_in_tree():
+        fail("Expected a title bar close button for " + window.title)
+        return false
+    for down in [true, false]:
+        var event := InputEventMouseButton.new()
+        event.button_index = MOUSE_BUTTON_LEFT
+        event.pressed = down
+        event.position = close.get_global_rect().get_center()
+        window.push_input(event, true)
+    return true
+
 func hover_cell(board: Control, cell: Vector2i) -> void:
     board.warp_mouse(Vector2(cell*48) + Vector2(24,24))
     await frames(5)
@@ -128,7 +141,8 @@ func run() -> void:
                 for page in ["装备", "策略", "兵种", "能力"]:
                     button(detail, page).pressed.emit()
                     await frames(2)
-            detail.close_requested.emit()
+            if not click_dialog_close(detail):
+                return
             await frames(2)
         if pair[0] == "地形情报一览":
             var list: Tree = lists[0]
@@ -136,7 +150,8 @@ func run() -> void:
             if list.get_root().get_child_count() != 12:
                 fail("Expected the twelve enabled terrain rows")
                 return
-        window.close_requested.emit()
+        if not click_dialog_close(window):
+            return
         await frames(4)
     var saved_mouse := root.get_mouse_position()
     var error := await check_unit_report()

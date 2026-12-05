@@ -9,6 +9,9 @@ namespace Wagang.Game;
 // Keep layout in logical pixels. The native window handles monitor scaling.
 internal partial class DialogLayout : Control
 {
+    private const int TitleBarHeight = 24;
+    private const int FrameBorder = 1;
+    private const int FrameRadius = 7;
     private readonly DialogTemplate template;
     internal static readonly Vector2 Unit = new(7f/4,17f/8);
     internal static readonly Color DisabledText = new("a0a0a0");
@@ -142,7 +145,6 @@ internal partial class DialogLayout : Control
     internal void SetUpWindow(Window window,Theme theme,string? title = null)
     {
         window.Title = title ?? template.Title;
-        NativeDialogCaption.Bind(window);
         if (template.Font != "微软雅黑" || template.PointSize != 9)
         {
             theme = (Theme)theme.Duplicate(false);
@@ -151,15 +153,66 @@ internal partial class DialogLayout : Control
         }
         window.Theme = theme;
         window.ForceNative = true;
+        window.Borderless = true;
+        window.Transparent = true;
+        window.TransparentBg = true;
         window.Transient = true;
         window.Unresizable = true;
         window.ContentScaleMode = Window.ContentScaleModeEnum.CanvasItems;
-        window.ContentScaleSize = (Vector2I)Size;
-        var panel = new Panel();
-        window.AddChild(panel);
-        panel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        window.ContentScaleSize = (Vector2I)Size + new Vector2I(2*FrameBorder,TitleBarHeight+2*FrameBorder);
+        var frame = new PanelContainer { ClipChildren = ClipChildrenMode.AndDraw };
+        var border = new StyleBoxFlat { BgColor = new Color("f4f4f4"), BorderColor = new Color("a0a0a0") };
+        border.SetBorderWidthAll(FrameBorder);
+        border.SetCornerRadiusAll(FrameRadius);
+        foreach (Side side in Enum.GetValues<Side>()) border.SetContentMargin(side,FrameBorder);
+        frame.AddThemeStyleboxOverride("panel",border);
+        window.AddChild(frame);
+        frame.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var contents = new VBoxContainer();
+        contents.AddThemeConstantOverride("separation",0);
+        frame.AddChild(contents);
+        contents.AddChild(CreateTitleBar(window));
+        var panel = new Panel { CustomMinimumSize = Size, SizeFlagsVertical = SizeFlags.ExpandFill };
+        contents.AddChild(panel);
         panel.AddChild(this);
         window.FollowOwnerScale(center: true);
+    }
+
+    private static Control CreateTitleBar(Window window)
+    {
+        var titleBar = new Control { Name = "TitleBar", CustomMinimumSize = new(0,TitleBarHeight) };
+        titleBar.GuiInput += input =>
+        {
+            if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) return;
+            titleBar.AcceptEvent();
+            window.StartDrag();
+        };
+        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        titleBar.AddChild(row);
+        row.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        row.OffsetLeft = 3;
+        var label = new Label { Text = window.Title, ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+        row.AddChild(label);
+        label.AddThemeColorOverride("font_color",Colors.DimGray);
+        window.FocusEntered += () => label.AddThemeColorOverride("font_color",Colors.Black);
+        window.FocusExited += () => label.AddThemeColorOverride("font_color",Colors.DimGray);
+
+        var close = new Button { Name = "CloseButton", Text = "×", AccessibilityName = "关闭",
+            FocusMode = FocusModeEnum.None, CustomMinimumSize = new(38,0) };
+        close.AddThemeFontSizeOverride("font_size",16);
+        close.AddThemeStyleboxOverride("normal",new StyleBoxEmpty());
+        close.AddThemeStyleboxOverride("hover",new StyleBoxFlat { BgColor = new Color("c42b1c") });
+        var pressed = new StyleBoxFlat { BgColor = new Color("a52317") };
+        close.AddThemeStyleboxOverride("pressed",pressed);
+        close.AddThemeStyleboxOverride("hover_pressed",pressed);
+        close.AddThemeColorOverride("font_hover_color",Colors.White);
+        close.AddThemeColorOverride("font_pressed_color",Colors.White);
+        close.AddThemeColorOverride("font_hover_pressed_color",Colors.White);
+        close.Pressed += () => window.EmitSignal(Window.SignalName.CloseRequested);
+        row.AddChild(close);
+        return titleBar;
     }
 
     // Template buttons reserve 13 pixels for the mark and start the caption at pixel 18 (0x4719B4).
