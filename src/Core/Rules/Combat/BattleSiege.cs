@@ -60,10 +60,11 @@ internal sealed partial class CampaignSession
         var assistants = Helpers(leader,target).ToArray();
         foreach (var attacker in assistants.Prepend(leader))
         {
-            // 0x4D6DFD marks every participant in the precomputed list, even after a lethal earlier blow.
-            if (attacker != leader)
-                WriteLiveField(attacker,31,LiveField(attacker,31).GetValueOrDefault() | 6);
+            // Remake rule: end the siege after a lethal attack and preserve unused helpers' actions.
+            if (!target.Active) break;
             bool helper = attacker != leader;
+            if (helper)
+                WriteLiveField(attacker,31,LiveField(attacker,31).GetValueOrDefault() | 6);
             var blows = combat.UnansweredBlow(attacker.Data.BattleId,target.Data.BattleId,Terrain(attacker.Position),
                 Terrain(target.Position),helper);
             hits.AddRange(blows);

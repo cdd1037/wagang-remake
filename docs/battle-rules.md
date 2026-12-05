@@ -170,6 +170,8 @@ AI 比较物攻站位时，若落在守方有效射程，得分大于 1 的候�
 
 围攻的主攻与协攻分别写入原版两组战斗数据，共享的最近我方出手人物仍逐次更新。[原版协攻上下文](../analysis/ghidra/annotations/commands.tsv#L87) · [专项检查](../tests/Combat/AttackTechniqueChecks.cs)
 
+**重制选择**。围攻目标一旦被击破，余下协攻取消，尚未出手的协攻者可以继续移动和行动。[围攻结算](reward-events.md#围攻协攻的资格和行动位)
+
 **盖马三锤的击破与范围边界**。原版三锤可能再次抽中已倒下但尚未退场的敌军。重制保留这次的武器经验，只对实际击破结算一次奖励与退场触发。邻格无敌军时仍结算四格内的状态。原版把四格范围的占位写入 15 项定长表，轴线上会重复计数，密集站位有越界风险。重制逐格施加状态，每格只处理一次。[原版三锤取敌与状态](../analysis/ghidra/annotations/character-skills.tsv#L54) · [重制结算](../src/Core/Rules/Combat/HammerBarrage.cs)
 
 ## 武将异术

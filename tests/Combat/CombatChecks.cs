@@ -8,6 +8,7 @@ internal static class CombatChecks
     {
         StartBattle(directory).CheckMovementGear();
         StartBattle(directory).CheckPhysicalPlayback();
+        CheckSiegeStopsOnDefeat(directory);
         StartBattle(directory).CheckCounterEquipment();
         StartBattle(directory).CheckStrikeAilments();
         StartBattle(directory).CheckAttackAreas();
@@ -421,6 +422,53 @@ internal static class CombatChecks
             "playback diverged from the settled battle");
         Check(hits.Any(h => h.Growth is { Count: > 0 }),
             "missing growth");
+    }
+
+    private static void CheckSiegeStopsOnDefeat(string directory)
+    {
+        foreach (bool leaderKills in new[] { true, false })
+        {
+            var battle = new CampaignSession(directory,7,[new(0,15),new(4,15),new(32,15)]);
+            var leader = battle.Actor(0);
+            var firstHelper = battle.Actor(4);
+            var lastHelper = battle.Actor(32);
+            var target = battle.Actors.First(a => a.Data.Side >= 2);
+            foreach (var actor in battle.Actors) actor.Presence = UnitPresence.Hidden;
+            foreach (var actor in new[] { leader, firstHelper, lastHelper, target })
+            {
+                actor.Presence = UnitPresence.OnMap;
+                battle.World.SetField(actor.Data.PersonId,17,0);
+                battle.World.SetField(actor.Data.PersonId,26,255);
+                battle.WriteLiveField(actor,31,0);
+            }
+            battle.Map.ScriptTerrain = (_,_) => 0;
+            leader.Position = (5,5);
+            firstHelper.Position = (7,5);
+            lastHelper.Position = (6,6);
+            target.Position = (6,5);
+            target.Status = 8;
+            int targetId = target.Data.PersonId;
+            battle.World.SetField(targetId,7,9999);
+            battle.combat.RestoreHealth(targetId);
+            battle.combat.LoseHealth(targetId,target.HP-(leaderKills ? 1 : 200));
+            // 墨阳剑 gives the leader 60 damage per hit and the first helper 168 before criticals.
+            battle.World.EquipSlot(0,0,21,1,0);
+            battle.World.EquipSlot(4,0,21,10,0);
+            battle.combat.RandomState = 1;
+            var skipped = leaderKills ? firstHelper : lastHelper;
+            var before = skipped.Reading;
+
+            var hits = battle.Siege(leader,target);
+
+            int killer = (leaderKills ? leader : firstHelper).Data.BattleId;
+            Check(hits.Count > 0 && hits[0].Attacker == leader.Data.BattleId &&
+                hits.Any(h => h.Attacker == killer && h.Damage > 0 && h.RemainingHP == 0) &&
+                hits.All(h => h.Attacker == leader.Data.BattleId || h.Attacker == killer) &&
+                battle.World.Memory.Variable(10) == 1,"a lethal siege ends the exchange and records the kill");
+            Check((battle.LiveField(firstHelper,31) & 6) == (leaderKills ? 0 : 6) &&
+                (battle.LiveField(lastHelper,31) & 6) == 0 && skipped.Reading == before,
+                "only helpers who attack spend their action and gain experience");
+        }
     }
 
     internal static void CheckStrategies(this CampaignSession battle)
