@@ -213,7 +213,8 @@ public partial class BattleBoard : Control
         }
         if (!presenting)
         {
-            var movementStyle = actionPreview != null || session.Selected is { Data.Side: not 0, AiMode: not 7 }
+            var movementStyle = actionPreview != null ||
+                (session.Selected is { Data.Side: not 0, AiMode: not 7 } actor && !session.AcceptsPlayerOrders(actor))
                 ? nonPlayerMoveRange : moveRange;
             var movement = actionPreview == null ? session.MovementCells : actionPreview.Movement ?? [];
             foreach (var cell in movement)

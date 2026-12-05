@@ -342,7 +342,7 @@ public partial class GameShell
         else if (result.Cast is {} cast)
         {
             await PresentCast(actor,target!,cast);
-            if (game.Input == PlayerInput.RepeatStrategy && actor.Available && (actor.Status & 4) == 0)
+            if (game.Input == PlayerInput.RepeatStrategy && game.CanActManually(actor) && (actor.Status & 4) == 0)
             {
                 await PickCommand(BattleCommandKind.Strategy);
                 return true;

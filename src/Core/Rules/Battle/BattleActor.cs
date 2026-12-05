@@ -39,7 +39,6 @@ internal sealed class BattleActor(DeployedUnit data, CombatEngine combat)
     public bool Active => HP > 0 && Presence == UnitPresence.OnMap;
     // Combat settles HP before the script or presentation finishes removing the actor.
     public bool Defeated => Presence == UnitPresence.Retired || (Presence == UnitPresence.OnMap && HP <= 0);
-    public bool Available => Active && Data.Slot < 35 && AiMode == 7 && !Acted && (Status & (8 | 0x40)) == 0;
     public AiUnit Ai => new(Data.BattleId, Data.Side, Position, AiMode, Status, HP, MaxHP, Data.Family,Data.ClassId,Data.PersonId);
 
     internal void Face(Cell from, Cell to) => Facing = Direction(from,to,Facing);

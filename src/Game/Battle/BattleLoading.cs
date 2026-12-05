@@ -17,6 +17,7 @@ public partial class GameShell
         board.Bind(next, MovementSprites.Open(path), path, options.MoveSpeed, options.Sound);
         game = next;
         next.combat.SuppressCharacterExperience = suppressCharacterExperience;
+        next.SetAllyControl(controlAllies);
         board.LevelReport = ShowLevelGain;
         board.EquipmentNotice = text => messages.Talk(text,true,1,SkipCaption,isNotice:true);
         pickingSiege = false;
@@ -48,7 +49,7 @@ public partial class GameShell
                 EnterBattleView();
                 await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
             }
-            if (restored == null && !next.Stopped && next.Phase == BattlePhase.Player && !next.Actors.Any(actor => actor.Available))
+            if (restored == null && !next.Stopped && next.Phase == BattlePhase.Player && !next.UnitsAwaitingOrders.Any())
                 await PlayPhases();
             else FocusAvailableUnit(next);
         }

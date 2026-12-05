@@ -165,13 +165,16 @@ internal sealed partial class CampaignSession
     internal int StrategyArea(BattleActor caster,BattleStrategy spell) => HasLieMo(caster)
         ? spell.Area switch { 0 => 1, 1 => 2, 2 => 3, _ => 6 } : spell.Area;
 
+    private bool UsesPlayerStrategyRules(BattleActor caster) => caster.AiMode == 7 ||
+        caster == Selected && AcceptsPlayerOrders(caster);
+
     public bool CanCastAt(BattleActor caster,Cell from,BattleStrategy spell,BattleActor target)
     {
         if (spell.Id == 57 && UsedReactivation(caster)) return false;
         if (!caster.Active || !target.Active || (caster.Status & (4|8|0x40)) != 0 ||
             caster.MP < StrategyCost(caster,spell,from) || !SupportsStrategy(spell)) return false;
         if (spell.Id == 62 && caster.HP < 3) return false;
-        if (!(caster.AiMode == 7 ? KnowsCommandStrategy(caster,spell) : Learned(caster,spell))) return false;
+        if (!(UsesPlayerStrategyRules(caster) ? KnowsCommandStrategy(caster,spell) : Learned(caster,spell))) return false;
         if (SkipsStrategyPicker(spell.Id)) return target == caster && EligibleStrategyTarget(caster,spell,target);
         bool ally = (caster.Data.Side >= 2) == (target.Data.Side >= 2);
         if (ally != (spell.Side == 1)) return false;
@@ -185,12 +188,13 @@ internal sealed partial class CampaignSession
 
     private bool EligibleStrategyTarget(BattleActor caster,BattleStrategy spell,BattleActor target)
     {
-        if (spell.Id == 22) return caster.AiMode == 7 || (caster.MP & 255) != caster.MaxMP;
+        bool playerCommand = UsesPlayerStrategyRules(caster);
+        if (spell.Id == 22) return playerCommand || (caster.MP & 255) != caster.MaxMP;
         if (spell.Id is 44 or 45 or 57)
-            return caster != target && (caster.AiMode == 7 ||
+            return caster != target && (playerCommand ||
                 (target.Data.Side != 0 && (LiveField(target,31).GetValueOrDefault() & 6) != 0 &&
                  (spell.Id != 57 || CanTakeAutomaticTurn(target))));
-        if (caster.AiMode == 7) return true;
+        if (playerCommand) return true;
         return spell.Id switch
         {
             20 => caster.HP < caster.MaxHP,

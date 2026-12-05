@@ -123,7 +123,7 @@ internal sealed partial class CampaignSession
         if (attacker == Selected)
         {
             if (Input == PlayerInput.RepeatAttack) Input = PlayerInput.Command;
-            else if (Input == PlayerInput.Target && attacker.Available && (attacker.Status & 0x20) == 0 &&
+            else if (Input == PlayerInput.Target && CanActManually(attacker) && (attacker.Status & 0x20) == 0 &&
                 combat.EquipmentEffect(attacker.Data.BattleId,90).HasValue)
             {
                 Input = PlayerInput.RepeatAttack;

@@ -12,6 +12,31 @@ internal sealed partial class CampaignSession
     private int startingFacing;
     private BattleActor? commandActor;
     private bool playerCommandStarted;
+    private bool controlAllies;
+
+    internal void SetAllyControl(bool enabled)
+    {
+        controlAllies = enabled;
+        if (Selected is {} actor && Input is PlayerInput.Move or PlayerInput.PreviewRange)
+            Input = CanActManually(actor) ? PlayerInput.Move : PlayerInput.PreviewRange;
+    }
+
+    internal bool AcceptsPlayerOrders(BattleActor actor)
+    {
+        if (actor.Data.Slot >= 35 || HasScriptedMove(actor)) return false;
+        if (actor.AiMode == 7) return true;
+
+        // Let the selected ally finish its command if assistance is disabled after movement.
+        bool finishingOrder = actor == Selected && Input is not (PlayerInput.SelectUnit or PlayerInput.Move or PlayerInput.PreviewRange);
+        return actor.Data.Side == 1 && (controlAllies || finishingOrder);
+    }
+
+    private bool HasScriptedMove(BattleActor actor) => (LiveField(actor,31).GetValueOrDefault() & 0x80) != 0;
+
+    internal bool CanActManually(BattleActor actor) => actor.Active && Map.Contains(actor.Position) &&
+        !actor.Acted && (actor.Status & (8|0x40)) == 0 && AcceptsPlayerOrders(actor);
+
+    internal IEnumerable<BattleActor> UnitsAwaitingOrders => Actors.Where(CanActManually);
 
     internal void StartPlayerCommand()
     {
@@ -69,8 +94,7 @@ internal sealed partial class CampaignSession
         origin = actor.Position;
         startingFacing = actor.Facing;
         paths = PathsFor(actor, actor.Movement,MovementFor(actor));
-        Input = actor.Available && (LiveField(actor,31).GetValueOrDefault() & 0x80) == 0
-            ? PlayerInput.Move : PlayerInput.PreviewRange;
+        Input = CanActManually(actor) ? PlayerInput.Move : PlayerInput.PreviewRange;
     }
 
     public List<Cell>? PickDestination(Cell destination)
@@ -133,10 +157,10 @@ internal sealed partial class CampaignSession
         StartPlayerCommand(); // Standby also starts a command.
         if (Input == PlayerInput.RepeatStrategy) World.Tables.SecondCast = false;
         int person = Selected.Data.PersonId;
-        World.SetField(person,31,World.Field(person,31).GetValueOrDefault() | 6);
+        WriteLiveField(Selected,31,LiveField(Selected,31).GetValueOrDefault() | 6);
         variables[ScriptWorld.ActingPerson] = person;
         var effects = ApplyPathSkill(Selected);
-        if (!endingBattle && Input != PlayerInput.RepeatMove && Selected.Active && combat.EquipmentEffect(person,82).HasValue)
+        if (!endingBattle && Input != PlayerInput.RepeatMove && Selected.Active && combat.EquipmentEffect(Selected.Data.BattleId,82).HasValue)
         {
             ResetActionFlags(Selected);
             paths = PathsFor(Selected,Selected.Movement,MovementFor(Selected));

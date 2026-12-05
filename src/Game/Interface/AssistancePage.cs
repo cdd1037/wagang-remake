@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using Wagang.Rules;
 
 namespace Wagang.Game;
 
@@ -8,8 +9,10 @@ public partial class GameShell
     private const string AssistanceSection = "assistance";
     private const string SuppressCharacterExperienceKey = "suppress_character_experience";
     private const string IgnoreSaveRestrictionsKey = "ignore_save_restrictions";
+    private const string ControlAlliesKey = "control_allies";
     private bool suppressCharacterExperience;
     private bool ignoreSaveRestrictions;
+    private bool controlAllies;
     private PanelContainer? assistanceNotice;
     private Timer? assistanceNoticeTimer;
 
@@ -18,6 +21,7 @@ public partial class GameShell
         using var config = ReadSettings();
         suppressCharacterExperience = config.GetValue(AssistanceSection,SuppressCharacterExperienceKey,false).AsBool();
         ignoreSaveRestrictions = config.GetValue(AssistanceSection,IgnoreSaveRestrictionsKey,false).AsBool();
+        controlAllies = config.GetValue(AssistanceSection,ControlAlliesKey,false).AsBool();
     }
 
     private void SaveAssistanceSettings()
@@ -25,6 +29,7 @@ public partial class GameShell
         using var config = ReadSettings();
         config.SetValue(AssistanceSection,SuppressCharacterExperienceKey,suppressCharacterExperience);
         config.SetValue(AssistanceSection,IgnoreSaveRestrictionsKey,ignoreSaveRestrictions);
+        config.SetValue(AssistanceSection,ControlAlliesKey,controlAllies);
         if (config.Save(SettingsFile) != Error.Ok) GD.PushWarning("无法保存辅助设置。");
     }
 
@@ -44,7 +49,7 @@ public partial class GameShell
     private void ShowAssistancePage(Window owner,Action? titleQuickLoad)
     {
         var window = new Window { Name = "AssistancePage", Title = "辅助", Visible = false, Exclusive = true,
-            Theme = Theme, ContentScaleSize = new(210,109) };
+            Theme = Theme, ContentScaleSize = new(210,144) };
         owner.AddChild(window);
         var margins = new MarginContainer();
         foreach (string side in new[]{ "left", "right", "top", "bottom" })
@@ -54,22 +59,34 @@ public partial class GameShell
         margins.AddChild(rows);
         DialogLayout.FrameWindow(window,margins,center:true);
 
-        var experience = new CheckBox { Text = "取消人物经验获取", ButtonPressed = suppressCharacterExperience };
-        experience.Toggled += value =>
+        CheckBox AddOption(string caption,bool enabled,Action<bool> apply,string tooltip = "")
+        {
+            var option = new CheckBox { Text = caption, ButtonPressed = enabled, TooltipText = tooltip };
+            option.Toggled += value =>
+            {
+                apply(value);
+                SaveAssistanceSettings();
+            };
+            rows.AddChild(option);
+            return option;
+        }
+
+        var experience = AddOption("取消人物经验获取",suppressCharacterExperience,value =>
         {
             suppressCharacterExperience = value;
             if (game != null) game.combat.SuppressCharacterExperience = value;
-            SaveAssistanceSettings();
-        };
-        rows.AddChild(experience);
-        var saving = new CheckBox { Text = "忽略存档限制", ButtonPressed = ignoreSaveRestrictions };
-        saving.Toggled += value =>
+        });
+        AddOption("忽略存档限制",ignoreSaveRestrictions,value =>
         {
             ignoreSaveRestrictions = value;
-            SaveAssistanceSettings();
             RefreshChrome();
-        };
-        rows.AddChild(saving);
+        });
+        AddOption("可控制友军",controlAllies,value =>
+        {
+            controlAllies = value;
+            if (game is { Phase: BattlePhase.Player }) game.SetAllyControl(value);
+            Refresh();
+        },tooltip:"在我军回合手动指挥友军。");
 
         void Close() { window.Hide(); window.QueueFree(); }
         void Quick(bool writing)

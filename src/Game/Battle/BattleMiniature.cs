@@ -49,7 +49,7 @@ internal partial class BattleMiniature : Control
             var point = new Vector2(actor.Position.X,actor.Position.Y)*MiniatureTile;
             var index = BattleChromeArt.FactionColorIndex(actor.Data.Side);
             DrawRect(new Rect2(point,new Vector2(5,5)),art.PaletteColor(index));
-            if (actor.Data.Side == 0 && actor.Acted)
+            if (actor.Acted && (actor.Data.Side == 0 || actor.Data.Side == 1 && battle.AcceptsPlayerOrders(actor)))
                 DrawRect(new Rect2(point+Vector2.One,new Vector2(3,3)),art.PaletteColor(0x2e));
         }
         var r=dragging ? preview : ViewFrame();

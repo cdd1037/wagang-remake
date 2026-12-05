@@ -7,7 +7,7 @@ internal sealed partial class CampaignSession
 {
     public static bool UsesHandoverBag(BattleActor actor) => actor.Data.PersonId == 11;
 
-    public bool CanHandover(BattleActor actor) => actor.Available && (UsesHandoverBag(actor)
+    public bool CanHandover(BattleActor actor) => CanActManually(actor) && (UsesHandoverBag(actor)
         ? World.Inventory.Equipment.Any(piece => piece.Id is >= 53 and <= 86)
         : actor.Equipment(2) >= 0);
 
@@ -33,11 +33,17 @@ internal sealed partial class CampaignSession
         {
             if (recipient.Equipment(2) >= 0) return "该武将辅助装备不为空";
             if (!World.CanEquip(recipient.Data.PersonId,recipient.Data.ClassId,item,2)) return "该武将不能装备该辅助";
-            World.SetField(recipient.Data.PersonId,26,item);
+            SetHandoverAccessory(recipient,item);
         }
         if (UsesHandoverBag(giver))
             World.Inventory.RemoveFirst(item);
-        else World.SetField(giver.Data.PersonId,26,255);
+        else SetHandoverAccessory(giver,255);
         return null;
+    }
+
+    private void SetHandoverAccessory(BattleActor actor,int item)
+    {
+        WriteLiveField(actor,26,item);
+        World.RefreshActor(actor);
     }
 }

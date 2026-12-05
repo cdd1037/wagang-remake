@@ -31,7 +31,7 @@ public partial class GameShell
 
     private async Task FindReadyUnit()
     {
-        var ready=game!.Actors.Where(a=>a.Available).ToArray();
+        var ready=game!.UnitsAwaitingOrders.ToArray();
         if (ready.Length==0 || game.Stopped)
         {
             if (game.Stopped) return;

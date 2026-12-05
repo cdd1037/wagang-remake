@@ -8,7 +8,7 @@ namespace Wagang.Rules;
 internal sealed partial class CampaignSession
 {
     private bool CanTakeAutomaticTurn(BattleActor actor) => actor.Active && Map.Contains(actor.Position) &&
-        actor.AiMode != 7 && (actor.Status & (8|0x40)) == 0;
+        actor.AiMode != 7 && !AcceptsPlayerOrders(actor) && (actor.Status & (8|0x40)) == 0;
 
     private bool CanActAutomatically(BattleActor actor) =>
         CanTakeAutomaticTurn(actor) && (LiveField(actor,31).GetValueOrDefault() & 6) == 0;

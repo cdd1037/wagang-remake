@@ -29,7 +29,7 @@ public partial class GameShell
         }
         await ResolveEvents();
         if (game.Stopped) return;
-        if (!game.Actors.Any(a => a.Available) && await Dialog("结束回合", "结束所有部队的命令吗？", true))
+        if (!game.UnitsAwaitingOrders.Any() && await Dialog("结束回合", "结束所有部队的命令吗？", true))
             await PlayPhases();
     }
 
@@ -74,6 +74,7 @@ public partial class GameShell
                 }
             }
             game.AdvancePhase(deferActionReset:true);
+            if (game.Phase == BattlePhase.Player) game.SetAllyControl(controlAllies);
             Refresh();
             await StartActionPhase(game);
             await ResolveEvents();
@@ -91,7 +92,7 @@ public partial class GameShell
             if (game.Stopped) break;
             if (game.Phase == BattlePhase.Player)
             {
-                if (game.Actors.Any(actor => actor.Available)) break;
+                if (game.UnitsAwaitingOrders.Any()) break;
                 continue;
             }
             foreach (var actor in game.AutomaticOrder())

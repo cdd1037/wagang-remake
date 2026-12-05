@@ -33,7 +33,7 @@ internal sealed partial class CampaignSession
             .OrderBy(a => a.Data.Slot).ToArray();
         var occupied = enemies.Select(a => a.Position).ToHashSet();
         Cell point = actor.Destination ?? (0,0);
-        bool scripted = (LiveField(actor,31).GetValueOrDefault() & 0x80) != 0;
+        bool scripted = HasScriptedMove(actor);
         List<Cell> path;
         var choice = new AiDecision(actor.Position,null);
         IReadOnlyCollection<Cell>? movementCells = null;

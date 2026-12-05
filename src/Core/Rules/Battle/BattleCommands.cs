@@ -54,7 +54,7 @@ internal sealed partial class CampaignSession
     public string? SelectCommand(BattleCommand command)
     {
         bool repeat = Input == PlayerInput.RepeatStrategy && command.Kind == BattleCommandKind.Strategy;
-        if ((!repeat && Input != PlayerInput.Command) || Selected is not { Available: true } actor) return "当前无法下达命令。";
+        if ((!repeat && Input != PlayerInput.Command) || Selected is not {} actor || !CanActManually(actor)) return "当前无法下达命令。";
         switch (command.Kind)
         {
             case BattleCommandKind.Handover:
@@ -116,7 +116,7 @@ internal sealed partial class CampaignSession
 
     public CommandResult UseCommand(Cell dest,bool deferItem = false)
     {
-        if (Selected is not { Available: true } actor || pendingCommand is not {} action || Input != PlayerInput.CommandTarget)
+        if (Selected is not {} actor || !CanActManually(actor) || pendingCommand is not {} action || Input != PlayerInput.CommandTarget)
             return new(false,"当前无法下达命令。");
         if (!InCommandRange(actor,action,dest)) return new(false,"不在范围之内。");
         if (At(dest) is not {} target) return new(false,"请选择部队。");

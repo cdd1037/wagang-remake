@@ -124,8 +124,7 @@ public partial class GameShell
                 var preview = game.Selected!;
                 string refusal = preview switch
                 {
-                    { Data.Slot: >= 35 } or { AiMode: not 7 } => "这是非受控部队",
-                    _ when (game.LiveField(preview,31).GetValueOrDefault() & 0x80) != 0 => "这是非受控部队",
+                    _ when !game.AcceptsPlayerOrders(preview) => "这是非受控部队",
                     _ when (preview.Status & 8) != 0 => "正处于混乱状态。",
                     _ when (preview.Status & 0x40) != 0 => "正处于迷失状态。",
                     _ => "已经行动完毕。"
@@ -163,7 +162,7 @@ public partial class GameShell
                 {
                     await ResolveEvents();
                     if (game.Stopped) return;
-                    if (game.Selected is { Available:true } source && game.Actors.Any(t => game.CanAttack(source,t))) break;
+                    if (game.Selected is {} source && game.CanActManually(source) && game.Actors.Any(t => game.CanAttack(source,t))) break;
                 }
                 await CompleteAction();
                 break;
