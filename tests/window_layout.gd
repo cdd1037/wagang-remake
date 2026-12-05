@@ -94,6 +94,11 @@ func check_scene_switch(scene: Node) -> void:
 func run() -> void:
     var direct_battle := "--skip-opening" in OS.get_cmdline_user_args()
     var native := DisplayServer.get_name() != "headless"
+    if native and direct_battle:
+        var old_settings := ConfigFile.new()
+        old_settings.set_value("window", "maximized", true)
+        if not expect(old_settings.save("user://window.cfg") == OK, "Expected to write the old window settings fixture"):
+            return
     var check_startup := DisplayServer.get_name() == "Windows"
     var visible_sizes: Array[Vector2i] = []
     var capture_size := func():
@@ -182,6 +187,8 @@ func run() -> void:
 
 func check_native_battle(scene: Node) -> void:
     await frames(5)
+    if not expect(root.mode == Window.MODE_WINDOWED, "Expected the unversioned settings to be ignored"):
+        return
     for button in scene.get_node("%Tools").get_children():
         if button is Button and button.tooltip_text == "战场缩小图":
             button.pressed.emit()
@@ -210,7 +217,9 @@ func check_native_battle(scene: Node) -> void:
     var position := window_frame(root).position
     scene.queue_free()
     await frames(3)
-    if not expect(FileAccess.file_exists("user://window.cfg"), "Expected the normal window placement to be saved"):
+    var saved := ConfigFile.new()
+    if not expect(saved.load("user://window.cfg") == OK and saved.get_value("window", "version", 0) == 1,
+        "Expected normal window placement to be saved in the current format"):
         return
     root.position += Vector2i(30,30)
     root.size += Vector2i(48,48)
@@ -221,6 +230,21 @@ func check_native_battle(scene: Node) -> void:
         "Expected the saved native window size and frame position to be restored"):
         return
     print("Passed native minimap scaling and window placement restore.")
+    reopened.queue_free()
+    await frames(3)
+    var size_only := ConfigFile.new()
+    if not expect(size_only.load("user://window.cfg") == OK, "Expected to read the saved window settings"):
+        return
+    size_only.erase_section_key("window", "position")
+    if not expect(size_only.save("user://window.cfg") == OK, "Expected to save window settings without a position"):
+        return
+    root.size += Vector2i(48,48)
+    reopened = (load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene).instantiate()
+    root.add_child(reopened)
+    await frames(5)
+    if not expect(root.size.distance_to(size) <= 1, "Expected to restore the saved size without a saved position"):
+        return
+    print("Passed native window size restore without a saved position.")
     reopened.queue_free()
     await frames(3)
     await check_auto_fit_battle()

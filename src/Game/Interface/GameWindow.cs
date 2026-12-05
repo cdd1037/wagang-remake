@@ -6,15 +6,16 @@ namespace Wagang.Game;
 internal sealed class GameWindow : IDisposable
 {
     private const string SettingsFile = "user://window.cfg";
+    private const int SettingsVersion = 1;
     private static readonly Vector2I MinimumClient = new(640,440);
-    private readonly record struct Placement(Vector2I FramePosition, Vector2I LogicalClientSize);
+    private readonly record struct Placement(Vector2I? FramePosition, Vector2I? LogicalClientSize);
     private readonly Window window;
     private readonly Timer? displayTimer;
     private readonly bool ownsPlacement;
-    private readonly Placement? savedPlacement;
+    private readonly Placement savedPlacement;
     private readonly bool savedMaximized;
     private Vector2I battleMinimum = MinimumClient;
-    private Placement? normalPlacement;
+    private Placement normalPlacement;
     private GameLayout? activeLayout;
     private Window.ModeEnum battleMode;
     private readonly StartupWindow startup;
@@ -32,7 +33,7 @@ internal sealed class GameWindow : IDisposable
         if (ownsPlacement)
         {
             using var config = new ConfigFile();
-            if (config.Load(SettingsFile) == Error.Ok)
+            if (config.Load(SettingsFile) == Error.Ok && config.GetValue("window","version",0).AsInt32() == SettingsVersion)
             {
                 savedPlacement = normalPlacement = ReadPlacement(config);
                 savedMaximized = config.GetValue("window","maximized",false).AsBool();
@@ -155,20 +156,22 @@ internal sealed class GameWindow : IDisposable
         window.DpiChanged -= RefreshDisplay;
         window.SizeChanged -= RefreshDisplay;
         bool maximized = battleMode == Window.ModeEnum.Maximized;
-        if (normalPlacement is not { } placement || (savedPlacement == placement && savedMaximized == maximized)) return;
+        if (!ownsPlacement || (savedPlacement == normalPlacement && savedMaximized == maximized)) return;
         using var config = new ConfigFile();
+        config.SetValue("window", "version", SettingsVersion);
         config.SetValue("window", "maximized", maximized);
-        config.SetValue("window", "position", placement.FramePosition);
-        config.SetValue("window", "size", placement.LogicalClientSize);
+        if (normalPlacement.FramePosition is { } position) config.SetValue("window", "position", position);
+        if (normalPlacement.LogicalClientSize is { } size) config.SetValue("window", "size", size);
         if (config.Save(SettingsFile) != Error.Ok)
             GD.PushWarning("无法保存游戏窗口的位置和大小。");
     }
 
-    private static Placement? ReadPlacement(ConfigFile config)
+    private static Placement ReadPlacement(ConfigFile config)
     {
-        if (!config.HasSectionKey("window","position")) return null;
+        Vector2I? position = config.HasSectionKey("window","position")
+            ? config.GetValue("window","position").AsVector2I() : null;
         var size = config.GetValue("window","size",Vector2I.Zero).AsVector2I();
-        return size.X > 0 && size.Y > 0 ? new(config.GetValue("window","position").AsVector2I(),size) : null;
+        return new(position,size.X > 0 && size.Y > 0 ? size : null);
     }
 
     private void SizeBattleWindow(int screen,bool fitBattleWindow,Func<Vector2I,Vector2I> fitClientSize)
@@ -182,20 +185,20 @@ internal sealed class GameWindow : IDisposable
         battleMinimum = MinimumClient.Min(preferred);
         SetBattleMinimum(workArea);
         // Round a fresh grid outward so a fractional DPI cannot clip its last row or column.
-        var size = !fitBattleWindow && normalPlacement is { } placement ? WindowLayout.ScaleSize(placement.LogicalClientSize,dpi)
+        var size = !fitBattleWindow && normalPlacement.LogicalClientSize is { } logicalSize ? WindowLayout.ScaleSize(logicalSize,dpi)
             : (Vector2I)((Vector2)preferred*dpi).Ceil();
         size = size.Max(window.MinSize);
         if (workArea.HasArea()) size = size.Min(WindowLayout.ClientLimit(window, workArea));
         window.Size = size;
         if (workArea.HasArea()) WindowLayout.PlaceFrame(window,
-            normalPlacement?.FramePosition ?? workArea.GetCenter()-window.GetSizeWithDecorations()/2, workArea);
+            normalPlacement.FramePosition ?? workArea.GetCenter()-window.GetSizeWithDecorations()/2, workArea);
     }
 
     private int SavedScreen()
     {
-        if (normalPlacement is { } placement)
+        if (normalPlacement.FramePosition is { } position)
         {
-            int screen = DisplayServer.GetScreenFromRect(new Rect2(placement.FramePosition, Vector2.One));
+            int screen = DisplayServer.GetScreenFromRect(new Rect2(position, Vector2.One));
             if (screen >= 0) return screen;
         }
         return window.CurrentScreen;
