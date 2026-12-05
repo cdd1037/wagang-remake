@@ -38,7 +38,7 @@ internal sealed partial class CombatEngine
     {
         var u = units[pid];
         int previous = u.Magic;
-        u.Magic = Math.Clamp(previous + delta, 0, u.MaxMagic);
+        u.Magic = delta <= 0 ? Math.Max(0,previous+delta) : (int)Math.Min((long)previous+delta,u.MaxMagic);
         return u.Magic - previous;
     }
 
@@ -46,7 +46,7 @@ internal sealed partial class CombatEngine
     {
         var u = units[pid];
         int previous = u.Health;
-        u.Health = Math.Clamp(previous + delta, 0, u.MaxHealth);
+        u.Health = delta <= 0 ? Math.Max(0,previous+delta) : (int)Math.Min((long)previous+delta,u.MaxHealth);
         return u.Health - previous;
     }
 

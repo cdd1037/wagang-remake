@@ -85,6 +85,7 @@ internal sealed partial class CampaignSession
                     return "范围内没有敌军部队。";
                 break;
         }
+        StartPlayerCommand();
         pendingCommand = command;
         Input = PlayerInput.CommandTarget;
         return null;

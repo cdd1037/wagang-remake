@@ -1,0 +1,17 @@
+program	va	kind	name	comment	source
+wagan.wa	0x413230	comment		剧情场景的 0x31 给人物号或入 0x1000，再调用剧情角色移除入口，这一路不处理战场状态。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x41326f	comment		单人 0x31 的人物参数 0x400 至 0x402 均读取当前行动人物，由 0x45602B 检查首个非空同名槽在场且 HP 非零。58 份发行战场的单人 0x31 和 0x53 未使用这三个选择值。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x41328b	comment		战场单人 0x31 传静默参数 1、动画变体 0。目标经人物号查询，不增加人物撤退次数。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x4132c6	comment		战场矩形 0x31 转交四个坐标低字节及阵营，固定走静默退场。S_23:0x2AA78 对全场阵营 4 执行这一操作。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x4156b2	comment		0x53 末参数 0xFFFF 转成 0。单人和矩形模式分别将归一化后的值作为动画变体和静默参数。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x415720	comment		单人 0x53 固定传静默参数 0。末参数 1 选择倒地消退，队伍成员仍计撤退一次。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x415763	comment		矩形 0x53 把末参数传为静默参数，动画变体固定为 0。值为 1 的三条发行指令均见 S_36，静默清理 (6,15) 至 (6,16)。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x441764	comment		状态 2 的单位依静默参数分流。静默非零从 0x441782 用动画模式 1，再清格并直接转到状态写回，跳过台词和撤退次数。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x4417f1	comment		非静默撤退遇动画参数非零或人物号 0 时，用模式 2 倒地闪烁并消退。随后按队伍成员身份判断是否累计撤退次数。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x45a7c4	comment		按人物号取首个状态非零槽。若这个槽已退场，后续状态门槛结束本次退场，不会继续查仍在场的同名槽。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x45a7f2	comment		将静默和动画变体分别交给 0x441744。此包装在调用前置行动位 0x80，调用返回后清该位，含未通过状态 2 检查的情况。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x45a855	comment		把右端点裁剪至地图宽减 1，随后同法裁剪下端点。起点维持原值，逆序端点不会交换。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x45a8f5	comment		在矩形中按 Y、X 扫描，逐格读取当前占位图。之前的移除若已清掉后续格的占位，该格随后读到空槽。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x45a92f	comment		矩形候选要求占位对应槽的状态为 2。这里没有读取兵力，零兵力单位仍可因范围指令被清退。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x45a972	comment		阵营跳表 0 至 3 比较单个颜色，4 接受 0 或 1，5 接受 2 或 3，6 接受全部颜色。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x45aa2b	comment		矩形内命中单位后用人物号调用 0x45A7B7 再选槽。S_23 双伍云召在场时，扫描槽 33 仍先找到槽 4，可能留下槽 33。	analysis/ghidra/EEX.md#剧本退场的选槽与计数

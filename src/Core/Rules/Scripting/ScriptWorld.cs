@@ -234,7 +234,9 @@ internal sealed partial class ScriptWorld
         else if (a[1] == 1)
         {
             int v = Memory.Variable(a[0]);
-            SetField(person,field,v);
+            if (pending == null && field is 7 or 8 or 33 or 34 && battle.ScriptActor(person) is {} target)
+                battle.combat.TransferVital(target.Data.BattleId,field,v);
+            else SetField(person,field,v);
             if (field == 33 && v <= 0 && battle.ScriptActor(person) is {} unit)
             {
                 Memory.Set(10,1);
@@ -599,7 +601,7 @@ internal sealed partial class CampaignSession
             case 31: variables[0x4b2c50+a.Data.Slot*36+13] = v; a.Acted = (v & 2) != 0; break;
             case 32: a.AiMode = v; break;
             case 33: combat.ChangeHealth(a.Data.BattleId,Math.Clamp(v,0,a.MaxHP)-a.HP); break;
-            case 34: combat.ChangeMagic(a.Data.BattleId,v-a.MP); break;
+            case 34: combat.ChangeMagic(a.Data.BattleId,Math.Clamp(v,0,a.MaxMP)-a.MP); break;
             case >= 35 and <= 40: combat.SetBuff(a.Data.BattleId,f-35,v); break;
             case 41: a.Status = v; break;
             default: return combat.SetScriptField(a.Data.BattleId,f,v);
@@ -629,6 +631,20 @@ internal sealed partial class CombatEngine
             21 or 24 => u.Gear.Id((f-21)/3) < 0 ? 255 : u.Gear.Level((f-21)/3),
             22 or 25 => u.Gear.Experience((f-22)/3), _ => null
         };
+    }
+
+    // 0x78 copies between the EV register and one base or current field without recalculating its partner.
+    internal void TransferVital(int person,int field,int value)
+    {
+        var unit = units[person];
+        switch (field)
+        {
+            case 7: unit.BaseHealth = value; break;
+            case 8: unit.BaseMagic = (byte)value; break;
+            case 33: unit.Health = Math.Max(0,value); break;
+            case 34: unit.Magic = (byte)value; break;
+            default: throw new ArgumentOutOfRangeException(nameof(field));
+        }
     }
 
     internal bool SetScriptField(int person,int f,int v)

@@ -117,7 +117,7 @@ public partial class GameShell
                     }
                     else await Fight(actor,target,battle.CanAiSiege(actor,target));
                 }
-                if (actor.Acted) await ResolveEvents();
+                await ResolveEvents(automaticActor:actor);
                 if (game.Stopped) return;
             }
         } while (!game!.Stopped);

@@ -26,7 +26,24 @@ internal sealed partial class StoryScene
     internal bool Finished { get; private set; }
     private bool started;
     public string Title { get; private set; } = "";
-    private readonly EexSection? automaticSection;
+    private EexSection? automaticSection;
+    private (int Offset,EexSection Section,bool FlagsChanged)? abort;
+    private HashSet<int>? resumedAborts;
+
+    internal StoryScene? AutomaticContinuation(string directory)
+    {
+        if (abort is not {} stopped || HasTownActions || !battle.CanContinueStory ||
+            battle.Story.Scene != Progress.Scene || battle.Story.ScriptNumber != Progress.ScriptNumber) return null;
+        resumedAborts ??= [];
+        if (!resumedAborts.Add(stopped.Offset)) return null;
+        var next = battle.BeginStory(directory);
+        next.resumedAborts = resumedAborts;
+        bool sortie = false;
+        next.automaticSection = EexMachine.Select(next.sections,i => next.Matches(i,-1,ref sortie));
+        if (next.automaticSection == null || (next.automaticSection == stopped.Section && !stopped.FlagsChanged))
+            return null;
+        return next;
+    }
     public bool HasTownActions { get; }
     public bool WaitsForInput => HasTownActions && automaticSection == null;
     public bool HasSortie => World.Field(0xc02,27) != 0 && sections.Any(s => s.Conditions.Any(i => i.Code == 7));
@@ -123,7 +140,7 @@ internal sealed partial class StoryScene
                     break;
                 case 0x0a: World.ClearLocal(Flags); break;
                 case 0x08: World.SetInteraction(a[0]); break;
-                case 0x0d: advance = true; break;
+                case 0x0d: World.SetInteraction(0); advance = true; break;
                 case 0x11:
                     Variables[ScriptWorld.ScenarioCounter] = (byte)a[0];
                     endFile = true;
@@ -145,7 +162,7 @@ internal sealed partial class StoryScene
                     }
                     World.SetField(0xc02,27,a[0] == 0 ? 0 : 1);
                     break;
-                case 0x28: Variables[0x4b0772] = a[0]; World.SetField(0xc02,27,0); break;
+                case 0x28: World.SetField(0xc02,27,0); break;
                 case 0x4b:
                     if ((uint)a[0] < 15 && World.Memory.Read(0x55e9d4) != 0)
                     {
@@ -164,7 +181,10 @@ internal sealed partial class StoryScene
                 case 0x78:
                     World.Transfer(a);
                     break;
-                case 0x0c: exit = true; break;
+                case 0x0c:
+                    abort = (op.Offset,section,!Flags.SetEquals(battle.Flags));
+                    exit = true;
+                    break;
                 case 0x6a: case 0x0f:
                     if (op.Code == 0x0f && (uint)a[0] < 3) battle.SystemFile?.WriteByte(a[0],1);
                     Progress.Ended = true;

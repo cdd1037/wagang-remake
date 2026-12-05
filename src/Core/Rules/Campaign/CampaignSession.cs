@@ -94,6 +94,10 @@ internal sealed partial class CampaignSession
         foreach (var group in deployment.Layout.Body.Where(i => i.Code == 0x48).GroupBy(i => i.Args[0]))
             if (ScriptActor(group.Key) is { Data.Slot: >= 15 }) World.Equip(group.Last().Args,true);
         Map.ScriptTerrain = World.Terrain;
+        var deployed = Actors.Where(a => a.Presence == UnitPresence.OnMap && Map.Contains(a.Position)).OrderBy(a => a.Data.Slot).ToArray();
+        foreach (var actor in deployed) actor.Presence = UnitPresence.Hidden;
+        foreach (var actor in deployed)
+            ApplyStep(new(SceneOp.Reveal,actor.Data.BattleId));
     }
 
     private (bool Member,int AverageLevel) GrowthContext(int battleId)

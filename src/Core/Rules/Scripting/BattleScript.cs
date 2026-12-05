@@ -98,6 +98,48 @@ internal static class BattleScript
             yield return new(SceneOp.Sound,Person:terrain == 12 ? 16 : 15,Value:1);
     }
 
+    // Rectangle effects run four independent scans. Read each occupied cell again after retreats.
+    private static IEnumerable<SceneStep> StageChanges(int[] args,CampaignSession battle)
+    {
+        if (args[0] != 2)
+        {
+            foreach (var unit in battle.ScriptTargets(args[0],args[1],args[2],args[3],args[4],args[5],args[6],args[7]))
+            {
+                yield return new(SceneOp.StageDamage,unit.Data.BattleId,X:args[10],Value:args[11],Items:args);
+                if (args[11] is not (0 or 65535) && unit.HP == 0 && unit.Presence == UnitPresence.OnMap)
+                    yield return new(SceneOp.Retire,unit.Data.BattleId);
+            }
+            yield break;
+        }
+        IEnumerable<BattleActor> Targets()
+        {
+            for (int y = args[4]; y <= args[6] && y < battle.Map.Rows; y++)
+                for (int x = args[3]; x <= args[5] && x < battle.Map.Columns; x++)
+                    if (battle.World.OccupantAt((x,y)) is {} unit && BattleEventContext.SideMatches(unit.Data.Side,args[7]))
+                        yield return unit;
+        }
+        foreach (int field in new[] {8,10,11,12})
+        {
+            bool enabled = field switch
+            {
+                8 => (uint)args[8] < 6,
+                10 => args[10] != 65535,
+                _ => args[field] is not (0 or 65535)
+            };
+            if (!enabled) continue;
+            var spec = (int[])args.Clone();
+            spec[8] = spec[10] = 65535;
+            spec[11] = spec[12] = 0;
+            spec[field] = args[field];
+            foreach (var target in Targets())
+            {
+                yield return new(SceneOp.StageDamage,target.Data.BattleId,X:spec[10],Value:spec[11],Items:spec);
+                if (field == 11 && target.HP == 0 && target.Presence == UnitPresence.OnMap)
+                    yield return new(SceneOp.Retire,target.Data.BattleId);
+            }
+        }
+    }
+
     internal static IEnumerable<SceneStep> Run(EexSection section, CampaignSession battle, Func<int> choice)
     {
         int[] duelists = [];
@@ -127,12 +169,7 @@ internal static class BattleScript
                 case 0x4a: battle.World.ConfigureBattleSortie(a); break;
                 case 0x5a: yield return new(SceneOp.BattleStart); break;
                 case 0x4d:
-                    foreach (var target in battle.ScriptTargets(a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7]))
-                    {
-                        yield return new(SceneOp.StageDamage,target.Data.BattleId,X:a[10],Value:a[11],Items:a);
-                        if (a[11] is not (0 or 65535) && target.HP == 0 && target.Presence == UnitPresence.OnMap)
-                            yield return new(SceneOp.Retire,target.Data.BattleId);
-                    }
+                    foreach (var change in StageChanges(a,battle)) yield return change;
                     break;
                 case 0x21: case 0x58:
                     foreach (var step in TerrainSteps(i,battle)) yield return step;
@@ -190,7 +227,7 @@ internal static class BattleScript
                 case 0x23: yield return new(SceneOp.Sound,Person:a[0],Value:a[1]); break;
                 case 0x0c when markDefeat: break; // EexMachine stops the section after this instruction.
                 case 0x0c: yield break;
-                case 0x0d: victory = !introduction; break;
+                case 0x0d: battle.World.SetInteraction(0); victory = !introduction; break;
                 case 0x1c: yield return new(SceneOp.FadeFromBlack); break;
                 case 0x1d: yield return new(SceneOp.FadeToBlack); break;
                 case 0x09: yield return new(SceneOp.Delay,Value:a[0]); break;
@@ -230,7 +267,8 @@ internal static class BattleScript
                 case 0x32: case 0x55: case 0x6d:
                     var moving = battle.ScriptUnit(a[0],a[1],a[2]);
                     bool reenter = i.Code == 0x55 || (i.Code == 0x6d && a[7] == 1);
-                    if (moving == null || (reenter ? !moving.Defeated : moving.Presence != UnitPresence.OnMap)) break;
+                    if (moving == null || (reenter ? !moving.Defeated :
+                        moving.Presence != UnitPresence.OnMap && !(moving.Presence == UnitPresence.Retired && a[0] is 0 or 65535))) break;
                     int destX = a[3], destY = a[4], direction = a[5];
                     if (i.Code == 0x6d)
                     {
@@ -240,7 +278,12 @@ internal static class BattleScript
                         destY = Offset(anchor.Position.Y,a[5]);
                         direction = a[6];
                     }
-                    yield return new(reenter ? SceneOp.Revive : SceneOp.Move,moving.Data.BattleId,destX,destY,direction);
+                    if (!reenter && moving.Presence == UnitPresence.Retired)
+                    {
+                        moving.Position = ((byte)destX,(byte)destY);
+                        break;
+                    }
+                    yield return new(reenter ? SceneOp.Revive : SceneOp.Move,moving.Data.BattleId,(byte)destX,(byte)destY,direction);
                     break;
                 case 0x3d:
                     if ((uint)a[0] < 104)

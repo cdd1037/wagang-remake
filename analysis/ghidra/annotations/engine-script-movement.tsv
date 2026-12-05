@@ -1,0 +1,21 @@
+program	va	kind	name	comment	source
+wagan.wa	0x410ec2	comment		0x6D 用锚点的 XY 解出目标。轴偏移 0 至 40 表示加算，更大时减去偏移与 40 的差，减法下限为零。末参数不等于 1 时，目标坐标取低字节后走 0x32 共用移动入口。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x410ec9	comment		0x6D 末参数等于 1 时，计算出的相对坐标改交 0x55 共用的退场回场入口。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x41346d	comment		0x32 已分派到战场移动入口后，解释器固定返回 1。移动被异常状态挡住也会继续执行后续剧本。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x415ac2	comment		0x55 将低字节坐标交给 0x4591A1。朝向参数为 0xFFFF 时先改为 2。常规回场由部署初始化重建单位并查空格。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x435954	comment		将状态 3 的槽投影到地图占用层时改写为 0xFF。0x32 的退场分支可重新写槽内坐标，但该槽号不会成为新格的占用者。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x43a9d3	comment		AI 共用走格入口检查追溯路径的首字节。等于 0xFF 时绕过路径落位及旧格清理，剧本强制标志也经过这里。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x43ad41	comment		行动字节有 0x80 时，AI 入口先将本次移动点局部值设为 100。后续仍检查是否在场与异常状态，路径洪泛另有参数。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x43eebc	comment		迷失 0x40 时跳到 AI 行动返回尾。0x32 与普通 0x6D 都会经过此门槛，强制行动标志不绕过。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x43f080	comment		搜索中心外层最多检查四轮，每轮先查中心再查四邻。四邻未命中时沿外层方向累计挪动中心，地图内部依次为请求格、北、东北、东。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x43f0a0	comment		当前中心 X 为 0xFF 时跳过该轮的占用和地形判断，仍从该中心按本轮方向尝试推进。地图边缘的中心序列需经过此分支。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x43f1e2	comment		四邻全失败后把 0x4359F5 算出的下一中心写回栈槽 EBP-8。再次进入外层时围绕新中心查四邻，请求坐标参数保留供全图扫描算距离。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x43f201	comment		局部搜索没有返回坐标才启动全图扫描。由上至下逐行、每行由左至右，检查空格及兵种基础地形，让距原请求格最近的可用格成为结果。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x43f35c	comment		只有曼哈顿距离严格小于已有最优值时更新结果。距离并列保留按 Y 再按 X 先访问的格。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x4426ca	comment		目标格校验通过时，坐标写入 +9、+0xA 后把追踪单位槽 +8 清为 0xFF。剧本移动写临时目标、还原旧目标都调用同一个写入函数。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x442b6e	comment		从状态 1 切为状态 2 的落位路径查可用格。常规部署、显现和 0x55 回场都经这里选择实际坐标。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x4594e6	comment		按人物号移动时若找到状态 3 槽，直接用请求坐标调用放置函数，随后返回 0xFFFFFFFF。保留退场状态，不经 AI 行动入口。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x459553	comment		剧本移动保存原 AI 模式、行动字节和目标格。先清单位 +0xD 的 0x06，随后置 0x80 并把 AI 模式设为 0。异常状态字节另存于 +0x1E。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x4595d5	comment		按临时目标运行 AI 行动入口。调用先清 EV[10]，混乱或迷失时在寻路前返回，剧本分派随后继续。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x45960f	comment		移动后还原原 AI 模式及行动位，最后按备份坐标写回目标格。该坐标通过写入校验时会再次把追踪槽 +8 清为 0xFF。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x45962a	comment		AI 行动返回后仍可应用指令请求的朝向 0 至 3。未实际走格也能转向。	docs/battle-rules.md#剧本移动的占位避让

@@ -322,6 +322,9 @@ internal static class CampaignChecks
         Visit(market);
         Check(market.Flags.Contains(182) && market.BeginStory(directory).WaitsForInput,
             "R_04 flagged market event runs before waiting for another click");
+        Visit(fourth,answer:2,clicked:523);
+        Check(fourth.Story.Scene == 2 && fourth.BeginStory(directory).WaitsForInput,
+            "declining departure keeps Niutougou open for another town action");
         Visit(fourth,clicked:523);
         Check(fourth.Story.Scene == 3,"R_04 leaving Niutougou");
         fourth.Save(savePath);

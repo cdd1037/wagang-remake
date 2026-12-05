@@ -1,0 +1,11 @@
+program	va	kind	name	comment	source
+wagan.wa	0x435bf2	function	AppendBattleAreaTargetAtCell	检查格坐标，读取地图占位，并按槽组过滤目标后写入表尾。过滤 0、1、2 分别接受对侧、同侧和双方。未写入时返回原表尾，写入时返回下一字节。零兵力占位仍可入表。	analysis/ghidra/BattleAudit.md#波及目标表零兵力占位与突进边界
+wagan.wa	0x435cd1	function	IsBattleCellInMapBounds	将坐标两字节按无符号分别与地图列数和行数比较。两项均严格小于对应尺寸才返回 1。	analysis/ghidra/BattleAudit.md#波及目标表零兵力占位与突进边界
+wagan.wa	0x435f85	comment		区域码 3 枚举 0 至 11。索引 8 至 11 从 0x48DFA8 的提示文字取低字节，横偏移绝对值至少 46，发行地图中被边界检查挡掉。光标形状 3 单独画正向两格端点。	analysis/ghidra/BattleAudit.md#波及目标表零兵力占位与突进边界
+wagan.wa	0x436012	comment		区域码 7 枚举 0 至 23。前八个是合法邻格，其余读取方向表后的字节，在发行地图最大 44×40 的范围内均无法落到有效格。	analysis/ghidra/BattleAudit.md#波及目标表零兵力占位与突进边界
+wagan.wa	0x4361a9	comment		检查追加前的输出字节。仅区域码 12 在字节仍为 FF 时停下，空格和被过滤的友军均截断。零兵力敌军若还占格，会追加该槽并继续查远端。	analysis/ghidra/BattleAudit.md#波及目标表零兵力占位与突进边界
+wagan.wa	0x4361d0	comment		区域码 8、9 的正方形遍历。半径分别为 4、2，按行、列顺序访问，跳过中心，附加目标由 0x435BF2 负责过滤。	analysis/ghidra/BattleAudit.md#波及目标表零兵力占位与突进边界
+wagan.wa	0x4363bc	label	SweepAttackLateralOffsets	八个攻击方向各有四个有符号偏移字节，两组坐标分别给出区域码 10 在主目标两侧的格子。	analysis/ghidra/BattleAudit.md#波及目标表零兵力占位与突进边界
+wagan.wa	0x48dfa8	label	OccupiedMoveDestinationMessage	移动选点已占用时显示的提示文本。紧接在八项方向表之后，战斗波及码 3 和 7 的额外方向索引会读取此处的字节。	analysis/ghidra/BattleAudit.md#波及目标表零兵力占位与突进边界
+wagan.wa	0x4d4c93	comment		踏破连营推进途中只按占位槽是否小于 35 判断阻挡。友军槽令推进停止，敌军槽计入穿过的格数。此处不读取占位者的兵力。	analysis/ghidra/BattleAudit.md#波及目标表零兵力占位与突进边界
+wagan.wa	0x4d4cc6	comment		首个空格用兵种系地形消耗判断是否落脚。统军在原版向东、北、南越界的离散样本中都读到 FF，从此跳过移动及三个增益。	analysis/ghidra/BattleAudit.md#波及目标表零兵力占位与突进边界

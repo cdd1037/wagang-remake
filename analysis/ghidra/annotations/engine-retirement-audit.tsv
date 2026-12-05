@@ -1,0 +1,13 @@
+program	va	kind	name	comment	source
+wagan.wa	0x43ad2b	comment		自动单位的行动入口以零调用 0x4D67B8，早于行动位 0x80、异常与目标判断。调度到原地无事的单位或受阻的剧本移动都能清掉上一动作留下的 EV[10]。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x43e164	comment		命令窗返回 FF 时直接跳到命令尾奖励，绕过 0x43E16B 的 EV[10] 清零。选中非 FF 命令时才在实际命令分派前清零。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界
+wagan.wa	0x441826	comment		普通撤退在演出后先调用 0x442AE4 把占位格写 FF，再重绘原格。直到 0x441879 才把槽状态写成 3。静默路径 0x44178A 同样先清格，再汇入状态写回。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界
+wagan.wa	0x441833	comment		普通撤退清格后按人物编号调用 0x41A190 检查队伍成员。通过者在 0x441856 取人物撤退次数、加一并封顶 FF，0x44186F 写回人物记录 +0x29。静默参数非零的路径跳过计数。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界
+wagan.wa	0x44187e	comment		撤退槽已被置为状态 3。这里清单位 +0x1E 的异常位，随后 0x441888 清与该槽关联的暗杀标记；末尾再查所有指向该槽的追踪者。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界
+wagan.wa	0x44c9a0	comment		0x41 矩形人数按格从占位图取槽，只要求槽状态 2 和阵营符合。兵力已归零但还未清格的敌军仍计数。清退后才让本轮的「矩形敌军人数为零」成立。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界
+wagan.wa	0x44cc7a	comment		自动清退时 0x44CC44 已查状态 2，0x44CC60 已查完整四字节兵力等于零。以两项零参数调用常规撤退，不读写 EV[10]，返回后继续下一槽。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界
+wagan.wa	0x44e605	comment		玩家有效命令收尾已执行清退扫描。这里仅在战斗控制状态为零时执行 0x44E60A 的第二次轮询，未使用本次实际清退人数。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界
+wagan.wa	0x44eb67	comment		自动单位完成本次调度后总要调用零兵力清退。行动位 2 未置时，0x44EB54 跳过前一次轮询，仍抵达此处。清退表按全战场槽遍历。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界
+wagan.wa	0x44eb8c	comment		自动单位清退之后重新检查行动位 2。战斗控制状态仍为零且行动位还置着，才从 0x44EBAF 再轮询；实际清退人数不影响门槛。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界
+wagan.wa	0x4d2ac0	comment		六军镜·形势第一击后的检查点。先在 0x4D2AB8 轮询一次，再清退尚在场的零兵力槽，随后直接回到选目标路径，中间没有清退后轮询。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界
+wagan.wa	0x55b028	label	BattleDefeatEventSignal	剧本整数 EV[10]。物理、策略击破和暗杀兑现可写 1，通用清退扫描按在场状态和当前兵力独立决定；玩家有效命令、自动单位行动入口及战场部署会清零。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界

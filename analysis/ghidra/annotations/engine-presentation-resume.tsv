@@ -1,0 +1,13 @@
+program	va	kind	name	comment	source
+wagan.wa	0x44d45f	comment		新建战场时先以参数 0 禁用战术命令入口。开场后仍须等我军阶段才进入选人命令循环。	analysis/ghidra/PresentationAudit.md#开场与输入交还
+wagan.wa	0x44f0b7	comment		新战场开场循环每轮读取剧本字节游标。归零时离开，更新天气栏和回合数，随后进回合循环。	analysis/ghidra/PresentationAudit.md#开场与输入交还
+wagan.wa	0x44f0cc	comment		当前开场剧本节同步返回后，泵一条窗口消息，再检查字节游标。这里不读取任何用于中止开场的按键结果。	analysis/ghidra/PresentationAudit.md#开场与输入交还
+wagan.wa	0x44f144	comment		开场剧本循环和战场栏初始化之后调用战斗回合循环，保留原入口取得的读档标志。	analysis/ghidra/PresentationAudit.md#开场与输入交还
+wagan.wa	0x42de55	comment		准备多选框之前排空已排队的普通左右键按下与松开。确认发生在有效行绘制后的独立轮询。	analysis/ghidra/PresentationAudit.md#开场与输入交还
+wagan.wa	0x432a4d	comment		0x2C 旁白的手动确认分支。等待退出后回本条旁白，再由指令处理器返回普通成功。	analysis/ghidra/PresentationAudit.md#开场与输入交还
+wagan.wa	0x449916	comment		单挑关闭的 30 十分之一秒停留可被点击提前结束。返回后仍重画战场、恢复音乐并检查经验写回。	analysis/ghidra/PresentationAudit.md#发行样例中的奖励和旗标
+wagan.wa	0x449996	comment		合格的单挑经验路径把原经验与暂存奖励之和交给人物经验处理。此前收尾停留的点击与否不参与这里的分支。	analysis/ghidra/PresentationAudit.md#发行样例中的奖励和旗标
+wagan.wa	0x4158fc	comment		有效结局编号已于 0x4158EB 写入记录，再调用结局画面。R_54 的影片跳过不会改变随后 0x0F 的登记参数。	analysis/ghidra/PresentationAudit.md#发行样例中的奖励和旗标
+wagan.wa	0x429775	comment		房间模式轮询剧情时由演员状态门槛控制续跑。演员空闲后，保留运行位的等待回到原节，已清运行位的中止重选当前场景。	analysis/ghidra/PresentationAudit.md#r_17-平手演出与中止后重选
+wagan.wa	0x410655	comment		处理挂起结果 2 时保存嵌套深度到读取器 +0x14，紧邻 0x41064B 写保存指令号。R_17 的 0x1EAF 通过此路径等待演员动作。	analysis/ghidra/PresentationAudit.md#r_17-平手演出与中止后重选
+wagan.wa	0x4108ca	comment		结果 2 跳过清顶层运行位的写入，返回 5 的中止结果则让顶层清运行位。R_17 同一个平手段先挂起、后中止，后续房间帧分别续跑、重选。	analysis/ghidra/PresentationAudit.md#r_17-平手演出与中止后重选

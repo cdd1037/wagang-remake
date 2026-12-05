@@ -34,9 +34,34 @@ internal static class ScenarioCorrections
         switch (scenarioNumber)
         {
             case 9: SeparateS04Retreats(scenes[1]); break;
+            case 31: FixS15Radiation(scenes[1]); break;
             case 33: FixS16PerfectVictory(scenes[1]); break;
             case 73 when scenes[0].Length == 1: FixS36JiangSong(scenes[0][0]); break;
             case 89: FixS44Cymbals(scenes[1]); break;
+        }
+    }
+
+    private static void FixS15Radiation(EexSection[] events)
+    {
+        foreach (var section in events)
+        {
+            if (section.Title is not ("核辐射" or "水辐射" or "核水辐射刷新")) continue;
+            for (int index = 0; index < section.Body.Length; index++)
+            {
+                var op = section.Body[index];
+                if (op.Code != 0x78 || op.Indirect != null) continue;
+                if ((section.Title == "核辐射" && op.Args is [110,1,1,7]) ||
+                    (section.Title == "水辐射" && op.Args is [111,1,1,8]))
+                {
+                    // Assign the computed base via the attribute setter, which also caps current HP/MP.
+                    section.Body[index] = new(op.Offset,0x38,[1,op.Args[3]-2,0,0xfffe-op.Args[0]],Indirect:[3]);
+                }
+                else if (section.Title == "核水辐射刷新" && (op.Args is [110,1,1,33] or [111,1,1,34]))
+                {
+                    // The release script writes the bare base back over equipment bonuses on the next turn.
+                    section.Body[index] = new(op.Offset,0x10,[]);
+                }
+            }
         }
     }
 

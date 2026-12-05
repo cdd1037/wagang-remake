@@ -22,9 +22,10 @@ internal static class PickupChecks
         battle.combat.LoseHealth(person,enemy.HP-1);
         battle.World.Memory.Set(10,1);
         battle.Select(hero);
-        Check(battle.PickDestination(tile) != null && battle.World.Memory.Variable(10) == 0,
-            $"landing {tile} starts a fresh defeat register");
+        Check(battle.PickDestination(tile) != null && battle.World.Memory.Variable(10) == 1,
+            $"landing {tile} preserves the previous defeat signal");
         battle.PickAttack();
+        Check(battle.World.Memory.Variable(10) == 0,"selecting attack clears the defeat signal");
         battle.combat.RandomState = 512;
         var hits = battle.Strike(hero,enemy);
         Check(hits.Count > 0 && enemy.HP == 0 && battle.World.Memory.Variable(10) == 1,

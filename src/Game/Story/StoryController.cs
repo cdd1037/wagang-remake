@@ -91,6 +91,12 @@ public partial class GameShell
                     storyScene.Progress.View = board.CaptureTown();
                     battle.FinishStory(storyScene);
                 }
+                if (storyScene.AutomaticContinuation(directory) is {} next)
+                {
+                    storyScene = next;
+                    await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+                    continue;
+                }
                 if (!storyScene.HasTownActions || !battle.CanContinueStory || battle.Story.Scene != previous) break;
                 fastStory = false;
                 storyScene = battle.BeginStory(directory);

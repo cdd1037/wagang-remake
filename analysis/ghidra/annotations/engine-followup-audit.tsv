@@ -1,0 +1,11 @@
+program	va	kind	name	comment	source
+wagan.wa	0x437bd4	comment		普通选敌及引导共用的对侧候选筛选。0x437BBA 先按槽分组，随后跳过零兵力占位；波及取格入口 0x435BF2 可保留同一零兵力占位。	analysis/ghidra/BattleAudit.md#引导攻击与原地连续施策的收尾
+wagan.wa	0x43a9a1	comment		自动单位的选定落点等于当前位置时落到 0x43A9A3 后直接返回，绕过 0x43AAE0 的移动位 4 写入。原地施策由返回后的其他路径决定是否置行动位。	analysis/ghidra/BattleAudit.md#引导攻击与原地连续施策的收尾
+wagan.wa	0x43acb9	comment		AI 引导攻击按照当前落点和有效射程从共用选号器取下一敌军。0x43ACF5 只追加这一次，之后分别写行动位 2、移动位 4，中间无清退与事件轮询。	analysis/ghidra/BattleAudit.md#引导攻击与原地连续施策的收尾
+wagan.wa	0x43b3c3	comment		自动单位只调用一次 0x43DC99。持有效果 83 的首次有效施法可能留下连续策略字节并绕过 0x43DCC5 的行动位写入，本路径不重开策略选择。	analysis/ghidra/BattleAudit.md#引导攻击与原地连续施策的收尾
+wagan.wa	0x43b3fc	comment		普通 AI 在命令返回后仅当移动位 4 已置，才到 0x43B403 补置行动位 2。原地首法留下连续策略状态时两位均可保持为零，外层仍清退但跳过当次两次事件轮询。	analysis/ghidra/BattleAudit.md#引导攻击与原地连续施策的收尾
+wagan.wa	0x43dbcf	comment		玩家引导找到下一名敌军即回到 0x43DB3E，再经 0x407651 清攻击段标记并重新出手。与手选第二击不同，本回边不经过 0x4D2AB2，也不会清退留在占位图上的零兵力目标。	analysis/ghidra/BattleAudit.md#引导攻击与原地连续施策的收尾
+wagan.wa	0x43dcbc	comment		有效策略首次触发效果 83 后，0x4D0D71 返回 1。此分支跳过提交掩码 6。玩家随后重开策略列表，AI 返回本次自动调度。	analysis/ghidra/BattleAudit.md#引导攻击与原地连续施策的收尾
+wagan.wa	0x44eb54	comment		自动调度返回时行动位为零便跳过清退前轮询。原地首法触发六军镜·权谋可进入此分支，随后 0x44EB67 清退，0x44EB93 又因行动位为零跳过后一次轮询。	analysis/ghidra/BattleAudit.md#引导攻击与原地连续施策的收尾
+wagan.wa	0x4d0d95	comment		共用施策收尾判定确认全局字节原为零且装备效果 83 成立后置该字节，返回 1。成功的后续施法消费该位。自动原地首法可在此前已经写击破信号，留标志不等于本次会再施法。	analysis/ghidra/BattleAudit.md#引导攻击与原地连续施策的收尾
+wagan.wa	0x4d29b9	comment		八邻同侧的受领者通过空辅助槽和装备资格检查后，在这里准备实装辅助。发行六军镜·权谋可经此装备到辅助槽为空的同侧自动单位。	analysis/ghidra/BattleAudit.md#引导攻击与原地连续施策的收尾

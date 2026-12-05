@@ -94,10 +94,16 @@ internal sealed partial class CampaignSession
         var path = new List<Cell>();
         void MoveTo(Cell cell)
         {
-            var previous = target.Position;
-            var route = MoveForScene(target,cell);
-            if (route.Count > 0) path.AddRange(route);
-            else if (target.Position != previous) path.Add(target.Position);
+            if (PathsFor(target,255,MovementFor(target)).TryGetValue(cell,out var route))
+            {
+                Place(target,route);
+                path.AddRange(route);
+            }
+            else
+            {
+                target.Position = cell;
+                path.Add(cell);
+            }
         }
         for (int i=trail.Length-1; i>=stop; i--)
             if (CanStandSpecial(target,trail[i])) MoveTo(trail[i]);

@@ -1,0 +1,19 @@
+program	va	kind	name	comment	source
+wagan.wa	0x403827	comment		以无符号比较上下文 +0x84[i] 的物攻 HP 伤害和目标当前 HP。仅伤害小于 HP 时转普通经验，0 对 0 也进入击破经验。0x4060D2 已将伤害封到目标现有 HP，正伤害门槛另见写退场信号前的 0x405B96。	analysis/ghidra/BattleAudit.md#物攻经验与命令击破奖励
+wagan.wa	0x403a06	comment		前两条指令保留了对装备类型映射结果的测试，但此处无条件跳到 0x403A0D。形成本次武器经验候选时只用 HP/MP 伤害、等级差、经验倍率和武器等级补丁，武器类型测试结果不参与这个分支。	analysis/ghidra/BattleAudit.md#物攻经验与命令击破奖励
+wagan.wa	0x405b96	comment		完成当前目标 HP、MP 和防具经验写回后，HP 伤害小于等于零直接走 0x405C49 的目标收尾。正伤害且回读 HP 为零才在 0x405BB7 写 EV[10]=1。已倒目标产生击破经验时，这一击不重复写击破信号。	analysis/ghidra/BattleAudit.md#物攻经验与命令击破奖励
+wagan.wa	0x405cb0	comment		0x406650 先取攻击者人物记录 +0x2D 的既有经验字节。此处加上物攻上下文 +0x428 的本段最高候选，作为经验总量交给 0x408950。紧接着 0x405CCD 将 +0x42C 的最高候选发给攻击者的武器槽。	analysis/ghidra/BattleAudit.md#物攻经验与命令击破奖励
+wagan.wa	0x406113	comment		物攻上下文 +0x428 为本次击打序列的攻击者人物经验，保留各目标、各击中的最大候选。序列结束后在 0x405CB0 加入攻击者已有经验。	analysis/ghidra/BattleAudit.md#物攻经验与命令击破奖励
+wagan.wa	0x406153	comment		物攻上下文 +0x42C 为攻击者武器经验，和人物经验各自比较最大候选。序列结束后在 0x405CC2 读取，供 0x405CCD 写回武器槽。	analysis/ghidra/BattleAudit.md#物攻经验与命令击破奖励
+wagan.wa	0x40616c	comment		物攻上下文 +0x430[i] 为本击当前目标的护具经验，按目标表下标以 32 位写入。演出后在 0x405B50 取本项，经 0x405B7D 当击发放。此处不取最大值。	analysis/ghidra/BattleAudit.md#物攻经验与命令击破奖励
+wagan.wa	0x4065f0	function	ReadPersonEquipmentItemId	ECX 为人物记录，参数取低字节作装备槽号。读取 +0x2E+3×槽的道具编号字节并经 RET 4 返回。调用方包括物攻武器经验、装备特效查询、装备经验升级和库存副本计数。	analysis/ghidra/BattleAudit.md#物攻经验与命令击破奖励
+wagan.wa	0x406650	function	ReadPersonExperience	从 ECX 人物记录 +0x2D 返回现有人物经验字节 AL。物攻、策略、等级果和人物显示均读取它；物攻收尾将其零扩展后再并入候选经验。	analysis/ghidra/BattleAudit.md#物攻经验与命令击破奖励
+wagan.wa	0x4d8484	comment		盖马三锤第二次查格。这里和 0x4D8454 均查相对坐标 (-1,-1)。同一个西北敌军可以连续写入两项，序列完全略过东北 (+1,-1)。	analysis/ghidra/BattleAudit.md#盖马三锤的邻格取敌
+wagan.wa	0x4d85ba	comment		按西北、西北、北、西、东、西南、南、东南顺序得到候选后，三次从同一候选数抽样并调用 0x4D2F1E。前一次抽中或击破均不从候选表移除槽。	analysis/ghidra/BattleAudit.md#盖马三锤的邻格取敌
+wagan.wa	0x4dcafc	label	CommandKillRewardWeightSum	命令尾的 32 位抽奖权重总和。0x4DCB11 清零，0x4DCB6F 累加每个符合条件槽的权重，0x4DCB85 作抽奖循环上界。	analysis/ghidra/BattleAudit.md#物攻经验与命令击破奖励
+wagan.wa	0x4dcb00	label	CommandDefeatedEnemyCount	命令尾的 32 位击破槽计数。0x4DCB0B 清零，0x4DCB75 每命中一个符合条件的敌军槽加一，0x4DCC05 读取并乘 5 用于回气。	analysis/ghidra/BattleAudit.md#物攻经验与命令击破奖励
+wagan.wa	0x4dcb2b	comment		按 0x24 字节步长从槽 35 查至 114。只有在场字节 +0x0C 为 2 且 HP +0x10 的低字为零才累计计数与权重。	analysis/ghidra/BattleAudit.md#物攻经验与命令击破奖励
+wagan.wa	0x4dcb54	comment		人物号小于 210 时查 0x4DCC40，最多扫描 100 项并采用首个相等的 16 位人物号。匹配取表项 +3 的权重字节，未匹配用 3。人物号大于等于 210 从 0x4DCB43 直接取权重 1。	analysis/ghidra/BattleAudit.md#物攻经验与命令击破奖励
+wagan.wa	0x4dcba5	comment		每点权重以 0x47FB32 投一次 10% 机会。成功才调用 0x47FB13(3)，把命中的 EV[3007..3009] 加一，然后继续权重循环。	analysis/ghidra/BattleAudit.md#物攻经验与命令击破奖励
+wagan.wa	0x4dcbb5	comment		辰屑抽取结束后，EV[3183] 至少为 4 时尝试回复尉迟恭。0x4DCBC0 查找人物 3 的首个匹配槽，查找函数不检查在场状态；返回 FF 时跳过回复。	analysis/ghidra/BattleAudit.md#物攻经验与命令击破奖励
+wagan.wa	0x55e1bc	label	YuchiGongSoulPowerStage	剧本变量 EV[3183]。命令尾在 0x4DCBB5 以无符号值和 4 比较，第四阶开放击破回气。	analysis/ghidra/BattleAudit.md#物攻经验与命令击破奖励

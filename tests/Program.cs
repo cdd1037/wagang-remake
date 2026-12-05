@@ -14,7 +14,11 @@ if (suite is null or "--battle" or "--scripts")
     FirstBattleChecks.CheckDeployment(directory);
     Console.WriteLine("Passed opening deployment, duel experience and initial battle state.");
 }
-if (suite is "--scenarios" or "--scripts") ScenarioChecks.Run(directory);
+if (suite is "--scenarios" or "--scripts")
+{
+    ScenarioChecks.Run(directory);
+    BattleTimingChecks.Run(directory);
+}
 if (suite is "--battle" or "--scripts")
 {
     PickupChecks.Run(directory);

@@ -190,6 +190,7 @@ public partial class GameShell
     private async Task PickCommand(BattleCommandKind kind)
     {
         if (game?.Selected is not {} actor) return;
+        if (game.Input == PlayerInput.Command) game.StartPlayerCommand();
         bool handover = kind == BattleCommandKind.Handover;
         if (handover && !CampaignSession.UsesHandoverBag(actor))
         {

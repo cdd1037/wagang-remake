@@ -11,6 +11,13 @@ internal sealed partial class CampaignSession
     private IReadOnlyList<Cell> commandPath = [];
     private int startingFacing;
     private BattleActor? commandActor;
+    private bool playerCommandStarted;
+
+    internal void StartPlayerCommand()
+    {
+        if (!playerCommandStarted) World.Memory.Set(10,0);
+        playerCommandStarted = true;
+    }
     public bool HasPendingMove(BattleActor actor) => Input != PlayerInput.RepeatMove && Selected == actor && actor.Position != origin;
     public bool ShowsMovementRange => Input is PlayerInput.Move or PlayerInput.RepeatMove or PlayerInput.PreviewRange;
     public IEnumerable<Cell> MovementCells => ShowsMovementRange ? paths.Keys : Enumerable.Empty<Cell>();
@@ -79,7 +86,6 @@ internal sealed partial class CampaignSession
         }
         commandPath = path;
         Place(Selected, path);
-        World.Memory.Set(10,0);
         Input = PlayerInput.Command;
         return path;
     }
@@ -98,7 +104,10 @@ internal sealed partial class CampaignSession
     public void PickAttack()
     {
         if (Input == PlayerInput.Command && Selected != null && Actors.Any(a => CanAttack(Selected, a)))
+        {
+            StartPlayerCommand();
             Input = PlayerInput.Target;
+        }
     }
 
     public void Cancel()
@@ -121,6 +130,7 @@ internal sealed partial class CampaignSession
     public IReadOnlyList<PathSkillEffect> FinishPlayerAction(bool endingBattle = false)
     {
         if (Selected == null || Input is not (PlayerInput.Command or PlayerInput.Target or PlayerInput.RepeatStrategy or PlayerInput.RepeatAttack or PlayerInput.RepeatMove)) return [];
+        StartPlayerCommand(); // Standby also starts a command.
         if (Input == PlayerInput.RepeatStrategy) World.Tables.SecondCast = false;
         int person = Selected.Data.PersonId;
         World.SetField(person,31,World.Field(person,31).GetValueOrDefault() | 6);
@@ -141,6 +151,7 @@ internal sealed partial class CampaignSession
 
     private void ClearSelection()
     {
+        playerCommandStarted = false;
         Selected = null;
         pendingCommand = null;
         paths.Clear();

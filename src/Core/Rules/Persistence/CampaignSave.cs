@@ -192,9 +192,6 @@ internal sealed partial class CampaignSession
         {
             Number(a.Data.PersonId,a.Data.PersonId);
             Cell position = (r.ReadInt32(),r.ReadInt32());
-            // Original deployments can station an actor outside the visible map (e.g. S_44).
-            if (position != (a.Data.X,a.Data.Y) && !Map.Contains(position))
-                throw new InvalidDataException("存档中的单位位置超出地图范围。");
             a.Position = position;
             a.Facing = Number(0,3);
             a.Status = Number(0,255);
@@ -202,10 +199,20 @@ internal sealed partial class CampaignSession
             a.Acted = r.ReadBoolean();
             a.Presence = (UnitPresence)r.ReadByte();
             if (!Enum.IsDefined(a.Presence)) throw new InvalidDataException("存档单位出场状态无效。");
+            // Some deployments start off-map. A retired slot can also retain scripted byte coordinates.
+            if (position != (a.Data.X,a.Data.Y) && !Map.Contains(position) &&
+                !(a.Presence == UnitPresence.Retired && (uint)position.X <= 255 && (uint)position.Y <= 255))
+                throw new InvalidDataException("存档中的单位位置超出地图范围。");
             a.AiMode = Number(0,255);
             a.Destination = r.ReadBoolean() ? ReadCell() : null;
             combat.ReadUnit(r,a.Data.BattleId);
             World.RefreshActor(a);
+            // Older S_15 saves can contain the interval between the base reduction and the delayed refresh.
+            if (BattleNumber == 31 && a.Data.PersonId == 1 && Flags.Contains(24) && !Flags.Contains(25))
+            {
+                if (a.HP > a.MaxHP) WriteLiveField(a,33,a.MaxHP);
+                if (a.MP > a.MaxMP) WriteLiveField(a,34,a.MaxMP);
+            }
         }
         combat.RandomState = r.ReadUInt32();
     }
@@ -242,7 +249,7 @@ internal sealed partial class CombatEngine
         foreach (var values in new[] {u.Raw,u.Stats,u.Buffs})
             for (int i = 0; i < values.Length; i++) values[i] = r.ReadInt32();
         u.Gear.Read(r);
-        if (u.Level is < 1 or > 70 || u.Health < 0 || u.Health > u.MaxHealth || u.Magic < 0 || u.Magic > u.MaxMagic)
+        if (u.Level is < 1 or > 70 || u.Health < 0 || u.Magic is < 0 or > 255)
             throw new InvalidDataException("存档中的武将能力无效。");
     }
 }

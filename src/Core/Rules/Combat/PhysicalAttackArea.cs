@@ -20,9 +20,9 @@ internal sealed partial class CampaignSession
         var result = new List<CombatTarget>();
         bool Add(Cell cell)
         {
-            var unit = At(cell);
+            var unit = area == 12 ? World.OccupantAt(cell) : At(cell);
             if (unit == null || unit == primary || (unit.Data.Side >= 2) == (source.Data.Side >= 2)) return false;
-            result.Add(new(unit.Data.BattleId,Terrain(cell)));
+            if (unit.Active) result.Add(new(unit.Data.BattleId,Terrain(cell)));
             return true;
         }
 

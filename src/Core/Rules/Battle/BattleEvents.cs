@@ -102,7 +102,7 @@ internal sealed partial class CampaignSession
                     if (changed.HP == 0) World.Memory.Set(10,1);
                 }
                 if (spec[12] is not (0 or 65535))
-                    combat.ChangeMagic(step.Person,Math.Max(1,changed.MP-(byte)spec[12])-changed.MP);
+                    combat.ChangeMagic(step.Person,Math.Clamp(changed.MP-(byte)spec[12],1,changed.MaxMP)-changed.MP);
                 break;
             case SceneOp.DuelClose:
                 if (step.Value > 0) combat.AwardDuel(step.Person,step.Value);
@@ -111,7 +111,8 @@ internal sealed partial class CampaignSession
             case SceneOp.Revive:
                 var entry = Actor(step.Person);
                 var cell = step.X < 0 ? (entry.Data.X,entry.Data.Y) : (step.X,step.Y);
-                entry.Position = FreeEntryCell(entry,cell,MovementFor(entry));
+                if (FreeEntryCell(entry,cell) is not {} free) break;
+                entry.Position = free;
                 entry.Presence = UnitPresence.OnMap;
                 if (step.Kind == SceneOp.Revive)
                 {
@@ -179,28 +180,46 @@ internal sealed partial class CampaignSession
         }
     }
 
-    private Cell FreeEntryCell(BattleActor actor, Cell dest,MovementProfile mover)
+    private Cell? FreeEntryCell(BattleActor actor,Cell dest)
     {
-        bool Available(Cell c) => (uint)c.X < Map.Columns && (uint)c.Y < Map.Rows && (At(c) is not { } occupied || occupied == actor)
-            && movement.TerrainCost(Map,c,mover) != 255;
-        if (Available(dest)) return dest;
-        Cell[] adjacent = [(dest.X,dest.Y-1),(dest.X+1,dest.Y),(dest.X,dest.Y+1),(dest.X-1,dest.Y)];
-        foreach (var cell in adjacent)
-            if (Available(cell)) return cell;
+        var profile = new MovementProfile(actor.Data.Family,false,false,false,false);
+        bool Available(Cell c) => Map.Contains(c) && (World.OccupantAt(c) is not {} other || other == actor) &&
+            movement.TerrainCost(Map,c,profile) != 255;
+        // 0x4359F5 returns a byte pair with X=FF on crossing a map edge.
+        Cell Neighbor(Cell c,int direction)
+        {
+            var d = AttackNeighbors[direction];
+            Cell next = ((byte)(c.X+d.X),(byte)(c.Y+d.Y));
+            return Map.Contains(next) ? next : (255,next.Y);
+        }
+        Cell center = dest;
+        for (int round = 0; round < 4; round++)
+        {
+            if (center.X != 255)
+            {
+                if (Available(center)) return center;
+                for (int direction = 0; direction < 4; direction++)
+                {
+                    var cell = Neighbor(center,direction);
+                    if (Available(cell)) return cell;
+                }
+            }
+            center = Neighbor(center,round);
+        }
         return (from y in Enumerable.Range(0,Map.Rows) from x in Enumerable.Range(0,Map.Columns)
-                where Available((x,y)) orderby Math.Abs(x-dest.X)+Math.Abs(y-dest.Y) select (x,y)).First();
+                where Available((x,y)) orderby Math.Abs(x-dest.X)+Math.Abs(y-dest.Y) select (Cell?)(x,y)).FirstOrDefault();
     }
 
-    public List<Cell> MoveForScene(BattleActor actor, Cell target)
+    internal List<Cell> MoveForScene(BattleActor actor,Cell target)
     {
-        var mover = MovementFor(actor);
-        var destination = FreeEntryCell(actor,target,mover);
-        if (!PathsFor(actor,255,mover).TryGetValue(destination, out var path))
-        {
-            // This is a forced scene relocation, independent of tactical movement and zones of control.
-            actor.Position = destination;
-            return [];
-        }
+        World.Memory.Set(10,0);
+        if (Map.Contains(target)) World.SetAiTarget(actor,null);
+        if ((actor.Status & 0x48) != 0 || !Map.Contains(actor.Position)) return [];
+        Cell? destination = World.OccupantAt(target) is {} other && other != actor ? FreeEntryCell(actor,target) : target;
+        if (destination == null) return [];
+        var enemies = Actors.Where(u => u.Presence == UnitPresence.OnMap &&
+            (u.Data.Side >= 2) != (actor.Data.Side >= 2)).Select(u => u.Position).ToHashSet();
+        var path = movement.ScriptedPath(Map,actor.Position,destination.Value,MovementFor(actor),enemies);
         Place(actor,path);
         return path;
     }
@@ -214,7 +233,7 @@ internal sealed partial class CampaignSession
         }
     }
 
-    internal IEnumerable<(EexSection? Section,BattleActor? Retiring)> CheckEventsWithRetirements(BattleActor? cancelledCommand = null)
+    internal IEnumerable<(EexSection? Section,BattleActor? Retiring)> CheckEventsWithRetirements(BattleActor? cancelledCommand = null,BattleActor? automaticActor = null)
     {
         var actor = cancelledCommand ?? commandActor;
         commandActor = null;
@@ -246,7 +265,9 @@ internal sealed partial class CampaignSession
                     unlocked.UnionWith(Events.UnlockedByPickup(Checkpoint(),written));
             }
         }
-        foreach (var section in Poll()) yield return (section,null);
+        bool changingAttackTarget = Input == PlayerInput.RepeatAttack;
+        if (automaticActor == null || automaticActor.Acted)
+            foreach (var section in Poll()) yield return (section,null);
         if (Stopped || cancelledCommand != null) yield break;
         // 0x44cc03 removes casualties still on the map after their scripted retreat events.
         bool removed = false;
@@ -255,7 +276,7 @@ internal sealed partial class CampaignSession
             yield return (null,unit);
             removed = true;
         }
-        if (removed)
+        if (!changingAttackTarget && (automaticActor?.Acted ?? (actor != null || removed)))
             foreach (var section in Poll()) yield return (section,null);
     }
 }
