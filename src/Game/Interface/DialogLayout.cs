@@ -13,18 +13,21 @@ internal partial class DialogLayout : Control
     private const int FrameBorder = 1;
     private const int FrameRadius = 7;
     private readonly DialogTemplate template;
+    private readonly int cropTop;
     internal static readonly Vector2 Unit = new(7f/4,17f/8);
     internal static readonly Color DisabledText = new("a0a0a0");
     private static Vector2 Pixels(int x,int y) => (new Vector2(x,y)*Unit).Round();
-    internal DialogLayout(DialogTemplate template,bool decorate = true)
+    internal DialogLayout(DialogTemplate template,bool decorate = true,int cropTop = 0)
     {
         this.template = template;
-        Size = Pixels(template.Rect.Width,template.Rect.Height);
+        this.cropTop = cropTop;
+        Size = Pixels(template.Rect.Width,template.Rect.Height-cropTop);
         TextureFilter = TextureFilterEnum.Nearest;
         MouseFilter = MouseFilterEnum.Ignore;
         if (!decorate) return;
         foreach (var item in template.Items.Where(i => i.Id is 65535 or -1))
         {
+            if (cropTop > 0 && item.Rect.Y < cropTop) continue;
             if (item.Class == "#128" && (item.Style & 15) == 7) Frame(item.Rect,item.Caption);
             else if (item.Class == "#130" && (item.Style & 31) == 18) Frame(item.Rect);
             else if (item.Class == "#130" && item.Caption.Length > 0 && !item.Caption.StartsWith('#'))
@@ -34,15 +37,14 @@ internal partial class DialogLayout : Control
 
     internal DialogItem Item(int id) => template.Items.First(i => i.Id == id);
     internal DialogRect Bounds(int id) => Item(id).Rect;
-    private static Rect2 PixelRect(DialogRect r) =>
-        new(Pixels(r.X,r.Y),Pixels(r.X+r.Width,r.Y+r.Height)-Pixels(r.X,r.Y));
 
     internal T Place<T>(DialogRect bounds,T child) where T : Control
     {
-        var r = PixelRect(bounds);
+        int top = bounds.Y-cropTop;
+        var position = Pixels(bounds.X,top);
         AddChild(child);
-        child.Position = r.Position;
-        child.Size = r.Size;
+        child.Position = position;
+        child.Size = Pixels(bounds.X+bounds.Width,top+bounds.Height)-position;
         if (child is CheckBox choice)
         {
             // The latched choice and the brief physical press are separate states.

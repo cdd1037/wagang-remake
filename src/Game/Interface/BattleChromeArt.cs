@@ -260,6 +260,8 @@ internal sealed class BattleChromeArt
         return Color.Color8(palette[p+1],palette[p+2],palette[p]);
     }
 
+    internal static int FactionColorIndex(int side) => side switch { 0 => 0x2a, 1 => 0xad, _ => 0xac };
+
     private Texture2D Indexed(ReadOnlySpan<byte> source, int width, int height)
     {
         var rgb = new byte[width*height*3];

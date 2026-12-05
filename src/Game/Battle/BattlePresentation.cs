@@ -645,12 +645,14 @@ public partial class BattleBoard
         byte terrain = session!.Map.TerrainAt(PresentedPosition(actor).X,PresentedPosition(actor).Y);
         var sheet = ActorSheet(actor,pose.Sheet,terrain,pose.Mirror,tone:pose.Tone);
         if (sheet == null) return;
-        var origin = Pixel(PresentedPosition(actor)) + Vector2.One * ((Tile-width)/2);
+        var cellOrigin = Pixel(PresentedPosition(actor));
+        var origin = cellOrigin + Vector2.One * ((Tile-width)/2);
         origin += new Vector2(pose.OffsetX,pose.OffsetY);
         if (pose.Mirror) origin.X += width;
         DrawSetTransform(origin,0,new Vector2(pose.Mirror ? -1 : 1,1));
         DrawTextureRectRegion(sheet,new Rect2(0,0,width,height),new Rect2(0,pose.Frame*width,width,height),new Color(1,1,1,pose.Alpha));
         DrawSetTransform(Vector2.Zero);
+        DrawUnitHealthBar(actor,cellOrigin);
     }
 
     private void Stand(BattleActor unit, int facing) =>
@@ -812,13 +814,11 @@ public partial class BattleBoard
                     if (!CellVisible(PresentedPosition(unit))) focus(unit);
                     var spent = before with { HP = hit.RemainingHP, MP = before.MP-hit.MagicLoss };
                     await ShowGauge(unit,attacker,before,spent.HP,spent.MP+hit.SilentMagicLoss,armor:hit.ArmorGain);
-                    if (hit.Growth is { Count: > 0 } changes && changes[0].Person == hit.Defender)
-                    {
-                        var armor = changes[0];
-                        spent = armor.After with { HP = spent.HP, MP = spent.MP };
-                        await ShowGrowthReports(unit,armor.Before,armor.After);
-                    }
+                    GrowthChange? armor = hit.Growth is { Count: > 0 } changes && changes[0].Person == hit.Defender
+                        ? changes[0] : null;
+                    if (armor is {} growth) spent = growth.After with { HP = spent.HP, MP = spent.MP };
                     strikeReadings[unit] = spent;
+                    if (armor is {} report) await ShowGrowthReports(unit,report.Before,report.After);
                     if (hit.BunHealing > 0)
                     {
                         await ShowAutomaticBun(unit,spent,hit.BunHealing);

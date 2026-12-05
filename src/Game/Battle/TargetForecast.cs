@@ -59,7 +59,7 @@ public partial class GameShell
 
         var officer = new OfficerReading(game.World,unit.Data.PersonId,unit);
         int side = unit.Data.Side;
-        Text(8,4,officer.Name,side == 0 && unit.Acted ? 0x18 : 0x12,side switch { 0 => 0x2a, 1 => 0xad, _ => 0xac });
+        Text(8,4,officer.Name,side == 0 && unit.Acted ? 0x18 : 0x12,BattleChromeArt.FactionColorIndex(side));
         Text(80,4,$"{OfficerData.ClassName(officer.ClassId)} Lv{unit.Level,2}");
         DrawBar(24,0,unit.HP,unit.MaxHP,forecast?.HealthChange ?? 0);
         DrawBar(48,1,unit.MP,unit.MaxMP,forecast?.MagicChange ?? 0);

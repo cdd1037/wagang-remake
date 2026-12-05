@@ -47,7 +47,7 @@ internal partial class BattleMiniature : Control
         {
             if (!onMap(actor)) continue;
             var point = new Vector2(actor.Position.X,actor.Position.Y)*MiniatureTile;
-            var index = actor.Data.Side switch { 0 => 0x2a, 1 => 0xad, _ => 0xac };
+            var index = BattleChromeArt.FactionColorIndex(actor.Data.Side);
             DrawRect(new Rect2(point,new Vector2(5,5)),art.PaletteColor(index));
             if (actor.Data.Side == 0 && actor.Acted)
                 DrawRect(new Rect2(point+Vector2.One,new Vector2(3,3)),art.PaletteColor(0x2e));

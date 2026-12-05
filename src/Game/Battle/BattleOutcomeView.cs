@@ -8,12 +8,13 @@ namespace Wagang.Game;
 
 public partial class BattleBoard
 {
-    private sealed record Gauge(BattleActor Unit, CombatReading Reading);
+    private sealed record Gauge(BattleActor Unit, CombatReading Reading, int TargetHP);
     private Gauge? gauge;
     private ColorRect gaugePanel = null!;
     private Control gaugeInk = null!;
     private (BattleActor Unit,int Slot,int Level)? equipmentReport;
     internal Func<string,Task>? EquipmentNotice { get; set; }
+    internal bool ShowUnitHealthBars { get; set; } = true;
     private Texture2D[] gaugeIcons = [], gaugeFills = [], equipmentIcons = [];
 
     private BattleSpoils? spoils;
@@ -92,6 +93,39 @@ public partial class BattleBoard
     }
 
     internal Texture2D ResourceIcon(int row) => gaugeIcons[row];
+
+    private void DrawUnitHealthBar(BattleActor unit,Vector2 cellOrigin)
+    {
+        if (!ShowUnitHealthBars || unit.Presence != UnitPresence.OnMap || storyGraphics != null) return;
+
+        var panel = gauge?.Unit == unit ? gauge : null;
+        var (hp,maxHp) = panel != null ? (panel.TargetHP,panel.Reading.MaxHP) :
+            strikeReadings.TryGetValue(unit,out var reading) ? (reading.HP,reading.MaxHP) : (unit.HP,unit.MaxHP);
+        if (maxHp <= 0 || hp >= maxHp) return;
+
+        const int width = 40, height = 4;
+        const int innerWidth = width-2, innerHeight = height-2;
+        int FillWidth(int health) => health > 0
+            ? Math.Max(1,Mathf.RoundToInt(innerWidth*Math.Clamp(health/(float)maxHp,0,1))) : 0;
+        int fill = FillWidth(hp);
+        var origin = cellOrigin + new Vector2((Tile-width)/2,Tile-height-1);
+        var inside = origin + Vector2.One;
+        var faction = unit.Data.Side switch
+        {
+            0 => Color.Color8(248,44,29),
+            1 => Color.Color8(250,170,90),
+            _ => Color.Color8(88,253,253)
+        };
+        DrawRect(new Rect2(origin,new Vector2(width,height)),faction.Lerp(Color.Color8(208,208,208),0.8f));
+        DrawRect(new Rect2(inside,new Vector2(innerWidth,innerHeight)),Color.Color8(30,30,30));
+        if (!SkipPresentation && panel != null && panel.Reading.HP > hp)
+        {
+            int trail = FillWidth(panel.Reading.HP);
+            if (trail > fill)
+                DrawRect(new Rect2(inside+new Vector2(fill,0),new Vector2(trail-fill,innerHeight)),faction.Lerp(Colors.White,0.5f));
+        }
+        if (fill > 0) DrawRect(new Rect2(inside,new Vector2(fill,innerHeight)),faction);
+    }
 
     // 0x44FC4B places the report in whole cells and keeps the acting unit visible.
     internal Rect2 UnitPanelBounds(BattleActor unit,BattleActor? source,int rows)
@@ -229,7 +263,7 @@ public partial class BattleBoard
         var reading = before;
         void DrawFrame()
         {
-            gauge = new(unit,reading);
+            gauge = new(unit,reading,hp);
             gaugeInk.QueueRedraw();
         }
         DrawFrame();
@@ -267,7 +301,7 @@ public partial class BattleBoard
         void Text(int x,int y,string value,int? edge = null) =>
             Chrome.DrawBattleText(gaugeInk,value,new(x,y),0x12,edge);
 
-        Text(8,8,unit.Data.Name,unit.Data.Side switch { 0 => 0x2a, 1 => 0xad, _ => 0xac });
+        Text(8,8,unit.Data.Name,BattleChromeArt.FactionColorIndex(unit.Data.Side));
         Text(80,8,$"Lv{reading.Level,2}");
         Text(120,8,effects.Engine.TextAt(effects.Engine.IntAt(0x48bea8+4*unit.Data.ClassId)));
         Bar(0,reading.HP,reading.MaxHP);

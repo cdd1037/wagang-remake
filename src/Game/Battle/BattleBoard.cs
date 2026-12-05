@@ -470,6 +470,7 @@ public partial class BattleBoard : Control
             DrawTextureRectRegion(sheet, new Rect2(pose.Pixel, TileSize), source);
         }
         if (idle) DrawStatusMark(actor,pose.Pixel,phase,status);
+        DrawUnitHealthBar(actor,pose.Pixel);
     }
 
     private void DrawStatusMark(BattleActor actor, Vector2 origin, int phase,int status)
