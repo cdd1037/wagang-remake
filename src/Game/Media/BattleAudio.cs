@@ -70,11 +70,12 @@ public partial class BattleBoard
         string list = Path.Combine(directory,"mp3list.txt");
         tracks = enabled && AudioServer.GetDriverName() != "Dummy" && File.Exists(list) ? File.ReadAllLines(list,OriginalText.Gbk)
             .Select(line => line.Trim()).Where(line => line.Length > 0).ToArray() : [];
-        PlayMusic(openingTrack);
+        PlayMusic(openingTrack,restart:true);
     }
 
-    internal void PlayMusic(int id)
+    internal void PlayMusic(int id,bool restart = false)
     {
+        if (!restart && id == currentTrack) return;
         currentTrack = id;
         musicPlayer.Stop();
         musicPlayer.Stream = null;

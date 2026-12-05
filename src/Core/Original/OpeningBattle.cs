@@ -11,15 +11,18 @@ internal sealed record OpeningUnit(
     int PersonId, string Name, int Sprite, int X, int Y, int Facing, int Side,
     int Movement, int Family, int ClassId, int AiMode,
     int Level, int Weapon, int Armor, bool Hidden = false,
-    int TargetPerson = -1, int Accessory = -1, int Portrait = 0, int Slot = 0, int SpriteOverride = 0, (int X,int Y)? Destination = null)
+    int TargetPerson = -1, int Accessory = -1, int Portrait = 0, int Slot = 0, int SpriteOverride = 0,
+    (int X,int Y)? Destination = null, bool DuplicatePerson = false)
 {
     public bool PlayerControlled => AiMode == 7;
+    internal int BattleId => DuplicatePerson ? 1024+Slot : PersonId;
 }
 
 // Deployment before the first scripted appearance. The event interpreter moves these units.
 internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnLimit, int MapId,
     int LeaderId, int BossId, int FocusId, int Climate, int WeatherLevel, int EnemyLevelOffset)
 {
+    internal const int PlayerSlots = 15;
     // wagan.wa 0x406950, then the side-dependent entry mapping at 0x43fc48.
     private static readonly byte[] ClassGraphics =
     [
@@ -48,7 +51,7 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
             if (k < conditionalEnd || op.Indirect != null) return false;
             if (op.Code == 0x4b)
             {
-                if ((uint)op.Args[0] >= 15 || !slots.Add(op.Args[0])) return false;
+                if ((uint)op.Args[0] >= PlayerSlots || !slots.Add(op.Args[0])) return false;
             }
             else if (op.Code is not (0x46 or 0x47 or 0x48) && !single.Add(op.Code)) return false;
             if (op.Code == 0x27 && op.Args[0] != 3) return false;
@@ -58,14 +61,15 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         return RosterRows(intro,false).Concat(RosterRows(intro,true)).All(row => (uint)row[0] < 1024 && persons.Add(row[0]));
     }
 
-    public static OpeningBattle Load(OriginalData data,EexSection intro,SortieMember[] party,int? initialFocus = null)
+    public static OpeningBattle Load(OriginalData data,EexSection intro,SortieMember[] party,int? initialFocus = null,
+        int scenarioNumber = 1)
     {
         int[] Args(int op) => intro.Body.First(i => i.Code == op).Args;
         byte[] overrides = File.ReadAllBytes(Path.Combine(data.Directory, "person.wa"));
 
         int[] settings = Args(0x45);
         int levelOffset = settings[3] == 65535 ? 0 : settings[3] <= 50 ? settings[3] : 50-settings[3];
-        var units = new Dictionary<int,Deployment>();
+        var units = new List<(int Person,Deployment Record)>();
         int openingWeapon = -1;
         if (party.Length == 0)
         {
@@ -77,12 +81,15 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
             party = [new(join[0],1+join[2])];
             openingWeapon = equipment[1]-2;
         }
+        int mapId = Args(0x27)[4];
         var positions = intro.Body.Where(i => i.Code == 0x4b).ToDictionary(i => i.Args[0],i => i.Args);
-        for (int k = 0; k < party.Length; k++)
+        int playerCount = Math.Min(party.Length,PlayerSlots);
+        OriginalScenarioPatches.CompletePlayerDeployment(scenarioNumber,mapId,playerCount,positions);
+        for (int k = 0; k < playerCount; k++)
         {
             if (!positions.TryGetValue(k,out var entry)) throw new InvalidDataException($"未找到出战槽 {k} 的部署位置。");
-            units.Add(party[k].Person,new(entry[1],entry[2],entry[3],0,7,entry[4] == 1,
-                party[k].Level,Weapon:k == 0 ? openingWeapon : -1,Slot:k));
+            units.Add((party[k].Person,new(entry[1],entry[2],entry[3],0,7,entry[4] == 1,
+                party[k].Level,Weapon:k == 0 ? openingWeapon : -1,Slot:k)));
         }
         var levels = party.Select(member => member.Level).Order().ToArray();
         int cut = levels.Length/4;
@@ -90,9 +97,10 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         ReadDeployments(intro,units,false,battleLevel);
         ReadDeployments(intro,units,true,battleLevel);
         int focus = initialFocus ?? intro.Body.FirstOrDefault(i => i.Code == 0x5c)?.Args[0] ?? party[0].Person;
-        if (!units.ContainsKey(focus)) focus = party[0].Person;
-        int mapId = Args(0x27)[4];
+        var knownPeople = units.Select(u => u.Person).ToHashSet();
+        if (!knownPeople.Contains(focus)) focus = party[0].Person;
         var result = new List<OpeningUnit>();
+        var assigned = new HashSet<int>();
         foreach ((int pid, Deployment unit) in units)
         {
             ReadOnlySpan<byte> person = data.People[pid];
@@ -104,14 +112,14 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
             int accessory = unit.Accessory < 0 ? person[31] : unit.Accessory;
             int sprite = BattleSprite(cls,unit.Side,overrides[pid]);
             // SetAI refuses party members, including members deployed in an allied guest slot.
-            bool acceptsOrder = unit.Slot >= 15 && person[17] != 0;
-            int mode = unit.Slot < 15 ? 7 : acceptsOrder ? unit.AiMode : 0;
-            int target = acceptsOrder && units.ContainsKey(unit.TargetPerson) ? unit.TargetPerson : -1;
+            bool acceptsOrder = unit.Slot >= PlayerSlots && person[17] != 0;
+            int mode = unit.Slot < PlayerSlots ? 7 : acceptsOrder ? unit.AiMode : 0;
+            int target = acceptsOrder && knownPeople.Contains(unit.TargetPerson) ? unit.TargetPerson : -1;
             result.Add(new OpeningUnit(pid, OriginalText.ReadField(name),
                 sprite, unit.X, unit.Y, unit.Facing, unit.Side, movement, family, cls, mode,
                 unit.Level, unit.Weapon, unit.Armor, unit.Hidden,
                 target, accessory, System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(person[13..]),unit.Slot,overrides[pid],
-                acceptsOrder ? unit.Destination : null));
+                acceptsOrder ? unit.Destination : null,DuplicatePerson:!assigned.Add(pid)));
         }
         return new OpeningBattle(result.AsReadOnly(),(byte)settings[2],mapId,settings[7],settings[5],focus,
             settings[8] == 65535 ? 0 : settings[8],settings[9] == 65535 ? 1 : settings[9],levelOffset);
@@ -143,15 +151,14 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         return rows.Where(row => row.Count != 0);
     }
 
-    private static void ReadDeployments(EexSection intro,Dictionary<int, Deployment> units,bool enemy,int battleLevel)
+    private static void ReadDeployments(EexSection intro,List<(int Person,Deployment Record)> units,bool enemy,int battleLevel)
     {
         int hiddenIndex = enemy ? 2 : 1;
         int slot = enemy ? 35 : 15;
         foreach (var args in RosterRows(intro,enemy))
         {
             int pid = args[0];
-            if ((uint)pid >= 1024 || units.ContainsKey(pid))
-                throw new InvalidDataException($"部署中的人物编号 {pid} 越界或重复。");
+            if ((uint)pid >= 1024) throw new InvalidDataException($"部署中的人物编号 {pid} 越界。");
             int ai = args[hiddenIndex + 6];
             int levelAdjustment = args[hiddenIndex + 4];
             int target = args[hiddenIndex + 7];
@@ -159,10 +166,10 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
             int level = levelAdjustment switch { 65535 => battleLevel, <= 50 => battleLevel+levelAdjustment,
                 _ => battleLevel-(levelAdjustment-50) };
             int facing = args[hiddenIndex+3] <= 3 ? args[hiddenIndex+3] : 2;
-            units.Add(pid, new Deployment(args[hiddenIndex + 1], args[hiddenIndex + 2], facing,
+            units.Add((pid, new Deployment(args[hiddenIndex + 1], args[hiddenIndex + 2], facing,
                 enemy ? (args[1] is 0 or 65535 ? 2 : 3) : 1, AiModes[ai == 0xffff ? 1 : ai], args[hiddenIndex] is not (0 or 0xffff),
                 Math.Clamp(level,1,70), TargetPerson: ai is 3 or 5 ? target : -1, Slot:slot++,
-                Promotion:promotion,Destination: ai is 4 or 6 ? ((byte)args[hiddenIndex+8],(byte)args[hiddenIndex+9]) : null));
+                Promotion:promotion,Destination: ai is 4 or 6 ? ((byte)args[hiddenIndex+8],(byte)args[hiddenIndex+9]) : null)));
         }
     }
 

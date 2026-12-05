@@ -562,7 +562,7 @@ public partial class BattleBoard
     private static readonly string[] AxeLines = ["劈脑袋！","掏耳朵！","小鬼剔牙！"];
 
     internal async Task ShowStrikes(IReadOnlyList<CombatHit> hits, Action<BattleActor> focus,
-        SpecialAttack? special, Func<CombatHit,Task>? beforeStrike = null,HammerBarrage? barrage = null)
+        SpecialAttack? special,Func<CombatHit,Task> beforeStrike,Func<BattleActor,string,Task> speak,HammerBarrage? barrage = null)
     {
         if (session == null || hits.Count == 0 && barrage == null) return;
         presenting = true;
@@ -602,10 +602,10 @@ public partial class BattleBoard
                         strikeStatuses[follower.Unit] &= ~follower.ClearedStatus;
                     }
                     await ShowSpecialWalk(special.Approach[0],focus);
-                    await SayOnField(follower.Unit,"哪里逃？");
+                    await speak(follower.Unit,"哪里逃？");
                     await ShowSpecialWalk(follower,focus);
                 }
-                if (special.Move == SpecialMove.Sweep) await SayOnField(actor,"滚开，滚开！");
+                if (special.Move == SpecialMove.Sweep) await speak(actor,"滚开，滚开！");
                 dimField = special.Banner;
                 if (special.Banner) await ShowOpeningBanner(special.Name);
                 await ShowSpecialBuffs(special.Before,focus);
@@ -627,11 +627,9 @@ public partial class BattleBoard
                 if (special?.Move == SpecialMove.ThreeAxes)
                 {
                     var attacker = session.Actor(main.Attacker);
-                    captions[attacker] = (AxeLines[blow++],Colors.White);
-                    await Hold(1.0);
-                    captions.Remove(attacker);
+                    await speak(attacker,AxeLines[blow++]);
                 }
-                if (beforeStrike != null) await beforeStrike(main);
+                await beforeStrike(main);
                 await StrikeSteps(hits,start,end,special?.Move == SpecialMove.ThreeHammers);
                 staged.Clear();
                 captions.Clear();
@@ -676,13 +674,6 @@ public partial class BattleBoard
             }
         }
         finally { ClearPresentation(); StrikeVisibilityChanged?.Invoke(); }
-    }
-
-    private async Task SayOnField(BattleActor unit,string line)
-    {
-        captions[unit] = (line,Colors.White);
-        await Hold(1);
-        captions.Remove(unit);
     }
 
     private async Task ShowSpecialWalk(SpecialWalk step,Action<BattleActor> focus)
@@ -811,6 +802,7 @@ public partial class BattleBoard
             await ShowCastPass(caster,cast,pass,target,focus,changeWeather);
             if (session!.BeginRepeat(cast) is {} second)
             {
+                await ShowGrowth(cast.First.ArmorGrowth,target);
                 staged.Clear();
                 focus(caster);
                 pass = second;
@@ -830,25 +822,27 @@ public partial class BattleBoard
         Action<BattleActor> focus,Func<int,Task> changeWeather)
     {
         foreach (var impact in pass.Impacts) Stand(impact.Unit,impact.Unit.Facing);
-        staged[caster] = new(UnitSheet.Special,4,false);
         PlaySound(8);
+        int id = effects.Engine.ByteAt(0x4866c0+cast.Spell.Id);
+        var first = pass.Impacts.FirstOrDefault()?.Unit ?? target;
+        if ((id & 0xc0) != 0xc0) focus(first);
+        staged[caster] = new(UnitSheet.Special,4,false);
         await Hold(0.4);
         PlaySound(39);
         captions[caster] = (cast.Spell.Name,Colors.White);
         await Hold(1.0);
         captions.Clear();
         Stand(caster,caster.Facing);
-        focus(target);
         void Impact(IEnumerable<StrategyImpact> impacts)
         {
             foreach (var result in impacts)
             {
+                if (result.Description == "未命中" || result.Description == "兵力 +0") continue;
                 if (result.HealthChange < 0 && cast.Spell.Id != 62) React(result.Unit,result.Unit.Facing,true);
                 bool healing = result.HealthChange > 0 || result.MagicChange > 0;
                 captions[result.Unit] = (result.Description,healing ? Colors.LightGreen : Colors.White);
             }
         }
-        int id = effects.Engine.ByteAt(0x4866c0+cast.Spell.Id);
         if (cast.Weather is {} weather)
         {
             if (weather.Changed)
@@ -865,12 +859,29 @@ public partial class BattleBoard
             foreach (var group in pass.Impacts.GroupBy(hit => hit.FormationOutcome).OrderBy(g => g.Key))
                 await PlayEffect(FormationEffects[group.Key],group.Select(hit => hit.Unit),() => Impact(group));
         }
+        else if (id is >= 100 and <= 103)
+        {
+            await PlayEffect(id,[first],null);
+            await Hold(0.2);
+            await PlayEffect(1+2*(id-100),pass.Impacts.Select(impact => impact.Unit),() => Impact(pass.Impacts));
+        }
         else
             await PlayEffect(id,pass.Impacts.Select(impact => impact.Unit),() => Impact(pass.Impacts));
-        await Hold(0.35);
+        if (pass.SettlementOrder.Length > 0) await Hold(Math.Min(1,0.25+0.25*pass.SettlementOrder.Length));
         captions.Clear();
         foreach (var hit in pass.SettlementOrder)
         {
+            if (hit.Description == "未命中") await PlayEffect(0x2d,[hit.Unit],null);
+            else if ((hit.AppliedStatus & 0x10) != 0)
+            {
+                strikeStatuses[hit.Unit] = hit.Unit.Status | hit.AppliedStatus;
+                await PlayEffect(0x31,[hit.Unit],null);
+            }
+            else if (hit.ClearedStatus != 0)
+            {
+                strikeStatuses[hit.Unit] = hit.Unit.Status & ~hit.ClearedStatus;
+                await PlayEffect(0x2c,[hit.Unit],null);
+            }
             if (hit.HealthChange == 0 && hit.MagicChange == 0) continue;
             if (!CellVisible(hit.Unit.Position)) focus(hit.Unit);
             await ShowGauge(hit.Unit,caster,hit.Unit.HP,hit.Unit.MP,hit.Unit.HP+hit.HealthChange,hit.Unit.MP+hit.MagicChange);
@@ -883,7 +894,7 @@ public partial class BattleBoard
     }
 
     internal async Task ShowItem(BattleActor user, BattleActor target, int id, int type, string outcome,
-        (int HP,int MP,int Level,int Sprite) before, Action focusTarget)
+        (int HP,int MP,int Level,int Sprite) before,Action focusTarget,Action? settle = null)
     {
         presenting = true;
         if (type == 76) promoting = (target,before.Sprite);
@@ -892,6 +903,21 @@ public partial class BattleBoard
             await PlayItemUse(user,target,id,focusTarget);
             int effect = type switch { >=65 and <=69 => 44, 70 or 71 => 34, 72 => 35, 73 => 36, 74 => 37, _ => -1 };
             if (effect >= 0) await PlayEffect(effect,[target],null);
+            if (settle != null && type is 63 or 64)
+            {
+                int amount = session!.ItemValue(id);
+                int hp = type == 63 ? amount == 255 ? target.MaxHP : Math.Min(target.MaxHP,before.HP+amount) : before.HP;
+                int mp = type == 64 ? amount == 255 ? target.MaxMP : Math.Min(target.MaxMP,before.MP+amount) : before.MP;
+                if ((hp,mp) != (before.HP,before.MP))
+                    await ShowGauge(target,user,before.HP,before.MP,hp,mp);
+                return;
+            }
+            if (settle != null)
+            {
+                var apply = settle;
+                settle = null;
+                apply();
+            }
             if (type == 69)
             {
                 await ScriptAction(target,11,false,false);
@@ -924,7 +950,7 @@ public partial class BattleBoard
                 await Hold(0.5);
             }
         }
-        finally { ClearPresentation(); }
+        finally { settle?.Invoke(); ClearPresentation(); }
     }
 
     private async Task ShowAutomaticBun(BattleActor unit,CombatReading before,int healing)

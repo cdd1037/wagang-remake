@@ -17,6 +17,8 @@ internal sealed class EexMemory(Dictionary<int,int> values, Func<int,byte> readE
 
     internal void ResetBattleVariables()
     {
+        Set(5,0);
+        Set(6,0);
         Set(10,0);
         Write(0x55e9d4,0);
     }

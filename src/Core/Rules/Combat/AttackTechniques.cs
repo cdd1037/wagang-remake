@@ -30,7 +30,7 @@ internal sealed partial class OpeningCombat
     internal AttackTechnique? RollCommandTechnique(int person,int target)
     {
         if (scriptTables.SecondStrike) return null;
-        AttackTechnique? technique = person switch
+        AttackTechnique? technique = units[person].Deployment.PersonId switch
         {
             4 => AttackTechnique.Glare, 32 => AttackTechnique.DragonRoar, 43 => AttackTechnique.GhostBlade,
             33 => AttackTechnique.PhoenixDance, 44 => AttackTechnique.BroadSweep, 3 => AttackTechnique.BloodBattle,
@@ -58,7 +58,7 @@ internal sealed partial class OpeningCombat
         for (int round=0; round<3; round++)
         {
             bool countered = Exchange(source,defender,terrainA,terrainD,dx,dy,hits,true,round == 0 ? technique : null,initiative);
-            if (technique != AttackTechnique.BloodBattle || !countered || !source.CanStrike || defender.Health == 0) break;
+            if (technique != AttackTechnique.BloodBattle || !countered || source.Health == 0 || defender.Health == 0) break;
         }
         return hits;
     }
@@ -75,7 +75,7 @@ internal sealed partial class OpeningCombat
             initiative.SpearFollowup = succeeds && id == 14;
         }
         else if (!succeeds) succeeds = initiative.ThunderPhase == 1;
-        if (succeeds && defender.CanStrike && CanReach(id,dx,dy)) return true;
+        if (succeeds && defender.CanStrike && CanReach(defender.Deployment.BattleId,dx,dy)) return true;
         initiative.SpearFollowup = false;
         return false;
     }

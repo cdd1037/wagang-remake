@@ -55,7 +55,7 @@ internal sealed partial class OpeningCombat
 
     internal BoruoEffect ApplyBoruo(BattleActor target,int chance)
     {
-        var unit = units[target.Data.PersonId];
+        var unit = units[target.Data.BattleId];
         int stat = Roll(5);
         bool changed = unit.Buffs[stat] != 6;
         unit.Buffs[stat] = 6;
@@ -72,7 +72,7 @@ internal sealed partial class OpeningCombat
 
     internal ForgingEffect? ApplyForging(BattleActor target)
     {
-        var gear = units[target.Data.PersonId].Gear;
+        var gear = units[target.Data.BattleId].Gear;
         int slot = RollPercent() < 50 ? 1 : 0;
         int level = gear.Level(slot);
         return gear.Forge(slot) ? new(target,slot,gear.Level(slot) != level) : null;

@@ -49,8 +49,8 @@ internal sealed partial class BattleSession
             persons = plan.Select(optional) ?? throw new InvalidDataException("选择的出战队列无效。");
         }
         if (persons.Length == 0) throw new InvalidDataException("进入战场时出战队列为空。");
-        var deployed = persons.Take(15).ToArray();
-        var party = deployed.Select(p => new SortieMember(p,World.Field(p,18)!.Value)).ToArray();
+        var deployed = persons.Take(OpeningBattle.PlayerSlots).ToArray();
+        var party = persons.Select(p => new SortieMember(p,World.Field(p,18)!.Value)).ToArray();
         var next = new BattleSession(directory,number,party,events,SystemFile,deployment);
         World.CopyCampaignTo(next.World,deployed,persons);
         next.Flags.UnionWith(Flags.Where(flag => flag >= 256));
@@ -67,8 +67,8 @@ internal sealed partial class BattleSession
 
     internal void RestoreDeployment(BattleActor actor)
     {
-        combat.RestoreHealth(actor.Data.PersonId);
-        combat.ResetMagicAndBuffs(actor.Data.PersonId);
+        combat.RestoreHealth(actor.Data.BattleId);
+        combat.ResetMagicAndBuffs(actor.Data.BattleId);
     }
 }
 
@@ -99,12 +99,20 @@ internal sealed partial class ScriptWorld
             int id = actor.Data.PersonId;
             if (KeepsPerson(id))
             {
-                for (int f = 1; f <= 26; f++) next.SetField(id,f,Field(id,f)!.Value);
-                next.SetField(id,16,0);
-                next.SetField(id,14,Math.Min(255,Field(id,14)!.Value+1));
-                int sprite = values.GetValueOrDefault(EexMemory.ByteVars+id,
-                    battle.ScriptActor(id)?.Data.SpriteOverride ?? sprites[id]);
-                next.SetField(id,27,sprite);
+                if (actor.Data.DuplicatePerson)
+                {
+                    for (int f = 1; f <= 26; f++) next.battle.WriteLiveField(actor,f,Field(id,f)!.Value);
+                    next.RefreshActor(actor);
+                }
+                else
+                {
+                    for (int f = 1; f <= 26; f++) next.SetField(id,f,Field(id,f)!.Value);
+                    next.SetField(id,16,0);
+                    next.SetField(id,14,Math.Min(255,Field(id,14)!.Value+1));
+                    int sprite = values.GetValueOrDefault(EexMemory.ByteVars+id,
+                        battle.ScriptActor(id)?.Data.SpriteOverride ?? sprites[id]);
+                    next.SetField(id,27,sprite);
+                }
                 next.battle.RestoreDeployment(actor);
                 if (actor.Data.Side == 1)
                 {

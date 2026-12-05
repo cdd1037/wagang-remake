@@ -350,6 +350,24 @@ internal static class CampaignChecks
             try
             {
                 fifth.Save(checkpoint);
+                if (choice == 1)
+                {
+                    foreach (int[] order in new[] { new[] {13,12},new[] {12,13} })
+                    {
+                        var retreats = BattleSession.FromSave(directory,checkpoint);
+                        retreats.World.Memory.Set(1013,50);
+                        retreats.World.Memory.Set(1001,50);
+                        foreach (int id in order)
+                        {
+                            retreats.combat.LoseHealth(id,retreats.Actor(id).HP);
+                            retreats.ApplyStep(new(SceneOp.Retire,id));
+                            foreach (var ev in retreats.CheckEvents()) Play(retreats,ev,1);
+                        }
+                        Check(retreats.Flags.Contains(62) && retreats.Flags.Contains(63) &&
+                            retreats.World.Memory.Variable(1013) == 40 && retreats.World.Memory.Variable(1001) == 40,
+                            "S_04 confirms and charges each retreat once in either order");
+                    }
+                }
                 var resumed = BattleSession.FromSave(directory,checkpoint);
                 Check(resumed.BattleNumber == 9 && resumed.Aftermath.ScriptNumber == 10 && resumed.Goal == goal &&
                     resumed.World.ReadSortie().SequenceEqual(party) && resumed.Flags.SetEquals(fifth.Flags),

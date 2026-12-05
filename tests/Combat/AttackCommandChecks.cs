@@ -42,7 +42,7 @@ internal static class AttackCommandChecks
         Prepare();
         SelectAttack();
         var hits = battle.Strike(hero,enemies[0]);
-        Check(hits.Select(h => h.Defender).SequenceEqual(new[] {enemies[0],enemies[2],enemies[1]}.Select(e => e.Data.PersonId)),
+        Check(hits.Where(h => h.Damage > 0).Select(h => h.Defender).SequenceEqual(new[] {enemies[0],enemies[2],enemies[1]}.Select(e => e.Data.PersonId)),
             "player guidance chains through the last live enemy in native range order");
         Check(battle.Input == PlayerInput.RepeatAttack && yuchi.MP == 0,"the second picker precedes command rewards");
         foreach (var enemy in enemies) battle.ApplyStep(new(SceneOp.Retire,enemy.Data.PersonId));

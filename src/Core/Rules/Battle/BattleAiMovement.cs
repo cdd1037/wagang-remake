@@ -12,7 +12,7 @@ internal sealed partial class BattleSession
         PlannedStrategy = null;
         if (!CanActAutomatically(actor)) return ([],null);
         World.Memory.Set(10,0);
-        var target = ScriptActor(actor.Data.TargetPerson);
+        var target = World.AiTarget(actor);
         if (actor.Data.TargetPerson >= 0 && target?.Presence != UnitPresence.OnMap)
         {
             World.SetAiTarget(actor,null);
@@ -40,12 +40,15 @@ internal sealed partial class BattleSession
         if (target == null && actor.AiMode is 0 or 4 && actor.Position == point) actor.AiMode = 3;
         if (scripted) return (path,null);
 
-        commandActor = actor;
-        variables[ScriptWorld.ActingPerson] = actor.Data.PersonId;
         PlannedStrategy = choice.StrategyId;
         var victim = choice.TargetId is int id ? Actor(id) : null;
         if (PlannedStrategy == null && actor.AiMode != 4) victim = FindPhysicalTarget(actor,actor.Position,victim);
-        WriteLiveField(actor,31,LiveField(actor,31).GetValueOrDefault() | 6);
+        if (path.Count != 0 || victim != null)
+        {
+            commandActor = actor;
+            variables[ScriptWorld.ActingPerson] = actor.Data.PersonId;
+            WriteLiveField(actor,31,LiveField(actor,31).GetValueOrDefault() | 2 | (path.Count == 0 ? 0 : 4));
+        }
         return (path,victim);
     }
 
@@ -94,7 +97,7 @@ internal sealed partial class BattleSession
         {
             if (target?.AiMode is 0 or 4) forbidden = target.Destination ?? (0,0);
             Cell goal = target?.Position ?? point;
-            bool canReachTarget = target != null && nearby.Value == target.Data.PersonId;
+            bool canReachTarget = target != null && nearby.Value == target.Data.BattleId;
             Mark(goal,canReachTarget ? 20 : 10);
             evaluate = canReachTarget || Approach(goal);
         }
@@ -124,17 +127,17 @@ internal sealed partial class BattleSession
     private Dictionary<Cell,int> AiAttackCells(BattleActor actor,BattleActor[] enemies)
     {
         var cells = new Dictionary<Cell,int>();
-        int code = combat.RangeCode(actor.Data.PersonId);
+        int code = combat.RangeCode(actor.Data.BattleId);
         foreach (var enemy in enemies)
         {
             if (code == 10)
             {
                 for (int y = 0; y < Map.Rows; y++)
                     for (int x = 0; x < Map.Columns; x++)
-                        if ((x,y) != enemy.Position) cells[(x,y)] = enemy.Data.PersonId;
+                        if ((x,y) != enemy.Position) cells[(x,y)] = enemy.Data.BattleId;
             }
             else foreach (var (dx,dy) in OpeningCombat.OrderedOffsets(code))
-                cells[(enemy.Position.X+dx,enemy.Position.Y+dy)] = enemy.Data.PersonId;
+                cells[(enemy.Position.X+dx,enemy.Position.Y+dy)] = enemy.Data.BattleId;
         }
         return cells;
     }

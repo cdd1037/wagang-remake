@@ -58,7 +58,7 @@ internal sealed partial class BattleSession
         deployment = formation ?? Events.Deployment?.Select(randomState:(uint)Environment.TickCount) ??
             throw new System.IO.InvalidDataException("当前条件无法生成战场部署。");
         int? focus = Events.Introduction.Body.FirstOrDefault(i => i.Code == 0x5c)?.Args[0];
-        Opening = OpeningBattle.Load(Data,deployment.Layout,party,focus);
+        Opening = OpeningBattle.Load(Data,deployment.Layout,party,focus,number);
         BattleLabel = OfficerRecords.BattleName(directory,Opening.MapId);
         strategies = BattleStrategy.Load(Data.Strategies);
         currentWeatherLevel = Opening.WeatherLevel;
@@ -79,9 +79,10 @@ internal sealed partial class BattleSession
         foreach (var actor in Actors)
             if (actor.Destination is {} point && ((uint)point.X >= Map.Columns || (uint)point.Y >= Map.Rows))
                 actor.Destination = null;
-        byId = Actors.ToDictionary(a => a.Data.PersonId);
+        byId = Actors.ToDictionary(a => a.Data.BattleId);
         World = new(this,variables,engine,scriptTables);
         combat.World = World;
+        combat.CriticalText = person => OfficerRecords.CriticalTextId(engine,Data,person,combat.Roll);
         combat.PartyGrowthContext = GrowthContext;
         combat.CollectAreaTargets = CollectPhysicalTargets;
         combat.EatBunAfterStrike = EatBunAfterStrike;
@@ -94,7 +95,7 @@ internal sealed partial class BattleSession
         Map.ScriptTerrain = World.Terrain;
     }
 
-    private (bool Member,int AverageLevel) GrowthContext(int person)
+    private (bool Member,int AverageLevel) GrowthContext(int battleId)
     {
         // Player deployment slots are contiguous, and the original average rounds up.
         int sum = 0, count = 0;
@@ -104,11 +105,12 @@ internal sealed partial class BattleSession
                 sum += unit.Level;
                 count++;
             }
-        return (World.Field(person,16) == 0,count == 0 ? Actor(person).Level : (sum+count-1)/count);
+        var actor = Actor(battleId);
+        return (World.Field(actor.Data.PersonId,16) == 0,count == 0 ? actor.Level : (sum+count-1)/count);
     }
 
     public BattleActor Actor(int id) => byId[id];
-    internal BattleActor? AtPerson(int id) => byId.TryGetValue(id,out var actor) && actor.Active ? actor : null;
+    internal BattleActor? AtPerson(int id) => ScriptActor(id) is { Active: true } actor ? actor : null;
     private bool AdjacentAlly(int person,BattleActor unit,Cell from) =>
         unit.Active && AtPerson(person) is {} ally && ally != unit && (unit.Data.Slot < 35) == (ally.Data.Slot < 35) &&
         Math.Max(Math.Abs(from.X-ally.Position.X),Math.Abs(from.Y-ally.Position.Y)) == 1;

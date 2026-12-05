@@ -12,7 +12,7 @@ internal sealed partial class BattleSession
     private int EatBun(BattleActor unit,int amount)
     {
         if (unit.Data.Side == 0 && !World.RemoveItem(BunItem)) return 0;
-        return combat.ChangeHealth(unit.Data.PersonId,amount);
+        return combat.ChangeHealth(unit.Data.BattleId,amount);
     }
 
     // Range strategies allocate shared inventory in native row/column settlement order.
@@ -24,7 +24,7 @@ internal sealed partial class BattleSession
         {
             var unit = hit.Unit;
             int hp = unit.HP + hit.HealthChange;
-            if (hit.HealthChange >= 0 || hp <= 0 || combat.EquipmentEffect(unit.Data.PersonId,62) == null) continue;
+            if (hit.HealthChange >= 0 || hp <= 0 || combat.EquipmentEffect(unit.Data.BattleId,62) == null) continue;
             if (unit.Data.Side == 0)
             {
                 if (stock == 0 || hp + 100 > unit.MaxHP) continue;

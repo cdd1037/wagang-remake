@@ -29,7 +29,7 @@ internal sealed partial class BattleSession
             var impacts = new List<AuraImpact>();
             foreach (var target in targets)
             {
-                int id = target.Data.PersonId, amount = 0;
+                int id = target.Data.BattleId, amount = 0;
                 switch (effect)
                 {
                     case PhaseEffect.HealthAura: amount = combat.ChangeHealth(id,owner.Level+50); break;

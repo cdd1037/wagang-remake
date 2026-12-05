@@ -49,10 +49,10 @@ internal sealed partial class BattleSession
 {
     private BattleActor? FindPhysicalTarget(BattleActor attacker,Cell from,BattleActor? preferred = null)
     {
-        int range = combat.RangeCode(attacker.Data.PersonId);
+        int range = combat.RangeCode(attacker.Data.BattleId);
         if ((attacker.Status & 0x20) != 0) return null;
         if (preferred is { Active:true } && (attacker.Data.Slot < 35) != (preferred.Data.Slot < 35) &&
-            combat.CanReach(attacker.Data.PersonId,preferred.Position.X-from.X,preferred.Position.Y-from.Y)) return preferred;
+            combat.CanReach(attacker.Data.BattleId,preferred.Position.X-from.X,preferred.Position.Y-from.Y)) return preferred;
         if (range == 10)
             return Actors.Where(a => a.Active && (a.Data.Slot < 35) != (attacker.Data.Slot < 35))
                 .OrderBy(a => a.Position.Y).ThenBy(a => a.Position.X).LastOrDefault();
@@ -79,7 +79,7 @@ internal sealed partial class BattleSession
         {
             attacker.Face(attacker.Position,defender.Position);
             defender.Face(defender.Position,attacker.Position);
-            int person = attacker.Data.PersonId, target = defender.Data.PersonId;
+            int person = attacker.Data.BattleId, target = defender.Data.BattleId;
             if (attacker == Selected) World.Tables.SecondStrike = false; // player command, including guided follow-ups
             var technique = combat.RollCommandTechnique(person,target);
             if (technique == AttackTechnique.HammerBarrage)
@@ -100,7 +100,7 @@ internal sealed partial class BattleSession
                 strikes.AddRange(volley);
                 RememberAttack(volley);
             }
-            if (defender.HP != 0 || (guided && attacker != Selected) || combat.EquipmentEffect(attacker.Data.PersonId,46) == null) break;
+            if (defender.HP != 0 || (guided && attacker != Selected) || combat.EquipmentEffect(attacker.Data.BattleId,46) == null) break;
             // The counter check prefers the striker's slot (0x406431). After a kill it cannot be a living enemy.
             if (FindPhysicalTarget(attacker,attacker.Position) is not {} next) break;
             defender = next;
@@ -112,7 +112,7 @@ internal sealed partial class BattleSession
         {
             if (Input == PlayerInput.RepeatAttack) Input = PlayerInput.Command;
             else if (Input == PlayerInput.Target && attacker.Available && (attacker.Status & 0x20) == 0 &&
-                combat.EquipmentEffect(attacker.Data.PersonId,90).HasValue)
+                combat.EquipmentEffect(attacker.Data.BattleId,90).HasValue)
             {
                 Input = PlayerInput.RepeatAttack;
                 commandActor = attacker;

@@ -17,7 +17,8 @@ internal sealed record SortiePlan(int Maximum,int[] Forced,int[] Optional)
 
 internal sealed partial class ScriptWorld
 {
-    private const int SortieAddress = 0x48b350, SortieEntries = 32;
+    private const int SortieAddress = 0x48b350;
+    internal const int SortieEntries = 32;
     internal void ConfigureBattleSortie(int[] args)
     {
         for (int k = 0; k < 9; k++) Memory.Write(0x4b09f0+4*k,(uint)args[1+k]);

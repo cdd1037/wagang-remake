@@ -100,7 +100,7 @@ public partial class BattleBoard : Control
 
         drawnPositions.Clear();
         foreach (var actor in session.Actors)
-            drawnPositions[actor.Data.PersonId] = actor.Position;
+            drawnPositions[actor.Data.BattleId] = actor.Position;
 
         this.session = session;
         this.moveSpeed = moveSpeed;
@@ -177,7 +177,7 @@ public partial class BattleBoard : Control
     }
 
     internal event Action? StrikeVisibilityChanged;
-    internal bool OnPresentedMap(BattleActor actor) => staged.ContainsKey(actor) || animated?.PersonId == actor.Data.PersonId ||
+    internal bool OnPresentedMap(BattleActor actor) => staged.ContainsKey(actor) || animated?.PersonId == actor.Data.BattleId ||
         (strikeReadings.TryGetValue(actor,out var state) ? state.HP > 0 && actor.Presence == UnitPresence.OnMap : actor.Active);
 
     public override void _Draw()
@@ -215,7 +215,7 @@ public partial class BattleBoard : Control
             if (!OnPresentedMap(actor))
                 continue;
 
-            drawnPositions[actor.Data.PersonId] = actor.Position;
+            drawnPositions[actor.Data.BattleId] = actor.Position;
             DrawActor(actor);
         }
 
@@ -279,7 +279,7 @@ public partial class BattleBoard : Control
 
     internal Task Walk(BattleActor actor, IReadOnlyList<(int X, int Y)> path)
     {
-        var origin = drawnPositions.GetValueOrDefault(actor.Data.PersonId, actor.Position);
+        var origin = drawnPositions.GetValueOrDefault(actor.Data.BattleId, actor.Position);
         return Walk(actor, path, origin);
     }
 
@@ -305,7 +305,7 @@ public partial class BattleBoard : Control
             for (int pixels = stride; pixels <= Tile; pixels += stride)
             {
                 int frame = (pixels - 1) / (Tile / 2);
-                animated = new ActorPose(actor.Data.PersonId, start + direction * pixels, facing, frame, terrain);
+                animated = new ActorPose(actor.Data.BattleId, start + direction * pixels, facing, frame, terrain);
                 QueueRedraw();
                 // Keep one clock across cells so display-frame rounding cannot accumulate in the audio cadence.
                 ulong now = Time.GetTicksUsec();
@@ -368,9 +368,9 @@ public partial class BattleBoard : Control
             DrawStagePose(actor, action);
             return;
         }
-        var pose = animated is { } walking && walking.PersonId == actor.Data.PersonId
+        var pose = animated is { } walking && walking.PersonId == actor.Data.BattleId
             ? walking
-            : new ActorPose(actor.Data.PersonId, Pixel(PresentedPosition(actor)), actor.Facing, -1,
+            : new ActorPose(actor.Data.BattleId, Pixel(PresentedPosition(actor)), actor.Facing, -1,
                 session!.Map.TerrainAt(PresentedPosition(actor).X,PresentedPosition(actor).Y));
         int phase = (int)(idleBeat & 7);
         bool idle = pose.Step < 0;
@@ -403,7 +403,7 @@ public partial class BattleBoard : Control
 
     private void DrawStatusMark(BattleActor actor, Vector2 origin, int phase,int status)
     {
-        int id = actor.Data.PersonId;
+        int id = actor.Data.BattleId;
         if (!visibleMarks.TryGetValue(id,out var mark) || mark.Beat != idleBeat || mark.Status != status)
         {
             Span<int> choices = stackalloc int[StatusMarks.Length];

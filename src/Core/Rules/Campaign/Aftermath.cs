@@ -91,7 +91,9 @@ internal sealed partial class AftermathScene
     public bool HasTownActions { get; }
     public bool WaitsForInput => HasTownActions && automaticSection == null;
     public bool HasSortie => World.Field(0xc02,27) != 0 && sections.Any(s => s.Conditions.Any(i => i.Code == 7));
-    public HashSet<int> ClickablePeople() => sections.SelectMany(s => s.Conditions).Where(i => i.Code == 0x2d)
+    public HashSet<int> ClickablePeople() => sections.Where(s => Progress.ScriptNumber != 0 ||
+        s.Conditions.Where(i => i.Code == 5).All(i => i.Args.All(Flags.Contains) && !i.FlagsOff!.Any(Flags.Contains)))
+        .SelectMany(s => s.Conditions).Where(i => i.Code == 0x2d)
         .Select(i => i.Resolve(World.Memory.Variable).Args[0] & 0xfff).ToHashSet();
     public int Graphic(int id) => World.Field(id,0) ?? 0;
 
@@ -286,6 +288,29 @@ internal sealed partial class BattleSession
     public bool CanContinueStory => Outcome == BattleOutcome.Victory && !Aftermath.Ended && (Aftermath.NextFile is {} next ? next < 200 && (next & 1) == 0 : Aftermath.Source.Length == 0 || Aftermath.Scene < Aftermath.SceneCount);
     public AftermathScene BeginStory(string path) => CanContinueStory ? new(path,Aftermath,Flags,variables,this) :
         throw new InvalidOperationException("当前没有待播放的战后剧情。");
+
+    internal void BeginPrologue()
+    {
+        if (BattleNumber != 1 || Stopped) throw new InvalidOperationException("序章需要新的首战会话。");
+        Outcome = BattleOutcome.Victory;
+        Aftermath = new AftermathProgress { ScriptNumber = 0 };
+        // The standalone battle bootstrap already includes Guan Yi. The prologue joins him itself.
+        World.SetField(Opening.LeaderId,16,1);
+    }
+
+    internal bool FinishPrologue()
+    {
+        if (Aftermath.ScriptNumber != 0 || Aftermath.NextFile != 1) return false;
+        var prologue = Aftermath;
+        Aftermath = new AftermathProgress { Alignment = prologue.Alignment, SystemRecord = prologue.SystemRecord };
+        Aftermath.Recruits.UnionWith(prologue.Recruits);
+        Flags.RemoveWhere(flag => flag < 256);
+        variables[ScriptWorld.ScenarioCounter] = BattleNumber;
+        World.Memory.ResetBattleVariables();
+        foreach (var actor in Actors.Where(a => a.Data.Side == 0)) RestoreDeployment(actor);
+        Outcome = BattleOutcome.InProgress;
+        return true;
+    }
 
     public void FinishStory(AftermathScene story)
     {

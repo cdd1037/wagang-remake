@@ -85,7 +85,7 @@ public partial class Battlefield
             SetTownChrome(false);
             if (minimap) OpenMinimap();
         }
-        if (gameOver && await Dialog("游戏结束","再玩一次吗？",confirm:true)) await Load(directory,false);
+        if (gameOver && await Dialog("游戏结束","再玩一次吗？",confirm:true)) await OpenTitle(directory);
     }
 
     private const int LeaveTownView = -2, SortieAction = -3, BuyAction = -4, SellAction = -5, EquipAction = -6;

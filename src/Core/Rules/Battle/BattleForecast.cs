@@ -19,8 +19,8 @@ internal sealed partial class BattleSession
         if (Input is PlayerInput.Target or PlayerInput.RepeatAttack || special)
         {
             if (special ? target.Data.Side < 2 || !InCommandRange(source,pendingCommand!,cell) : !CanAttack(source,target)) return null;
-            int hp = combat.PreviewDamage(source.Data.PersonId,target.Data.PersonId,Terrain(source.Position),Terrain(cell),special);
-            int chance = combat.PhysicalHitChance(source.Data.PersonId,target.Data.PersonId,(target.Status & 8) != 0,special);
+            int hp = combat.PreviewDamage(source.Data.BattleId,target.Data.BattleId,Terrain(source.Position),Terrain(cell),special);
+            int chance = combat.PhysicalHitChance(source.Data.BattleId,target.Data.BattleId,(target.Status & 8) != 0,special);
             return new(-hp,0,"损伤",hp,chance);
         }
         if (Input != PlayerInput.CommandTarget || pendingCommand == null || !InCommandRange(source,pendingCommand,cell))
@@ -51,5 +51,5 @@ internal sealed partial class BattleSession
     }
 
     public int TerrainPercent(BattleActor unit) =>
-        combat.TerrainPercent(unit.Data.PersonId,Terrain(unit.Position));
+        combat.TerrainPercent(unit.Data.BattleId,Terrain(unit.Position));
 }

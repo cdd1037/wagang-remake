@@ -8,8 +8,9 @@ namespace Wagang.Rules;
 
 internal enum OpeningPhase { Player, Friend, Enemy }
 
-internal readonly record struct OpeningEventUnit(int PersonId, int X, int Y, int Side, int HitPoints, bool OnMap)
+internal readonly record struct OpeningEventUnit(int PersonId,int BattleId,int X,int Y,int Side,int HitPoints,UnitPresence Presence)
 {
+    public bool OnMap => Presence == UnitPresence.OnMap;
     public bool Active => OnMap && HitPoints > 0;
 }
 
@@ -40,7 +41,7 @@ internal sealed class OpeningEvents
         {
             if (TilePickup(section) is {} pickup) pickups.Add(section,pickup);
             if (section.Body is [.., { Code: 0x0d }, { Code: 0 }] && !section.Body.Any(i => i.Code == 0x0e) &&
-                section.Conditions.Any(i => i.Code == 0x42 || i.Code == 0x41 && i.Args is [5,0,2,1,..]))
+                section.Conditions.Any(i => i.Code == 0x42 || i.Code == 0x41 && i.Args is [5,0,2,0 or 1,..]))
                 victoryExits.Add(section);
         }
     }
@@ -49,22 +50,24 @@ internal sealed class OpeningEvents
     private static ((int,int) Cell,int Flag)? TilePickup(EexSection section)
     {
         if (section.Conditions.Any(i => i.Code is not (2 or 5 or 0x25)) ||
-            section.Body.Any(i => i.Code is not (0 or 2 or 3 or 5 or 0x79 or 0x3d or 0x0b)) ||
-            !section.Body.Any(i => i.Code == 0x3d) ||
             section.Body is not [.., { Code: 0x0b, Args: [var flag,1] }, { Code: 0 }]) return null;
+        bool item = section.Body.Any(i => i.Code == 0x3d) &&
+            section.Body.All(i => i.Code is 0 or 2 or 3 or 5 or 0x79 or 0x3d or 0x0b);
+        bool offerings = section.Body.Any(IsOfferingGrant) && section.Body.All(i =>
+            i.Code is 0 or 2 or 3 or 5 or 0x79 or 0x69 or 0x0b || IsOfferingGrant(i) ||
+            i is { Code: 0x58, Args: [2,1,..] } || i.Code == 0x76 && ReferenceEquals(i.JumpSection,section));
+        if (!item && !offerings) return null;
         var cells = section.Conditions.Where(i => i.Code == 0x25).ToArray();
         return cells is [{ Indirect: null, Args: [0x401,var x,var y] }] &&
             section.Conditions.Any(i => i.Code == 5 && i.FlagsOff!.Contains(flag)) ? ((x,y),flag) : null;
     }
 
+    private static bool IsOfferingGrant(EexInstruction op) => op is { Code: 0x77, Args: [2,3010,0,0,> 0] };
+
     public static OpeningEvents Load(string directory,int number = 1)
     {
         if ((number & 1) == 0) throw new InvalidDataException("战场入口需要 S 剧本。");
-        var file = EexScenario.Load(directory,number,routine:(scene,index,title) => (number,scene,index,title) switch
-        {
-            (1,1,8 or 19 or 20,"奖能力") => EexSection.ResultBonus,
-            _ => null
-        });
+        var file = EexScenario.Load(directory,number);
         return new OpeningEvents(file);
     }
 

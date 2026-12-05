@@ -50,7 +50,7 @@ internal sealed partial class BattleSession
             if ((slot >= 35) != enemyTargets || actor.Presence != UnitPresence.OnMap ||
                 !World.AdvanceAssassination(slot)) continue;
             int before = actor.HP;
-            combat.ChangeHealth(actor.Data.PersonId,1-before);
+            combat.ChangeHealth(actor.Data.BattleId,1-before);
             World.Memory.Set(10,1);
             yield return new(actor,PhaseEffect.Assassination,before);
         }

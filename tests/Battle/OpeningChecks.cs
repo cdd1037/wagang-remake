@@ -157,6 +157,8 @@ internal static class OpeningChecks
         }
         var defeatGame = StartBattle(directory);
         defeatGame.DefeatForCheck(0);
+        Check(!defeatGame.ScriptDefeat(0),"zero HP actor is still on the battlefield before retreat");
+        defeatGame.ApplyStep(new(SceneOp.Retire,0));
         var loss = defeatGame.PendingEvent()!;
         Check(loss.Title == "战斗失败","defeat condition");
         var lossSteps = Play(defeatGame,loss,0);

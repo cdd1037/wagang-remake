@@ -52,7 +52,14 @@ internal sealed partial class BattleSession
             int score;
             if (spell.Id is 39 or 40 or 41 or 42 or 43)
             {
-                score = OpeningAi.IsWounded(target.Ai) ? spell.Id switch { 40 => 55, 43 => 60, _ => 50 } : 0;
+                score = OpeningAi.IsWounded(target.Ai) ? 50 : 0;
+                if (StrategyArea(caster,spell) != 0)
+                {
+                    var nearby = ExtraStrategyTargets(caster,from,spell,target).ToArray();
+                    score += nearby.Length == 0 ? -4 : 5 * nearby.Count(unit =>
+                        SuitableStrategyTerrain(caster,spell,unit) && EligibleStrategyTarget(caster,spell,unit) &&
+                        unit.HP*100/unit.MaxHP < 60);
+                }
             }
             else if (spell.Id == 22)
                 score = caster.MP <= caster.MaxMP/5 && target.MP >= 30 ? 20 : 0;
@@ -61,7 +68,7 @@ internal sealed partial class BattleSession
                 // 0x4395AE uses the undiscounted MP cost again when scoring these spells.
                 if (target.MP > target.MaxMP/5 || caster.MP < BaseStrategyCost(spell)) continue;
                 if (target.Data.Family == 9) score = 1;
-                else if (OffensiveStat(target) == 2 || combat.EquipmentEffect(target.Data.PersonId,64).HasValue) score = 12;
+                else if (OffensiveStat(target) == 2 || combat.EquipmentEffect(target.Data.BattleId,64).HasValue) score = 12;
                 else score = target.Data.Family == 0 ? 6 : 0;
             }
             else if (spell.Id is 46 or 47)
@@ -81,11 +88,12 @@ internal sealed partial class BattleSession
             }
             else if (spell.Id is >= 0 and <= 8 or >= 10 and <= 13 or >= 15 and <= 20 or >= 33 and <= 36)
             {
-                int damage = PreviewStrategyAmount(caster,spell,target);
+                int damage = RolledStrategyDamage(caster,spell,target,from);
+                if (damage == 0) continue;
                 score = damage >= target.HP ? 76 : damage*10 >= target.MaxHP*3 ? 30 : damage*10 >= target.MaxHP ? 10 : 1;
                 if (damage < target.HP && spell.Id is 33 or 34 && target.HP*100/target.MaxHP >= 40) score += 8;
                 if (damage < target.HP && spell.Id is 35 or 36 &&
-                    Math.Max(Math.Abs(target.Position.X-caster.Position.X),Math.Abs(target.Position.Y-caster.Position.Y)) > 1) score += 10;
+                    Math.Max(Math.Abs(target.Position.X-from.X),Math.Abs(target.Position.Y-from.Y)) > 1) score += 10;
                 score = ScoreOffensiveArea(caster,from,spell,target,score);
             }
             else if (spell.Id is 21 or 31 or 32)
@@ -105,8 +113,8 @@ internal sealed partial class BattleSession
             }
             else continue; // 说词 and 聚气 are outside the native AI's scored strategy set.
             if (score <= 0) continue;
-            if (caster.Data.TargetPerson == target.Data.PersonId) score += 10;
-            if (!best.HasValue || score > best.Value.Score) best = new(target.Data.PersonId,spell.Id,score);
+            if (World.AiTarget(caster) == target) score += 10;
+            if (!best.HasValue || score > best.Value.Score) best = new(target.Data.BattleId,spell.Id,score);
         }
         return best;
     }

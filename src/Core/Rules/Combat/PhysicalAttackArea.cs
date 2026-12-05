@@ -22,7 +22,7 @@ internal sealed partial class BattleSession
         {
             var unit = At(cell);
             if (unit == null || unit == primary || (unit.Data.Side >= 2) == (source.Data.Side >= 2)) return false;
-            result.Add(new(unit.Data.PersonId,Terrain(cell)));
+            result.Add(new(unit.Data.BattleId,Terrain(cell)));
             return true;
         }
 
@@ -57,14 +57,14 @@ internal sealed partial class BattleSession
     private int PhysicalAttackScore(BattleActor source,BattleActor primary)
     {
         byte terrain = Terrain(source.Position);
-        int Damage(BattleActor unit) => combat.PreviewDamage(source.Data.PersonId,unit.Data.PersonId,terrain,Terrain(unit.Position));
+        int Damage(BattleActor unit) => combat.PreviewDamage(source.Data.BattleId,unit.Data.BattleId,terrain,Terrain(unit.Position));
         int score = OpeningAi.PhysicalScore(source.Ai,primary.Ai,Damage(primary),
             primary.Data.PersonId == Opening.BossId || primary.Data.Slot == 35);
-        int area = combat.AttackArea(source.Data.PersonId);
+        int area = combat.AttackArea(source.Data.BattleId);
         if (score == 0 || area is 0 or 255) return score;
 
         // 0x438D96 evaluates from the unit's current cell and uses full-damage forecasts.
-        var secondary = CollectPhysicalTargets(source.Data.PersonId,primary.Data.PersonId,area);
+        var secondary = CollectPhysicalTargets(source.Data.BattleId,primary.Data.BattleId,area);
         if (secondary.Count == 0) return Math.Max(0,score-4);
         foreach (var candidate in secondary)
         {

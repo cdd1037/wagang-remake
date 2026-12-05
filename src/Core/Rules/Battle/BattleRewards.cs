@@ -13,7 +13,7 @@ internal sealed partial class BattleSession
         var hero = Actor(Opening.LeaderId);
         var bonus = OpeningResultBonus.Roll(hero.Data.ClassId,combat.Roll,hero.HP > 0);
         if (bonus.Stat < 0) return null;
-        combat.AddStat(hero.Data.PersonId,bonus.Stat,bonus.Amount);
+        combat.AddStat(hero.Data.BattleId,bonus.Stat,bonus.Amount);
         string[] names = ["攻击","防御","精神","反应","士气"];
         return $"{hero.Data.Name}　{names[bonus.Stat]}提升 {bonus.Amount}";
     }

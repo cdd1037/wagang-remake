@@ -51,12 +51,12 @@ internal sealed partial class BattleSession
                 yield return new(actor,PhaseEffect.Mingjing,actor.Status & 0xfe);
                 actor.Status &= 1;
             }
-            int status = OpeningAi.RecoverStatus(actor.Ai, combat.RawMorale(actor.Data.PersonId), combat.RollPercent,
-                combat.EquipmentEffect(actor.Data.PersonId,20).HasValue);
+            int status = OpeningAi.RecoverStatus(actor.Ai, combat.RawMorale(actor.Data.BattleId), combat.RollPercent,
+                combat.EquipmentEffect(actor.Data.BattleId,20).HasValue);
             int removed = actor.Status & ~status;
             actor.Status = status;
             if (removed != 0) yield return new(actor,PhaseEffect.StatusRecovery,removed);
-            int expired = combat.DecayBuffs(actor.Data.PersonId);
+            int expired = combat.DecayBuffs(actor.Data.BattleId);
             if (expired != 0) yield return new(actor,PhaseEffect.BuffExpired,expired);
         }
         if (Phase == OpeningPhase.Player) World.Tables.ClearGrudge(35,115);
@@ -70,7 +70,7 @@ internal sealed partial class BattleSession
             int before = actor.HP;
             int divisor = actor.Data.Slot >= 35 && actor.Data.PersonId < 210 ? 10 : 5;
             int damage = Math.Min(before-1,Math.Max(1,actor.MaxHP/divisor));
-            combat.ChangeHealth(actor.Data.PersonId,-damage);
+            combat.ChangeHealth(actor.Data.BattleId,-damage);
             yield return new(actor,PhaseEffect.Poison,before);
         }
         foreach (var actor in ownSide)
@@ -80,7 +80,7 @@ internal sealed partial class BattleSession
             combat.Regenerate(actor,Terrain(actor.Position));
             var after = actor.Reading;
             if (before != after) yield return new(actor,PhaseEffect.Regeneration,0,
-                Regeneration:new(actor.Data.PersonId,before,after));
+                Regeneration:new(actor.Data.BattleId,before,after));
         }
     }
 }

@@ -6,7 +6,10 @@ using Cell = (int X,int Y);
 namespace Wagang.Rules;
 
 internal readonly record struct OpeningAiUnit(
-    int Id, int Side, (int X, int Y) Position, int Mode, int Status, int Hp, int MaxHp, int Family, int ClassId);
+    int Id, int Side, (int X, int Y) Position, int Mode, int Status, int Hp, int MaxHp, int Family, int ClassId,int PersonId = -1)
+{
+    public int CharacterId => PersonId < 0 ? Id : PersonId;
+}
 
 internal readonly record struct OpeningAiChoice((int X, int Y) Destination, int? TargetId, int? StrategyId = null);
 internal readonly record struct AiCast(int Target, int Strategy, int Score);
@@ -83,7 +86,7 @@ internal static class OpeningAi
 
                 int value = physicalScore(target);
                 if (value == 0) continue;
-                if (value > 1 && (target.Status & (Fear | Confusion)) == 0
+                if (value > 1 && (target.Status & Fear) == 0
                     && inRange(target, target.Position, unit with { Position = cell }))
                     value--;
                 if (value > score)
@@ -136,7 +139,7 @@ internal static class OpeningAi
 
     private static bool IsHealingTerrain(int terrain) => terrain is >= 18 and <= 22;
 
-    internal static bool IsWounded(OpeningAiUnit unit) => unit.Hp > 0 && (unit.Id < 0x400
+    internal static bool IsWounded(OpeningAiUnit unit) => unit.Hp > 0 && (unit.CharacterId < 0x400
         ? unit.Hp <= unit.MaxHp*2/5 : unit.ClassId != 0x31 && unit.Family != 0x32 && unit.Hp <= unit.MaxHp/5);
 
     internal static int PhysicalScore(
@@ -145,11 +148,11 @@ internal static class OpeningAi
         int score = unit.Mode == 1 ? 10 : 2;
         if (expected >= target.Hp)
             score = 80;
-        else if (expected * 10 >= target.MaxHp || IsWounded(target))
+        else if (expected * 10 >= target.MaxHp || target.Hp * 100 / target.MaxHp <= 40)
             score = 16;
         if ((target.Status & Confusion) != 0)
             score += 8;
-        if (target.Id < 0x400) score += commander ? 8 : 4;
+        if (target.CharacterId < 0x400) score += commander ? 8 : 4;
         if (score < 75 && unit.Family is 8 or 9 or 10 or 18) return 0;
         return score;
     }

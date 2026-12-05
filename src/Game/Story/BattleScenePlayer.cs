@@ -69,7 +69,8 @@ public partial class Battlefield
                     await board.PlayDuel(step,() => skipOpening);
                     break;
                 case SceneOp.DuelClose:
-                    board.CloseDuel();
+                    if (skipOpening) board.CloseDuel();
+                    else await board.FinishDuel();
                     var winner = game.Actor(step.Person);
                     int previousLevel = winner.Level;
                     game.ApplyStep(step);
@@ -95,10 +96,11 @@ public partial class Battlefield
                     break;
                 case SceneOp.Face:
                     board.PresentTurn(game.Actor(step.Person));
+                    board.PlaySound(6);
                     game.ApplyStep(step);
                     break;
                 case SceneOp.Say:
-                    if (step.Person >= 0) await Speak(step.Person,step.Text);
+                    if (step.Person >= 0) await Speak(step.Person,step.Text,offMap:step.Value == 1);
                     else await ShowScript(step.Text);
                     break;
                 case SceneOp.Notice:
@@ -116,7 +118,7 @@ public partial class Battlefield
                     break;
                 case SceneOp.Action:
                     var performer = game.Actor(step.Person);
-                    if (performer.Active)
+                    if (performer.Presence == UnitPresence.OnMap)
                     {
                         FocusCell(performer.Position);
                         await board.ScriptAction(performer,step.Value,step.X != 0,step.Y != 0);
@@ -124,11 +126,11 @@ public partial class Battlefield
                     break;
                 case SceneOp.Retire:
                     var departing = game.Actor(step.Person);
-                    if (!board.CellVisible(departing.Position)) FocusCell(departing.Position);
+                    if (!board.CellVisible(departing.Position)) BringCellIntoView(departing.Position);
                     if (step.Value != 1 && game.HasRetreatLine(departing))
                     {
-                        string line = OfficerData.Text(650+step.Person).Replace("\\n","\n");
-                        if (line.Length != 0) await Speak(step.Person,line,retreat:true);
+                        string line = OfficerData.Text(650+departing.Data.PersonId).Replace("\\n","\n");
+                        if (line.Length != 0) await Speak(departing.Data.PersonId,line,retreat:true);
                     }
                     await board.Withdraw(departing,step.Value);
                     game.ApplyStep(step);
@@ -142,7 +144,7 @@ public partial class Battlefield
                 case SceneOp.Reveal:
                 case SceneOp.Revive:
                     game!.ApplyStep(step);
-                    FocusCell(game.Actor(step.Person).Position);
+                    FocusCell(step.Kind == SceneOp.Revive && step.X >= 0 ? (step.X,step.Y) : game.Actor(step.Person).Position);
                     await board.ShowEntry(step.Kind == SceneOp.Reveal);
                     break;
                 case SceneOp.Move:
@@ -224,10 +226,10 @@ public partial class Battlefield
 
     private string SkipCaption => playingOpening ? "跳过开场" : storyScene != null ? "快进本段" : "";
 
-    private Task Speak(int person,string text,bool retreat = false)
+    private Task Speak(int person,string text,bool retreat = false,bool offMap = false)
     {
         var actor = game!.ScriptActor(person);
-        if (person >= 0 && storyScene == null)
+        if (person >= 0 && storyScene == null && !offMap)
         {
             if (actor == null || (!retreat && !board.OnPresentedMap(actor))) return Task.CompletedTask;
             var field = board.MessageField().Size;

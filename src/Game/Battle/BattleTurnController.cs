@@ -38,7 +38,7 @@ public partial class Battlefield
         if (game == null) return;
         if (game.CanEnterBattle) { await Load(directory,false,entering:true); return; }
         if (game.CanContinueStory) { await ContinueStory(); return; }
-        if (game.Stopped) { await Load(directory,false); return; }
+        if (game.Stopped) { await OpenTitle(directory); return; }
         if (game.Input != PlayerInput.SelectUnit) return;
         if (await Dialog("结束回合", "结束所有部队的命令吗？", true)) await PlayPhases();
     }
@@ -104,7 +104,12 @@ public partial class Battlefield
         if (siege)
         {
             var hits = game!.Siege(source,target);
-            if (hits.Count > 0) board.PlaySound(5);
+            if (hits.Count > 0)
+            {
+                board.PlaySound(5);
+                if (hits[0].Attacker == source.Data.BattleId)
+                    await messages.Talk("围攻",true,1,SkipCaption,isNotice:true);
+            }
             await PresentStrikes(hits);
             return;
         }
@@ -129,19 +134,16 @@ public partial class Battlefield
             growth = game!.FinishCast(cast);
             if (cast.Weather.HasValue) UpdateWeather();
         }
-        await board.ShowGrowth(growth,target);
+        await board.ShowGrowth(cast.Second != null ? growth.Skip(cast.First.ArmorGrowth.Count).ToArray() : growth,target);
     }
 
     private Task PresentStrikes(IReadOnlyList<CombatHit> hits, SpecialAttack? special = null,HammerBarrage? barrage = null)
     {
         return board.ShowStrikes(hits,actor => FocusCell(board.PresentedPosition(actor)),special,async hit =>
         {
-            if (!hit.Critical) return;
-            bool speaks = Random.Shared.Next(100) < 25;
-            if (special != null) speaks = hit.Attacker != 1;
-            if (!speaks) return;
-            await Speak(hit.Attacker,OfficerData.CriticalLine(hit.Attacker));
-        },barrage);
+            if (hit.CriticalText is int text)
+                await Speak(game!.Actor(hit.Attacker).Data.PersonId,OfficerData.Text(text).Replace("\\n","\n"));
+        },(actor,line) => Speak(actor.Data.PersonId,line),barrage);
     }
 
     private async Task ShowLevelGain(BattleActor actor,int level)

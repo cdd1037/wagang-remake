@@ -37,7 +37,7 @@ internal sealed partial class BattleSession
             }
             actor.Face(actor.Position,victim.Position);
             victim.Face(victim.Position,actor.Position);
-            hits.AddRange(combat.UnansweredBlow(id,victim.Data.PersonId,Terrain(actor.Position),Terrain(victim.Position)));
+            hits.AddRange(combat.UnansweredBlow(id,victim.Data.BattleId,Terrain(actor.Position),Terrain(victim.Position)));
         }
         // 0x4D8632 adds fear and seal within four cells. The original's 15-slot buffer can overflow.
         for (int dx=-4; dx<=4; dx++)
@@ -47,7 +47,7 @@ internal sealed partial class BattleSession
             {
                 var unit = World.OccupantAt((actor.Position.X+dx,actor.Position.Y+dy));
                 if (unit == null || (unit.Data.Slot < 35) != (actor.Data.Side >= 2) ||
-                    combat.EquipmentEffect(unit.Data.PersonId,57).HasValue) continue;
+                    combat.EquipmentEffect(unit.Data.BattleId,57).HasValue) continue;
                 int before = unit.Status;
                 unit.Status |= 0x24;
                 if (before != unit.Status) barrage.Statuses.Add(new(unit,before,unit.Status));

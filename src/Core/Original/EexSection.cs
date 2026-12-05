@@ -10,6 +10,7 @@ internal sealed record EexInstruction(int Offset, int Code, int[] Args, string T
 {
     internal EexSection? JumpSection { get; set; }
     internal int JumpTo { get; set; } = -1;
+    internal bool IssueGuestEquipment { get; init; }
     internal int VariableIndexAt(int argument) => 0xfffe - Args[argument];
 
     internal EexInstruction Resolve(Func<int,int> variable)

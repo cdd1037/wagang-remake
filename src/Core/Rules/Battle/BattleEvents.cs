@@ -8,25 +8,44 @@ namespace Wagang.Rules;
 
 internal sealed partial class BattleSession
 {
+    private static readonly EexSection Timeout = new("超时撤退",[],[]);
+
     internal bool ScriptDefeat(int leader)
     {
-        if (ScriptActor(leader) is {} protectedUnit && protectedUnit.Data.Slot <= 35 && protectedUnit.Defeated) return true;
-        return Actors.Any(u => u.Data.Slot == 0 && u.Data.PersonId == 0)
-            ? !Actors.Any(u => u.Data.Slot < 16 && !u.Defeated)
-            : !Actors.Any(u => u.Data.Side == 0 && u.Active);
+        if (World.Memory.Variable(6) != 0) return true;
+        bool defeated = Actors.Any(u => u.Data.Slot <= 35 && u.Data.PersonId == leader && u.Presence == UnitPresence.Retired) ||
+            (Actors.Any(u => u.Data.Slot == 0 && u.Data.PersonId == 0)
+                ? !Actors.Any(u => u.Data.Slot < 16 && u.Presence is UnitPresence.Hidden or UnitPresence.OnMap)
+                : !Actors.Any(u => u.Data.Side == 0 && u.Presence == UnitPresence.OnMap));
+        if (defeated) World.Memory.Set(6,1);
+        return defeated;
     }
 
-    public OpeningEventUnit[] EventUnits() => Actors.Select(a => new OpeningEventUnit(a.Data.PersonId,
-        a.Position.X,a.Position.Y,a.Data.Side,a.HP,a.Presence == UnitPresence.OnMap)).ToArray();
-    public ScriptCheckpoint Checkpoint() => new(Turn,Phase,EventUnits(),Flags,Opening.LeaderId,TurnLimit,this);
-    public EexSection? PendingEvent() => Stopped ? null : Events.Check(Checkpoint());
+    internal bool ScriptVictory(IReadOnlyList<OpeningEventUnit> units)
+    {
+        if (World.Memory.Variable(5) != 0) return true;
+        bool won = !units.Any(u => u.OnMap && u.Side >= 2) ||
+            ScriptActor(Opening.BossId) is { Data.Slot: >= 35, Presence: UnitPresence.Retired };
+        if (won) World.Memory.Set(5,1);
+        return won;
+    }
+
+    public OpeningEventUnit[] EventUnits() => Actors.Select(a => new OpeningEventUnit(a.Data.PersonId,a.Data.BattleId,
+        a.Position.X,a.Position.Y,a.Data.Side,a.HP,a.Presence)).ToArray();
+    public ScriptCheckpoint Checkpoint() => new(Turn,Phase,EventUnits(),Flags,Opening.LeaderId,this);
+    private bool TimedOut => TurnLimit > 0 && Turn > TurnLimit;
+    public EexSection? PendingEvent() => Stopped ? null : TimedOut ? Timeout : Events.Check(Checkpoint());
 
     public IEnumerable<SceneStep> Scene(EexSection section, Func<int> choice)
     {
-        if (Turn > TurnLimit && section.Conditions.Any(i => i.Code == 0x43))
+        if (ReferenceEquals(section,Timeout))
         {
             yield return new(SceneOp.Say,Text:"因为战斗时间过长，撤退。");
-            if (Actor(Opening.LeaderId).Active) yield return new(SceneOp.Retire,Opening.LeaderId,Value:2);
+            var retreating = Actors.FirstOrDefault(u => u.Data.PersonId == 0 && u.Presence == UnitPresence.OnMap) ??
+                Actors.FirstOrDefault(u => u.Data.Slot == 0 && u.Presence == UnitPresence.OnMap);
+            if (retreating != null) yield return new(SceneOp.Retire,retreating.Data.BattleId,Value:2);
+            yield return new(SceneOp.Defeat,Text:"因为战斗时间过长，撤退。");
+            yield break;
         }
         foreach (var step in BattleScript.Run(section,this,choice)) yield return step;
     }
@@ -107,8 +126,14 @@ internal sealed partial class BattleSession
                 World.CancelAssassinations(departing.Data.Slot);
                 departing.Presence = UnitPresence.Retired;
                 departing.Status = 0;
-                if (step.Value != 1 && World.Field(step.Person,16) == 0)
-                    World.SetField(step.Person,15,Math.Min(255,World.Field(step.Person,15)!.Value+1));
+                foreach (var pursuer in Actors.Where(u => u.AiMode is 0 or 4 && World.AiTarget(u) == departing))
+                {
+                    World.SetAiTarget(pursuer,null);
+                    pursuer.AiMode = 1;
+                }
+                int departingPerson = departing.Data.PersonId;
+                if (step.Value != 1 && World.Field(departingPerson,16) == 0)
+                    World.SetField(departingPerson,15,Math.Min(255,World.Field(departingPerson,15)!.Value+1));
                 break;
             case SceneOp.SetAi:
                 var ordered = Actor(step.Person);
@@ -142,11 +167,11 @@ internal sealed partial class BattleSession
             case SceneOp.Chronicle: ChronicleEntry.FromScript(step.Value,step.Text).ApplyTo(Chronicle); break;
             case SceneOp.Reward: World.GrantItem(step.Value,step.ItemLevel); break;
             case SceneOp.RestoreParty:
-                foreach (var a in Actors.Where(a=>a.Active))
+                foreach (var a in Actors.Where(a => a.Presence == UnitPresence.OnMap))
                 {
-                    combat.RestoreHealth(a.Data.PersonId);
+                    combat.RestoreHealth(a.Data.BattleId);
                     a.Status &= ~0x7e;
-                    a.Acted = false;
+                    ResetActionFlags(a);
                 }
                 break;
             case SceneOp.Victory: Outcome = BattleOutcome.Victory; break;
@@ -158,6 +183,9 @@ internal sealed partial class BattleSession
         bool Available(Cell c) => (uint)c.X < Map.Columns && (uint)c.Y < Map.Rows && (At(c) is not { } occupied || occupied == actor)
             && movement.TerrainCost(Map,c,mover) != 255;
         if (Available(dest)) return dest;
+        Cell[] adjacent = [(dest.X,dest.Y-1),(dest.X+1,dest.Y),(dest.X,dest.Y+1),(dest.X-1,dest.Y)];
+        foreach (var cell in adjacent)
+            if (Available(cell)) return cell;
         return (from y in Enumerable.Range(0,Map.Rows) from x in Enumerable.Range(0,Map.Columns)
                 where Available((x,y)) orderby Math.Abs(x-dest.X)+Math.Abs(y-dest.Y) select (x,y)).First();
     }
@@ -180,6 +208,12 @@ internal sealed partial class BattleSession
     {
         var actor = commandActor;
         commandActor = null;
+        if (Stopped) yield break;
+        if (TimedOut)
+        {
+            yield return Timeout;
+            yield break;
+        }
         var landing = actor?.Position;
         var unlocked = new HashSet<EexSection>();
         IEnumerable<EexSection> Poll()
@@ -203,7 +237,7 @@ internal sealed partial class BattleSession
         bool removed = false;
         foreach (var unit in Actors.Where(u => u.Presence == UnitPresence.OnMap && u.HP == 0).OrderBy(u => u.Data.Slot))
         {
-            ApplyStep(new(SceneOp.Retire,unit.Data.PersonId));
+            ApplyStep(new(SceneOp.Retire,unit.Data.BattleId));
             removed = true;
         }
         if (removed)

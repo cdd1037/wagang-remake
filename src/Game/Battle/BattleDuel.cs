@@ -57,6 +57,13 @@ public partial class BattleBoard
         QueueRedraw();
     }
 
+    internal async Task FinishDuel()
+    {
+        int clicks = duelClicks;
+        for (int i = 0; i < 30 && clicks == duelClicks && duelists.Length > 0; i++) await Hold(0.1);
+        CloseDuel();
+    }
+
     internal bool AdvanceDuel(InputEvent input)
     {
         if (duelists.Length == 0 || !(input.IsActionPressed("ui_accept") ||

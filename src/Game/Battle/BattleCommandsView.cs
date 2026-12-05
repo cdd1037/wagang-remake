@@ -291,7 +291,7 @@ public partial class Battlefield
         }
         if (game.TargetKind == BattleCommandKind.Strategy && target == null && game.AttackCells.Contains(pos)) return true;
         var before = (HP:target?.HP ?? 0, MP:target?.MP ?? 0, Level:target?.Level ?? 0, Sprite:target?.Data.Sprite ?? 0);
-        var result = game.UseCommand(pos);
+        var result = game.UseCommand(pos,deferItem:true);
         if (!result.Completed)
         {
             await Dialog("命令",result.Text);
@@ -320,7 +320,7 @@ public partial class Battlefield
             FocusCell(actor.Position);
             var recipient = target!;
             int type = game.ItemType(item);
-            await board.ShowItem(actor,recipient,item,type,result.ItemOutcome,before,() => FocusCell(pos));
+            await board.ShowItem(actor,recipient,item,type,result.ItemOutcome,before,() => FocusCell(pos),result.SettleItem);
             if (type == 76)
             {
                 int cls = recipient.Data.ClassId;

@@ -31,7 +31,7 @@ internal sealed partial class BattleSession
 
     private MovementProfile MovementFor(BattleActor actor)
     {
-        int id = actor.Data.PersonId;
+        int id = actor.Data.BattleId;
         return new(actor.Data.Family,IgnoreControl:combat.EquipmentEffect(id,33).HasValue,
             UniformCost:combat.EquipmentEffect(id,34).HasValue ||
                 (id == 4 && actor.Equipment(2) == 47 && (byte)World.Memory.Variable(3190) >= 3),
@@ -84,7 +84,7 @@ internal sealed partial class BattleSession
     }
 
     private bool InRange(BattleActor actor, Cell cell) => (actor.Status & 0x20) == 0
-        && combat.CanReach(actor.Data.PersonId, cell.X - actor.Position.X, cell.Y - actor.Position.Y);
+        && combat.CanReach(actor.Data.BattleId, cell.X - actor.Position.X, cell.Y - actor.Position.Y);
     public bool CanAttack(BattleActor attacker, BattleActor? target) => target is { Active: true }
         && (attacker.Data.Side >= 2) != (target.Data.Side >= 2) && InRange(attacker, target.Position);
     public void PickAttack()

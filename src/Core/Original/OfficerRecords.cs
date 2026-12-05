@@ -51,13 +51,13 @@ internal sealed class OfficerRecords
             _ => stored + 7
         };
     }
-    public string CriticalLine(int person)
+    internal static int CriticalTextId(NativeResources engine,OriginalData data,int person,Func<int,int> roll)
     {
         for (int i=0; i<21; i++)
             if (engine.IntAt(0x48b230+i*4) == person)
-                return Text(700+i).Replace("\\n","\n");
+                return 700+i;
         int group = data.People[person][0x10];
-        return Text(721+3*group+Random.Shared.Next(3)).Replace("\\n","\n");
+        return 721+3*group+roll(3);
     }
 
     public string ClassName(int cls) => engine.TextAt(engine.IntAt(0x48bea8 + cls * 4));

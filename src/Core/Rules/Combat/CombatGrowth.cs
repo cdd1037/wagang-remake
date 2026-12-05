@@ -96,7 +96,7 @@ internal sealed partial class OpeningCombat
     {
         // 0x41D46E grants the first five growth rolls one higher grade without jitter.
         int lucky = Roll(5);
-        var (member,average) = PartyGrowthContext?.Invoke(u.Deployment.PersonId) ?? (true,u.Level);
+        var (member,average) = PartyGrowthContext?.Invoke(u.Deployment.BattleId) ?? (true,u.Level);
         for (int i = 0; i < u.Growth.Length; i++)
         {
             bool bonus = scriptTables.GradeBonus != 0;
@@ -161,7 +161,7 @@ internal sealed partial class OpeningCombat
             for (int i=0;i<5;i++) gains[i] = u.Stats[i]-gains[i];
             gains[5] = u.BaseHealth-gains[5];
             gains[6] = u.BaseMagic-gains[6];
-            levelChanges[(u.Deployment.PersonId,u.Level)] = gains;
+            levelChanges[(u.Deployment.BattleId,u.Level)] = gains;
             total -= 100;
         }
         u.Experience = u.Level >= 70 ? 255 : total;
@@ -177,16 +177,23 @@ internal sealed partial class OpeningCombat
     private void FinishPhysicalAttack(Combatant attacker,List<CombatHit> hits)
     {
         // 0x405C6C uses accumulated primary damage before experience or a counterattack.
-        int person = attacker.Deployment.PersonId;
+        int person = attacker.Deployment.BattleId;
         if (attacker.Health < attacker.MaxHealth && attacker.Gear.Effect(81).HasValue)
         {
             var before = Reading(person);
             if (ChangeHealth(person,hits.Where(hit => !hit.Secondary).Sum(hit => hit.Damage)/2) > 0)
                 hits[^1] = hits[^1] with { LifeDrain = new(person,before,Reading(person)) };
         }
-        var participants = hits.Select(hit => hit.Defender).Append(attacker.Deployment.PersonId);
+        var participants = hits.Select(hit => hit.Defender).Append(attacker.Deployment.BattleId);
         var growth = RecordGrowth(participants,() => ApplyHitExperience(attacker,hits));
-        hits[^1] = hits[^1] with { Growth = growth };
+        hits[^1] = hits[^1] with { Growth = [..hits[^1].Growth ?? [],..growth] };
+    }
+
+    private void AwardArmor(Combatant attacker,int person,bool damaged)
+    {
+        var target = units[person];
+        if (target.Deployment.Side != 0) return;
+        target.Gear.GainCombatExperience(1,target.Gear.ScaleExperience(damaged ? target.Level > attacker.Level ? 3 : 4 : 1));
     }
 
     private void ApplyHitExperience(Combatant attacker,IReadOnlyList<CombatHit> hits)
@@ -196,13 +203,11 @@ internal sealed partial class OpeningCombat
         {
             var target = units[hit.Defender];
             int difference = target.Level - attacker.Level;
-            int points = hit.Damage > 0 && hit.RemainingHP == 0 ? BattleKillExperience(difference,hit.Defender)
+            int points = hit.Damage > 0 && hit.RemainingHP == 0 ? BattleKillExperience(difference,target.Deployment.PersonId)
                 : difference > 0 ? Math.Min(100,8+difference*2) : Math.Max(1,8+difference);
             exp = Math.Max(exp,points);
             bool damaged = hit.Damage > 0 || hit.MagicLoss > 0;
             weapon = Math.Max(weapon, damaged ? difference < 0 ? 2 : 3 : 1);
-            if (target.Deployment.Side == 0)
-                target.Gear.GainCombatExperience(1,target.Gear.ScaleExperience(damaged ? difference > 0 ? 3 : 4 : 1));
         }
         if (!attacker.Deployment.PlayerControlled) return;
         AddExperience(attacker,exp);
@@ -210,7 +215,7 @@ internal sealed partial class OpeningCombat
     }
 
     public void AwardStrategyExperience(int caster, int side, IReadOnlyList<(int Person,bool Killed,bool Hurt)> results,
-        bool emptyHurricane = false)
+        bool emptyHurricane = false,bool awardArmor = true)
     {
         var u = units[caster];
         // 0x4242F9 scores an empty 飓风 against its own caster, skipping the weapon gain.
@@ -219,21 +224,23 @@ internal sealed partial class OpeningCombat
         {
             var target = units[result.Person];
             int difference = target.Level - u.Level;
-            int points = side >= 2 ? 20 : result.Killed ? BattleKillExperience(difference,result.Person) : difference > 0
+            int points = side >= 2 ? 20 : result.Killed ? BattleKillExperience(difference,target.Deployment.PersonId) : difference > 0
                 ? Math.Min(100,10 + difference*4) : Math.Max(5,10 + difference/2);
             exp = Math.Max(exp,points);
             weapon = Math.Max(weapon,difference < 0 ? 2 : 3);
-            if (side == 0 && result.Hurt && target.Deployment.Side == 0)
-                target.Gear.GainCombatExperience(1,target.Gear.ScaleExperience(difference > 0 ? 3 : 4));
+            if (awardArmor && side == 0 && result.Hurt) AwardArmor(u,result.Person,true);
         }
         if (!u.Deployment.PlayerControlled && u.Deployment.Side != 0) return;
         AddExperience(u,exp);
         u.Gear.GainCombatExperience(0,weapon);
     }
 
+    internal GrowthChange[] AwardStrategyArmor(int caster,int target) =>
+        RecordGrowth([target],() => AwardArmor(units[caster],target,true));
+
     public void Regenerate(BattleActor actor,int terrain)
     {
-        int pid = actor.Data.PersonId;
+        int pid = actor.Data.BattleId;
         var u = units[pid];
         int percent = terrain switch { 18 => 25, 19 or 20 or 22 => 20, 21 => 15, _ => 0 };
         int hp = u.MaxHealth * percent / 100;

@@ -84,6 +84,7 @@ internal static class ElementStrategyChecks
         battle.combat.ChangeMagic(ai.Data.PersonId,200);
         foreach (var spell in battle.strategies) spell.LearningLevels[ai.Data.ClassId] = 0;
         battle.strategies[7].LearningLevels[ai.Data.ClassId] = 1;
+        battle.combat.RandomState = 1;
         var (_,target) = battle.PlanAndMove(ai);
         Check(target == caster && battle.PlannedStrategy == 7 &&
             battle.ExecutePlannedStrategy(ai,caster) is { Spell.Id: 7 },"AI chooses 潮汐 at four tiles on water");

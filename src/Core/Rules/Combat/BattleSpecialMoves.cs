@@ -57,7 +57,7 @@ internal sealed partial class BattleSession
         {
             int stage = raise ? 6 : 0;
             if (unit.Presence != UnitPresence.OnMap || unit.Buff(stat) == stage) return;
-            combat.SetBuff(unit.Data.PersonId,stat,stage);
+            combat.SetBuff(unit.Data.BattleId,stat,stage);
             changes.Add(new(unit,stat,raise));
         }
         if (move == SpecialMove.FaceWhip)
@@ -87,7 +87,7 @@ internal sealed partial class BattleSession
             }
             actor.Face(actor.Position,victim.Position);
             victim.Face(victim.Position,actor.Position);
-            var hits = combat.SpecialBlow(person,victim.Data.PersonId,Terrain(actor.Position),Terrain(victim.Position),move);
+            var hits = combat.SpecialBlow(person,victim.Data.BattleId,Terrain(actor.Position),Terrain(victim.Position),move);
             result.Hits.AddRange(hits);
             RememberAttack(hits);
         }

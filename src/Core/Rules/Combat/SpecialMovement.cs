@@ -9,7 +9,7 @@ internal sealed partial class BattleSession
     private BattleActor[] NearbySpecialTargets(BattleActor actor)
     {
         Cell[] offsets = [(-1,-1),(-1,1),(1,-1),(1,1),(0,-1),(-1,0),(0,1),(1,0)];
-        int start = combat.SpecialRange(actor.Data.PersonId) == 0 && (actor.Status & 0x20) == 0 ? 4 : 0;
+        int start = combat.SpecialRange(actor.Data.BattleId) == 0 && (actor.Status & 0x20) == 0 ? 4 : 0;
         return offsets.Skip(start).Select(d => At((actor.Position.X+d.X,actor.Position.Y+d.Y)))
             .OfType<BattleActor>().Where(u => u.Data.Slot >= 35).ToArray();
     }
@@ -54,7 +54,7 @@ internal sealed partial class BattleSession
     }
 
     private void ClearMoved(BattleActor unit) =>
-        World.SetField(unit.Data.PersonId,31,World.Field(unit.Data.PersonId,31).GetValueOrDefault() & ~4);
+        WriteLiveField(unit,31,LiveField(unit,31).GetValueOrDefault() & ~4);
 
     private void PushSpecial(BattleActor unit,Cell d,SpecialAttack result)
     {
@@ -90,16 +90,18 @@ internal sealed partial class BattleSession
         target.Status &= ~0x4a;
         WalkSpecial(actor,trail.SkipLast(1).Reverse().ToArray(),result.Approach);
         var (dest,stop) = FindLure(target,trail);
+        var start = target.Position;
         var path = new List<Cell>();
-        int usable = 0;
-        for (int i=trail.Length-1; i>=stop; i--)
+        void MoveTo(Cell cell)
         {
-            path.Add(trail[i]);
-            if (CanStandSpecial(target,trail[i])) usable = path.Count;
+            var previous = target.Position;
+            var route = MoveForScene(target,cell);
+            if (route.Count > 0) path.AddRange(route);
+            else if (target.Position != previous) path.Add(target.Position);
         }
-        if (dest != trail[stop]) path.Add(dest);
-        else path.RemoveRange(usable,path.Count-usable);
-        WalkSpecial(target,path,result.Approach,cleared);
-        ClearMoved(target);
+        for (int i=trail.Length-1; i>=stop; i--)
+            if (CanStandSpecial(target,trail[i])) MoveTo(trail[i]);
+        if (dest != trail[stop] && CanStandSpecial(target,dest)) MoveTo(dest);
+        result.Approach.Add(new(target,start,path,cleared));
     }
 }

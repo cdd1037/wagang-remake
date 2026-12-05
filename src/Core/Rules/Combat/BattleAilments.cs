@@ -10,9 +10,9 @@ internal sealed partial class BattleSession
         31 or 32 => 8, 33 or 34 => 16, 35 or 36 => 2, 37 => 4, _ => 0
     };
 
-    private int RolledStrategyDamage(BattleActor caster,BattleStrategy spell,BattleActor target)
+    private int RolledStrategyDamage(BattleActor caster,BattleStrategy spell,BattleActor target,Cell? from = null)
     {
-        if (!SpellHits(caster,spell,target)) return 0;
+        if (!SpellHits(caster,spell,target,from)) return 0;
         int roll = combat.Roll(7);
         return Math.Max(1,StrategyDamage(caster,spell,target) + (roll > 2 ? roll-2 : -roll));
     }
@@ -42,7 +42,7 @@ internal sealed partial class BattleSession
         {
             hasExtra = true;
             if (SuitableStrategyTerrain(caster,spell,unit) && EligibleStrategyTarget(caster,spell,unit))
-                score += unit.Data.PersonId == caster.Data.TargetPerson ? 6 : 3;
+                score += unit == World.AiTarget(caster) ? 6 : 3;
         }
         return hasExtra ? score : Math.Max(0,score-4);
     }

@@ -7,7 +7,7 @@ using Wagang.Original;
 namespace Wagang.Rules;
 
 internal sealed record ScriptCheckpoint(int Turn, OpeningPhase Phase, IReadOnlyList<OpeningEventUnit> Units,
-    IReadOnlySet<int> Flags, int Leader, int TurnLimit, BattleSession Battle)
+    IReadOnlySet<int> Flags, int Leader, BattleSession Battle)
 {
     private static bool Compare(int value, int threshold, int mode) => mode switch
     {
@@ -18,6 +18,9 @@ internal sealed record ScriptCheckpoint(int Turn, OpeningPhase Phase, IReadOnlyL
     {
         0x400 => true, 0x401 => u.Side < 2, 0x402 => u.Side >= 2, _ => u.PersonId == person
     }));
+
+    private IEnumerable<OpeningEventUnit> AdjacentCandidates(int person) => person >= 0x400 ? Select(person) :
+        Units.Where(u => u.PersonId == person && u.Presence != UnitPresence.Empty).Take(1).Where(u => u.Active);
 
     internal static bool SideMatches(int side, int selector) => selector switch
     {
@@ -39,17 +42,16 @@ internal sealed record ScriptCheckpoint(int Turn, OpeningPhase Phase, IReadOnlyL
             0x25 => Select(a[0]).Any(u => u.X == a[1] && u.Y == a[2]),
             0x26 => Select(a[0]).Any(u => u.X >= Math.Min(a[1],a[3]) && u.X <= Math.Max(a[1],a[3])
                 && u.Y >= Math.Min(a[2],a[4]) && u.Y <= Math.Max(a[2],a[4])),
-            0x2e => a[0] < 0x400 && Select(a[0]).Any(u => Select(a[1]).Any(v => u.PersonId != v.PersonId
+            0x2e => a[0] < 0x400 && AdjacentCandidates(a[0]).Any(u => AdjacentCandidates(a[1]).Any(v => u.BattleId != v.BattleId
                 && Math.Abs(u.X-v.X) <= 1 && Math.Abs(u.Y-v.Y) <= 1 && (a[2] != 0 || a[1] >= 0x200 ||
-                Battle.CanAttack(Battle.Actor(u.PersonId),Battle.Actor(v.PersonId)) &&
-                Battle.CanAttack(Battle.Actor(v.PersonId),Battle.Actor(u.PersonId))))),
+                Battle.CanAttack(Battle.Actor(u.BattleId),Battle.Actor(v.BattleId)) &&
+                Battle.CanAttack(Battle.Actor(v.BattleId),Battle.Actor(u.BattleId))))),
             0x36 => Battle.World.TestAttribute(a,true),
             0x37 => Compare(Battle.ScriptResource(a[0]),a[1],a[2]),
             0x77 => Battle.World.ConditionWrite(test),
             0x78 => Battle.World.ConditionWrite(test),
-            0x43 => (TurnLimit > 0 && Turn > TurnLimit) || Battle.ScriptDefeat(Leader),
-            0x42 => !Units.Any(u => u.OnMap && u.Side >= 2) ||
-                Battle.ScriptActor(Battle.Opening.BossId) is { Data.Slot: >= 35, Presence: UnitPresence.Retired },
+            0x43 => Battle.ScriptDefeat(Leader),
+            0x42 => Battle.ScriptVictory(Units),
             0x3f => Compare(Turn,a[0],a[1]),
             0x40 => (int)Phase == a[0],
             0x41 => Compare(Units.Count(u => u.OnMap && SideMatches(u.Side,a[0]) &&
@@ -71,6 +73,8 @@ internal static class BattleScript
         int x = fire ? a[0] : a[3], y = fire ? a[1] : a[4];
         if ((uint)x >= battle.Map.Columns || (uint)y >= battle.Map.Rows || (fire && a[2] > 1)) yield break;
         int patch = fire ? 0 : a[0], terrain = fire ? 26 : a[2];
+        if (patch is 1 or 2 && (byte)battle.World.Memory.Read(0x44c2de) is var markedTerrain && markedTerrain != 0x90)
+            terrain = markedTerrain;
         bool undo = (fire ? a[2] : a[1]) != 0;
         bool scroll = (fire ? a[3] : a[5]) is not (0 or 65535);
         bool quiet = (fire ? a[4] : a[6]) is not (0 or 65535);
@@ -99,7 +103,8 @@ internal static class BattleScript
     {
         int[] duelists = [];
         int duelExperience = 0;
-        bool victory = false, endFile = false;
+        bool victory = false, markDefeat = false, endFile = false;
+        bool introduction = ReferenceEquals(section,battle.Events.Introduction);
         string defeatReason = "";
         foreach (var i in EexMachine.Run(section,battle.World.Memory,op => battle.Checkpoint().Matches(op,choice()),battle.World.CanRetrySlotDraw))
         {
@@ -112,6 +117,10 @@ internal static class BattleScript
             {
                 // OpeningBattle consumed the deployment and map records when creating the roster.
                 case 0x44: battle.World.Tables.ClearGrudge(0,115); break;
+                case 0x48 when i.IssueGuestEquipment:
+                    if (battle.ScriptActor(a[0]) is { Data.Side: 1 } && battle.World.Field(a[0],16) != 0)
+                        battle.World.Equip(a,true);
+                    break;
                 case 0x45: case 0x46: case 0x47: case 0x48: case 0x4b:
                     break;
                 case 0x27: yield return new(SceneOp.BattleMapCard,Text:battle.BattleLabel); break;
@@ -121,9 +130,9 @@ internal static class BattleScript
                 case 0x4d:
                     foreach (var target in battle.ScriptTargets(a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7]))
                     {
-                        yield return new(SceneOp.StageDamage,target.Data.PersonId,X:a[10],Value:a[11],Items:a);
+                        yield return new(SceneOp.StageDamage,target.Data.BattleId,X:a[10],Value:a[11],Items:a);
                         if (a[11] is not (0 or 65535) && target.HP == 0 && target.Presence == UnitPresence.OnMap)
-                            yield return new(SceneOp.Retire,target.Data.PersonId);
+                            yield return new(SceneOp.Retire,target.Data.BattleId);
                     }
                     break;
                 case 0x21: case 0x58:
@@ -178,10 +187,11 @@ internal static class BattleScript
                     battle.SetNextScript(a[0]);
                     endFile = true;
                     break;
-                case 0x0e: yield return new(SceneOp.Defeat,Text:defeatReason); yield break;
+                case 0x0e: markDefeat = true; break;
                 case 0x23: yield return new(SceneOp.Sound,Person:a[0],Value:a[1]); break;
+                case 0x0c when markDefeat: break; // EexMachine stops the section after this instruction.
                 case 0x0c: yield break;
-                case 0x0d: victory = true; break;
+                case 0x0d: victory = !introduction; break;
                 case 0x1c: yield return new(SceneOp.FadeFromBlack); break;
                 case 0x1d: yield return new(SceneOp.FadeToBlack); break;
                 case 0x09: yield return new(SceneOp.Delay,Value:a[0]); break;
@@ -192,8 +202,10 @@ internal static class BattleScript
                     if (a[1] == 0xffff) break;
                     var speaker = battle.ScriptActor(a[0]);
                     if (speaker?.Presence != UnitPresence.OnMap) speaker = battle.ScriptActor(a[1]);
-                    if (speaker?.Presence == UnitPresence.OnMap)
-                        yield return new(SceneOp.Say,Person:speaker.Data.PersonId,Text:i.Text.Split("\n&",2)[0]);
+                    bool offMap = speaker?.Presence != UnitPresence.OnMap;
+                    if ((uint)a[1] < 1024)
+                        yield return new(SceneOp.Say,Person:offMap ? a[1] : speaker!.Data.PersonId,
+                            Value:offMap ? 1 : 0,Text:i.Text.Split("\n&",2)[0]);
                     break;
                 case 0x69: yield return new(SceneOp.Notice,Text:i.Text); break;
                 case 0x16:
@@ -208,13 +220,13 @@ internal static class BattleScript
                 case 0x53 when a[0] is 0 or 0xffff:
                     var leaving = a[1] is >= 0x400 and <= 0x402 ? battle.RewardRecipient(a[1]) : battle.ScriptActor(a[1]);
                     if (leaving?.Presence != UnitPresence.OnMap) break;
-                    yield return new(SceneOp.Retire,Person:leaving.Data.PersonId,Value:i.Code == 0x31 ? 1 : a[7] == 1 ? 2 : 0);
+                    yield return new(SceneOp.Retire,Person:leaving.Data.BattleId,Value:i.Code == 0x31 ? 1 : a[7] == 1 ? 2 : 0);
                     break;
                 case 0x31: case 0x53:
                     var departing = battle.EventUnits().Where(u => u.OnMap && ScriptCheckpoint.SideMatches(u.Side,a[6])
                         && u.X >= a[2] && u.X <= a[4] && u.Y >= a[3] && u.Y <= a[5]);
                     foreach (var unit in departing.OrderBy(u => u.Y).ThenBy(u => u.X))
-                        yield return new(SceneOp.Retire,Person:unit.PersonId,Value:i.Code == 0x31 ? 1 : a[7] is 0 or 0xffff ? 0 : 1);
+                        yield return new(SceneOp.Retire,Person:unit.BattleId,Value:i.Code == 0x31 ? 1 : a[7] is 0 or 0xffff ? 0 : 1);
                     break;
                 case 0x32: case 0x55: case 0x6d:
                     var moving = battle.ScriptUnit(a[0],a[1],a[2]);
@@ -229,7 +241,7 @@ internal static class BattleScript
                         destY = Offset(anchor.Position.Y,a[5]);
                         direction = a[6];
                     }
-                    yield return new(reenter ? SceneOp.Revive : SceneOp.Move,moving.Data.PersonId,destX,destY,direction);
+                    yield return new(reenter ? SceneOp.Revive : SceneOp.Move,moving.Data.BattleId,destX,destY,direction);
                     break;
                 case 0x3d:
                     if ((uint)a[0] < 104)
@@ -242,7 +254,7 @@ internal static class BattleScript
                 case 0x30: case 0x4c:
                     var hidden = i.Code == 0x30 ? battle.ScriptActor(a[0]) : battle.ScriptUnit(a[0],a[1],a[2]);
                     if (hidden?.Presence == UnitPresence.Hidden)
-                        yield return new(SceneOp.Reveal,Person:hidden.Data.PersonId);
+                        yield return new(SceneOp.Reveal,Person:hidden.Data.BattleId);
                     break;
                 case 0x4e:
                     if ((uint)a[7] >= OpeningBattle.AiModes.Length) break;
@@ -252,16 +264,16 @@ internal static class BattleScript
                     {
                         int x = (byte)a[9], y = (byte)a[10];
                         bool cell = a[7] is 4 or 6 && x < battle.Map.Columns && y < battle.Map.Rows;
-                        yield return new(SceneOp.SetAi,u.Data.PersonId,cell ? x : -1,cell ? y : -1,
+                        yield return new(SceneOp.SetAi,u.Data.BattleId,cell ? x : -1,cell ? y : -1,
                             OpeningBattle.AiModes[a[7]],Items:a);
                     }
                     break;
                 case 0x4f:
-                    if (battle.AtPerson(a[0]) is not {} source) break;
+                    if (battle.ScriptActor(a[0]) is not { Presence: UnitPresence.OnMap } source) break;
                     int facing = a[2] & 3;
                     if (a[1] != 0xffff)
                     {
-                        if (battle.AtPerson(a[1]) is not {} target) break;
+                        if (battle.ScriptActor(a[1]) is not { Presence: UnitPresence.OnMap } target) break;
                         int dx = target.Position.X-source.Position.X, dy = target.Position.Y-source.Position.Y;
                         facing = Math.Abs(dx) >= Math.Abs(dy) ? (dx < 0 ? 3 : 1) : (dy < 0 ? 0 : 2);
                         if (a[3] == 1) facing = (facing+2)%4;
@@ -276,7 +288,7 @@ internal static class BattleScript
                     if (a[5] != 0) yield return new(SceneOp.Delay,Value:4);
                     break;
                 case 0x50:
-                    if (a[1] != 0xffff && battle.AtPerson(a[0]) != null)
+                    if (a[1] != 0xffff && battle.ScriptActor(a[0]) is { Presence: UnitPresence.OnMap })
                         yield return new(SceneOp.Action,a[0],a[2],a[3],a[1]);
                     break;
                 case 0x51: yield return new(SceneOp.RestoreParty); break;
@@ -294,7 +306,7 @@ internal static class BattleScript
                     break;
                 case 0x78: case 0x38:
                     var defeated = i.Code == 0x78 ? battle.World.Transfer(a) : battle.World.ChangeAttribute(a,true);
-                    if (defeated != null) yield return new(SceneOp.Retire,defeated.Data.PersonId);
+                    if (defeated != null) yield return new(SceneOp.Retire,defeated.Data.BattleId);
                     break;
                 case 0x3a: battle.ChangeResource(a); break;
                 case 0x74: battle.SetScriptSaving(a[0]); break;
@@ -308,7 +320,12 @@ internal static class BattleScript
                 default: throw Unsupported(i);
             }
         }
-        if (ReferenceEquals(section,battle.Events.AfterVictory)) yield break;
+        if (markDefeat)
+        {
+            yield return new(SceneOp.Defeat,Text:defeatReason);
+            yield break;
+        }
+        if (introduction || ReferenceEquals(section,battle.Events.AfterVictory)) yield break;
         if (victory)
             foreach (var outro in Run(battle.Events.AfterVictory,battle,choice)) yield return outro;
         if (victory || endFile) yield return new(SceneOp.Victory);

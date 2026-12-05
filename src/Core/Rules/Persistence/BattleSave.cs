@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using Wagang.Original;
 using Cell = (int X,int Y);
 
 namespace Wagang.Rules;
@@ -85,7 +86,7 @@ internal sealed partial class BattleSession
             w.Write(a.AiMode);
             w.Write(a.Destination.HasValue);
             if (a.Destination is {} target) { w.Write(target.X); w.Write(target.Y); }
-            combat.WriteUnit(w,a.Data.PersonId);
+            combat.WriteUnit(w,a.Data.BattleId);
         }
         w.Write(combat.RandomState);
         w.Write((byte)Outcome);
@@ -99,9 +100,9 @@ internal sealed partial class BattleSession
         using var stream = new MemoryStream(BattleSaveFile.Read(path), writable: false);
         using var r = new BinaryReader(stream);
         int number = r.ReadInt32(), count = r.ReadInt32();
-        if ((number is < 1 or >= 200 || (number & 1) == 0) || count < 0 || count > 15 || (count == 0) != (number == 1))
+        if ((number is < 1 or >= 200 || (number & 1) == 0) || count < 0 || count >= ScriptWorld.SortieEntries || (count == 0) != (number == 1))
             throw new InvalidDataException("存档出战队列无效。");
-        var party = new Wagang.Original.SortieMember[count];
+        var party = new SortieMember[count];
         var ids = new HashSet<int>();
         for (int k = 0; k < count; k++)
         {
@@ -184,7 +185,7 @@ internal sealed partial class BattleSession
             if (!Enum.IsDefined(a.Presence)) throw new InvalidDataException("存档单位出场状态无效。");
             a.AiMode = Number(0,255);
             a.Destination = r.ReadBoolean() ? ReadCell() : null;
-            combat.ReadUnit(r,a.Data.PersonId);
+            combat.ReadUnit(r,a.Data.BattleId);
             World.RefreshActor(a);
         }
         combat.RandomState = r.ReadUInt32();

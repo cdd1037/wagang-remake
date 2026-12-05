@@ -20,6 +20,7 @@ internal sealed record StrategyPass(IReadOnlyList<StrategyImpact> Impacts)
 {
     public StrategyImpact[] SettlementOrder { get; } = Impacts.OrderBy(i => i.Unit.Position.Y)
         .ThenBy(i => i.Unit.Position.X).ToArray();
+    public List<GrowthChange> ArmorGrowth { get; } = [];
 }
 internal sealed record StrategyCast(BattleActor Caster,BattleStrategy Spell,IReadOnlyList<StrategyImpact> Impacts,
     WeatherChange? Weather = null,bool Repeats = false)
@@ -118,7 +119,7 @@ internal sealed partial class BattleSession
         // The command list alone uses the phoenix rider table for Qin Qiong's later spells.
         if ((actor.Data.PersonId & 255) == 8 && cls == 43 && spell.Id >= 41) cls = 35;
         if (Learned(cls,actor.Level,spell)) return true;
-        if (!combat.EquipmentEffect(actor.Data.PersonId,51).HasValue) return false;
+        if (!combat.EquipmentEffect(actor.Data.BattleId,51).HasValue) return false;
         return Actors.Any(other => other.Presence == UnitPresence.OnMap &&
             Math.Abs(other.Position.X-actor.Position.X) + Math.Abs(other.Position.Y-actor.Position.Y) == 1 &&
             Learned(other,spell));
@@ -128,7 +129,7 @@ internal sealed partial class BattleSession
 
     public int StrategyCost(BattleActor caster,BattleStrategy spell,Cell from)
     {
-        int discount = combat.EquipmentEffect(caster.Data.PersonId,49) ?? 0;
+        int discount = combat.EquipmentEffect(caster.Data.BattleId,49) ?? 0;
         int cost = BaseStrategyCost(spell);
         cost -= cost * discount / 100;
         return AdjacentAlly(179,caster,from) ? Math.Max(1,cost/2) : cost;
@@ -172,7 +173,7 @@ internal sealed partial class BattleSession
         if (ally != (spell.Side == 1)) return false;
         var dest = target == caster ? from : target.Position;
         if (!OpeningCombat.InRange(EffectiveCastRange(caster,spell),dest.X-from.X,dest.Y-from.Y,ally)) return false;
-        int pid = caster.Data.PersonId;
+        int pid = caster.Data.BattleId;
         if (spell.Effect == 0 && WeatherKind > 1 && combat.EquipmentEffect(pid,50) == null) return false;
         if (!FitsTerrain(spell,Terrain(dest)) && combat.EquipmentEffect(pid,50) == null) return false;
         return EligibleStrategyTarget(caster,spell,target);
@@ -234,7 +235,7 @@ internal sealed partial class BattleSession
 
     private int StrategyDamage(BattleActor caster, BattleStrategy spell, BattleActor target)
     {
-        int casterId = caster.Data.PersonId, targetId = target.Data.PersonId;
+        int casterId = caster.Data.BattleId, targetId = target.Data.BattleId;
         int power = World.Tables.StrategyPower(spell.Id);
         int damage = Math.Max(0,caster.Level + 45 + (combat.Spirit(casterId)-combat.Spirit(targetId))/3) * power/100;
         damage = target.Data.ClassId switch
@@ -244,15 +245,15 @@ internal sealed partial class BattleSession
         if (spell.Id == 20 && caster.Data.Family == 12) damage *= 2;
         if (spell.Effect is 0 or 3)
             damage += damage * (combat.EquipmentEffect(casterId,spell.Effect == 0 ? 47 : 48) ?? 0) / 100;
-        if (casterId == 22 && spell.Id is >= 20 and <= 37) damage += damage/2; // 徐茂功·秘计, 0x43C283
+        if (caster.Data.PersonId == 22 && spell.Id is >= 20 and <= 37) damage += damage/2; // 徐茂功·秘计, 0x43C283
         return damage - damage * (combat.EquipmentEffect(targetId,59) ?? 0) / 100;
     }
 
     private int HealingAmount(BattleActor caster,BattleStrategy spell,BattleActor target,bool preview)
     {
-        int spirit = combat.Spirit(caster.Data.PersonId);
+        int spirit = combat.Spirit(caster.Data.BattleId);
         int heal = spell.Id is 39 or 41 ? 60+spirit/8 : 100+spirit/2;
-        if (!preview && combat.Stat(target.Data.PersonId,4) > combat.Roll(200)) heal += combat.Roll(6)+5;
+        if (!preview && combat.Stat(target.Data.BattleId,4) > combat.Roll(200)) heal += combat.Roll(6)+5;
         return Math.Min(heal,target.MaxHP-target.HP);
     }
 
@@ -268,9 +269,9 @@ internal sealed partial class BattleSession
 
     internal int SpellHitChance(BattleActor caster,BattleStrategy spell,BattleActor target,bool forecast = false)
     {
-        int c = caster.Data.PersonId,t = target.Data.PersonId;
-        if (t == 137 || !EligibleStrategyTarget(caster,spell,target)) return 0; // 杜伏威·金刚, 0x43B7B9
-        if (spell.Id == 21) return target.Data.Side != 0 && t < 210 ? 0 : 100;
+        int c = caster.Data.BattleId,t = target.Data.BattleId;
+        if (target.Data.PersonId == 137 || !EligibleStrategyTarget(caster,spell,target)) return 0; // 杜伏威·金刚, 0x43B7B9
+        if (spell.Id == 21) return target.Data.Side != 0 && target.Data.PersonId < 210 ? 0 : 100;
         if (spell.Id is >= 38 and <= 57 or 61 or 63 || ((target.Status & 8) != 0 && spell.Id != 9)) return 100;
         int a = combat.Spirit(c) + combat.Stat(c,4), b = Math.Max(3,combat.Spirit(t)+combat.Stat(t,4));
         int chance = a >= 2*b ? 100 : a >= b ? 90+(a-b)*10/b
@@ -281,7 +282,7 @@ internal sealed partial class BattleSession
             3 or 8 or 18 or 24 or 26 or 27 or 29 or 31 or 34 or 35 or 37 => chance*4/5,
             4 or 20 or 28 or 30 or 36 => chance*3/5,
             32 => chance/2,
-            9 => target.Data.Slot == 0 || t == Opening.BossId ? 0 : chance/3,
+            9 => target.Data.Slot == 0 || target.Data.PersonId == Opening.BossId ? 0 : chance/3,
             _ => chance
         };
         if (spell.Id == 20 && caster.Data.Family == 12) chance = chance * 3/2;
@@ -293,8 +294,13 @@ internal sealed partial class BattleSession
         return Math.Clamp(chance,0,100);
     }
 
-    private bool SpellHits(BattleActor caster,BattleStrategy spell,BattleActor target) =>
-        combat.RollPercent() < SpellHitChance(caster,spell,target);
+    private bool SpellHits(BattleActor caster,BattleStrategy spell,BattleActor target,Cell? from = null)
+    {
+        bool hit = combat.RollPercent() < SpellHitChance(caster,spell,target);
+        // A strategy consumes the miss roll but does not enter the physical critical handler.
+        if (!hit) World.RollXuanyuanMiss(caster.Data.BattleId,target.Data.BattleId,from);
+        return hit;
+    }
 
     // The native area builder adds neighbours after the primary target in this order (0x435D6C).
     private IEnumerable<Cell> ExtraStrategyCells(int area,Cell from,Cell target)
@@ -345,7 +351,7 @@ internal sealed partial class BattleSession
             SuitableStrategyTerrain(caster,spell,u)).OrderBy(u => u.Data.Slot);
 
     private bool SuitableStrategyTerrain(BattleActor caster,BattleStrategy spell,BattleActor target) =>
-        FitsTerrain(spell,Terrain(target.Position)) || combat.EquipmentEffect(caster.Data.PersonId,50) != null;
+        FitsTerrain(spell,Terrain(target.Position)) || combat.EquipmentEffect(caster.Data.BattleId,50) != null;
 
     private StrategyCast CastStrategy(BattleActor caster,BattleStrategy spell,BattleActor target)
     {
@@ -386,7 +392,7 @@ internal sealed partial class BattleSession
         foreach (var hit in pass.SettlementOrder)
         {
             var unit = hit.Unit;
-            int pid = unit.Data.PersonId;
+            int pid = unit.Data.BattleId;
             combat.ChangeHealth(pid,hit.HealthChange);
             if (hit.MagicChange != 0) combat.ChangeMagic(pid,hit.MagicChange);
             unit.Status |= hit.AppliedStatus;
@@ -401,7 +407,10 @@ internal sealed partial class BattleSession
             }
             // 八阵 stores healing as negative damage and compares that amount as unsigned for EXP.
             bool formationHeal = cast.Spell.Id == 38 && hit.HealthChange > 0;
-            cast.Awards.Add((pid,unit.HP == 0 || formationHeal,hit.HealthChange < 0 || hit.MagicChange < 0 || formationHeal));
+            bool hurt = hit.HealthChange < 0 || hit.MagicChange < 0 || formationHeal;
+            if (cast.Spell.Side == 0 && hurt)
+                pass.ArmorGrowth.AddRange(combat.AwardStrategyArmor(cast.Caster.Data.BattleId,pid));
+            cast.Awards.Add((pid,unit.HP == 0 || formationHeal,hurt));
         }
     }
 
@@ -414,18 +423,18 @@ internal sealed partial class BattleSession
         if (cast.Weather is { Changed:true } weather) UpdateWeather(weather.Level);
         ApplyStrategyPass(cast,cast.Second ?? cast.First);
         var results = cast.Awards;
-        combat.ChangeMagic(caster.Data.PersonId,-StrategyCost(caster,cast.Spell,caster.Position));
-        if (cast.AbsorbedHealth != 0) combat.ChangeHealth(caster.Data.PersonId,cast.AbsorbedHealth);
-        if (cast.AbsorbedMagic != 0) combat.ChangeMagic(caster.Data.PersonId,cast.AbsorbedMagic);
-        var growth = combat.RecordGrowth(results.Select(r => r.Person).Append(caster.Data.PersonId),
-            () => combat.AwardStrategyExperience(caster.Data.PersonId,cast.Spell.Side,results,
-                emptyHurricane: cast.Spell.Id == 14 && results.Count == 0));
+        combat.ChangeMagic(caster.Data.BattleId,-StrategyCost(caster,cast.Spell,caster.Position));
+        if (cast.AbsorbedHealth != 0) combat.ChangeHealth(caster.Data.BattleId,cast.AbsorbedHealth);
+        if (cast.AbsorbedMagic != 0) combat.ChangeMagic(caster.Data.BattleId,cast.AbsorbedMagic);
+        var growth = combat.RecordGrowth(results.Select(r => r.Person).Append(caster.Data.BattleId),
+            () => combat.AwardStrategyExperience(caster.Data.BattleId,cast.Spell.Side,results,
+                emptyHurricane: cast.Spell.Id == 14 && results.Count == 0,awardArmor:false));
         RecordCombatResult(caster,before);
         pendingCast = null;
         // 0x43DC99 is shared with AI. Its flag applies to the next cast, even by another unit.
-        World.Tables.SecondCast = !World.Tables.SecondCast && combat.EquipmentEffect(caster.Data.PersonId,83).HasValue;
+        World.Tables.SecondCast = !World.Tables.SecondCast && combat.EquipmentEffect(caster.Data.BattleId,83).HasValue;
         if (caster == Selected && World.Tables.SecondCast) Input = PlayerInput.RepeatStrategy;
-        return growth;
+        return [..cast.First.ArmorGrowth,..cast.Second?.ArmorGrowth ?? [],..growth];
     }
 
     private static int MeditationHealth(BattleActor target) => Math.Clamp(target.HP-1,0,50);

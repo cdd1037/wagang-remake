@@ -23,9 +23,9 @@ internal sealed partial class BattleSession
     {
         foreach (var previous in before)
         {
-            if (!previous.Active || combat.Health(previous.PersonId) != 0) continue;
+            if (!previous.Active || combat.Health(previous.BattleId) != 0) continue;
             World.Memory.Set(10,1);
-            if (source != Selected || Phase != OpeningPhase.Player || Actor(previous.PersonId).Data.Slot < 35) continue;
+            if (source != Selected || Phase != OpeningPhase.Player || Actor(previous.BattleId).Data.Slot < 35) continue;
             // Keep the kill through any intervening retreat and count each newly fallen unit once.
             commandKills++;
             commandKillPoints += previous.PersonId >= 210 ? 1 : killWeights.GetValueOrDefault(previous.PersonId,3);

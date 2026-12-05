@@ -169,6 +169,21 @@ internal sealed partial class ScriptWorld
         actor.Data = actor.Data with { TargetPerson = target?.Data.PersonId ?? -1 };
     }
 
+    internal BattleActor? AiTarget(BattleActor actor) => values.TryGetValue(Units+actor.Data.Slot*36+8,out int slot)
+        ? (uint)slot < slots.Length ? slots[slot] : null
+        : battle.ScriptActor(actor.Data.TargetPerson);
+
+    internal bool RollXuanyuanMiss(int attacker,int defender,(int X,int Y)? from = null)
+    {
+        var target = battle.Actor(defender);
+        int stage = Memory.Variable(3184);
+        if (target.Data.PersonId != 0 || stage == 0) return false;
+        var source = from ?? battle.Actor(attacker).Position;
+        if (Math.Max(Math.Abs(source.X-target.Position.X),Math.Abs(source.Y-target.Position.Y)) > 1) return false;
+        int threshold = Memory.Variable(2700)*(stage >= 3 ? 2 : 1);
+        return battle.combat.RollPercent() < threshold && target.Equipment(0) == 23;
+    }
+
     internal void RefreshActor(BattleActor actor)
     {
         int person = actor.Data.PersonId;
@@ -326,6 +341,9 @@ internal sealed partial class ScriptWorld
         // EEX reads a dword even when the script only needs the last terrain byte.
         if ((uint)(tile-battle.Map.Rows*battle.Map.Columns) < 3) return (byte)values.GetValueOrDefault(at);
         if (at >= 0x44c2de && at <= 0x44c2e2) return (byte)values.GetValueOrDefault(at,0x90);
+        // Some shipped events calculate the person field from a cleared contact slot (0xFF).
+        // Return the same empty-person marker as an unused slot, without mapping other out-of-range fields.
+        if ((uint)(at-(Units+255*36)) < 4) return (byte)(at-(Units+255*36) < 2 ? 255 : 0);
         if ((uint)(at-Units) < 115*36)
         {
             int slot = (at-Units)/36, offset = (at-Units)%36;
@@ -338,13 +356,13 @@ internal sealed partial class ScriptWorld
             return offset switch
             {
                 5 => (byte)u.Data.Side,
-                6 => (byte)Field(pid,29)!, 7 => (byte)Field(pid,30)!,
-                8 => (byte)(battle.ScriptActor(u.Data.TargetPerson)?.Data.Slot ?? 255),
+                6 => (byte)u.Position.X, 7 => (byte)u.Position.Y,
+                8 => (byte)(AiTarget(u)?.Data.Slot ?? 255),
                 9 => (byte)(u.Destination?.X ?? 0), 10 => (byte)(u.Destination?.Y ?? 0),
                 12 => (byte)u.Presence,
-                13 => (byte)Field(pid,31)!, 14 => (byte)Field(pid,32)!, 15 => (byte)u.Facing,
-                >= 16 and < 20 => (byte)(Field(pid,33)!.Value >> (8*(offset-16))),
-                20 => (byte)Field(pid,34)!, >= 24 and <= 30 => (byte)Field(pid,35+offset-24)!,
+                13 => (byte)battle.LiveField(u,31)!.Value, 14 => (byte)u.AiMode, 15 => (byte)u.Facing,
+                >= 16 and < 20 => (byte)(u.HP >> (8*(offset-16))),
+                20 => (byte)u.MP, >= 24 and <= 30 => (byte)battle.LiveField(u,35+offset-24)!.Value,
                 _ => (byte)values.GetValueOrDefault(at)
             };
         }
@@ -354,7 +372,7 @@ internal sealed partial class ScriptWorld
     private void WriteUnitBytes(int address,int width,int value)
     {
         // A 4-byte poke can straddle several fields. Validate and merge before applying them.
-        var fields = new Dictionary<(int Id,int Field),int>();
+        var fields = new Dictionary<(BattleActor Unit,int Field),int>();
         var bytes = new List<(int Address,byte Value)>();
         for (int i = 0; i < width; i++)
         {
@@ -370,12 +388,16 @@ internal sealed partial class ScriptWorld
                 continue;
             }
             if (unit == null || field < 0) throw new InvalidDataException($"未映射的部队写入 0x{at:X8}。");
-            var key = (unit.Data.PersonId,field);
-            int current = fields.TryGetValue(key,out int part) ? part : Field(key.PersonId,field)!.Value;
+            var key = (unit,field);
+            int current = fields.TryGetValue(key,out int part) ? part : battle.LiveField(unit,field)!.Value;
             int shift = field == 33 ? 8*(offset-16) : 0;
             fields[key] = (current & ~(255 << shift)) | (b << shift);
         }
-        foreach (var ((person,field),v) in fields) SetField(person,field,v);
+        foreach (var ((unit,field),v) in fields)
+        {
+            if (pending != null) SetField(unit.Data.PersonId,field,v);
+            else battle.WriteLiveField(unit,field,v);
+        }
         foreach (var (at,b) in bytes) values[at] = b;
     }
 
@@ -444,10 +466,9 @@ internal sealed partial class BattleSession
             if (ScriptUnit(mode,person,slot) is {} u && u.Presence == UnitPresence.OnMap) yield return u;
             yield break;
         }
-        foreach (var u in Actors)
-            if (u.Active && ScriptCheckpoint.SideMatches(u.Data.Side,side) &&
-                u.Position.X >= Math.Min(x1,x2) && u.Position.X <= Math.Max(x1,x2) &&
-                u.Position.Y >= Math.Min(y1,y2) && u.Position.Y <= Math.Max(y1,y2)) yield return u;
+        foreach (var u in Actors.Where(u => u.Presence == UnitPresence.OnMap && ScriptCheckpoint.SideMatches(u.Data.Side,side) &&
+            u.Position.X >= x1 && u.Position.X <= x2 && u.Position.Y >= y1 && u.Position.Y <= y2)
+            .OrderBy(u => u.Position.Y).ThenBy(u => u.Position.X)) yield return u;
     }
 
     internal void RefreshCombatClass(BattleActor actor,ReadOnlySpan<byte> cls) => combat.RefreshClass(actor.Data,cls);
@@ -486,7 +507,7 @@ internal sealed partial class BattleSession
     {
         foreach (var hit in hits)
             if (!hit.Secondary && Actor(hit.Attacker).Data.Slot < 35)
-                variables[ScriptWorld.CombatPerson] = hit.Attacker;
+                variables[ScriptWorld.CombatPerson] = Actor(hit.Attacker).Data.PersonId;
         for (int i = hits.Count-1; i >= 0; i--)
         {
             if (hits[i].Secondary) continue;
@@ -516,7 +537,7 @@ internal sealed partial class BattleSession
 
     internal bool ScriptChance(int percent) => combat.RollPercent() < percent;
     internal ScriptWorld World { get; }
-    internal BattleActor? ScriptActor(int id) => byId.GetValueOrDefault(id);
+    internal BattleActor? ScriptActor(int id) => (uint)id < 1024 ? byId.GetValueOrDefault(id) : null;
     internal BattleActor? RewardRecipient(int selector) => selector switch
     {
         >= 0 and < 0x200 => AtPerson(selector),
@@ -529,7 +550,7 @@ internal sealed partial class BattleSession
         1 => a.Portrait, 17 => a.Data.ClassId, 28 => a.Data.Slot, 29 => a.Position.X, 30 => a.Position.Y,
         31 => (variables.GetValueOrDefault(0x4b2c50+a.Data.Slot*36+13) & ~2) | (a.Acted ? 2 : 0),
         32 => a.AiMode, 33 => a.HP, 34 => a.MP, >= 35 and <= 40 => a.Buff(f-35), 41 => a.Status,
-        _ => combat.ScriptField(a.Data.PersonId,f)
+        _ => combat.ScriptField(a.Data.BattleId,f)
     };
 
     internal bool WriteLiveField(BattleActor a,int f,int v)
@@ -543,11 +564,11 @@ internal sealed partial class BattleSession
             case 30: a.Position = (a.Position.X,v); break;
             case 31: variables[0x4b2c50+a.Data.Slot*36+13] = v; a.Acted = (v & 2) != 0; break;
             case 32: a.AiMode = v; break;
-            case 33: combat.ChangeHealth(a.Data.PersonId,Math.Clamp(v,0,a.MaxHP)-a.HP); break;
-            case 34: combat.ChangeMagic(a.Data.PersonId,v-a.MP); break;
-            case >= 35 and <= 40: combat.SetBuff(a.Data.PersonId,f-35,v); break;
+            case 33: combat.ChangeHealth(a.Data.BattleId,Math.Clamp(v,0,a.MaxHP)-a.HP); break;
+            case 34: combat.ChangeMagic(a.Data.BattleId,v-a.MP); break;
+            case >= 35 and <= 40: combat.SetBuff(a.Data.BattleId,f-35,v); break;
             case 41: a.Status = v; break;
-            default: return combat.SetScriptField(a.Data.PersonId,f,v);
+            default: return combat.SetScriptField(a.Data.BattleId,f,v);
         }
         return true;
     }
@@ -557,7 +578,7 @@ internal sealed partial class OpeningCombat
 {
     internal void RefreshClass(OpeningUnit data,ReadOnlySpan<byte> cls)
     {
-        var u = units[data.PersonId];
+        var u = units[data.BattleId];
         u.Deployment = data;
         u.ClassRange = cls[1];
         cls.Slice(2,7).CopyTo(u.Growth);

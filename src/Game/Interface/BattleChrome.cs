@@ -334,7 +334,7 @@ public partial class Battlefield
         }
     }
 
-    private async Task ChooseBattleSave(bool writing)
+    private async Task ChooseBattleSave(bool writing,bool confirmReplace = true)
     {
         try
         {
@@ -358,7 +358,7 @@ public partial class Battlefield
             {
                 var next = BattleSession.FromSave(directory,path);
                 string where = next.Aftermath.Scene > 0 ? $"战后剧情第 {next.Aftermath.Scene} 段结束处" : next.Outcome == BattleOutcome.Victory ? $"{next.BattleLabel}战果" : $"{next.BattleLabel}第 {next.Turn} 回合";
-                if (game != null && !game.Stopped &&
+                if (confirmReplace && game != null && !game.Stopped &&
                     !await Dialog("读取战场进度",$"读取{where}？当前未保存的行动将被替换。",true)) return;
                 await Load(directory,false,next);
             }

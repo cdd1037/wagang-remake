@@ -40,10 +40,12 @@ internal static class AiRetreatChecks
             Check(battle.PlanAndMove(unit).Path.Last() == (12,5),"movement-only orders survive the wound threshold");
         }
 
-        var wounded = enemy.Ai with { Id = 1024, Family = 0, ClassId = 0, MaxHp = 100, Hp = 20 };
+        var wounded = enemy.Ai with { Id = 1024, PersonId = 1024, Family = 0, ClassId = 0, MaxHp = 100, Hp = 20 };
         Check(OpeningAi.IsWounded(wounded) && !OpeningAi.IsWounded(wounded with { Hp = 21 }) &&
             !OpeningAi.IsWounded(wounded with { ClassId = 49 }) && !OpeningAi.IsWounded(wounded with { Family = 50 }),
             "generic units use the one-fifth threshold and native class exemptions");
+        Check(OpeningAi.IsWounded(wounded with { PersonId = hero.Data.PersonId, Hp = 40 }),
+            "a repeated named unit keeps the named retreat threshold in its separate battle slot");
 
         foreach (var a in battle.Actors) a.Presence = UnitPresence.Hidden;
         ally.Presence = UnitPresence.OnMap;

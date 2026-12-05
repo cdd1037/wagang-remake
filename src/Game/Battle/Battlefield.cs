@@ -66,7 +66,7 @@ public partial class Battlefield : VBoxContainer
         folder.DirSelected += selected => Run(async () =>
         {
             if (game == null || game.Stopped || await Dialog("重新开始", "载入目录并重新开始首战？", true))
-                await Load(selected, true);
+                await OpenTitle(selected,rememberDirectory:true);
         });
         GetNode<Button>("%Goal").Pressed += () => Run(ShowConditions);
         end.Pressed += () => Run(EndOrRestart);
@@ -95,7 +95,9 @@ public partial class Battlefield : VBoxContainer
         string path = config.Load(Settings) == Error.Ok && config.HasSectionKey("original","directory")
             ? config.GetValue("original","directory").AsString()
             : Path.GetFullPath(Path.Combine(project, "..", "game"));
-        if (Directory.Exists(path)) Run(() => Load(path, false));
+        var arguments = OS.GetCmdlineUserArgs();
+        bool directBattle = arguments.Contains("--skip-opening") || arguments.Contains("--battle-opening");
+        if (Directory.Exists(path)) Run(() => directBattle ? Load(path,false) : OpenTitle(path));
         else Callable.From(() => folder.PopupCenteredRatio(0.7f)).CallDeferred();
         Refresh();
     }
@@ -141,24 +143,8 @@ public partial class Battlefield : VBoxContainer
                 if (config.Save(Settings) != Error.Ok) GD.PushWarning("无法保存原版目录设置。");
             }
             await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-            if (restored == null || entering)
-            {
-                FocusCell(next.Actor(next.Opening.FocusId).Position);
-                playingOpening = true;
-                skipOpening = OS.GetCmdlineUserArgs().Contains("--skip-opening");
-                try
-                {
-                    await PlayScene(next.Events.Introduction);
-                    await ResolveEvents();
-                    if (!skipOpening && !next.Stopped) await board.ShowPhaseBanner(next.Phase);
-                }
-                finally
-                {
-                    playingOpening = skipOpening = false;
-                    board.FinishOpening();
-                }
-            }
-            if (!next.Stopped && next.Phase == OpeningPhase.Player && !next.Actors.Any(actor => actor.Available))
+            if (restored == null || entering) await PlayBattleIntroduction(next);
+            if (restored == null && !next.Stopped && next.Phase == OpeningPhase.Player && !next.Actors.Any(actor => actor.Available))
                 await PlayPhases();
             else FocusAvailableUnit(next);
         }
@@ -170,6 +156,24 @@ public partial class Battlefield : VBoxContainer
             await Dialog("读取原版战场失败",e.Message);
         }
         Refresh();
+    }
+
+    private async Task PlayBattleIntroduction(BattleSession battle)
+    {
+        FocusCell(battle.Actor(battle.Opening.FocusId).Position);
+        playingOpening = true;
+        skipOpening = OS.GetCmdlineUserArgs().Contains("--skip-opening");
+        try
+        {
+            await PlayScene(battle.Events.Introduction);
+            await ResolveEvents();
+            if (!skipOpening && !battle.Stopped) await board.ShowPhaseBanner(battle.Phase);
+        }
+        finally
+        {
+            playingOpening = skipOpening = false;
+            board.FinishOpening();
+        }
     }
 
     public override void _Process(double delta)
@@ -292,6 +296,13 @@ public partial class Battlefield : VBoxContainer
     {
         scroll.ScrollHorizontal = (cell.X * 48 + 24) - (int)scroll.Size.X / 2;
         scroll.ScrollVertical = (cell.Y * 48 + 24) - (int)scroll.Size.Y / 2;
+    }
+
+    private void BringCellIntoView(Cell cell)
+    {
+        int columns = Math.Max(1,(int)scroll.Size.X/48), rows = Math.Max(1,(int)scroll.Size.Y/48);
+        scroll.ScrollHorizontal = Math.Clamp(scroll.ScrollHorizontal,48*(cell.X-columns+1),48*cell.X);
+        scroll.ScrollVertical = Math.Clamp(scroll.ScrollVertical,48*(cell.Y-rows+1),48*cell.Y);
     }
 
     private async Task<bool> Dialog(string title,string message,bool confirm = false)

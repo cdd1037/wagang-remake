@@ -118,7 +118,7 @@ internal sealed class CombatGear
         int kind = row[17];
         int bonus = 0;
         if (BonusStat(kind) == stat)
-            bonus = slot == 2 ? row[21] : Math.Min(255,row[21]+(level-1)*row[23]);
+            bonus = slot == 2 ? row[21] : Math.Min(255,row[21]+Math.Max(0,level-1)*row[23]);
         int effect = row[18];
         if (slot < 2 && (kind & 1) != 0 && effect >= 18 && BonusStat(effect) == stat)
             bonus += SpecialValue(item,level);

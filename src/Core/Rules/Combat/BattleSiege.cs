@@ -12,7 +12,7 @@ internal sealed partial class BattleSession
 
     private bool MeleeRange(BattleActor actor, int dx, int dy)
     {
-        int range = combat.RangeCode(actor.Data.PersonId);
+        int range = combat.RangeCode(actor.Data.BattleId);
         int x = Math.Abs(dx), y = Math.Abs(dy);
         return range switch
         {
@@ -41,7 +41,7 @@ internal sealed partial class BattleSession
 
     public bool CanAiSiege(BattleActor actor,BattleActor target) =>
         Math.Max(Math.Abs(target.Position.X-actor.Position.X),Math.Abs(target.Position.Y-actor.Position.Y)) == 1 &&
-        combat.RangeCode(actor.Data.PersonId) is not (2 or 3 or 4) && CanSiege(actor,target);
+        combat.RangeCode(actor.Data.BattleId) is not (2 or 3 or 4) && CanSiege(actor,target);
 
     public IReadOnlyList<CombatHit> Siege(BattleActor leader, BattleActor target)
     {
@@ -49,7 +49,7 @@ internal sealed partial class BattleSession
         var hits = new List<CombatHit>();
         var before = EventUnits();
         int dx = target.Position.X-leader.Position.X, dy = target.Position.Y-leader.Position.Y;
-        bool preempt = combat.TryBreakSiege(leader.Data.PersonId,target.Data.PersonId,Terrain(leader.Position),
+        bool preempt = combat.TryBreakSiege(leader.Data.BattleId,target.Data.BattleId,Terrain(leader.Position),
             Terrain(target.Position),dx,dy,hits);
         if (hits.Count > 0)
         {
@@ -63,19 +63,19 @@ internal sealed partial class BattleSession
         foreach (var attacker in assistants.Prepend(leader))
         {
             // 0x4D6DFD marks every participant in the precomputed list, even after a lethal earlier blow.
-            if (attacker != leader) attacker.Acted = true;
-            if (!target.Active) continue;
+            if (attacker != leader)
+                WriteLiveField(attacker,31,LiveField(attacker,31).GetValueOrDefault() | 6);
             attacker.Face(attacker.Position,target.Position);
             bool helper = attacker != leader;
-            var blows = combat.UnansweredBlow(attacker.Data.PersonId,target.Data.PersonId,Terrain(attacker.Position),
+            var blows = combat.UnansweredBlow(attacker.Data.BattleId,target.Data.BattleId,Terrain(attacker.Position),
                 Terrain(target.Position),helper);
             hits.AddRange(blows);
             RememberAttack(blows,helper);
         }
-        if (!preempt && target.Active && combat.EquipmentEffect(leader.Data.PersonId,44) == null)
+        if (!preempt && target.Active && combat.EquipmentEffect(leader.Data.BattleId,44) == null)
         {
             int x = leader.Position.X-target.Position.X, y = leader.Position.Y-target.Position.Y;
-            var counters = combat.CounterOnly(target.Data.PersonId,leader.Data.PersonId,Terrain(target.Position),
+            var counters = combat.CounterOnly(target.Data.BattleId,leader.Data.BattleId,Terrain(target.Position),
                 Terrain(leader.Position),x,y);
             hits.AddRange(counters);
             RememberAttack(counters);

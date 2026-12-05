@@ -10,7 +10,7 @@ internal enum BattleCommandKind { Item, Strategy, Special, Handover }
 internal sealed record BattleCommand(BattleCommandKind Kind, int Id = -1);
 internal sealed record CommandResult(bool Completed, string Text, SpecialAttack? Special = null,
     StrategyCast? Cast = null, int? ItemId = null, string ItemOutcome = "",
-    bool ReopenStrategies = false, int? HandoverItemId = null);
+    bool ReopenStrategies = false, int? HandoverItemId = null, Action? SettleItem = null);
 
 internal sealed partial class BattleSession
 {
@@ -27,7 +27,7 @@ internal sealed partial class BattleSession
 
     public int ItemType(int id) => Data.Items[id][17];
     public int ItemIcon(int id) => Data.Items[id][20];
-    private int ItemValue(int id) => Data.Items[id][21];
+    internal int ItemValue(int id) => Data.Items[id][21];
     public IEnumerable<int> Consumables() =>
         World.Inventory.Stacks.Where(p => p.Value > 0).Select(p => p.Key).Order();
     public string ItemEffect(int id) => ItemType(id) switch
@@ -69,7 +69,7 @@ internal sealed partial class BattleSession
                 if (actor.MP < StrategyCost(actor,spell,actor.Position)) return "ＭＰ不足。";
                 if (spell.Id == 62 && actor.HP < 3) return "ＨＰ不足。";
                 if (spell.Id == 57 && UsedReactivation(actor)) return "不能再用了！";
-                if (spell.Effect == 0 && WeatherKind > 1 && combat.EquipmentEffect(actor.Data.PersonId,50) == null)
+                if (spell.Effect == 0 && WeatherKind > 1 && combat.EquipmentEffect(actor.Data.BattleId,50) == null)
                     return "在恶劣天气时无法使用。";
                 if (spell.Side == 0 && !SkipsStrategyPicker(spell.Id) &&
                     !Actors.Any(u => u.Active && (u.Data.Side >= 2) != (actor.Data.Side >= 2) && InCommandRange(actor,command,u.Position)))
@@ -77,7 +77,7 @@ internal sealed partial class BattleSession
                 break;
             case BattleCommandKind.Special:
                 if (SpecialMoveFor(actor) == null) return "无法施展绝招。";
-                if (actor.MP != actor.MaxMP && actor.MaxMP != 1 && combat.EquipmentEffect(actor.Data.PersonId,58) == null)
+                if (actor.MP != actor.MaxMP && actor.MaxMP != 1 && combat.EquipmentEffect(actor.Data.BattleId,58) == null)
                     return "MP未满";
                 if (SpecialMoveFor(actor) == SpecialMove.Intimidate ? NearbySpecialTargets(actor).Length == 0 :
                     !Actors.Any(u => u.Active && u.Data.Slot >= 35 && InCommandRange(actor,command,u.Position)))
@@ -99,7 +99,7 @@ internal sealed partial class BattleSession
             BattleCommandKind.Strategy when SkipsStrategyPicker(command.Id) => dest == actor.Position,
             BattleCommandKind.Strategy => OpeningCombat.InRange(EffectiveCastRange(actor,strategies[command.Id]),x,y,strategies[command.Id].Side == 1),
             BattleCommandKind.Special when SpecialMoveFor(actor) == SpecialMove.Intimidate => dest == actor.Position,
-            BattleCommandKind.Special => (actor.Status & 0x20) == 0 && OpeningCombat.InRange(combat.SpecialRange(actor.Data.PersonId),x,y),
+            BattleCommandKind.Special => (actor.Status & 0x20) == 0 && OpeningCombat.InRange(combat.SpecialRange(actor.Data.BattleId),x,y),
             _ => InRange(actor,dest)
         };
     }
@@ -112,7 +112,7 @@ internal sealed partial class BattleSession
                 if (InCommandRange(Selected,pendingCommand,(x,y))) yield return (x,y);
     }
 
-    public CommandResult UseCommand(Cell dest)
+    public CommandResult UseCommand(Cell dest,bool deferItem = false)
     {
         if (Selected is not { Available: true } actor || pendingCommand is not {} action || Input != PlayerInput.CommandTarget)
             return new(false,"当前无法下达命令。");
@@ -122,6 +122,7 @@ internal sealed partial class BattleSession
         string result;
         SpecialAttack? special = null;
         StrategyCast? cast = null;
+        Action? settleItem = null;
         string itemOutcome = "";
         switch (action.Kind)
         {
@@ -133,8 +134,15 @@ internal sealed partial class BattleSession
             case BattleCommandKind.Item:
                 if (!friendly) return new(false,"这是敌军部队。");
                 if (World.Inventory.Stacks.GetValueOrDefault(action.Id) < 1) return new(false,"没有可使用的道具。");
-                if (ItemGrowthRefusal(ItemType(action.Id),target) is {} refusal) return new(false,refusal);
-                string? effect = ApplyItem(action.Id,target);
+                int type = ItemType(action.Id);
+                if (ItemGrowthRefusal(type,target) is {} refusal) return new(false,refusal);
+                string? effect;
+                if (deferItem && type is >= 63 and <= 68)
+                {
+                    effect = ItemEffect(action.Id);
+                    settleItem = () => ApplyItem(action.Id,target);
+                }
+                else effect = ApplyItem(action.Id,target);
                 if (effect == null) return new(false,"该项能力已经达到100，不能再提升了。");
                 itemOutcome = effect;
                 World.Inventory.RemoveFirst(action.Id);
@@ -169,7 +177,7 @@ internal sealed partial class BattleSession
         pendingCommand = null;
         Input = PlayerInput.Command;
         return new(true,result,special,cast,action.Kind == BattleCommandKind.Item ? action.Id : null,itemOutcome,
-            HandoverItemId:action.Kind == BattleCommandKind.Handover ? action.Id : null);
+            HandoverItemId:action.Kind == BattleCommandKind.Handover ? action.Id : null,SettleItem:settleItem);
     }
 
     private static string? ItemGrowthRefusal(int type,BattleActor target)
@@ -185,7 +193,7 @@ internal sealed partial class BattleSession
 
     private string? ApplyItem(int id,BattleActor target)
     {
-        int pid = target.Data.PersonId, value = ItemValue(id), type = ItemType(id);
+        int pid = target.Data.BattleId, value = ItemValue(id), type = ItemType(id);
         if (type == 63) return $"兵力 +{combat.ChangeHealth(pid,value == 255 ? target.MaxHP : value)}";
         if (type == 64) return $"策略值 +{combat.ChangeMagic(pid,value == 255 ? target.MaxMP : value)}";
         if (type is >= 65 and <= 68)
@@ -198,13 +206,13 @@ internal sealed partial class BattleSession
             for (int i = 0; i < 5; i++)
             {
                 combat.AddStat(pid,i,2);
-                World.SetField(pid,9+i,Math.Min(100,combat.RawStat(pid,i)+2));
+                WriteLiveField(target,9+i,Math.Min(100,combat.RawStat(pid,i)+2));
             }
             return ItemEffect(id);
         }
         if (type == 75)
         {
-            int fruitCount = 0x55a400+pid;
+            int fruitCount = 0x55a400+target.Data.PersonId;
             World.Memory.Write(fruitCount,World.Memory.Read(fruitCount)+1,1);
             combat.AwardLevelFruit(pid,value);
             return ItemEffect(id);
@@ -212,7 +220,7 @@ internal sealed partial class BattleSession
         if (type == 76)
         {
             combat.ApplyPromotionVitals(pid);
-            World.SetField(pid,17,target.Data.ClassId+1);
+            World.SetField(target.Data.PersonId,17,target.Data.ClassId+1);
             return ItemEffect(id);
         }
         int stat = type switch { 70 => 0, 71 => 2, 72 => 1, 73 => 3, 74 => 4, _ => throw new InvalidOperationException() };

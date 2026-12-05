@@ -48,6 +48,6 @@ internal sealed partial class OpeningCombat
             _ => false
         };
         if (!formed || FormationMembers == null) return value;
-        return value + value*15*FormationMembers(unit.Deployment.PersonId)/100;
+        return value + value*15*FormationMembers(unit.Deployment.BattleId)/100;
     }
 }

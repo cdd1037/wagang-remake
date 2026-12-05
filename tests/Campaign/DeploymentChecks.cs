@@ -241,6 +241,19 @@ internal static class DeploymentChecks
             var restoredGuest = BattleSession.FromSave(directory,path).Actor(14);
             Check(restoredGuest.Level == 47 && restoredGuest.Data.ClassId == 8 && restoredGuest.Equipment(1) == 40 &&
                 restoredGuest.AiMode == 0,"the allied party member's class, gear and orders survive loading");
+
+            foreach (var (level,job) in new[] { (19,6),(20,7),(39,7),(40,8) })
+            {
+                pending.World.SetField(14,18,level);
+                var battle = await Enter(73,5);
+                foreach (var step in battle.Scene(battle.Events.Introduction,() => 0).Take(3)) battle.ApplyStep(step);
+                Check(battle.Actor(14).Data.ClassId == job,"S_36 assigns exactly one class at each tier boundary");
+            }
+            pending.World.SetField(14,16,255);
+            var guestBattle = await Enter(73,5);
+            guestBattle.World.SetField(14,23,255);
+            foreach (var step in guestBattle.Scene(guestBattle.Events.Introduction,() => 0).Take(3)) guestBattle.ApplyStep(step);
+            Check(guestBattle.Actor(14).Equipment(1) == 43,"S_36 equips the tournament guest after class assignment");
         }
         finally { File.Delete(path); }
         Console.WriteLine("Passed random deployment, pre-map transfers and post-map setup.");

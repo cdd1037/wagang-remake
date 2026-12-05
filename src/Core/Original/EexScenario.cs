@@ -21,7 +21,12 @@ internal sealed record EexScenario(int Number,byte[] Digest,EexSection[][] Scene
         byte[] digest = SHA256.HashData(data);
         if (cached != null && cached.Number == number && digest.AsSpan().SequenceEqual(cached.Digest)) return cached;
         using var reader = new BinaryReader(new MemoryStream(data,false));
-        try { return new(number,digest,EexSection.ReadFile(reader,routine)); }
+        try
+        {
+            var scenes = EexSection.ReadFile(reader,routine);
+            OriginalScenarioPatches.ApplyScriptPatches(number,scenes);
+            return new(number,digest,scenes);
+        }
         catch (IOException e) { throw new InvalidDataException($"{file}：{e.Message}",e); }
         catch (InvalidDataException e) { throw new InvalidDataException($"{file}：{e.Message}",e); }
     }
