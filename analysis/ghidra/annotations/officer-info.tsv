@@ -9,7 +9,7 @@ wagan.wa	0x43e572	function	SelectBattleUnitDisplayFrame	从战场单位的动作
 wagan.wa	0x44e313	comment		玩家选人状态下检查武将情报窗是否可见，可见时随悬停单位更新显示。	wagang-godot/docs/rules.md
 wagan.wa	0x44e526	comment		玩家选人循环的右键分支从格子查单位，可对已行动部队查看情报。	wagang-godot/docs/rules.md
 wagan.wa	0x45d7af	function	OpenSortieCandidateInfo	从出征候选项取当前人物号，经 0x479795 显示情报并激活窗口。该入口没有把候选列表传给情报窗，翻人由情报窗的共用名单决定。	wagang-godot/docs/rules.md
-wagan.wa	0x46146f	function	DrawOfficerStatusBar	按主值、对照值、上限和样式画条；能力升降时用两层颜色显示战场与基础数值，经验 0xFF 可显示 MAX。	wagang-godot/docs/rules.md
+wagan.wa	0x46146f	function	DrawOfficerStatusBar	按主值、对照值、上限和样式拉伸 Kao 的 8×8 图块。武将 HP、MP、经验的正常样式分别用偏移 0x80、0x40、0x140，填色从左按比例取整。文字用微软雅黑 9 pt、字重 400，以 %3d/%3d 加尾空格右对齐，绿、粉填色内裁剪为白字，黄填色内为黑字。能力条可用两层颜色，经验 0xFF 显示满条和 MAX。	analysis/ghidra/UI.md#武将情报的字体换行和状态条
 wagan.wa	0x461ef3	function	FormatEquipmentEffectText	为宝物或辅助类物品取效果名称，并按效果码与数值选后缀。	wagang-godot/docs/rules.md
 wagan.wa	0x462005	function	FormatItemPrimaryEffect	格式化物品第一行效果。按类别显示攻击、精神或防御的等级加值，其余走效果名与数值格式化。	wagang-godot/docs/rules.md
 wagan.wa	0x462174	function	FormatItemSecondaryEffect	生成物品详情的第二行效果。宝物可显示特殊效果，普通物品为空。	wagang-godot/docs/rules.md
@@ -23,6 +23,7 @@ wagan.wa	0x46f9ba	function	PositionDetailWindowAtCursor	读取系统鼠标屏幕
 wagan.wa	0x46fa85	function	FillStrategyDetailDialog	填写模板 285 的名称、图标、效果、MP 消耗、可选范围和影响范围，以及 Fhua 的策略说明。	wagang-godot/docs/rules.md
 wagan.wa	0x47008d	function	ShowStrategyDetailById	检查策略编号低于 0x44 后进入策略详情。	wagang-godot/docs/rules.md
 wagan.wa	0x4700c4	function	ShowItemDetailById	检查物品编号低于 0x68，并将等级、经验传入物品详情。	wagang-godot/docs/rules.md
+wagan.wa	0x472000	comment		主窗收到 WM_DRAWITEM 后经 0x471FDE 进入。控件类型 0x65 为页签，使用系统按钮底色和按顶层客户区定位的花纹，再绘制居中的标题。选中页签的外轮廓与内容区衔接由 SysTabControl32 绘制。	game/wagan.wa#0x472000
 wagan.wa	0x472840	function	ReadBattleUnitCurrentMpByte	读单位 +0x14 后仅保留低八位。0x4795A3 据此画武将情报的当前策略值；0x42060F 同样用于避免 AI 在自身策略值已满时施放暗鬼。Godot 的两个相应路径亦做 0xFF 掩码。	wagang-godot/docs/rules.md
 wagan.wa	0x4768c0	function	BuildPartyOfficerInfoList	按人物编号建立我军名单，供剧情中的上一武将、下一武将切换使用。	wagang-godot/docs/rules.md
 wagan.wa	0x476987	function	FillOfficerMovementStat	填能力页的机动。战场机动力升降可显示 ±2，本页数值不扣除麻痹造成的实际移动限制。	wagang-godot/docs/rules.md
@@ -53,7 +54,7 @@ wagan.wa	0x478af0	comment		从中毒补丁接回共享状态行栈帧，查单�
 wagan.wa	0x478f7b	function	InitializeOfficerInfoPages	初始化模板 166 的分页控件和四个子页，并完成初次刷新。	wagang-godot/docs/rules.md
 wagan.wa	0x4790da	function	SelectOfficerInfoPage	更新当前页并切换子窗。原页可见且选择改变时请求一次 SE00。	wagang-godot/docs/rules.md
 wagan.wa	0x479164	function	OfficerInfoDialogProc	武将情报主窗消息处理，包含初始化、上一或下一武将、确定、页签切换和按钮 100。	wagang-godot/docs/rules.md
-wagan.wa	0x4794a2	function	PaintOfficerHpMpExpBars	绘制主区兵力、策略值和经验条。中毒改变兵力条颜色，穷计改变策略值条颜色。	wagang-godot/docs/rules.md
+wagan.wa	0x4794a2	function	PaintOfficerHpMpExpBars	按控件 ID 1376、1380、1381 绘制 HP、MP、经验。取实际客户区矩形交给 0x46146F，居中右对齐绘字。中毒 HP、穷计 MP 用粉条，经验上限 100。	analysis/ghidra/UI.md#武将情报的字体换行和状态条
 wagan.wa	0x479728	function	ShowOfficerInfoForPerson	按人物号显示非模态情报窗，已打开时复用同一窗口，显示前刷新人物并检查场景和成员资格。	wagang-godot/docs/rules.md
 wagan.wa	0x479795	function	OpenOfficerInfoFromCurrentRoster	战斗模式先重建玩家侧名单并查人物，未命中再用另一侧名单。非战斗只在现有名单查找。两路都将查得索引写入 0x4B7504 并开窗，入口未自行建立单人名单；剧情单人回退另走 0x4799B0。	wagang-godot/docs/rules.md
 wagan.wa	0x47980d	function	BuildBattleOfficerInfoList	遍历全部 115 槽并筛状态 2 的单位。参数非零取 0x406710 判为玩家侧的槽，零取其余槽。取人物号后按升序插入浏览名单。	wagang-godot/docs/rules.md

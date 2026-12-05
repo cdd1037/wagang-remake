@@ -17,7 +17,9 @@ internal partial class OfficerWindow : Window
     private OfficerReading officer = null!;
     private DialogLayout layout = null!, pageLayout = null!;
     private Button previous = null!, next = null!;
+    private Control tabPanel = null!;
     private readonly Button[] tabs = new Button[4];
+    private const int TabRowHeight = 21;
     private int page;
     private readonly Dictionary<(string,int),Texture2D?> art = [];
     private static readonly string[] Stats = ["攻击","防御","精神","反应","士气"];
@@ -112,17 +114,82 @@ internal partial class OfficerWindow : Window
         layout.Text(1445,skill.Text,true);
         if (actor.World.Field(id,16) == 0)
             layout.Text(1486,$"出阵数  {actor.World.Field(id,14)}  撤退数  {actor.World.Field(id,15)}",align:HorizontalAlignment.Center);
-        layout.Frame(new(91,25,100,169));
-        string[] names = ["能力","装备","策略","兵种"];
-        for (int i=0;i<4;i++)
-        {
-            int selected = i;
-            tabs[i] = layout.Place(new(0,0,49,10),new Button { Text = names[i], ToggleMode = true });
-            tabs[i].Pressed += () => { page = selected; FillPage(); };
-        }
+        CreateTabs();
         pageLayout = null!;
         FillPage();
         if (!Visible) this.PopupCenteredOnOwner();
+    }
+
+    private void CreateTabs()
+    {
+        tabPanel = layout.Place(layout.Bounds(1029),new Control { MouseFilter = Control.MouseFilterEnum.Ignore });
+        var highlight = Color.Color8(229,228,226);
+        var bevel = Color.Color8(185,183,180);
+        var shadow = Color.Color8(122,120,118);
+        tabPanel.Draw += () =>
+        {
+            var selected = tabs[page];
+            var end = tabPanel.Size-Vector2.One;
+            const int top = TabRowHeight*2;
+            tabPanel.DrawLine(new(0,top),new(0,end.Y),highlight);
+            tabPanel.DrawPolyline([new(0,end.Y),end,new(end.X,top)],shadow);
+            if (selected.Position.X > 0)
+                tabPanel.DrawLine(new(0,top),new(selected.Position.X,top),highlight);
+            if (selected.Position.X+selected.Size.X < end.X)
+                tabPanel.DrawLine(new(selected.Position.X+selected.Size.X,top),new(end.X,top),highlight);
+
+            foreach (var tab in tabs)
+            {
+                var start = tab.Position;
+                var edge = start+tab.Size-Vector2.One;
+                tabPanel.DrawPolyline([new(start.X,edge.Y),new(start.X,start.Y+1),
+                    new(start.X+1,start.Y),new(edge.X-1,start.Y)],highlight);
+                tabPanel.DrawLine(new(edge.X-1,start.Y+1),new(edge.X-1,edge.Y),bevel);
+                tabPanel.DrawLine(new(edge.X,start.Y+1),edge,shadow);
+                if (tab != selected)
+                    tabPanel.DrawLine(new(start.X+1,edge.Y),new(edge.X-1,edge.Y),highlight);
+            }
+        };
+
+        // Draw the edges on the panel so the paper pattern continues through each tab.
+        var face = new StyleBoxEmpty();
+        var focus = new StyleBoxFlat { DrawCenter = false, BorderWidthTop = 1, BorderColor = bevel };
+        string[] names = ["能力","装备","策略","兵种"];
+        for (int i=0;i<4;i++)
+        {
+            int index = i;
+            var tab = tabs[i] = new Button { Text = names[i], ToggleMode = true };
+            tab.AddThemeStyleboxOverride("normal",face);
+            tab.AddThemeStyleboxOverride("hover",face);
+            tab.AddThemeStyleboxOverride("pressed",face);
+            tab.AddThemeStyleboxOverride("hover_pressed",face);
+            tab.AddThemeStyleboxOverride("focus",focus);
+            tabPanel.AddChild(tab);
+            tab.Pressed += () =>
+            {
+                if (page == index) { tab.SetPressedNoSignal(true); return; }
+                page = index;
+                FillPage();
+            };
+        }
+    }
+
+    private void PositionTabs()
+    {
+        float midpoint = Mathf.Floor(tabPanel.Size.X/2);
+        for (int i=0;i<tabs.Length;i++)
+        {
+            var tab = tabs[i];
+            bool selected = i == page;
+            int rowTop = i/2 == page/2 ? TabRowHeight : 0;
+            float inset = selected ? 0 : 1;
+            float left = i%2 == 0 ? inset : midpoint;
+            float right = i%2 == 0 ? midpoint : tabPanel.Size.X-inset;
+            tab.Position = new(left,rowTop+(selected ? 0 : 1));
+            tab.Size = new(right-left,TabRowHeight+(selected ? 1 : -1));
+            tab.SetPressedNoSignal(selected);
+        }
+        tabPanel.QueueRedraw();
     }
 
     private void FillPage()
@@ -131,12 +198,7 @@ internal partial class OfficerWindow : Window
         int[] templates = [178,179,200,284];
         pageLayout = chrome.Layout(templates[page]);
         layout.Place(new(92,28,96,154),pageLayout);
-        for (int i=0;i<4;i++)
-        {
-            bool activeRow = i/2 == page/2;
-            tabs[i].Position = (new Vector2(92+i%2*49,activeRow ? 14 : 4)*DialogLayout.Unit).Round();
-            tabs[i].SetPressedNoSignal(i == page);
-        }
+        PositionTabs();
         int cls = officer.ClassId;
         switch (page)
         {

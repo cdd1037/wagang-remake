@@ -109,6 +109,18 @@
 
 原版主窗口在 `0x4752D1`、战场缩小图在 `0x45FC90` 注册窗口类，两处均加载图标 137。武将、部队一览、道具、设置等窗口走 RT_DIALOG 的系统对话框类。在 Windows 用原资源创建模板 166、167、186、236、242、282、285、325、333、335、337–341、348 和 KANKYOU 的对话框。17 个模板的 WM_GETICON（SMALL、BIG、SMALL2）和窗口类的大小图标句柄均为零；数据已标到各自的 `UiDlg` 模板地址。模板 339、340、348 中的 137 号图标属于客户区静态控件。
 
+### 武将情报的字体、换行和状态条
+
+模板 166 用微软雅黑 9 pt。主窗 `0x479164` 经 `0x4715BA` 分派组框标题与静态文字，`0x471411` 用 `CreateFontA` 显式请求同字体、字重 400、高度 `-MulDiv(9, LOGPIXELSY, 72)`。列传和技能说明分别写入 1446、1445，用 `DrawTextExA(DT_WORDBREAK)` 在控件客户区换行。96 DPI 原资源实测列传外框宽 193、客户区宽 191 像素，技能说明客户区宽 173 像素。对 `Fhua[922]` 将字体和绘制参数固定，仅把宽度从 191 加到 193，第二行末从「群雄」变为「群雄四」。重制也请求微软雅黑，使用 Godot 的 `WordSmart`，Godot 运行时的列传外框实测宽 192 逻辑像素，正文标签使用同一宽度。[模板](annotations/ui-resources.tsv#L24) · [界面布局](../../src/Game/Interface/DialogLayout.cs#L58) · [重制列传](../../src/Game/Interface/OfficerWindow.cs#L107)
+
+`0x4794A2` 按控件 ID 1376、1380、1381 取 HP、MP、经验，交给 `0x46146F`。96 DPI 时 HP、MP 的控件外框各为 100×17，实际绘制客户区为 98×15 像素。经验条相应为 60×17 和 58×15 像素。底色取 `COLOR_BTNFACE`，将 `Kao.wa` 中 8×8 图块拉伸到填充矩形，宽度按 `当前值 × 客户区宽 / 上限` 取整。正常 HP 用偏移 `0x80` 的绿条，MP 用 `0x40` 的黄条，经验、中毒 HP 和穷计 MP 用 `0x140` 的粉条。经验上限为 100，原始值为 `0xFF` 时显示满条和 `MAX`。[状态条标注](annotations/officer-info.tsv)
+
+条上数字也是雅黑 9 pt、字重 400。原版以 `%3d/%3d ` 排版，右对齐、垂直居中。在同一位置按区域裁剪绘字，绿、粉填充内画白字，黄填充内画黑字，未填充区用系统窗口文字色。重制已使用相同图块及绿、粉填充内的白字裁剪，条的绘制使用控件外框、半透明白底和未填空格的数字串。[重制量条](../../src/Game/Interface/DialogLayout.cs#L104) · [图块读取](../../src/Game/Interface/BattleChromeArt.cs#L108)
+
+### 页签、装备与列表
+
+模板 166 的控件 1029 是双排页签，样式 `0x5000A200` 含 `TCS_MULTILINE`、`TCS_OWNERDRAWFIXED` 和 `TCS_FOCUSNEVER`。`0x479164` 经 `0x471FDE` 交给 `0x472000` 绘制标题和底纹。页签轮廓及内容区边框由系统控件处理。重制按模板矩形布置两排页签，以浅色勾勒上缘和左缘，右缘加深。选中页签所在排贴近内容区，边框在选中页签下方留口，底纹连续透出。[原版模板](annotations/ui-resources.tsv#L28) · [Win32 页签样式](https://learn.microsoft.com/en-us/windows/win32/controls/tab-control-styles)
+
 武将情报的装备子页有三个入口。模板 179 的 `OfficerEquipmentPageDialogProc` 分派鼠标消息，`UpdateOfficerEquipmentHover` 切换悬停槽，`PaintOfficerEquipmentHover` 绘制名称。命中框从名称左上角延伸至效果文字右下角，空槽也能命中。窗口仅重绘前后两栏的名称，使用系统选中色和对齐到客户区原点的 48×48 花纹。左右键释放均可查看已装备物品。[装备页标注](annotations/officer-info.tsv)
 
 武将情报策略子页使用模板 200 的列表控件 1313，带外框。`0x4654E1` 将「策略名」左对齐、「MP」右对齐，列宽由 `0x465453` 测量的样本文字按比例分配。`0x4649AF` 将交替底纹和列线画到列表底部，策略数量少时空白区仍有底纹。重制策略页使用共用的报表边框与条纹，空白底纹由绘制回调补齐。[策略页标注](annotations/officer-info.tsv#L17) · [控件模板](annotations/ui-resources.tsv#L151)
