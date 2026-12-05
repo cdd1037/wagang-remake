@@ -39,9 +39,9 @@ wagan.wa	0x44af9c	comment		我军和敌军阶段横幅停留后逐槽清行动�
 wagan.wa	0x44c601	function	PollBattleScenarioEvents	入口从 0x410990 缓存读取器的节数 [R+0x24] 作为本次轮询上限。每次以参数 0 调用 0x4180C1，再经 0x47EAC4 处理一条待处理窗口消息。0x44F7B0 读到 [R+8] 为零时立刻返回，否则继续至次数上限。	wagang-godot/docs/eex.md
 wagan.wa	0x44c638	comment		常规战场检查点的剧本调用点。0x44C601 用入口缓存的节数限制迭代；此处忽略 0x4180C1 的返回码，窗口消息处理后才用读取器偏移决定是否继续。	wagang-godot/docs/eex.md
 wagan.wa	0x44c658	function	LatchDefaultBattleVictory	战斗状态为零时，在槽 35 至 115（含）找状态 3 或 4 的指定主将。未找到便以 0x44C8E6 的筛选值 5 检查是否还有颜色 2 或 3 的在场单位。任一胜利条件成立时，0x44F840 将事件槽 5 置 1；战斗状态已非零时直接返回 1。剧本 0x42 再读取事件槽 5 作测试。	wagang-godot/docs/eex.md
-wagan.wa	0x44c732	comment		扫到新入场敌军时直接返回 0，保留已经写入的事件槽 5。条件 0x42 使用 0x411D77 的事件槽读值；隔离执行在清空敌军后再加 14 名援军，仍返回条件真。	docs/reward-events.md#唐璧来援前的胜利判定
+wagan.wa	0x44c732	comment		扫到新入场敌军时直接返回 0，保留已经写入的事件槽 5。条件 0x42 使用 0x411D77 的事件槽读值；隔离执行在清空敌军后再加 14 名援军，仍返回条件真。	docs/reward-events.md#胜负条件与跨关旗标
 wagan.wa	0x44c74d	function	LatchDefaultBattleDefeat	战斗状态为零时，在槽 0 至 35（含）找状态 3 或 4 的指定保护人物。若槽 0 人物号为零，检查槽 0 至 15 是否还存在状态 1 或 2 的单位；否则以筛选值 0 检查是否还有颜色 0 的在场单位。触发败北时由 0x44F880 将事件槽 6 置 1；状态已非零时直接返回 1。剧本 0x43 再读取事件槽 6 作测试。	wagang-godot/docs/eex.md
-wagan.wa	0x44c7a8	comment		指定保护人物的槽状态必须是 3 或 4，0x44C7FB 才能写 EV[6]。隔离执行以 S_44 保护人物管毅为例，在场状态 2、HP 为零时 EV[6] 仍为零。改成状态 3 或 4 即写 1。	docs/reward-events.md#默认败北抢占秦王退场
+wagan.wa	0x44c7a8	comment		指定保护人物的槽状态必须是 3 或 4，0x44C7FB 才能写 EV[6]。隔离执行以 S_44 保护人物管毅为例，在场状态 2、HP 为零时 EV[6] 仍为零。改成状态 3 或 4 即写 1。	docs/reward-events.md#胜负条件与跨关旗标
 wagan.wa	0x44cc03	function	RemoveOnMapUnitsAtZeroHp	顺序扫描 115 个槽，对仍在场且 HP 为零的单位调用撤退流程。 上界为 0x73，先查在场状态再查兵力，归零才进入撤退路径。	wagang-godot/docs/rules.md
 wagan.wa	0x44df61	function	ApplyPhasePoisonDamage	遍历指定阵营的中毒单位，按最大 HP 计算毒伤，扣除后至少保留 1 HP。 中毒伤害先按最大 HP 整除并保底为 1，再比较当前 HP；致死的扣减改为保留 1 HP。	wagang-godot/docs/rules.md
 wagan.wa	0x44dff1	comment		敌方槽且人物编号小于 210 时毒伤按最大 HP 除以 10；其他单位除以 5。 0x4E0077 对槽号 ≥35 且人物号 <210 选择除数 10，其余分支选 5；商为零时紧接着取最低伤害 1。	wagang-godot/docs/rules.md
@@ -71,7 +71,7 @@ wagan.wa	0x44edd2	comment		常规我军阶段起始。阶段字段 +0x10 已写 
 wagan.wa	0x44ee04	comment		我军阶段按槽 0 至 34，逐个调用状态恢复及能力衰减；友军槽也在该轮处理。 连续调用 0x43C7D6 和 0x43C975，再跳回槽位循环。	wagang-godot/docs/rules.md
 wagan.wa	0x44ee15	comment		我军阶段开始清除敌人槽 35 至 114 的怀恨攻击计数，随后重置槽 0 至 34 的战备使用标志。 0x4D0D0E 返回后从 EDX=0 到 0x23 之前，逐字节清 [0x55AF00+EDX]。	wagang-godot/docs/rules.md
 wagan.wa	0x44ee2c	comment		对敌方组推进暗杀倒数，再处理我军组毒伤，最后逐个结算其地形和装备回复。 先调用 0x4364C6，再调用 0x44DF61，后续回复循环从槽零开始。	wagang-godot/docs/rules.md
-wagan.wa	0x44eeff	comment		主循环将零基回合数与上限比较，达到上限便调用 0x44EF0E 显示超时提示，优先撤退人物 0，0x44EFA3 写结果 3。发行 S_37 没有剧本 0x43 条件，此处仍执行。	docs/reward-events.md#回合超时与撤退
+wagan.wa	0x44eeff	comment		主循环将零基回合数与上限比较，达到上限便调用 0x44EF0E 显示超时提示，优先撤退人物 0，0x44EFA3 写结果 3。发行 S_37 没有剧本 0x43 条件，此处仍执行。	docs/reward-events.md#胜负条件与跨关旗标
 wagan.wa	0x44f0c7	comment		战斗初始化路径中的剧本轮询。仅当战斗状态字节 +1 与入口保存的 [0x497738] 值均为零时进入循环；每次调用前要求 [R+8] 非零，调用后处理一条待处理窗口消息，无节数上限。	wagang-godot/docs/eex.md
 wagan.wa	0x44f7b0	function	GetScenarioReaderByteOffset	返回读取器 +8 的四字节偏移。常规战场检查点在每次调用后读取此值；战斗初始化的轮询在每次调用前读取。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x45b5fe	function	PollScenarioAfterUnitCommand	顶层 0x44E460 在单位命令成功和取消后都调用。战场状态为 0 且该单位仍为状态 2 时，0x45B6BB 将人物号及当前 X/Y 写入剧本寄存器 3，再于 0x45B6C5 轮询事件。两项门槛均不涉及本次命令的成功位；取消命令窗已还原坐标，此处读还原后的格。	wagang-godot/docs/rules.md

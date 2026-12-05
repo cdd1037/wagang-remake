@@ -1,6 +1,6 @@
 program	va	kind	name	comment	source
-wagan.wa	0x4101d8	comment		每个条件均成立的事件节在此用正文游标覆盖同一候选记录，扫描完再恢复最后一次记录。S_22.wagan 中后置的全歼胜利节可能抢在同轮落点拾取前，随后切场跳过墨阳剑和旗标 23。	docs/reward-events.md#第二十三战的秘藏被胜利切场跳过
-wagan.wa	0x410763	comment		普通指令返回后检查本段结束状态，未结束便继续读取。0x0E 返回普通成功；0x0D 从 0x410733 置延迟切场标记后也回到此处。发行战场可在两种指令后写尾部旗标或整型变量。	docs/reward-events.md#败北指令后的旗标漏写
+wagan.wa	0x4101d8	comment		每个条件均成立的事件节在此用正文游标覆盖同一候选记录，扫描完再恢复最后一次记录。S_22.wagan 中后置的全歼胜利节可能抢在同轮落点拾取前，随后切场跳过墨阳剑和旗标 23。	docs/reward-events.md#击破退场与切场
+wagan.wa	0x410763	comment		普通指令返回后检查本段结束状态，未结束便继续读取。0x0E 返回普通成功；0x0D 从 0x410733 置延迟切场标记后也回到此处。发行战场可在两种指令后写尾部旗标或整型变量。	docs/reward-events.md#胜负条件与跨关旗标
 wagan.wa	0x403340	function	ArmEngineTickTimer	将调用方的计时器指针和拍数传给 0x42C45F。战场攻击和单挑直接传拍数，剧本延时经 0x42C4CB 先翻倍。	wagang-godot/docs/duel.md
 wagan.wa	0x40fba9	function	SeekScenarioSectionHeader	从当前场景头开始，读取节数，对之前每节取长度并跳过，兼容 +0x34 非零时的附加字。传入第 0 节时停在节数之后。	wagang-godot/docs/eex.md
 wagan.wa	0x40fc1a	function	RestoreScenarioReaderPosition	将传入位置记录的五个 dword 复制到读取器 +4 至 +0x17。0x4100A1 扫完所有条件后恢复最后一次满足条件的位置。	wagang-godot/docs/eex.md
@@ -16,7 +16,7 @@ wagan.wa	0x4103d6	comment		类型 1 的值在已有 DDE 会话时传给 DdeClien
 wagan.wa	0x4105a8	function	RunScenarioBlock	执行剧本块。处理函数返回 2 时将先前预读的指令号和当前深度写入 +0x10、+0x14，读指针已越过指令。重入时逐层重建至保存深度，局部 IF 结果重置为真，延后切场、结束文件标志重置为零。	wagang-godot/docs/eex.md
 wagan.wa	0x410746	comment		状态 8（剧本中止）立即返回块结果 5；嵌套 IF 子块的结果 5 经 0x4106DB→0x4106EC 分派至 0x41071D，继续向外返回 5。未经过 0x41076D 的 END 切场分支。R_17.wagan 0x1ECB 位于多层 IF，继承已设置的旗标 180 并留在同一场景，下一次由选节器重选。	wagang-godot/docs/eex.md
 wagan.wa	0x41076d	comment		块遇 END 时先处理本层切场请求，仍有下一场景则返回 3；没有切场才检查 0x11 的结束文件标志。S_09.wagan:0x12B7D 与 0x1393D 的相邻指令会进入场景 2。当前 .NET 这两条战斗胜利路径也执行场景 2。	src/Core/Rules/Scripting/BattleScript.cs
-wagan.wa	0x4107c0	comment		0x0D 后遇 END，场景号加一仍小于总数时返回 3，剧本保持活跃。用 S_24 的 0x77F3、S_35 的 0x47CD、S_44 的 0x5317 隔离执行均进场景 1，原版战斗结果保持 0；.NET 战前段误作过关。	docs/reward-events.md#战前过渡被当成胜利
+wagan.wa	0x4107c0	comment		0x0D 后遇 END，场景号加一仍小于总数时返回 3，剧本保持活跃。用 S_24 的 0x77F3、S_35 的 0x47CD、S_44 的 0x5317 隔离执行均进场景 1，原版战斗结果保持 0；.NET 战前段误作过关。	docs/reward-events.md#胜负条件与跨关旗标
 wagan.wa	0x47908c	comment		0x0A 在清 256 个普通旗标后到此处。清除 0x569F00 的 115 个暗杀倒数字节，保留 0x569F73 的施术者槽。0x4790A2 清 0x55AC06 的字，回 0x415B01 把 0x55E9D4 设为 1。	game/wagan.wa
 wagan.wa	0x41084e	function	RunOrSkipScenarioChild	新块读取 u16 长度，在假条件时跳过。恢复已有深度时不读长度，直接进入块执行器。顶层在首次进入时置 +0x2C，仅在块返回值不为 2 时清零。读取器不活动时直接返回 4。	wagang-godot/docs/eex.md
 wagan.wa	0x4108d6	comment		顶层块在任一非挂起结果后清读取器 +0x2C 运行标志。在 R_17.wagan 的 0x1EAF 等待中，结果 2 越过清位并原地恢复；之后完成 0x1ECB 中止时结果 5 到此清位。两次均未推进场景，但 0x4100A1 下次轮询对前者继续原位置、对后者重新选节。	wagang-godot/docs/eex.md

@@ -26,11 +26,11 @@ wagan.wa	0x4182a4	function	ResumeStoryScriptWhenActorsIdle	扫描 128 个剧情�
 wagan.wa	0x41856a	function	BuildSortieCandidateList	汇集强制武将与可选武将。最大人数至少为强制人数，两者相等时跳过选择窗口；候选人在排除名单和当前名单中去重。	wagang-godot/docs/rules.md
 wagan.wa	0x4187eb	comment		0x41856A 的统一名单输出段：读取候选或对话框返回的连续人物记录指针，逐项取人物号写入 0x48B350，遇空指针写结束值 0xFFFF。	wagang-godot/docs/rules.md
 wagan.wa	0x41885a	function	GetTrimmedSortieLevelAverage	按出征的人物等级排序，首尾各剔除人数的四分之一（取整），其余取整数平均，作为生成单位等级的基础。	wagang-godot/docs/rules.md
-wagan.wa	0x418876	comment		扫描出战名单直到 FFFF，再排序并裁去首尾四分之一。R_40 四旗的 16 人向量实测均级为 50；使用前 15 人的对照为 51。	docs/reward-events.md#r_40-的扩展出战名单使-s_40-建场失败
-wagan.wa	0x44cd0f	comment		正常构造战场时扫描最终的部署记录。S_40 两个受控分支只显式写我军槽 0 至 13 的坐标，槽 14 在隔离执行中沿用 S_39 的 (35,22) 并请求初始化。友军输入另由 0x46 覆盖名单较长时的记录 15。	docs/reward-events.md#r_40-的扩展出战名单使-s_40-建场失败
-wagan.wa	0x412291	comment		0x44 重置部署记录的人物和标志，保留 +4、+5 坐标字节。0x41023C 和 0x410273 的剧本缓冲更换同样保留部署表，因此 S_39 槽 14 的坐标可沿用至 S_40。	docs/reward-events.md#r_40-的扩展出战名单使-s_40-建场失败
-wagan.wa	0x412603	comment		0x46 从部署记录 15 开始登记友军。S_40 的发行指令 0x5B 将人物 120 写入记录 15，覆盖 16 人出征名单经 0x44 复制进来的第十六人。计算敌友等级仍读原出征名单。	docs/reward-events.md#r_40-的扩展出战名单使-s_40-建场失败
-wagan.wa	0x4127c1	comment		友军 0x46 的人物为 FFFF 时跳过写入，保留旧记录。S_23 的 0x8B3 在记录 33 留空，前一条 0x48F 写入的伍云召仍在。旗 828、829 均置时，出征名单也有伍云召，建场扫描分别请求初始化我军和友军。	docs/reward-events.md#r_23-的我军与友军名单重复
+wagan.wa	0x418876	comment		扫描出战名单直到 FFFF，再排序并裁去首尾四分之一。R_40 四旗的 16 人向量实测均级为 50；使用前 15 人的对照为 51。	docs/reward-events.md#部署与撤退事件
+wagan.wa	0x44cd0f	comment		正常构造战场时扫描最终的部署记录。S_40 两个受控分支只显式写我军槽 0 至 13 的坐标，槽 14 在隔离执行中沿用 S_39 的 (35,22) 并请求初始化。友军输入另由 0x46 覆盖名单较长时的记录 15。	docs/reward-events.md#部署与撤退事件
+wagan.wa	0x412291	comment		0x44 重置部署记录的人物和标志，保留 +4、+5 坐标字节。0x41023C 和 0x410273 的剧本缓冲更换同样保留部署表，因此 S_39 槽 14 的坐标可沿用至 S_40。	docs/reward-events.md#部署与撤退事件
+wagan.wa	0x412603	comment		0x46 从部署记录 15 开始登记友军。S_40 的发行指令 0x5B 将人物 120 写入记录 15，覆盖 16 人出征名单经 0x44 复制进来的第十六人。计算敌友等级仍读原出征名单。	docs/reward-events.md#部署与撤退事件
+wagan.wa	0x4127c1	comment		友军 0x46 的人物为 FFFF 时跳过写入，保留旧记录。S_23 的 0x8B3 在记录 33 留空，前一条 0x48F 写入的伍云召仍在。旗 828、829 均置时，出征名单也有伍云召，建场扫描分别请求初始化我军和友军。	docs/reward-events.md#部署与撤退事件
 wagan.wa	0x418c00	function	PeekNextScenarioOpcode	用 0x40FD9B 查看当前游标处的 u16。0x4134A0 在读完本条移动参数后直接比较 0x32，中间有其他指令即结束本组。	wagang-godot/docs/eex.md
 wagan.wa	0x418dd0	function	GetDeploymentRecord	部署记录寻址为 this + 0x2044 + 64 × 索引。剧本维护 115 条，记录内 +4、+5 为坐标。	wagang-godot/docs/rules.md
 wagan.wa	0x41a284	function	ReadNiuniuSettingByte	按偏移读取 Niuniu.wa 的设置字节。花色读取传入 0x6b，标题图选择也使用偏移 0。	wagang-godot/docs/gfx.md
@@ -109,7 +109,7 @@ wagan.wa	0x4331be	function	ShowStoryPortrait	寻找空头像槽，写入人物�
 wagan.wa	0x43327a	function	ResetStoryPortraitAndCaptionState	清除剧情头像及旁白位置、底带的绘制状态，下一次旁白重新压暗底带。	wagang-godot/game/src/story/story_stage.gd
 wagan.wa	0x433310	function	EnterStoryPortraitScene	进入模式 1 时重置头像及旁白状态，并重绘场景视图。	wagang-godot/game/src/story/story_stage.gd
 wagan.wa	0x43f040	function	FindFreeDeploymentCell	先检查指定格，再依北、东、南、西取第一个未占用且基础兵种地形允许的邻格。未找到时扫描全图，取曼哈顿距离最小的可用格。更新用严格小于，等距时保留先扫描到的格。S_27 的妖风经 0x55 重返战场时复用此入口。	docs/battle-rules.md#武将异术
-wagan.wa	0x43f139	comment		依序取四邻格。S_00 尚师徒援军先要求 (16,0)，该格被管毅占用时北侧出界，下一候选 (17,0) 可入场。它占位后，随后显现的尚师徒从 (17,0) 让到 (18,0)。	docs/reward-events.md#首战尚师徒援军的落点
+wagan.wa	0x43f139	comment		依序取四邻格。S_00 尚师徒援军先要求 (16,0)，该格被管毅占用时北侧出界，下一候选 (17,0) 可入场。它占位后，随后显现的尚师徒从 (17,0) 让到 (18,0)。	docs/reward-events.md#部署与撤退事件
 wagan.wa	0x43f11f	comment		指定格无法使用后的四邻遍历，0x4359F5 按表顺序返回北、东、南、西。0x435884 排除已占用格，0x443070 查基础兵种地形移动消耗。S_27.wagan:0x15D82 指定 (7,12)，若该格和北邻均被占用，则先试东邻。	docs/battle-rules.md#武将异术
 wagan.wa	0x44201b	function	AnimateSingleBattleWalkStep	按移动速度设置和兵种族确定一格的动画步长，单格宽度 48，行进中途切换步态。	wagang-godot/game/src/core/settings.gd
 wagan.wa	0x44274c	function	InitializeBattleUnitFromDeployment	以人物、部署标志和坐标初始化单位。设置阵营、朝向、站位、满 HP/MP、六项中性增减益及状态。普通参战累加己方人物出场数。	wagang-godot/docs/rules.md

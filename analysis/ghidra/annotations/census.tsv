@@ -9,10 +9,10 @@ wagan.wa	0x45e3f9	function	PaintSortieSortButtons	还原排序栏底图，并按
 wagan.wa	0x465d46	label	PopulateStrategyListTail	补丁续段沿用原策略窗栈帧。扫描 0 至 67 的策略并按习得位填名单，最后刷新数值和剩余 MP，并用共用的菜单定位函数调整窗口与控件。	analysis/ghidra/Coverage.md#重制相关的入口和已验证差异
 wagan.wa	0x465ff9	function	SizeAndPlaceUnitCommandList	由首行尺寸和条目数计算命令列表大小，至少预留五行，超过 400 像素的列表启用纵向滚动。优先在单位旁朝画面中间展开，纵向位置限制在视口内。	analysis/ghidra/Coverage.md#重制相关的入口和已验证差异
 wagan.wa	0x4715ba	function	PaintOriginalDialogControl	按 Win32 控件类别与样式分派按钮、静态图标和文本绘制。静态文本继续应用当前对话框皮肤与对齐标记。	analysis/ghidra/Coverage.md#重制相关的入口和已验证差异
-wagan.wa	0x4418b2	comment		退场收尾立即扫描全部 115 槽。若某槽目标是刚撤退者、且 AI 模式为 0 或 4，先将目标槽写为 0xFF，再改为模式 1。没有在场和兵力筛选，隐藏待揭示者同样改令。	docs/reward-events.md#目标退场时立即解除追踪
-wagan.wa	0x44193b	comment		这里先清目标槽再把模式 0 或 4 改为主动模式 1。S_06「武魁逃走（一）」中人物 426 至 429 追踪武魁，武魁先离场时原版已有可命中的改令对象。四名随从随即也离场，该段的旗标 18 照常处理。	docs/reward-events.md#目标退场时立即解除追踪
-wagan.wa	0x443140	function	WriteObjectByteAtOffsetEight	将实参低字节写至对象 +8。0x441952 清追踪目标槽，0x45A7A7 写剧本追踪目标，0x41B9FF 用于全局记录。	docs/reward-events.md#目标退场时立即解除追踪
-wagan.wa	0x442669	function	WriteBattleUnitAiMode	参数低字节处于 0 至 7 时写部队 +0x0E。退场收尾和行动前失去目标的兜底都可用此入口改成主动模式 1。	docs/reward-events.md#目标退场时立即解除追踪
+wagan.wa	0x4418b2	comment		退场收尾立即扫描全部 115 槽。若某槽目标是刚撤退者、且 AI 模式为 0 或 4，先将目标槽写为 0xFF，再改为模式 1。没有在场和兵力筛选，隐藏待揭示者同样改令。	docs/reward-events.md#ai-改令与行动落点
+wagan.wa	0x44193b	comment		这里先清目标槽再把模式 0 或 4 改为主动模式 1。S_06「武魁逃走（一）」中人物 426 至 429 追踪武魁，武魁先离场时原版已有可命中的改令对象。四名随从随即也离场，该段的旗标 18 照常处理。	docs/reward-events.md#ai-改令与行动落点
+wagan.wa	0x443140	function	WriteObjectByteAtOffsetEight	将实参低字节写至对象 +8。0x441952 清追踪目标槽，0x45A7A7 写剧本追踪目标，0x41B9FF 用于全局记录。	docs/reward-events.md#ai-改令与行动落点
+wagan.wa	0x442669	function	WriteBattleUnitAiMode	参数低字节处于 0 至 7 时写部队 +0x0E。退场收尾和行动前失去目标的兜底都可用此入口改成主动模式 1。	docs/reward-events.md#ai-改令与行动落点
 wagan.wa	0x4327c0	function	ReadPersonRetreatCount	读取人物记录 +0x29 的撤退累计次数。退场统计在 0x441856 路径将队伍成员的次数加一并封顶 255。	game/wagan.wa
 wagan.wa	0x443100	function	WritePersonRetreatCount	写人物记录 +0x29 的撤退累计次数。队伍退场结算作累加；非队伍人物初始化可传零。	game/wagan.wa
 wagan.wa	0x44f9c0	function	ReadPersonPresentVictoryCount	读取人物记录 +0x28 的在场胜利累计。0x44ED01 在胜利收尾中读取队伍成员的现值。	game/wagan.wa

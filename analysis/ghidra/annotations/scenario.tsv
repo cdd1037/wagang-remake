@@ -1,6 +1,6 @@
 program	va	kind	name	comment	source
 wagan.wa	0x45ae31	comment		部队变更指令 0x4D 的矩形分支按 y 后 x 查占用。0x45AE8C 以在场状态 2 过滤，随后按阵营逐人交 0x45AA5C。S_13:0x82C1 对 (6,4) 至 (8,6) 逐个施毒，零兵力但仍在场的目标也会进入。	docs/presentation-and-campaign.md#战斗与角色技能演出
-wagan.wa	0x4598fe	comment		0x15 的两名候选均未在场时，仍以第二人物号调用 0x42D5F1 显示头像且不移镜头。0x4139B5 另在第二人物为 FFFF 时跳过该指令。发行 S_05 让管毅带正兵力退场后仍能选中他发能力点，原版显示退场管毅的奖励提示，重制实测能力点到账而提示被略过。	docs/reward-events.md#第六战撤离后的能力奖励提示
+wagan.wa	0x4598fe	comment		0x15 的两名候选均未在场时，仍以第二人物号调用 0x42D5F1 显示头像且不移镜头。0x4139B5 另在第二人物为 FFFF 时跳过该指令。发行 S_05 让管毅带正兵力退场后仍能选中他发能力点，原版显示退场管毅的奖励提示。	docs/reward-events.md#能力奖励与秘藏
 wagan.wa	0x406947	function	GetPersonBattleGraphicId	根据人物记录取得战斗图形编号。人物编号取低 12 位，再查询外观覆盖；返回值交给 0x43FC48 选择图集。	analysis/review/round4/first-battle/hero.md
 wagan.wa	0x406a75	function	ResolvePersonGraphicOverride	按人物编号读取外观覆盖表及兵种。首战管毅的覆盖值为 1，进入 0x406ABE。	analysis/review/round4/first-battle/hero.md
 wagan.wa	0x406abe	comment		覆盖值 1 返回 0x35 + 兵种编号 % 3。管毅以初始游侠兵种 0 得到 0x35。	analysis/review/round4/first-battle/hero.md
@@ -69,8 +69,8 @@ wagan.wa	0x459777	function	ShowBattleDialogueForEitherPerson	按槽序分别查�
 wagan.wa	0x4598d1	comment		对白收尾经 0x442718 恢复标志 6，同时走该入口的 MOD 路径技能钩子 0x4D90BF。钩子另要求人物号 15 或 16 并匹配当前命令人物及移动路径。发行脚本没有把字面量 15 或 16 传给 op 0x15，动态人物参数仍须按具体场景判断。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x476029	function	SetStoryResourceMeterArrowVisibility	方向参数零选状态窗 +0xB4 的箭头对象，非零选 +0xE0，再调用 0x463183 变更显示状态。资源增减路径分别传 0、1，闪烁期间交替请求显示和隐藏。	wagang-godot/docs/eex.md
 wagan.wa	0x477adc	function	FindNonemptyBattleSlotForPerson	由人物查战斗槽，遍历时跳过 state=0，隐藏单位 state=1 可被找到；未找到时返回 0xFF。	analysis/review/round2/events/findings.md
-wagan.wa	0x45b107	comment		两名指定人物相邻的条件先查第一条状态非零的槽，再检查该槽是否在场。S_23 伍云召对宇文成都只靠近友军副本时，我军同人物槽处于在场或退场状态均使条件返回假；把早槽置空后才查到后槽。	docs/reward-events.md#r_23-的我军与友军名单重复
-wagan.wa	0x45783a	comment		动作 0x50 先按槽顺序取首个同人物号，之后才检查状态为 2。首槽存在但隐藏、退场或状态为零时直接退出，后面的同人物号不参与。	docs/reward-events.md#r_23-的我军与友军名单重复
+wagan.wa	0x45b107	comment		两名指定人物相邻的条件先查第一条状态非零的槽，再检查该槽是否在场。S_23 伍云召对宇文成都只靠近友军副本时，我军同人物槽处于在场或退场状态均使条件返回假；把早槽置空后才查到后槽。	docs/reward-events.md#部署与撤退事件
+wagan.wa	0x45783a	comment		动作 0x50 先按槽顺序取首个同人物号，之后才检查状态为 2。首槽存在但隐藏、退场或状态为零时直接退出，后面的同人物号不参与。	docs/reward-events.md#部署与撤退事件
 wagan.wa	0x47ca71	comment		以同一组宽高调用 0x47F41B，后者执行 BitBlt/SRCCOPY。首战原版截图的像素独立比对符合 1.5 倍双线性放大；从这条引擎指令无法定位最终放大由哪一层完成。	analysis/review/round4/first-battle/colour.md
 wagan.wa	0x47f41b	function	CopySurfaceToWindowDc	向窗口 DC 调用 BitBlt，光栅操作为 SRCCOPY，原、目标区域共用一组宽高。	analysis/review/round4/first-battle/colour.md
 wagan.wa	0x47fae7	function	NextRandom15	常规路径按 32 位更新 state = state × 0x41C64E6D + 0x3039，返回 (state >> 16) & 0x7FFF。	analysis/review/round3/random/findings.md

@@ -200,15 +200,15 @@ wagan.wa	0x44a2fc	function	DrawWeatherPanelFrame	面板启用时在表面 4 绘�
 wagan.wa	0x44c1cb	function	LoadBattleTerrainGrid	取战场对象首字节为 Yun.wa 条目号，头两字节分别除以 3 得到宽高。参数为 0 才写入 0x4B422C 并从头后两字节复制宽×高个地形编号；非零也返回宽高，供预览使用。	wagang-godot/docs/gfx.md
 wagan.wa	0x44c262	comment		仅参数为 0 时在这里按 16 位一次写入宽、高，低字节位于 0x4B422C，高字节位于 0x4B422D。	wagang-godot/docs/gfx.md
 wagan.wa	0x44c2cd	comment		从 0x4561DE 跳入，共享调用者栈帧。保存补丁号低字节，再从剧本可写字段 0x44C2DE 取地形字节入 BL，跳回 0x4561E3。	wagang-godot/docs/rules.md
-wagan.wa	0x44c2de	label	ScriptTerrainForOverlayPatch	脚本通过 PT 写入，0x44C2D3 取低字节；补丁 1、2 用它替换第三个地形参数。S_00.wagan:0x3C25 写 EV[8] 后标记 (6,16)；S_13.wagan:0xD541 写 (16,12) 读得的原地形，0xD55B 应用天眼开标记。	docs/reward-events.md#天眼开显秘改写原地形
+wagan.wa	0x44c2de	label	ScriptTerrainForOverlayPatch	脚本通过 PT 写入，0x44C2D3 取低字节；补丁 1、2 用它替换第三个地形参数。S_00.wagan:0x3C25 写 EV[8] 后标记 (6,16)；S_13.wagan:0xD541 写 (16,12) 读得的原地形，0xD55B 应用天眼开标记。	docs/reward-events.md#能力奖励与秘藏
 wagan.wa	0x44c2e3	function	RequestBattleMapImage	取对象首字节作为地图号，以十位、个位替换 HM00.WA 的两个数字，取得底图缓冲并向后台读取器提交文件名及目的地。	wagang-godot/docs/gfx.md
 wagan.wa	0x44d13c	comment		开战时取战场对象首字节作为地图号，以种类 1 请求对应的 Fei 调色板。	wagang-godot/docs/gfx.md
 wagan.wa	0x44faf1	function	DrawBattleUnitAmount	在目标格左上角一次用 8×16 内置数字字模绘 %u。格像素扣除视口卷动量，X 向下对齐到 8 像素字列，Y 加战场顶部 56。零值及锚点离屏跳过。普通 HP 色为 0x12/0x18（字/边），致命 HP 为 0x2A/0x45，纯 MP 为 0x45/0x18。	docs/presentation-and-campaign.md#受击姿势与伤害数字
 wagan.wa	0x451cea	function	BuildBattleMapDitherMask	将色号存入地图视图 +0x6D，在 +0x96F 的 48×48 图块中给 x+y 为偶数的像素写色号（入参零则取 0x1F），其余写透明索引零。绝招传 0x2D，0x45263A 在地形和驻格兵模之后检查遮罩。	docs/presentation-and-campaign.md#绝招阴影与解除
 wagan.wa	0x456140	function	ApplyBattleTerrainPatch	按顺序查找原地形为 0xFF 的空槽或坐标已匹配的槽，以先遇到者为准。250 项都不匹配即退出。记录并修改逻辑地形与地图画面，具体地形按补丁编号选择。	wagang-godot/docs/gfx.md
 wagan.wa	0x45618e	comment		至多扫描 250 项。先遇到旧地形为 0xFF 即选该项，否则检查 X、Y 是否匹配；满表又无同坐标时，在写地形或发出演出前返回。重制追加到动态数组。	wagang-godot/docs/rules.md
-wagan.wa	0x4561e3	comment		从 0x44C2CD 回到 0x456140 的原栈帧。补丁 0 强制地形 0x1A（火），1、2 使用 BL，其余保留传入地形。S_13.wagan 据此保留被天眼开标记格的原地形；重制直接使用指令传入的零。	docs/reward-events.md#天眼开显秘改写原地形
-wagan.wa	0x4564cc	comment		向地图缓冲的 0x1F40+y×宽+x 叠加层写入补丁号。S_13.wagan 的显秘使用补丁 2，逻辑地形低字节已按脚本缓冲写回，叠加标记只影响显示。	docs/reward-events.md#天眼开显秘改写原地形
+wagan.wa	0x4561e3	comment		从 0x44C2CD 回到 0x456140 的原栈帧。补丁 0 强制地形 0x1A（火），1、2 使用 BL，其余保留传入地形。S_13.wagan 据此保留被天眼开标记格的原地形。	docs/reward-events.md#能力奖励与秘藏
+wagan.wa	0x4564cc	comment		向地图缓冲的 0x1F40+y×宽+x 叠加层写入补丁号。S_13.wagan 的显秘使用补丁 2，逻辑地形低字节已按脚本缓冲写回，叠加标记只影响显示。	docs/reward-events.md#能力奖励与秘藏
 wagan.wa	0x456270	comment		末参数低字节为 1 就跳过补丁编号写入，保留槽内先前值。地形与新旧地形记录仍更新；补丁小于 4 仍绘制标记，较大补丁在 0x45666B 跳过格图复制。	wagang-godot/docs/rules.md
 wagan.wa	0x4567c1	function	RevertFirstMatchingTerrainPatch	按槽号扫描 250 项，匹配 X、Y 和补丁号；从首个匹配槽恢复记录的旧地形，清除相应标记或刷新局部地图，然后将五个字段全部填回 0xFF。	wagang-godot/docs/rules.md
 wagan.wa	0x456de6	function	ReplayRecordedBattleTerrainPatches	顺序遍历 250 个记录槽，对参与重绘的槽以记录的补丁号画标记或 Nima 格图；补丁号 0xFF 跳过画图。0x4570D7 从记录 +2 恢复逻辑地形。	wagang-godot/docs/rules.md
@@ -252,7 +252,7 @@ wagan.wa	0x4aeb50	label	KaoUiAtlasBuffer	0x42BA29 将本地 116960 字节 Kao.wa
 wagan.wa	0x4b1b28	label	Rgb444ToPaletteIndex	16×16×16 个调色板索引，颜色合成时用量化后的 RGB 寻址。	wagang-godot/docs/gfx.md
 wagan.wa	0x4b3d21	label	BattleTerrainChangeRecords	250 条五字节记录依次存 X、Y、新地形、旧地形和补丁号。施加时用旧地形 0xFF 判断空槽，撤销匹配坐标及补丁号。	wagang-godot/docs/rules.md
 wagan.wa	0x4b422c	label	BattleMapGridDimensions	相邻两个字节依次存放当前地图宽、高，单位为 48 像素的战场格。	wagang-godot/docs/gfx.md
-wagan.wa	0x4b502c	comment		地图视图棋盘格遮罩起点 0x4B4BBF 加 0x46D。0x451CEA 在此写入色号、零、色号、零；0x451DAB 只关闭显示。S_16 剧本 0xC62E 用空交战槽 0xFF 越界读取这里，把双字写入 EV[100]。我军阶段横幅色号 0x2D 对应 0x002D002D，后续 EV[100] == 4 为假。	docs/reward-events.md#再行动抽选失败后中断事件轮询
+wagan.wa	0x4b502c	comment		地图视图棋盘格遮罩起点 0x4B4BBF 加 0x46D。0x451CEA 在此写入色号、零、色号、零；0x451DAB 只关闭显示。S_16 剧本 0xC62E 用空交战槽 0xFF 越界读取这里，把双字写入 EV[100]。我军阶段横幅色号 0x2D 对应 0x002D002D，后续 EV[100] == 4 为假。	docs/reward-events.md#单雄信的再行动
 wagan.wa	0x4b9548	label	DibRgbQuadPalette	0x47E8E8 按四字节步长写 DIB 调色板的蓝分量，红和绿分别写每项 +2 和 +1；供索引图 DIB 使用。	wagang-godot/docs/gfx.md
 wagan.wa	0x4b9e10	label	LogicalPaletteEntries	0x47E904 按四字节步长写逻辑调色板每项 +0 的红分量，同时另写 RGBQUAD 的 BGR 排列；两个数组保留 Win32 所需各自顺序。	wagang-godot/docs/gfx.md
 wagan.wa	0x4ba228	label	PaletteComponentShiftCounts	0x47CFDE 指向三个 DWORD 的通道移位表，初始化为 4。0x47E8D9 等在把 B/R/G 写入两种 Win32 调色板数组前经该表依次取移位量。	wagang-godot/docs/gfx.md

@@ -1,5 +1,5 @@
 program	va	kind	name	comment	source
-wagan.wa	0x411643	comment		0x41 的比较模式既非 0 也非 1 时按等于阈值返回。S_22.wagan:0x15C9A 以 [5,0,2,0,0,0,0,0] 检查全图敌军数为零。	docs/reward-events.md#第二十三战的秘藏被胜利切场跳过
+wagan.wa	0x411643	comment		0x41 的比较模式既非 0 也非 1 时按等于阈值返回。S_22.wagan:0x15C9A 以 [5,0,2,0,0,0,0,0] 检查全图敌军数为零。	docs/reward-events.md#击破退场与切场
 wagan.wa	0x410c3e	function	ScriptOp6CCopyPersonFields	剧本 0x6C。复制两个人物记录之间的一组字段，保留成员身份等例外字段。	wagang-godot/docs/eex.md
 wagan.wa	0x410cfc	function	ScriptOp6DPositionUnitRelative	剧本 0x6D。以另一单位为基准移动人物，指定模式可让已撤退单位重新登场。	wagang-godot/docs/eex.md
 wagan.wa	0x410f85	function	ScriptOp6ETestRandom	剧本 0x6E。读取 32 位概率参数，无符号大于 100 的值按 100 传给 0x47FB32；读取错误哨兵 0x80000000 返回状态 5。	wagang-godot/docs/eex.md
@@ -12,7 +12,7 @@ wagan.wa	0x411652	function	ScriptOp3FTestTurn	剧本 0x3F。比较当前战场�
 wagan.wa	0x4116ee	function	ScriptOp40TestPhase	剧本 0x40。检查当前行动阶段是我军、友军还是敌军。	wagang-godot/docs/eex.md
 wagan.wa	0x411748	function	ScriptOp04ConfirmAnswer	剧本 0x04。显示“可以吗？”并将选择与参数比较。	wagang-godot/docs/eex.md
 wagan.wa	0x4117a1	function	ScriptOp05TestFlags	剧本 0x05。依次检查两组旗标，第一组要求全部置位，第二组要求全部清除。	wagang-godot/docs/eex.md
-wagan.wa	0x411829	comment		读正向旗标组后将各项与结果相与。R_25 的 0x8DAF6 检查 840，决定是否在 0x8DB04 置 841 并让魏征转国师。S_45 的 0x136CD 同时要求 708 已置、64 和 65 未置，满足才在 0x136DF 写 726。	docs/reward-events.md#跳过战斗后遗漏的跨关条件
+wagan.wa	0x411829	comment		读正向旗标组后将各项与结果相与。R_25 的 0x8DAF6 检查 840，决定是否在 0x8DB04 置 841 并让魏征转国师。S_45 的 0x136CD 同时要求 708 已置、64 和 65 未置，满足才在 0x136DF 写 726。	docs/reward-events.md#胜负条件与跨关旗标
 wagan.wa	0x4118d4	function	ScriptOp37TestResource	剧本 0x37。类型 1 比较 GS+7 除以二取整，类型 2 经 0x411999 读路线倾向 GS+0x12。比较模式 0 为大于等于，1 为小于，其余为等于。R_12.wagan:0x4EF7C、0x4F076 以 50 为阈值选择道士对白。	docs/presentation-and-campaign.md#序章抉择和授枪
 wagan.wa	0x4119e7	function	ScriptOp2DTestActorClick	剧本 0x2D。检查点击事件标志和事件槽中的人物编号。	wagang-godot/docs/eex.md
 wagan.wa	0x411a54	function	ScriptOp2ETestAdjacentUnits	剧本 0x2E。检查两名战场单位是否八邻接，指定模式还要求双方能互相攻击。	wagang-godot/docs/eex.md
@@ -82,8 +82,8 @@ wagan.wa	0x415d92	function	ScriptOp4ASelectSortieUnits	剧本 0x4A。记录强�
 wagan.wa	0x415e31	function	ScriptOp4BSetDeploymentPosition	剧本 0x4B。战场模式写入对应我军部署位置；剧情模式另有 MOD 位置表。	wagang-godot/docs/eex.md
 wagan.wa	0x415f65	function	ScriptOp4FTurnUnit	剧本 0x4F。转向指定方向或朝向另一单位；朝向实际改变才播放转身演出。	wagang-godot/docs/eex.md
 wagan.wa	0x416129	function	ScriptOp50AnimateBattleUnit	剧本 0x50。镜头移向单位后，按类型播放战场动作。	wagang-godot/docs/eex.md
-wagan.wa	0x41626a	function	ScriptOp51RecoverAfterVictory	剧本 0x51。扫描 115 槽，对在场状态为 2 的各阵营单位回复 HP 并清行动和异常位，保留 MP。函数起始的模式判断读取了 0x40B922 的地址而未调用它。	docs/reward-events.md#恢复指令影响能力奖励
-wagan.wa	0x4162c5	comment		这里只查在场状态 2。清行动掩码 6 和异常掩码 0x7E，再于 0x4162F5 把兵力写为上限，包括尚未退场的零 HP 单位。S_03:0x77FE 后接奖励的 HP 筛选。	docs/reward-events.md#恢复指令影响能力奖励
+wagan.wa	0x41626a	function	ScriptOp51RecoverAfterVictory	剧本 0x51。扫描 115 槽，对在场状态为 2 的各阵营单位回复 HP 并清行动和异常位，保留 MP。函数起始的模式判断读取了 0x40B922 的地址而未调用它。	docs/reward-events.md#能力奖励与秘藏
+wagan.wa	0x4162c5	comment		这里只查在场状态 2。清行动掩码 6 和异常掩码 0x7E，再于 0x4162F5 把兵力写为上限，包括尚未退场的零 HP 单位。S_03:0x77FE 后接奖励的 HP 筛选。	docs/reward-events.md#能力奖励与秘藏
 wagan.wa	0x411bdd	comment		单格条件 0x25 对低字人物号只接受 0 至 0x200 及选择器 0x400 至 0x402，其他直接为假。坐标取各自低字节。S_17:0x16F5C 的人物 718 在此被拒，该战发行部署中也无人 718。区域条件 0x26 的上限不同。	game/S_17.wagan
 wagan.wa	0x4166eb	function	ScriptOp58ChangeTerrain	剧本 0x58。设置战场地形或撤销已记录的改动。	wagang-godot/docs/eex.md
 wagan.wa	0x41688b	function	ScriptOp59GiveBattleRewards	剧本 0x59。显示战后奖励，计算金钱并处理最多三件物品。	wagang-godot/docs/eex.md

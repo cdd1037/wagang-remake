@@ -2,8 +2,8 @@ program	va	kind	name	comment	source
 wagan.wa	0x437941	comment		射程码 11 直接落在这个收尾分支。常用模式只向 0x4AC748 写终止符，候选表为空，返回 0xFF。0x43F8BE 为怯力部队返回此码。	docs/battle-rules.md#怯力反击与血战续轮
 wagan.wa	0x439522	function	GetAiStrategyAreaTargetMode	策略范围码为零时返回 0。有范围且策略号在 39–57 时返回 2 查行动者同侧，其余返回 1 查对侧，供 AI 评分时构造附加目标。	game/wagan.wa
 wagan.wa	0x4402fc	function	IsOrthogonallyAdjacentToAiTargetSlot	目标槽 FF 立即失败。遍历行动者的四个合法正邻格，比较占位槽号。0x43B362 调用外层 0x440252 后未使用返回值，因此人物目标相邻本身不会停止 AI 行动。	game/wagan.wa
-wagan.wa	0x43a9a3	comment		未在场、未选出落点或落点等于起点时直接返回，不置移动位 0x04。随后既无攻击又无策略的原地 AI 不会获得用来轮询行动落点的行动位 0x02。	docs/reward-events.md#原地无事的友军提前拾取
-wagan.wa	0x44eb39	comment		AI 行动返回后按行动位 0x02 决定是否通过 0x45B5FE 登记人物坐标并轮询。随后会清理归零单位，若仍在战斗且行动位有效才再轮询。原地无事的单位绕过两次轮询。	docs/reward-events.md#原地无事的友军提前拾取
+wagan.wa	0x43a9a3	comment		未在场、未选出落点或落点等于起点时直接返回，不置移动位 0x04。随后既无攻击又无策略的原地 AI 不会获得用来轮询行动落点的行动位 0x02。	docs/reward-events.md#ai-改令与行动落点
+wagan.wa	0x44eb39	comment		AI 行动返回后按行动位 0x02 决定是否通过 0x45B5FE 登记人物坐标并轮询。随后会清理归零单位，若仍在战斗且行动位有效才再轮询。原地无事的单位绕过两次轮询。	docs/reward-events.md#ai-改令与行动落点
 wagan.wa	0x407d4d	comment		沿用 0x43F84D 的局部量。装备效果 86 时按有符号字节比较地形效果，低于 10 则提至 10，再回 0x43F8AD 把剩余的 FF 转为零。发行 e4 全部 810 项效果在 8～12 之间；移动消耗列单独使用 FF 表示禁行。	wagang-godot/docs/rules.md
 wagan.wa	0x4351c0	function	IsHealingTerrainCell	按地图格查询回复地形，用于 AI 排序时优先安排驻守城池、关隘、鹿砦、村庄或兵营的单位。 0x4351C7 查地形，0x4351D0 调用 0x435182 检查编号是否在 0x12–0x16。	wagang-godot/docs/rules.md
 wagan.wa	0x4351da	function	GetDirectionBetweenBattleSlots	按两个单位槽的格坐标求朝向。同槽或单个槽为 0xFF 时沿用相应单位朝向。第三参数为零时，纵向位移的绝对值严格更大才选上下，斜线等距选左右。后两参数分别控制是否写入起点和目标单位的相向朝向。	wagang-godot/docs/rules.md
