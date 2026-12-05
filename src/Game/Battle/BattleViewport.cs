@@ -53,7 +53,11 @@ internal sealed class BattleViewport : IDisposable
     internal void SetZoom(float value)
     {
         if (zoom == value) return;
-        if (mapVisible) cameraCenter ??= Center;
+        if (mapVisible)
+        {
+            cameraCenter ??= Center;
+            previousCameraSize = Vector2.Zero;
+        }
         zoom = value;
         if (mapVisible) UpdateSurface();
     }
@@ -74,6 +78,8 @@ internal sealed class BattleViewport : IDisposable
     private void UpdateSurface()
     {
         surface.CustomMinimumSize = mapVisible ? MapTexture.GetSize()*zoom : Vector2.Zero;
+        // Refresh the ScrollContainer's cached content extent before it lays out the scroll bars.
+        scroll.GetCombinedMinimumSize();
         LayoutSurface();
         scroll.QueueSort();
     }
