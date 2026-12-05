@@ -8,7 +8,9 @@ namespace Wagang.Game;
 
 public partial class GameShell
 {
-    private readonly record struct DisplayOptions(bool WaitForDialogue,bool Sound,bool Music,bool AutoMaximize,
+    private const string AutoFitBattleWindowKey = "auto_maximize"; // Keep the existing preference on upgrade.
+
+    private readonly record struct DisplayOptions(bool WaitForDialogue,bool Sound,bool Music,bool AutoFitBattleWindow,
         bool AutoMinimap,int MoveSpeed,int MessageSpeed,bool LevelDetail,int Skin);
 
     private static DisplayOptions LoadDisplayOptions()
@@ -18,7 +20,7 @@ public partial class GameShell
         bool Toggle(string key,bool fallback) => config.GetValue("display",key,fallback).AsBool();
         int Number(string key,int fallback,int max) => Math.Clamp(config.GetValue("display",key,fallback).AsInt32(),0,max);
         return new(Toggle("manual_dialogue",true),Toggle("sound",true),Toggle("music",true),
-            Toggle("auto_maximize",false),Toggle("auto_minimap",false),Number("move_speed",1,2),
+            Toggle(AutoFitBattleWindowKey,false),Toggle("auto_minimap",false),Number("move_speed",1,2),
             Number("message_speed",1,3),Toggle("level_detail",false),Number("skin",2,4));
     }
 
@@ -42,7 +44,8 @@ public partial class GameShell
         }
         var music = Check(1036,board.MusicEnabled);
         var sound = Check(1037,board.SoundEffectsEnabled);
-        var maximize = Check(1038,autoMaximize);
+        var fitBattleWindow = Check(1038,autoFitBattleWindow);
+        fitBattleWindow.Text = "战斗时，窗口自动适应地图";
         var mini = Check(1005,autoMinimap);
         var manual = Check(1006,waitForDialogue);
         var growth = Check(1008,levelDetail);
@@ -60,7 +63,7 @@ public partial class GameShell
         try
         {
             if (!await done.Task) return;
-            (autoMinimap,waitForDialogue,autoMaximize,levelDetail) = (mini.ButtonPressed,manual.ButtonPressed,maximize.ButtonPressed,growth.ButtonPressed);
+            (autoMinimap,waitForDialogue,autoFitBattleWindow,levelDetail) = (mini.ButtonPressed,manual.ButtonPressed,fitBattleWindow.ButtonPressed,growth.ButtonPressed);
             messageSpeed = Array.FindIndex(speeds,b => b.ButtonPressed);
             board.MoveSpeed = Array.FindIndex(moves,b => b.ButtonPressed);
             board.SetAudioOptions(sound.ButtonPressed,music.ButtonPressed);
@@ -72,7 +75,7 @@ public partial class GameShell
             config.SetValue("display","manual_dialogue",waitForDialogue);
             config.SetValue("display","sound",board.SoundEffectsEnabled);
             config.SetValue("display","music",board.MusicEnabled);
-            config.SetValue("display","auto_maximize",autoMaximize);
+            config.SetValue("display",AutoFitBattleWindowKey,autoFitBattleWindow);
             config.SetValue("display","auto_minimap",autoMinimap);
             config.SetValue("display","move_speed",board.MoveSpeed);
             config.SetValue("display","message_speed",messageSpeed);

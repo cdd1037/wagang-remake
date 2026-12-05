@@ -63,23 +63,23 @@ public partial class GameShell
         };
     }
 
-    private void ShowView(GameView view, bool maximize = false, Vector2? cameraCenter = null)
+    private void ShowView(GameView view, bool fitBattleWindow = false, Vector2? cameraCenter = null)
     {
         currentView = view;
         bool battle = view == GameView.Battle;
         zoomMenu.Visible = battle;
         SetTownChrome(!battle);
-        ApplyWindowLayout(maximize);
+        ApplyWindowLayout(fitBattleWindow);
         GetNode<TextureRect>("%TitlePicture").Visible = view == GameView.Title;
         scroll.Visible = board.Visible = view != GameView.Title;
         viewport.SetMapVisible(battle,cameraCenter);
     }
 
-    private void ApplyWindowLayout(bool maximize = false)
+    private void ApplyWindowLayout(bool fitBattleWindow = false)
     {
         int menuHeight = Mathf.CeilToInt(GetNode<Control>("MenuBar").GetCombinedMinimumSize().Y);
         var layout = GameLayout.For(currentView,menuHeight);
         GetNode<Control>("Top").CustomMinimumSize = new(0,layout.ToolbarHeight);
-        windowSizing.Apply(layout,maximize,limit => viewport.InitialClientSize(limit,menuHeight+layout.ToolbarHeight));
+        windowSizing.Apply(layout,fitBattleWindow,limit => viewport.FitClientSize(limit,menuHeight+layout.ToolbarHeight));
     }
 }

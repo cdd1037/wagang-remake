@@ -83,7 +83,7 @@ public partial class GameShell
         using var image = Image.CreateFromData(map.Columns*BattleMap.TileSize,map.Rows*BattleMap.TileSize,
             false,Image.Format.Rgb8,map.RenderRgb());
         viewport.MapTexture = ImageTexture.CreateFromImage(image);
-        ShowView(GameView.Battle, maximize: autoMaximize);
+        ShowView(GameView.Battle, fitBattleWindow: autoFitBattleWindow);
         if (autoMinimap) Callable.From(() =>
         {
             if (currentView == GameView.Battle) OpenMinimap();

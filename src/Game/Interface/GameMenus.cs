@@ -27,7 +27,7 @@ public partial class GameShell
     private BattleMiniature miniature = null!;
     private int weatherKind = -1, weatherFrame, readyIndex, readyTurn;
     private int? castingWeather;
-    private bool autoMinimap,autoMaximize,levelDetail;
+    private bool autoMinimap,autoFitBattleWindow,levelDetail;
     private int dialogSkin;
 
     private void InitChrome()
@@ -180,7 +180,7 @@ public partial class GameShell
         dialogSkin = options.Skin;
         Theme = DialogLayout.PaperTheme(art.Graphics,dialogSkin);
         autoMinimap = options.AutoMinimap;
-        autoMaximize = options.AutoMaximize;
+        autoFitBattleWindow = options.AutoFitBattleWindow;
         levelDetail = options.LevelDetail;
         messageSpeed = options.MessageSpeed;
         waitForDialogue = options.WaitForDialogue;

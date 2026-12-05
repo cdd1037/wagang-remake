@@ -1,7 +1,7 @@
 extends SceneTree
 ## Run after building with --headless --path src --fixed-fps 60 --script ../tests/window_layout.gd.
 ## Add -- --skip-opening to check battle camera resizing.
-## Remove --headless to also check native dialogs, minimap sizing and saved placement.
+## Remove --headless to also check native dialogs, minimap sizing, saved placement and automatic map fitting.
 
 func _initialize() -> void:
     ProjectSettings.set_setting("application/config/custom_user_dir_name",
@@ -222,5 +222,77 @@ func check_native_battle(scene: Node) -> void:
         return
     print("Passed native minimap scaling and window placement restore.")
     reopened.queue_free()
+    await frames(3)
+    await check_auto_fit_battle()
+
+func check_map_fit(scene: Node) -> bool:
+    var view: ScrollContainer = scene.get_node("%Viewport")
+    var image: TextureRect = scene.get_node("%MapImage")
+    var map_size := image.size * image.scale
+    var drawable := view.size
+    var horizontal := view.get_h_scroll_bar()
+    var vertical := view.get_v_scroll_bar()
+    if vertical.visible:
+        drawable.x -= vertical.size.x
+    if horizontal.visible:
+        drawable.y -= horizontal.size.y
+    var frame := window_frame(root)
+    var work_area := DisplayServer.screen_get_usable_rect(root.current_screen)
+    var unused := Vector2(work_area.size - frame.size) / root.get_stretch_transform().get_scale()
+    var grid := 48 * image.scale
+    return expect(root.mode == Window.MODE_WINDOWED and work_area.encloses(frame) and
+        drawable.x <= map_size.x + 1 and drawable.y <= map_size.y + 1 and
+        (map_size.x <= drawable.x + 1 or horizontal.visible and unused.x < grid.x + vertical.size.x + 1) and
+        (map_size.y <= drawable.y + 1 or vertical.visible and unused.y < grid.y + horizontal.size.y + 1),
+        "Expected a windowed map fit within the work area, got drawable %s for map %s, frame %s in %s" %
+        [drawable, map_size, frame, work_area])
+
+func pick_first_save_slot(scene: Node, tool: String, confirm: String) -> bool:
+    for button in scene.get_node("%Tools").get_children():
+        if button is Button and button.tooltip_text == tool:
+            button.pressed.emit()
+            break
+    await frames(4)
+    var lists := scene.find_children("*", "Tree", true, false)
+    if not expect(lists.size() == 1, "Expected the %s slot list" % tool):
+        return false
+    var slots: Tree = lists[0]
+    slots.get_root().get_first_child().select(0)
+    slots.item_activated.emit()
+    await frames(4)
+    for button in scene.find_children("*", "Button", true, false):
+        if button.text == confirm and button.is_visible_in_tree():
+            button.pressed.emit()
+            await frames(5)
+            return true
+    return expect(false, "Expected the %s confirmation" % tool)
+
+func check_auto_fit_battle() -> void:
+    var settings := ConfigFile.new()
+    settings.set_value("display", "auto_maximize", true)
+    settings.save("user://settings.cfg")
+    var placement := ConfigFile.new()
+    placement.load("user://window.cfg")
+    placement.set_value("window", "maximized", true)
+    placement.save("user://window.cfg")
+    var scene := (load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene).instantiate()
+    root.add_child(scene)
+    await frames(8)
+    if not check_map_fit(scene) or not await pick_first_save_slot(scene, "保存", "OK"):
+        return
+
+    for menu in scene.get_node("%Menus").get_children():
+        if menu is MenuButton and menu.text == "地图倍率":
+            menu.get_popup().id_pressed.emit(200)
+            break
+    root.mode = Window.MODE_MAXIMIZED
+    await frames(5)
+    var image: TextureRect = scene.get_node("%MapImage")
+    var previous := image.texture
+    if not await pick_first_save_slot(scene, "读取", "是") or not expect(image.texture != previous and
+        image.scale == Vector2(2,2), "Expected to reload the battle at the selected map zoom") or not check_map_fit(scene):
+        return
+    print("Passed automatic map fitting on first entry and in-battle save loading.")
+    scene.queue_free()
     await frames(3)
     quit()

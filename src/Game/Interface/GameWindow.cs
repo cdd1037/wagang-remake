@@ -49,14 +49,10 @@ internal sealed class GameWindow : IDisposable
     }
 
     // Hosted windows share the logical layout. Only standalone windows own their desktop placement.
-    internal void Apply(GameLayout layout,bool maximize,Func<Vector2I,Vector2I> initialBattleSize)
+    internal void Apply(GameLayout layout,bool fitBattleWindow,Func<Vector2I,Vector2I> fitClientSize)
     {
-        if (activeLayout == layout)
-        {
-            if (maximize && !layout.Compact && ownsPlacement && window.Mode == Window.ModeEnum.Windowed)
-                window.Mode = Window.ModeEnum.Maximized;
-            return;
-        }
+        bool sameLayout = activeLayout == layout;
+        if (sameLayout && (!fitBattleWindow || layout.Compact || !ownsPlacement)) return;
 
         bool firstLayout = activeLayout == null;
         updating = true;
@@ -80,6 +76,7 @@ internal sealed class GameWindow : IDisposable
                 return;
             }
 
+            int battleScreen = layout.Compact || sameLayout ? window.CurrentScreen : SavedScreen();
             window.Mode = Window.ModeEnum.Windowed;
             window.Unresizable = layout.Compact;
             startup.RestoreDecorations();
@@ -94,10 +91,11 @@ internal sealed class GameWindow : IDisposable
             }
             else
             {
-                RestoreNormalWindow(initialBattleSize);
+                SizeBattleWindow(battleScreen,fitBattleWindow,fitClientSize);
                 window.ContentScaleFactor = BattleDisplayScale();
                 CaptureNormalPlacement();
-                window.Mode = maximize && battleMode == Window.ModeEnum.Windowed ? Window.ModeEnum.Maximized : battleMode;
+                if (fitBattleWindow) battleMode = Window.ModeEnum.Windowed;
+                window.Mode = battleMode;
             }
             startup.Reveal();
         }
@@ -173,18 +171,18 @@ internal sealed class GameWindow : IDisposable
         return size.X > 0 && size.Y > 0 ? new(config.GetValue("window","position").AsVector2I(),size) : null;
     }
 
-    private void RestoreNormalWindow(Func<Vector2I,Vector2I> initialBattleSize)
+    private void SizeBattleWindow(int screen,bool fitBattleWindow,Func<Vector2I,Vector2I> fitClientSize)
     {
-        int screen = SavedScreen();
         if (screen != window.CurrentScreen) window.CurrentScreen = screen;
         var workArea = WindowLayout.WorkArea(window);
         float dpi = BattleDisplayScale();
-        var limit = PreferredClientLimit(workArea);
-        var preferred = initialBattleSize((Vector2I)((Vector2)limit/dpi).Floor());
+        var limit = fitBattleWindow && workArea.HasArea() ? WindowLayout.ClientLimit(window,workArea)
+            : PreferredClientLimit(workArea);
+        var preferred = fitClientSize((Vector2I)((Vector2)limit/dpi).Floor());
         battleMinimum = MinimumClient.Min(preferred);
         SetBattleMinimum(workArea);
         // Round a fresh grid outward so a fractional DPI cannot clip its last row or column.
-        var size = normalPlacement is { } placement ? WindowLayout.ScaleSize(placement.LogicalClientSize,dpi)
+        var size = !fitBattleWindow && normalPlacement is { } placement ? WindowLayout.ScaleSize(placement.LogicalClientSize,dpi)
             : (Vector2I)((Vector2)preferred*dpi).Ceil();
         size = size.Max(window.MinSize);
         if (workArea.HasArea()) size = size.Min(WindowLayout.ClientLimit(window, workArea));

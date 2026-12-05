@@ -34,7 +34,7 @@ internal sealed class BattleViewport : IDisposable
 
     internal Texture2D MapTexture { get => image.Texture; set => image.Texture = value; }
 
-    internal Vector2I InitialClientSize(Vector2I limit,int headerHeight)
+    internal Vector2I FitClientSize(Vector2I limit,int headerHeight)
     {
         var map = (Vector2I)(MapTexture.GetSize()*zoom);
         int tile = Mathf.RoundToInt(Tile*zoom);
