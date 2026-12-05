@@ -12,7 +12,7 @@ func frames(count: int) -> void:
 
 func active_window(parent: Node) -> Window:
     for child in parent.get_children():
-        if child is Window and child.visible and child.title != "战场缩小图":
+        if child is Window and child.visible and child.title != "战场缩略图":
             return child
     return null
 

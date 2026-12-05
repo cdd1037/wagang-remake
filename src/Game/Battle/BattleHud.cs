@@ -10,8 +10,10 @@ public partial class GameShell
     {
         if (chromeArt==null) return;
         if (smallWindow.Visible) { smallWindow.GrabFocus(); return; }
-        smallWindow.ContentScaleSize = (Vector2I)miniature.CustomMinimumSize;
+        smallWindow.Theme = Theme;
+        smallWindow.ContentScaleSize = (Vector2I)miniatureFrame.GetCombinedMinimumSize().Ceil();
         smallWindow.ShowAtTopRight(scroll,new(8,30));
+        smallWindow.SetWindowsOwner(GetWindow());
         miniature.QueueRedraw();
     }
 

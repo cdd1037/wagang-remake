@@ -1,10 +1,19 @@
 using System;
+using System.Runtime.InteropServices;
 using Godot;
 
 namespace Wagang.Game;
 
 internal static class WindowLayout
 {
+    private const int GwlpHwndParent = -8;
+
+    [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
+    private static extern nint SetWindowLongPtrW(nint window,int index,nint value);
+
+    [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
+    private static extern int SetWindowLongW(nint window,int index,int value);
+
     internal static float MonitorScale(int screen) => Mathf.Max(1, OperatingSystem.IsWindows()
         ? DisplayServer.ScreenGetDpi(screen)/96f : DisplayServer.ScreenGetScale(screen));
 
@@ -89,6 +98,21 @@ internal static class WindowLayout
         window.Size = ClientSize(window,owner,workArea);
         var frameOffset = window.GetPositionWithDecorations()-window.Position;
         PlaceFrame(window,Position(window.Size)+frameOffset,workArea);
+    }
+
+    internal static void SetWindowsOwner(this Window window,Window owner)
+    {
+        if (!OperatingSystem.IsWindows() || window.IsEmbedded() || DisplayServer.GetName() == "headless") return;
+
+        var handle = (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle,window.GetWindowId());
+        var ownerHandle = (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle,owner.GetWindowId());
+        if (handle == 0 || ownerHandle == 0) return;
+
+        // Godot's Windows backend only assigns a Win32 owner to exclusive transient windows.
+        nint previousOwner = IntPtr.Size == 8 ? SetWindowLongPtrW(handle,GwlpHwndParent,ownerHandle)
+            : SetWindowLongW(handle,GwlpHwndParent,(int)ownerHandle);
+        int error = Marshal.GetLastPInvokeError();
+        if (previousOwner == 0 && error != 0) GD.PushWarning($"Could not assign the native window owner (Win32 error {error}).");
     }
 
     private static void LayoutNativeChild(Window window, Window owner, bool center, Vector2I? logicalSize = null)

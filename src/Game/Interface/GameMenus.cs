@@ -24,6 +24,7 @@ public partial class GameShell
     private static readonly string[] WeatherLabels = ["晴","阴","雨","暴雨","雪"];
     private BattleChromeArt? chromeArt;
     private Window smallWindow = null!;
+    private PanelContainer miniatureFrame = null!;
     private BattleMiniature miniature = null!;
     private int weatherKind = -1, weatherFrame, readyIndex, readyTurn;
     private int? castingWeather;
@@ -61,14 +62,11 @@ public partial class GameShell
             rail.AddChild(button);
             toolButtons.Add(id,button);
         }
-        smallWindow = new Window { Title="战场缩小图", Visible=false, Transient=true, Unresizable=true,
-            ForceNative=true, PopupWindow=false, ContentScaleMode=Window.ContentScaleModeEnum.CanvasItems,
+        smallWindow = new Window { Title="战场缩略图", Visible=false, PopupWindow=false,
             ContentScaleAspect=Window.ContentScaleAspectEnum.Keep };
-        miniature = new BattleMiniature();
-        smallWindow.AddChild(miniature);
-        miniature.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        miniature = new BattleMiniature { SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
         AddChild(smallWindow);
-        smallWindow.FollowOwnerScale(center: false);
+        miniatureFrame = DialogLayout.FrameWindow(smallWindow,miniature,center: false,clipTitle: false);
         smallWindow.CloseRequested += smallWindow.Hide;
         board.StrikeVisibilityChanged += miniature.QueueRedraw;
         var timer = new Timer { WaitTime=0.5, Autostart=true };

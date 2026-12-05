@@ -175,18 +175,31 @@ func check_native_battle(scene: Node) -> void:
     await frames(5)
     if not expect(root.mode == Window.MODE_WINDOWED, "Expected the unversioned settings to be ignored"):
         return
+    var minimap_button: Button
     for button in scene.get_node("%Tools").get_children():
         if button is Button and button.tooltip_text == "战场缩小图":
-            button.pressed.emit()
+            minimap_button = button
             break
+    if not expect(minimap_button != null, "Expected the minimap tool"):
+        return
+    minimap_button.pressed.emit()
     await frames(4)
     var minimap: Window
     for child in scene.get_children():
-        if child is Window and child.title == "战场缩小图":
+        if child is Window and child.title == "战场缩略图":
             minimap = child
             break
-    if not expect(minimap != null and minimap.visible, "Expected the native minimap to open") or \
+    if not expect(minimap != null and minimap.visible and minimap.borderless and not minimap.is_embedded(),
+        "Expected the minimap to open in a borderless native window") or \
         not check_owned_window(minimap, false):
+        return
+    var title_bar := minimap.find_child("TitleBar", true, false) as Control
+    if not expect(title_bar != null, "Expected a custom minimap title bar"):
+        return
+    var titles := title_bar.find_children("*", "Label", true, false)
+    var close := title_bar.find_child("CloseButton", true, false) as Button
+    if not expect(titles.size() == 1 and titles[0].text == minimap.title and close != null and close.is_visible_in_tree() and
+        minimap.content_scale_size == Vector2i(122,146), "Expected the title and close button above the full 120×120 map"):
         return
     var view: ScrollContainer = scene.get_node("%Viewport")
     var anchor := Vector2(root.position) + root.get_final_transform() * view.get_global_transform_with_canvas() * \
@@ -197,6 +210,18 @@ func check_native_battle(scene: Node) -> void:
     root.size = Vector2i(Vector2(root.size) * 0.8).max(root.min_size)
     await frames(5)
     if not check_owned_window(minimap, false):
+        return
+    for pressed in [true, false]:
+        var click := InputEventMouseButton.new()
+        click.button_index = MOUSE_BUTTON_LEFT
+        click.pressed = pressed
+        click.position = close.get_global_rect().get_center()
+        minimap.push_input(click, true)
+    if not expect(not minimap.visible, "The custom close button should hide the minimap"):
+        return
+    minimap_button.pressed.emit()
+    await frames(4)
+    if not expect(minimap.visible, "Expected the minimap to reopen after closing") or not check_owned_window(minimap, false):
         return
 
     var size := root.size

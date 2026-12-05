@@ -152,6 +152,14 @@ internal partial class DialogLayout : Control
             theme.DefaultFontSize = Mathf.RoundToInt(template.PointSize*96f/72);
         }
         window.Theme = theme;
+        var panel = new Panel { CustomMinimumSize = Size };
+        FrameWindow(window,panel,center: true);
+        panel.AddChild(this);
+        window.ContentScaleSize = (Vector2I)Size + new Vector2I(2*FrameBorder,TitleBarHeight+2*FrameBorder);
+    }
+
+    internal static PanelContainer FrameWindow(Window window,Control content,bool center,bool clipTitle = true)
+    {
         window.ForceNative = true;
         window.Borderless = true;
         window.Transparent = true;
@@ -159,7 +167,6 @@ internal partial class DialogLayout : Control
         window.Transient = true;
         window.Unresizable = true;
         window.ContentScaleMode = Window.ContentScaleModeEnum.CanvasItems;
-        window.ContentScaleSize = (Vector2I)Size + new Vector2I(2*FrameBorder,TitleBarHeight+2*FrameBorder);
         var frame = new PanelContainer { ClipChildren = ClipChildrenMode.AndDraw };
         var border = new StyleBoxFlat { BgColor = new Color("f4f4f4"), BorderColor = new Color("a0a0a0") };
         border.SetBorderWidthAll(FrameBorder);
@@ -171,16 +178,18 @@ internal partial class DialogLayout : Control
         var contents = new VBoxContainer();
         contents.AddThemeConstantOverride("separation",0);
         frame.AddChild(contents);
-        contents.AddChild(CreateTitleBar(window));
-        var panel = new Panel { CustomMinimumSize = Size, SizeFlagsVertical = SizeFlags.ExpandFill };
-        contents.AddChild(panel);
-        panel.AddChild(this);
-        window.FollowOwnerScale(center: true);
+        contents.AddChild(CreateTitleBar(window,clipTitle));
+        content.SizeFlagsVertical = SizeFlags.ExpandFill;
+        contents.AddChild(content);
+        window.FollowOwnerScale(center);
+        return frame;
     }
 
-    private static Control CreateTitleBar(Window window)
+    private static Control CreateTitleBar(Window window,bool clipTitle)
     {
-        var titleBar = new Control { Name = "TitleBar", CustomMinimumSize = new(0,TitleBarHeight) };
+        var titleBar = new MarginContainer { Name = "TitleBar", CustomMinimumSize = new(0,TitleBarHeight),
+            MouseFilter = MouseFilterEnum.Stop };
+        titleBar.AddThemeConstantOverride("margin_left",3);
         titleBar.GuiInput += input =>
         {
             if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) return;
@@ -189,10 +198,9 @@ internal partial class DialogLayout : Control
         };
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         titleBar.AddChild(row);
-        row.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        row.OffsetLeft = 3;
-        var label = new Label { Text = window.Title, ClipText = true,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, SizeFlagsHorizontal = SizeFlags.ExpandFill,
+        var label = new Label { Text = window.Title, ClipText = clipTitle,
+            TextOverrunBehavior = clipTitle ? TextServer.OverrunBehavior.TrimEllipsis : TextServer.OverrunBehavior.NoTrimming,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
             VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
         row.AddChild(label);
         label.AddThemeColorOverride("font_color",Colors.DimGray);
