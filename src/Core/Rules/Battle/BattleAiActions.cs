@@ -37,7 +37,6 @@ internal sealed partial class BattleSession
         var spell = LearnedStrategies(caster).FirstOrDefault(s => s.Id == PlannedStrategy);
         PlannedStrategy = null;
         if (spell == null || !CanCastAt(caster,caster.Position,spell,target)) return null;
-        caster.Face(caster.Position,target.Position);
         if (spell.Id == 57) variables[ScriptWorld.ReorderAi] = 1;
         return CastStrategy(caster,spell,target);
     }

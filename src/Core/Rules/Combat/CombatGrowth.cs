@@ -184,19 +184,31 @@ internal sealed partial class OpeningCombat
             if (ChangeHealth(person,hits.Where(hit => !hit.Secondary).Sum(hit => hit.Damage)/2) > 0)
                 hits[^1] = hits[^1] with { LifeDrain = new(person,before,Reading(person)) };
         }
-        var participants = hits.Select(hit => hit.Defender).Append(attacker.Deployment.BattleId);
-        var growth = RecordGrowth(participants,() => ApplyHitExperience(attacker,hits));
-        hits[^1] = hits[^1] with { Growth = [..hits[^1].Growth ?? [],..growth] };
+        var start = Reading(person);
+        int weapon = ApplyHitExperience(attacker,hits);
+        var after = Reading(person);
+        if (start != after && attacker.Deployment.Side == 0)
+            hits[^1] = hits[^1] with { Growth = [..hits[^1].Growth ?? [],new(person,start,after,WeaponGain:weapon)] };
     }
 
-    private void AwardArmor(Combatant attacker,int person,bool damaged)
+    internal int ArmorAward(int attacker,int person,bool damaged)
     {
         var target = units[person];
-        if (target.Deployment.Side != 0) return;
-        target.Gear.GainCombatExperience(1,target.Gear.ScaleExperience(damaged ? target.Level > attacker.Level ? 3 : 4 : 1));
+        if (target.Deployment.Side != 0) return 0;
+        int points = damaged ? target.Level > units[attacker].Level ? 3 : 4 : 1;
+        return target.Gear.CombatAward(1,target.Gear.ScaleExperience(points));
     }
 
-    private void ApplyHitExperience(Combatant attacker,IReadOnlyList<CombatHit> hits)
+    internal GrowthChange[] ApplyArmorAward(int target,int points)
+    {
+        if (points == 0) return [];
+        var before = Reading(target);
+        units[target].Gear.Gain(1,points);
+        var after = Reading(target);
+        return before == after ? [] : [new(target,before,after,ArmorGain:points)];
+    }
+
+    private int ApplyHitExperience(Combatant attacker,IReadOnlyList<CombatHit> hits)
     {
         int exp = 0, weapon = 0;
         foreach (var hit in hits)
@@ -209,13 +221,15 @@ internal sealed partial class OpeningCombat
             bool damaged = hit.Damage > 0 || hit.MagicLoss > 0;
             weapon = Math.Max(weapon, damaged ? difference < 0 ? 2 : 3 : 1);
         }
-        if (!attacker.Deployment.PlayerControlled) return;
+        if (!attacker.Deployment.PlayerControlled) return 0;
         AddExperience(attacker,exp);
-        attacker.Gear.GainCombatExperience(0,attacker.Gear.ScaleExperience(weapon));
+        weapon = attacker.Gear.CombatAward(0,attacker.Gear.ScaleExperience(weapon));
+        attacker.Gear.Gain(0,weapon);
+        return weapon;
     }
 
-    public void AwardStrategyExperience(int caster, int side, IReadOnlyList<(int Person,bool Killed,bool Hurt)> results,
-        bool emptyHurricane = false,bool awardArmor = true)
+    internal (int Experience,int Weapon) StrategyAward(int caster,int side,
+        IReadOnlyList<(int Person,bool Killed,bool Hurt)> results,bool emptyHurricane)
     {
         var u = units[caster];
         // 0x4242F9 scores an empty 飓风 against its own caster, skipping the weapon gain.
@@ -228,17 +242,24 @@ internal sealed partial class OpeningCombat
                 ? Math.Min(100,10 + difference*4) : Math.Max(5,10 + difference/2);
             exp = Math.Max(exp,points);
             weapon = Math.Max(weapon,difference < 0 ? 2 : 3);
-            if (awardArmor && side == 0 && result.Hurt) AwardArmor(u,result.Person,true);
         }
-        if (!u.Deployment.PlayerControlled && u.Deployment.Side != 0) return;
-        AddExperience(u,exp);
-        u.Gear.GainCombatExperience(0,weapon);
+        if (!u.Deployment.PlayerControlled && u.Deployment.Side != 0) return default;
+        return (u.Level >= 70 ? 0 : exp*(100+u.Gear.Bonus(8))/100,u.Gear.CombatAward(0,weapon));
     }
 
-    internal GrowthChange[] AwardStrategyArmor(int caster,int target) =>
-        RecordGrowth([target],() => AwardArmor(units[caster],target,true));
+    public void AwardStrategyExperience(int caster,int side,IReadOnlyList<(int Person,bool Killed,bool Hurt)> results,
+        bool emptyHurricane = false,bool awardArmor = true)
+    {
+        if (awardArmor && side == 0)
+            foreach (var result in results)
+                if (result.Hurt) units[result.Person].Gear.Gain(1,ArmorAward(caster,result.Person,true));
+        if (!units[caster].Deployment.PlayerControlled && units[caster].Deployment.Side != 0) return;
+        var award = StrategyAward(caster,side,results,emptyHurricane);
+        GrantExperience(units[caster],award.Experience);
+        units[caster].Gear.Gain(0,award.Weapon);
+    }
 
-    public void Regenerate(BattleActor actor,int terrain)
+    public (int Weapon,int Armor) Regenerate(BattleActor actor,int terrain)
     {
         int pid = actor.Data.BattleId;
         var u = units[pid];
@@ -248,31 +269,31 @@ internal sealed partial class OpeningCombat
         ChangeHealth(pid,hp);
         ChangeMagic(pid,u.Gear.Effect(19) ?? 0);
 
-        if (actor.Data.Side != 0) return;
+        if (actor.Data.Side != 0) return default;
         int weapon = u.Gear.ScaleExperience(u.Gear.Effect(22) ?? 0);
         int armor = u.Gear.ScaleExperience(u.Gear.Effect(23) ?? 0);
         u.Gear.Gain(0,weapon);
         u.Gear.Gain(1,armor);
+        return (weapon,armor);
     }
 
-    public int DecayBuffs(int pid)
+    public IEnumerable<int> DecayBuffs(int pid)
     {
         var u = units[pid];
-        int expired = 0;
         int halfMorale = u.Raw[MoraleStat]/2; // 0x43C798 and 0x43C77C both pass zero to GetAbility.
         int recovery = u.Gear.Effect(20).HasValue ? 100 : halfMorale;
         for (int i = 0; i < u.Buffs.Length; i++)
         {
             int stage = u.Buffs[i];
-            u.Buffs[i] = stage switch
+            int next = stage switch
             {
                 >= 5 => stage-1, <= 1 => stage+1,
                 4 when RollPercent() < (halfMorale > 50 ? 10 : 60-halfMorale) => 3,
                 2 when RollPercent() < recovery => 3,
                 _ => stage
             };
-            if (stage != 3 && u.Buffs[i] == 3) expired |= 1 << i;
+            if (stage != 3 && next == 3) yield return i;
+            u.Buffs[i] = next;
         }
-        return expired;
     }
 }

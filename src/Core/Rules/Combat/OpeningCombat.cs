@@ -187,7 +187,11 @@ internal sealed partial class OpeningCombat
     {
         var attacker = units[person];
         if (!attacker.Deployment.PlayerControlled) return [];
-        return RecordGrowth([person],() => attacker.Gear.GainCombatExperience(0,attacker.Gear.ScaleExperience(1)));
+        int gain = attacker.Gear.CombatAward(0,attacker.Gear.ScaleExperience(1));
+        var before = Reading(person);
+        attacker.Gear.Gain(0,gain);
+        var after = Reading(person);
+        return before == after || attacker.Deployment.Side != 0 ? [] : [new(person,before,after,WeaponGain:gain)];
     }
 
     private Combatant InitializeUnit(OpeningUnit unit, ReadOnlySpan<byte> person, ReadOnlySpan<byte> dataClass,
@@ -250,12 +254,23 @@ internal sealed partial class OpeningCombat
         }
         scriptTables.PreviousStrikeTarget = secondary.Count;
         ApplyStrikeStatuses(attacker,hits,first,technique);
-        var armorGrowth = RecordGrowth(hits.Skip(first).Select(h => h.Defender),() =>
+        for (int i = first; i < hits.Count; i++)
         {
-            for (int i = first; i < hits.Count; i++)
-                AwardArmor(attacker,hits[i].Defender,hits[i].Damage > 0 || hits[i].MagicLoss > 0);
-        });
-        hits[^1] = hits[^1] with { Growth = armorGrowth };
+            var hit = hits[i];
+            int gain = ArmorAward(attacker.Deployment.BattleId,hit.Defender,hit.Damage > 0 || hit.MagicLoss > 0);
+            var before = Reading(hit.Defender);
+            hit = hit with { ArmorGain = gain, ArmorBefore = before, Growth = ApplyArmorAward(hit.Defender,gain) };
+            if (hit.Damage > 0 && hit.RemainingHP > 0)
+            {
+                var target = units[hit.Defender];
+                int silentLoss = target.Deployment.PersonId == 24 && scriptTables.GuanshiActive
+                    ? -ChangeMagic(hit.Defender,-hit.Damage) : 0;
+                int healing = target.Health + 100 <= target.MaxHealth && target.Gear.Effect(62).HasValue
+                    ? EatBunAfterStrike?.Invoke(hit.Defender) ?? 0 : 0;
+                hit = hit with { MagicLoss = hit.MagicLoss+silentLoss, SilentMagicLoss = silentLoss, BunHealing = healing };
+            }
+            hits[i] = hit;
+        }
     }
 
     private CombatHit ApplyHit(Combatant attacker, Combatant defender, byte terrainA, byte terrainD,
@@ -287,13 +302,8 @@ internal sealed partial class OpeningCombat
         var before = Reading(target);
         defender.Health -= damage;
         int magicLoss = glare ? -ChangeMagic(target,-defender.Magic) : 0;
-        var hit = new CombatHit(attacker.Deployment.BattleId,target,before,defender.Health,critical,defender.Status)
+        return new CombatHit(attacker.Deployment.BattleId,target,before,defender.Health,critical,defender.Status)
             { MagicLoss = magicLoss,CriticalText = criticalText };
-        if (damage == 0 || defender.Health == 0) return hit;
-        if (defender.Deployment.PersonId == 24 && scriptTables.GuanshiActive) magicLoss -= ChangeMagic(target,-damage);
-        int healing = defender.Health + 100 <= defender.MaxHealth && defender.Gear.Effect(62).HasValue
-            ? EatBunAfterStrike?.Invoke(target) ?? 0 : 0;
-        return hit with { MagicLoss = magicLoss, BunHealing = healing };
     }
 
     private bool RollCritical(Combatant attacker,Combatant defender,int counterDepth)

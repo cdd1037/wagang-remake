@@ -9,6 +9,7 @@ namespace Wagang.Rules;
 internal sealed partial class ScriptWorld
 {
     internal const int ScenarioCounter = 0x4b0777;
+    internal bool TownInteractionEnabled => (ushort)values.GetValueOrDefault(0x4b0772) != 0;
     internal void SetInteraction(int value) => values[0x4b0772] = (ushort)value;
     internal const int AttackSlots = 0x4927f0, HelperAttackSlots = 0x4cf330;
     internal const int ReactivationUsed = 0x55af00;
@@ -367,6 +368,17 @@ internal sealed partial class ScriptWorld
             };
         }
         throw new InvalidDataException($"未映射的剧本地址 0x{at:X8}。");
+    }
+
+    // 0x44AF9C clears moved and acted in every slot before the phase banner uncovers the map.
+    internal void ResetPhaseActionFlags()
+    {
+        for (int slot = 0; slot < slots.Length; slot++)
+        {
+            int address = Units + slot*36 + 13;
+            int flags = ReadByte(address);
+            if ((flags & 6) != 0) WriteUnitBytes(address,1,flags & ~6);
+        }
     }
 
     private void WriteUnitBytes(int address,int width,int value)

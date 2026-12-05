@@ -34,9 +34,12 @@ internal static class AssassinationChecks
             var forecast = battle.ForecastAt(victim.Position);
             int oldMark = battle.World.AssassinationTurns(victim.Data.Slot), hp = victim.HP, mp = caster.MP;
             int exp = 100*caster.Level+caster.Experience, diff = victim.Level-caster.Level;
+            Check(forecast?.HitChance == (hit ? 100 : 0) && battle.World.AssassinationTurns(victim.Data.Slot) == oldMark,
+                "assassination forecast leaves the mark untouched");
             var cast = battle.UseCommand(victim.Position).Cast!;
-            Check(forecast?.HitChance == (hit ? 100 : 0) && cast.Impacts.Single().MarksAssassination == hit &&
-                battle.World.AssassinationTurns(victim.Data.Slot) == oldMark,"forecast and report agree before settlement");
+            Check(cast.Impacts.Single().MarksAssassination == hit &&
+                battle.World.AssassinationTurns(victim.Data.Slot) == (hit ? 2 : oldMark),
+                "real casting records a successful mark before the animation");
             battle.FinishCast(cast);
             battle.FinishPlayerAction();
             int gain = diff > 0 ? Math.Min(100,10+diff*4) : Math.Max(5,10+diff/2);

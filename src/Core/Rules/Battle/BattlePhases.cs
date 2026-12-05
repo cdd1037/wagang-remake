@@ -12,7 +12,9 @@ internal readonly record struct PhaseChange(BattleActor Actor, PhaseEffect Effec
 
 internal sealed partial class BattleSession
 {
-    public void AdvancePhase()
+    internal bool StartsActionPhase => !Stopped && !TimedOut && Phase != OpeningPhase.Friend;
+
+    public void AdvancePhase(bool deferActionReset = false)
     {
         if (Stopped || Selected != null) return;
         Phase = Phase switch { OpeningPhase.Player => OpeningPhase.Friend, OpeningPhase.Friend => OpeningPhase.Enemy, _ => OpeningPhase.Player };
@@ -21,6 +23,7 @@ internal sealed partial class BattleSession
             Turn++;
             if (Turn <= TurnLimit) UpdateWeather();
         }
+        if (StartsActionPhase && !deferActionReset) World.ResetPhaseActionFlags();
     }
 
     private bool UsedReactivation(BattleActor caster) => variables.GetValueOrDefault(ScriptWorld.ReactivationUsed+caster.Data.Slot) != 0;
@@ -40,7 +43,6 @@ internal sealed partial class BattleSession
             .OrderBy(a => a.Data.Slot).ToArray();
         foreach (var actor in ownSide)
         {
-            ResetActionFlags(actor);
             // 0x401118 runs per deployment slot, before that slot's own recovery and buff decay.
             variables[ScriptWorld.CombatPerson] = actor.Data.PersonId;
             foreach (var change in PhaseAuras(actor)) yield return change;
@@ -51,13 +53,17 @@ internal sealed partial class BattleSession
                 yield return new(actor,PhaseEffect.Mingjing,actor.Status & 0xfe);
                 actor.Status &= 1;
             }
-            int status = OpeningAi.RecoverStatus(actor.Ai, combat.RawMorale(actor.Data.BattleId), combat.RollPercent,
-                combat.EquipmentEffect(actor.Data.BattleId,20).HasValue);
-            int removed = actor.Status & ~status;
-            actor.Status = status;
-            if (removed != 0) yield return new(actor,PhaseEffect.StatusRecovery,removed);
-            int expired = combat.DecayBuffs(actor.Data.BattleId);
-            if (expired != 0) yield return new(actor,PhaseEffect.BuffExpired,expired);
+            else
+            {
+                foreach (int bit in OpeningAi.RecoveringAilments(actor.Ai,combat.RawMorale(actor.Data.BattleId),
+                    combat.RollPercent,combat.EquipmentEffect(actor.Data.BattleId,20).HasValue))
+                {
+                    yield return new(actor,PhaseEffect.StatusRecovery,bit);
+                    actor.Status &= ~bit;
+                }
+            }
+            foreach (int stat in combat.DecayBuffs(actor.Data.BattleId))
+                yield return new(actor,PhaseEffect.BuffExpired,stat);
         }
         if (Phase == OpeningPhase.Player) World.Tables.ClearGrudge(35,115);
         else World.Tables.ClearGrudge(0,35);
@@ -77,10 +83,10 @@ internal sealed partial class BattleSession
         {
             var before = actor.Reading;
             if (actor.Data.Side == 0) World.Memory.Set(3969,0);
-            combat.Regenerate(actor,Terrain(actor.Position));
+            var gear = combat.Regenerate(actor,Terrain(actor.Position));
             var after = actor.Reading;
             if (before != after) yield return new(actor,PhaseEffect.Regeneration,0,
-                Regeneration:new(actor.Data.BattleId,before,after));
+                Regeneration:new(actor.Data.BattleId,before,after,gear.Weapon,gear.Armor));
         }
     }
 }

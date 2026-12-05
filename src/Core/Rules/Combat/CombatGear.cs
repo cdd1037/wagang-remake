@@ -118,12 +118,15 @@ internal sealed class CombatGear
         int kind = row[17];
         int bonus = 0;
         if (BonusStat(kind) == stat)
-            bonus = slot == 2 ? row[21] : Math.Min(255,row[21]+Math.Max(0,level-1)*row[23]);
+            bonus = slot == 2 ? row[21] : ValueAtLevel(row,level);
         int effect = row[18];
         if (slot < 2 && (kind & 1) != 0 && effect >= 18 && BonusStat(effect) == stat)
             bonus += SpecialValue(item,level);
         return bonus;
     }
+
+    internal static int ValueAtLevel(ReadOnlySpan<byte> row,int level) =>
+        Math.Min(255,row[21]+Math.Max(0,level-1)*row[23]);
 
     public int Bonus(int stat) => ItemBonus(ids[0],levels[0],0,stat) + ItemBonus(ids[1],levels[1],1,stat)
         + ItemBonus(ids[2],levels[2],2,stat);
@@ -150,8 +153,8 @@ internal sealed class CombatGear
     }
 
     // Apply the physical and strategy level-nine rules after calculating the eligible award.
-    public void GainCombatExperience(int slot,int points) =>
-        Gain(slot,levels[slot] >= 9 ? Math.Min(1,points) : points);
+    public int CombatAward(int slot,int points) => ids[slot] < 0 || experience[slot] == 255 ? 0 :
+        levels[slot] >= 9 ? Math.Min(1,points) : points;
 
     public void Gain(int slot, int points)
     {

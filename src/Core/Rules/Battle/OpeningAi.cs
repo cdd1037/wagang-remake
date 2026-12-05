@@ -24,23 +24,24 @@ internal static class OpeningAi
 
     public static int RecoverStatus(OpeningAiUnit unit, int rawMorale, Func<int> roll, bool alwaysRecover = false)
     {
-        if (unit.Hp <= 0)
-            return unit.Status;
-
         int status = unit.Status;
+        foreach (int bit in RecoveringAilments(unit,rawMorale,roll,alwaysRecover)) status &= ~bit;
+        return status;
+    }
+
+    internal static IEnumerable<int> RecoveringAilments(OpeningAiUnit unit,int rawMorale,Func<int> roll,bool alwaysRecover)
+    {
+        if (unit.Hp <= 0) yield break;
         // 0x43C767 asks 0x41DEF0 for the half-strength byte (0x40710A).
         int morale = alwaysRecover ? 100 : rawMorale / 2;
         foreach (int bit in new[]{Paralysis,4,Fear,Lost})
         {
             int chance = bit is Fear or Lost ? morale - morale/10 : morale;
-            if ((status & bit) != 0 && (morale == 100 && bit is Fear or Lost || roll() < chance)) status &= ~bit;
+            if ((unit.Status & bit) != 0 && (morale == 100 && bit is Fear or Lost || roll() < chance)) yield return bit;
         }
-        if ((status & Confusion) != 0 && (morale == 100 || roll() < Math.Max(morale - 15, 10)))
-            status &= ~Confusion;
-        if ((status & Poison) != 0 && roll() < morale)
-            status &= ~Poison;
-
-        return status;
+        if ((unit.Status & Confusion) != 0 && (morale == 100 || roll() < Math.Max(morale - 15, 10)))
+            yield return Confusion;
+        if ((unit.Status & Poison) != 0 && roll() < morale) yield return Poison;
     }
 
     // Supply units in deployment slot order. The sort is stable within each native priority pass.

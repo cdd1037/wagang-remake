@@ -206,12 +206,21 @@ internal sealed partial class BattleSession
 
     public IEnumerable<EexSection> CheckEvents()
     {
+        foreach (var (section,retiring) in CheckEventsWithRetirements())
+        {
+            if (section != null) yield return section;
+            else ApplyStep(new(SceneOp.Retire,retiring!.Data.BattleId));
+        }
+    }
+
+    internal IEnumerable<(EexSection? Section,BattleActor? Retiring)> CheckEventsWithRetirements()
+    {
         var actor = commandActor;
         commandActor = null;
         if (Stopped) yield break;
         if (TimedOut)
         {
-            yield return Timeout;
+            yield return (Timeout,null);
             yield break;
         }
         var landing = actor?.Position;
@@ -231,16 +240,16 @@ internal sealed partial class BattleSession
                     unlocked.UnionWith(Events.UnlockedByPickup(Checkpoint(),written));
             }
         }
-        foreach (var section in Poll()) yield return section;
+        foreach (var section in Poll()) yield return (section,null);
         if (Stopped) yield break;
         // 0x44cc03 removes casualties still on the map after their scripted retreat events.
         bool removed = false;
         foreach (var unit in Actors.Where(u => u.Presence == UnitPresence.OnMap && u.HP == 0).OrderBy(u => u.Data.Slot))
         {
-            ApplyStep(new(SceneOp.Retire,unit.Data.BattleId));
+            yield return (null,unit);
             removed = true;
         }
         if (removed)
-            foreach (var section in Poll()) yield return section;
+            foreach (var section in Poll()) yield return (section,null);
     }
 }

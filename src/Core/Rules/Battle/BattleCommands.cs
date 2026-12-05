@@ -28,6 +28,7 @@ internal sealed partial class BattleSession
     public int ItemType(int id) => Data.Items[id][17];
     public int ItemIcon(int id) => Data.Items[id][20];
     internal int ItemValue(int id) => Data.Items[id][21];
+    internal int EquipmentValue(int id,int level) => CombatGear.ValueAtLevel(Data.Items[id],level);
     public IEnumerable<int> Consumables() =>
         World.Inventory.Stacks.Where(p => p.Value > 0).Select(p => p.Key).Order();
     public string ItemEffect(int id) => ItemType(id) switch

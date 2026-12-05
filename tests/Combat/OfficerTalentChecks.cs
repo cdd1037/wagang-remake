@@ -3,8 +3,44 @@ using static BattleFixture;
 
 internal static class OfficerTalentChecks
 {
+    private static void CheckShanOffering(string directory)
+    {
+        foreach (var (stage,cost,expected) in new[] { (1,10,13),(2,20,26) })
+        {
+            var battle = new BattleSession(directory,31,[new(0,20),new(4,20)]);
+            battle.ApplyStep(new(SceneOp.Victory));
+            battle.Aftermath.ScriptNumber = 32;
+            battle.Aftermath.Scene = 2;
+            battle.Flags.Add(1293);
+            battle.World.Memory.Set(4001,8);
+            battle.World.Memory.Set(1030,stage);
+            battle.World.Memory.Set(3190,stage);
+            battle.World.Memory.Set(3010,40);
+            battle.World.Memory.Set(3210,13);
+
+            var spirit = battle.BeginStory(directory);
+            var scene = spirit.Play(() => 1,clicked:619).ToArray();
+            Check(spirit.Finished && spirit.World.Memory.Variable(4001) == 10 &&
+                scene.Any(op => op.Code == 0x30 && op.Args[0] == 644),
+                "R_16 selects Shan Xiongxin and shows the offering button");
+            battle.FinishStory(spirit);
+
+            var offering = battle.BeginStory(directory);
+            var changes = offering.Play(() => 1,clicked:644).ToArray();
+            Check(offering.Finished && changes.Any(op => op.Code == 0x34 && op.Args is [644,13]),
+                "R_16 runs the offering confirmation and restores the button");
+            battle.FinishStory(offering);
+            Check(battle.World.Memory.Variable(1030) == stage+1 &&
+                battle.World.Memory.Variable(3190) == stage+1 &&
+                battle.World.Memory.Variable(3010) == 40-cost &&
+                battle.World.Memory.Variable(3210) == expected,
+                "R_16 commits the offering, spirit stage, and the stage-three threshold change");
+        }
+    }
+
     internal static void Run(string directory)
     {
+        CheckShanOffering(directory);
         var game = new BattleSession(directory,7,[new(0,10),new(2,10),new(9,10),new(12,10),new(29,10)]);
         var world = game.World;
         var hero = game.Actor(0);

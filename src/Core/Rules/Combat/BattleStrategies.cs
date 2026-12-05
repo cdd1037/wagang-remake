@@ -18,8 +18,10 @@ internal sealed record StrategyImpact(BattleActor Unit, int HealthChange, string
 internal readonly record struct WeatherChange(int Level,int Kind,bool Changed);
 internal sealed record StrategyPass(IReadOnlyList<StrategyImpact> Impacts)
 {
+    public BattleActor? FirstTarget { get; init; } = Impacts.FirstOrDefault()?.Unit;
     public StrategyImpact[] SettlementOrder { get; } = Impacts.OrderBy(i => i.Unit.Position.Y)
         .ThenBy(i => i.Unit.Position.X).ToArray();
+    internal int AppliedCount { get; set; }
     public List<GrowthChange> ArmorGrowth { get; } = [];
 }
 internal sealed record StrategyCast(BattleActor Caster,BattleStrategy Spell,IReadOnlyList<StrategyImpact> Impacts,
@@ -27,7 +29,7 @@ internal sealed record StrategyCast(BattleActor Caster,BattleStrategy Spell,IRea
 {
     public StrategyPass First { get; } = new(Impacts);
     public StrategyPass? Second { get; internal set; }
-    internal OpeningEventUnit[]? BeforeRepeat { get; set; }
+    internal OpeningEventUnit[]? BeforeSettlement { get; set; }
     internal List<(int Person,bool Killed,bool Hurt)> Awards { get; } = [];
     // The native drain reads slot zero of the final pass, including a zero left by a fallen target.
     private StrategyImpact? DrainResult
@@ -366,10 +368,10 @@ internal sealed partial class BattleSession
             61 or 62 or 63 => [caster],
             _ => ExtraStrategyTargets(caster,caster.Position,spell,target).Where(u => SuitableStrategyTerrain(caster,spell,u)).Prepend(target)
         };
-        if (caster != target) caster.Face(caster.Position,target.Position);
         var impacts = targets.Select(unit => RollImpact(caster,spell,unit)).ToArray();
         bool repeats = HasLieMo(caster) && spell.Id is <= 13 or >= 15 and <= 22 or >= 31 and <= 37 or 46 or 47 or 65;
         var cast = new StrategyCast(caster,spell,impacts,Repeats:repeats);
+        if (cast.First.FirstTarget is {} first) caster.Face(caster.Position,first.Position);
         PlanStrategyBuns(spell,cast.First);
         return pendingCast = cast;
     }
@@ -377,48 +379,65 @@ internal sealed partial class BattleSession
     internal StrategyPass? BeginRepeat(StrategyCast cast)
     {
         if (!ReferenceEquals(cast,pendingCast) || !cast.Repeats || cast.Second != null) return null;
-        cast.BeforeRepeat = EventUnits();
+        cast.BeforeSettlement ??= EventUnits();
         ApplyStrategyPass(cast,cast.First);
         // 0x4231BD and 0x4235DB reroll the whole sorted list, even slots reduced to zero HP.
         var impacts = cast.First.SettlementOrder.Select(hit => RollImpact(cast.Caster,cast.Spell,hit.Unit))
             .Where(hit => hit.Unit.Active).ToArray();
-        cast.Second = new(impacts);
+        // The repeat still turns toward slot zero of the sorted list, even after a lethal first pass.
+        cast.Second = new(impacts) { FirstTarget = cast.First.SettlementOrder.FirstOrDefault()?.Unit };
+        if (cast.Second.FirstTarget is {} first) cast.Caster.Face(cast.Caster.Position,first.Position);
         PlanStrategyBuns(cast.Spell,cast.Second);
         return cast.Second;
     }
 
     private void ApplyStrategyPass(StrategyCast cast,StrategyPass pass)
     {
-        foreach (var hit in pass.SettlementOrder)
-        {
-            var unit = hit.Unit;
-            int pid = unit.Data.BattleId;
-            combat.ChangeHealth(pid,hit.HealthChange);
-            if (hit.MagicChange != 0) combat.ChangeMagic(pid,hit.MagicChange);
-            unit.Status |= hit.AppliedStatus;
-            unit.Status &= ~hit.ClearedStatus;
-            if (hit.BunHealing > 0) EatBun(unit,hit.BunHealing);
-            if (hit.Reactivates) ResetActionFlags(unit);
-            if (hit.MarksAssassination) World.MarkAssassination(unit.Data.Slot,cast.Caster.Data.Slot);
-            for (int stat = 0; stat < 6; stat++)
-            {
-                if ((hit.RaisedStats & (1 << stat)) != 0) combat.ChangeBuff(pid,stat,true);
-                if ((hit.LoweredStats & (1 << stat)) != 0) combat.ChangeBuff(pid,stat,false);
-            }
-            // 八阵 stores healing as negative damage and compares that amount as unsigned for EXP.
-            bool formationHeal = cast.Spell.Id == 38 && hit.HealthChange > 0;
-            bool hurt = hit.HealthChange < 0 || hit.MagicChange < 0 || formationHeal;
-            if (cast.Spell.Side == 0 && hurt)
-                pass.ArmorGrowth.AddRange(combat.AwardStrategyArmor(cast.Caster.Data.BattleId,pid));
-            cast.Awards.Add((pid,unit.HP == 0 || formationHeal,hurt));
-        }
+        while (pass.AppliedCount < pass.SettlementOrder.Length) ApplyNextStrategyImpact(cast,pass);
     }
+
+    private static bool CountsAsDamage(StrategyCast cast,StrategyImpact hit) =>
+        hit.HealthChange < 0 || hit.MagicChange < 0 || cast.Spell.Id == 38 && hit.HealthChange > 0;
+
+    internal int StrategyArmorAward(StrategyCast cast,StrategyImpact hit) =>
+        cast.Spell.Side == 0 && CountsAsDamage(cast,hit)
+            ? combat.ArmorAward(cast.Caster.Data.BattleId,hit.Unit.Data.BattleId,true) : 0;
+
+    // Both playback and headless resolution advance the same ordered list exactly once.
+    internal void ApplyNextStrategyImpact(StrategyCast cast,StrategyPass pass)
+    {
+        cast.BeforeSettlement ??= EventUnits();
+        var hit = pass.SettlementOrder[pass.AppliedCount];
+        int armor = StrategyArmorAward(cast,hit);
+        var unit = hit.Unit;
+        int pid = unit.Data.BattleId;
+        combat.ChangeHealth(pid,hit.HealthChange);
+        if (hit.MagicChange != 0) combat.ChangeMagic(pid,hit.MagicChange);
+        unit.Status |= hit.AppliedStatus;
+        unit.Status &= ~hit.ClearedStatus;
+        if (hit.BunHealing > 0) EatBun(unit,hit.BunHealing);
+        if (hit.Reactivates) ResetActionFlags(unit);
+        for (int stat = 0; stat < 6; stat++)
+        {
+            if ((hit.RaisedStats & (1 << stat)) != 0) combat.ChangeBuff(pid,stat,true);
+            if ((hit.LoweredStats & (1 << stat)) != 0) combat.ChangeBuff(pid,stat,false);
+        }
+        if (armor > 0)
+            pass.ArmorGrowth.AddRange(combat.ApplyArmorAward(pid,armor));
+        bool formationHeal = cast.Spell.Id == 38 && hit.HealthChange > 0;
+        cast.Awards.Add((pid,unit.HP == 0 || formationHeal,CountsAsDamage(cast,hit)));
+        pass.AppliedCount++;
+    }
+
+    internal (int Experience,int Weapon) CasterAward(StrategyCast cast) =>
+        combat.StrategyAward(cast.Caster.Data.BattleId,cast.Spell.Side,cast.Awards,
+            cast.Spell.Id == 14 && cast.Awards.Count == 0);
 
     public IReadOnlyList<GrowthChange> FinishCast(StrategyCast cast)
     {
         if (!ReferenceEquals(cast,pendingCast)) return [];
         BeginRepeat(cast);
-        var before = cast.BeforeRepeat ?? EventUnits();
+        var before = cast.BeforeSettlement ?? EventUnits();
         var caster = cast.Caster;
         if (cast.Weather is { Changed:true } weather) UpdateWeather(weather.Level);
         ApplyStrategyPass(cast,cast.Second ?? cast.First);
@@ -444,7 +463,9 @@ internal sealed partial class BattleSession
         switch (spell.Id)
         {
             case 21:
-                return SpellHits(caster,spell,target) ? new(target,0,"暗杀") { MarksAssassination = true } : new(target,0,"未命中");
+                if (!SpellHits(caster,spell,target)) return new(target,0,"未命中");
+                if (target.Active) World.MarkAssassination(target.Data.Slot,caster.Data.Slot);
+                return new(target,0,"暗杀") { MarksAssassination = true };
             case 57:
                 return SpellHits(caster,spell,target) ? new(target,0,"再次行动") { Reactivates = true } : new(target,0,"未命中");
             case 22:
