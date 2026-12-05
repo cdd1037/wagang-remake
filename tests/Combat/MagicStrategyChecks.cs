@@ -5,7 +5,7 @@ internal static class MagicStrategyChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory,7,[new(0,10),new(179,10)]);
+        var battle = new CampaignSession(directory,7,[new(0,10),new(179,10)]);
         var caster = battle.Actor(0);
         var fang = battle.Actor(179);
         var enemy = battle.Actors.First(u => u.Data.Side >= 2 && u.Data.PersonId != 137);

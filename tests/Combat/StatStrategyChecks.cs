@@ -5,7 +5,7 @@ internal static class StatStrategyChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory);
+        var battle = new CampaignSession(directory);
         var caster = battle.Actor(0);
         var ally = battle.Actors.First(u => u != caster && u.Data.Side < 2);
         var enemy = battle.Actors.First(u => u.Data.Side >= 2);

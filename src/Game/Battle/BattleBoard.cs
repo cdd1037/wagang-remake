@@ -43,7 +43,7 @@ public partial class BattleBoard : Control
     private double idleElapsed;
     private long idleBeat;
     private readonly Dictionary<int, (int X, int Y)> drawnPositions = [];
-    private BattleSession? session;
+    private CampaignSession? session;
     private MovementSprites? movementSprites;
     internal BattleViewport? Camera { private get; set; }
     private Rect2 VisibleField => Camera?.VisibleBoard ?? new Rect2(Vector2.Zero, Size);
@@ -66,13 +66,13 @@ public partial class BattleBoard : Control
         AddChild(musicPlayer);
     }
 
-    internal void Bind(BattleSession session, MovementSprites sprites, string directory, int moveSpeed, bool soundEnabled)
+    internal void Bind(CampaignSession session, MovementSprites sprites, string directory, int moveSpeed, bool soundEnabled)
     {
         byte[] palette = StoredArchive.ReadEntry(
-            OriginalFiles.Resolve(directory, "Fei.WA"), session.Opening.MapId, 256 * 3);
+            OriginalFiles.Resolve(directory, "Fei.WA"), session.Setup.MapId, 256 * 3);
         byte[] atlas = File.ReadAllBytes(OriginalFiles.Resolve(directory, "Kao.wa"));
         if (palette.Length != 256 * 3 || atlas.Length < 0x1a4c0 + 16 * 16)
-            throw new InvalidDataException("首战光标图块或色表不完整。");
+            throw new InvalidDataException("战场光标图块或色表不完整。");
 
         var loadedSheets = new Dictionary<int, Texture2D>();
         foreach (int sprite in session.Actors.Where(actor => actor.Active).Select(actor => actor.Data.Sprite).Distinct())

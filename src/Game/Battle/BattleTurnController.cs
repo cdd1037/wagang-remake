@@ -47,7 +47,7 @@ public partial class GameShell
         if (await Dialog("结束回合", "结束所有部队的命令吗？", true)) await PlayPhases();
     }
 
-    private async Task StartActionPhase(BattleSession battle,bool skipBanner = false)
+    private async Task StartActionPhase(CampaignSession battle,bool skipBanner = false)
     {
         if (!battle.StartsActionPhase) return;
         void ResetActions()
@@ -64,7 +64,7 @@ public partial class GameShell
         officerWindow?.Hide();
         do
         {
-            if (game!.Phase == OpeningPhase.Player)
+            if (game!.Phase == BattlePhase.Player)
             {
                 try { autosave.SavePlayerPhase(game,ProjectSettings.GlobalizePath(AutosaveFolder)); }
                 catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
@@ -88,7 +88,7 @@ public partial class GameShell
                 }
             }
             if (game.Stopped) break;
-            if (game.Phase == OpeningPhase.Player)
+            if (game.Phase == BattlePhase.Player)
             {
                 if (game.Actors.Any(actor => actor.Available)) break;
                 continue;

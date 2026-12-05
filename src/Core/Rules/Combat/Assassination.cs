@@ -40,7 +40,7 @@ internal sealed partial class ScriptWorld
     }
 }
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     private IEnumerable<PhaseChange> AdvanceAssassinations(bool enemyTargets)
     {

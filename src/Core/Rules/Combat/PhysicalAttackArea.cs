@@ -4,7 +4,7 @@ using Cell = (int X,int Y);
 
 namespace Wagang.Rules;
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     // 0x435D6C takes the orthogonal cells clockwise first, then the diagonals.
     private static readonly Cell[] AttackNeighbors =
@@ -58,8 +58,8 @@ internal sealed partial class BattleSession
     {
         byte terrain = Terrain(source.Position);
         int Damage(BattleActor unit) => combat.PreviewDamage(source.Data.BattleId,unit.Data.BattleId,terrain,Terrain(unit.Position));
-        int score = OpeningAi.PhysicalScore(source.Ai,primary.Ai,Damage(primary),
-            primary.Data.PersonId == Opening.BossId || primary.Data.Slot == 35);
+        int score = BattleAi.PhysicalScore(source.Ai,primary.Ai,Damage(primary),
+            primary.Data.PersonId == Setup.BossId || primary.Data.Slot == 35);
         int area = combat.AttackArea(source.Data.BattleId);
         if (score == 0 || area is 0 or 255) return score;
 

@@ -5,7 +5,7 @@ internal static class ReactivationChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory);
+        var battle = new CampaignSession(directory);
         var caster = battle.Actor(0);
         var ally = battle.Actors.First(a => a.Data.Side == 1);
         var enemy = battle.Actors.First(a => a.Data.Side >= 2);
@@ -21,7 +21,7 @@ internal static class ReactivationChecks
         int mp = caster.MP, cost = battle.StrategyCost(caster,spell,caster.Position);
         int slotFlag = ScriptWorld.ReactivationUsed+caster.Data.Slot;
         int enemySlotFlag = ScriptWorld.ReactivationUsed+enemy.Data.Slot;
-        int Flags(BattleSession game,int address) => (byte)game.World.Memory.Read(address);
+        int Flags(CampaignSession game,int address) => (byte)game.World.Memory.Read(address);
         battle.Select(caster);
         battle.PickDestination(caster.Position);
         var command = new BattleCommand(BattleCommandKind.Strategy,57);
@@ -45,7 +45,7 @@ internal static class ReactivationChecks
         try
         {
             battle.Save(path);
-            var loaded = BattleSession.FromSave(directory,path);
+            var loaded = CampaignSession.FromSave(directory,path);
             var loadedCaster = loaded.Actor(0);
             loaded.strategies[57].LearningLevels[loadedCaster.Data.ClassId] = 1;
             loadedCaster.Acted = false; // A second strategist restored the first caster's action.
@@ -81,10 +81,11 @@ internal static class ReactivationChecks
         battle.World.SetField(enemy.Data.PersonId,8,200);
         battle.combat.ChangeMagic(enemy.Data.PersonId,200);
         Check(!battle.CanCastAt(enemy,enemy.Position,spell,partner),"AI skips an ally that has not acted");
-        battle.World.SetField(partner.Data.PersonId,31,4);
         battle.Map.ScriptTerrain = (x,y) => (byte)((x,y) == partner.Position ? 18 : 0);
         battle.AdvancePhase();
         battle.AdvancePhase();
+        // Record the ally's move after the phase reset clears its action flags.
+        battle.World.SetField(partner.Data.PersonId,31,4);
         using var order = battle.AutomaticOrder().GetEnumerator();
         Check(order.MoveNext() && order.Current == enemy,"skip the moved ally's earlier place in the phase");
         var plan = battle.PlanAndMove(enemy);
@@ -96,7 +97,7 @@ internal static class ReactivationChecks
             "AI restores the action and spends its own slot limit");
         Check(order.MoveNext() && order.Current == partner,"战备 restarts the order and reaches the restored ally");
 
-        var next = new BattleSession(directory,7,[new(0,38),new(137,38)]);
+        var next = new CampaignSession(directory,7,[new(0,38),new(137,38)]);
         battle.World.CopyCampaignTo(next.World,[0]);
         Check(Flags(next,slotFlag) == 0,"battle-local 战备 flags do not follow the army to the next deployment");
         var newCaster = next.Actor(0);

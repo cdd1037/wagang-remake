@@ -3,9 +3,9 @@ using Wagang.Rules;
 
 internal static class BattleFixture
 {
-    internal static BattleSession StartBattle(string directory)
+    internal static CampaignSession StartBattle(string directory)
     {
-        var battle = new BattleSession(directory);
+        var battle = new CampaignSession(directory);
         Play(battle,battle.Events.Introduction,0);
         return battle;
     }
@@ -15,7 +15,7 @@ internal static class BattleFixture
         if (!ok) throw new InvalidOperationException(message);
     }
 
-    internal static BattleStrategy SelectStrategy(BattleSession battle,BattleActor caster,int id)
+    internal static BattleStrategy SelectStrategy(CampaignSession battle,BattleActor caster,int id)
     {
         var spell = battle.strategies[id];
         spell.LearningLevels[caster.Data.ClassId] = 1;
@@ -26,7 +26,7 @@ internal static class BattleFixture
         return spell;
     }
 
-    internal static List<SceneStep> Play(BattleSession game, EexSection e, int answer)
+    internal static List<SceneStep> Play(CampaignSession game, EexSection e, int answer)
     {
         int choice = 0;
         var steps = new List<SceneStep>();

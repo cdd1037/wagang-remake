@@ -5,7 +5,7 @@ namespace Wagang.Rules;
 internal sealed record BattleForecast(int HealthChange, int MagicChange, string Effect,
     int? Amount = null, int? HitChance = null, bool Support = false);
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     public bool TerrainAllowsStrategy(int spell, byte terrain) => FitsTerrain(strategies[spell],terrain);
 

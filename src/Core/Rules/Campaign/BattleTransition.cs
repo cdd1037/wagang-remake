@@ -7,14 +7,14 @@ using Wagang.Original;
 
 namespace Wagang.Rules;
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
-    private (string Path,DateTime Modified,long Size,OpeningEvents? Events)? nextBattleFile;
-    public bool CanEnterBattle => Outcome == BattleOutcome.Victory && !Aftermath.Ended &&
-        Aftermath.NextFile is int number && CampaignEvents(Data.Directory,number)?.Deployment?.Select(Flags,World.Memory,combat.RandomState) != null;
+    private (string Path,DateTime Modified,long Size,BattleScenario? Events)? nextBattleFile;
+    public bool CanEnterBattle => Outcome == BattleOutcome.Victory && !Story.Ended &&
+        Story.NextFile is int number && CampaignEvents(Data.Directory,number)?.Deployment?.Select(Flags,World.Memory,combat.RandomState) != null;
     public string BattleLabel { get; }
 
-    private OpeningEvents? CampaignEvents(string directory,int number)
+    private BattleScenario? CampaignEvents(string directory,int number)
     {
         if (number <= 1 || number >= 200 || (number & 1) == 0) return null;
         var file = new FileInfo(OriginalFiles.Resolve(directory,EexScenario.FileName(number)));
@@ -22,8 +22,8 @@ internal sealed partial class BattleSession
         if (nextBattleFile is {} cached && cached.Path == file.FullName &&
             cached.Modified == file.LastWriteTimeUtc && cached.Size == file.Length) return cached.Events;
 
-        OpeningEvents? events;
-        try { events = OpeningEvents.LoadCampaign(directory,number); }
+        BattleScenario? events;
+        try { events = BattleScenario.LoadCampaign(directory,number); }
         catch (InvalidDataException) { events = null; }
         catch (IOException) { return null; }
         catch (UnauthorizedAccessException) { return null; }
@@ -31,9 +31,9 @@ internal sealed partial class BattleSession
         return events;
     }
 
-    public async Task<BattleSession?> EnterBattle(string directory,Func<SortiePlan,Task<int[]?>> choose)
+    public async Task<CampaignSession?> EnterBattle(string directory,Func<SortiePlan,Task<int[]?>> choose)
     {
-        if (Outcome != BattleOutcome.Victory || Aftermath.Ended || Aftermath.NextFile is not int number ||
+        if (Outcome != BattleOutcome.Victory || Story.Ended || Story.NextFile is not int number ||
             CampaignEvents(directory,number) is not {} events || events.Deployment?.Select(Flags,World.Memory,combat.RandomState) is not {} deployment)
             throw new InvalidOperationException("当前没有待进入的战场。");
         var prepare = deployment.Layout.Body.FirstOrDefault(i => i.Code == 0x4a);
@@ -49,19 +49,17 @@ internal sealed partial class BattleSession
             persons = plan.Select(optional) ?? throw new InvalidDataException("选择的出战队列无效。");
         }
         if (persons.Length == 0) throw new InvalidDataException("进入战场时出战队列为空。");
-        var deployed = persons.Take(OpeningBattle.PlayerSlots).ToArray();
+        var deployed = persons.Take(BattleSetup.PlayerSlots).ToArray();
         var party = persons.Select(p => new SortieMember(p,World.Field(p,18)!.Value)).ToArray();
-        var next = new BattleSession(directory,number,party,events,SystemFile,deployment);
+        var next = new CampaignSession(directory,number,party,events,SystemFile,deployment);
         World.CopyCampaignTo(next.World,deployed,persons);
         next.Flags.UnionWith(Flags.Where(flag => flag >= 256));
         next.Gold = Gold;
         next.Chronicle.AddRange(Chronicle);
         next.combat.RandomState = deployment.EntryRandomState ?? combat.RandomState;
-        next.Aftermath = new AftermathProgress
-        {
-            ScriptNumber = number+1, Alignment = Aftermath.Alignment, SystemRecord = Aftermath.SystemRecord
-        };
-        next.Aftermath.Recruits.UnionWith(Aftermath.Recruits);
+        next.Story.Alignment = Story.Alignment;
+        next.Story.SystemRecord = Story.SystemRecord;
+        next.Story.Recruits.UnionWith(Story.Recruits);
         return next;
     }
 

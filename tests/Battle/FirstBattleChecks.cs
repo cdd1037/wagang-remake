@@ -2,11 +2,11 @@ using Wagang.Original;
 using Wagang.Rules;
 using static BattleFixture;
 
-internal static class OpeningChecks
+internal static class FirstBattleChecks
 {
     internal static void CheckDeployment(string directory)
     {
-        var game = new BattleSession(directory);
+        var game = new CampaignSession(directory);
         var hero = game.Actor(0);
         int exp = hero.Level*100 + hero.Experience;
         var steps = Play(game,game.Events.Introduction,0);
@@ -20,9 +20,9 @@ internal static class OpeningChecks
             game.Actor(s.Person).MaxHP-game.Actor(s.Person).HP == s.Value),"opening status and damage");
     }
 
-    internal static (BattleSession Field, BattleSession Victory) Run(string directory)
+    internal static (CampaignSession Field, CampaignSession Victory) Run(string directory)
     {
-        BattleSession? clearedBattle = null;
+        CampaignSession? clearedBattle = null;
         foreach (bool escape in new[] {false,true})
         foreach (bool lostAlly in new[] {false,true})
         foreach (int choice in new[] {1,2})
@@ -167,7 +167,7 @@ internal static class OpeningChecks
 
         {
             var rewardBattle = StartBattle(directory);
-            int leader = rewardBattle.Opening.LeaderId;
+            int leader = rewardBattle.Setup.LeaderId;
             int TotalStats() => Enumerable.Range(2,5).Sum(field => rewardBattle.World.Field(leader,field)!.Value);
             int before = TotalStats();
             rewardBattle.ApplyStep(new(SceneOp.ResultBonus));

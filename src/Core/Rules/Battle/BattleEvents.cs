@@ -6,7 +6,7 @@ using Cell = (int X, int Y);
 
 namespace Wagang.Rules;
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     private static readonly EexSection Timeout = new("超时撤退",[],[]);
 
@@ -21,18 +21,18 @@ internal sealed partial class BattleSession
         return defeated;
     }
 
-    internal bool ScriptVictory(IReadOnlyList<OpeningEventUnit> units)
+    internal bool ScriptVictory(IReadOnlyList<EventUnit> units)
     {
         if (World.Memory.Variable(5) != 0) return true;
         bool won = !units.Any(u => u.OnMap && u.Side >= 2) ||
-            ScriptActor(Opening.BossId) is { Data.Slot: >= 35, Presence: UnitPresence.Retired };
+            ScriptActor(Setup.BossId) is { Data.Slot: >= 35, Presence: UnitPresence.Retired };
         if (won) World.Memory.Set(5,1);
         return won;
     }
 
-    public OpeningEventUnit[] EventUnits() => Actors.Select(a => new OpeningEventUnit(a.Data.PersonId,a.Data.BattleId,
+    public EventUnit[] EventUnits() => Actors.Select(a => new EventUnit(a.Data.PersonId,a.Data.BattleId,
         a.Position.X,a.Position.Y,a.Data.Side,a.HP,a.Presence)).ToArray();
-    public ScriptCheckpoint Checkpoint() => new(Turn,Phase,EventUnits(),Flags,Opening.LeaderId,this);
+    public BattleEventContext Checkpoint() => new(Turn,Phase,EventUnits(),Flags,Setup.LeaderId,this);
     private bool TimedOut => TurnLimit > 0 && Turn > TurnLimit;
     public EexSection? PendingEvent() => Stopped ? null : TimedOut ? Timeout : Events.Check(Checkpoint());
 

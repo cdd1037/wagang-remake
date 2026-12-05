@@ -31,7 +31,7 @@ internal sealed class DeploymentScript
         if (end < 0 || intro.Body[end].Args[0] != 3 || Array.FindIndex(intro.Body,end+1,i => i.Code == 0x27) >= 0)
             return null;
         var prefix = intro with { Body = intro.Body[..(end+1)] };
-        if (!prefix.Body.Any(i => i.Code is 0x76 or 0x6e) && OpeningBattle.CanReadDeployment(prefix))
+        if (!prefix.Body.Any(i => i.Code is 0x76 or 0x6e) && BattleSetup.CanReadDeployment(prefix))
             return new DeploymentScript(prefix,[],[]) { cached = new(prefix,[],[],null) };
         var variables = new SortedSet<int>();
         for (int k = 0; k < prefix.Body.Length; k++)
@@ -74,7 +74,7 @@ internal sealed class DeploymentScript
                 // The full introduction is still used for playback. Keep this pass inside the deployment.
                 prefix.Body[k] = op with { JumpSection = prefix };
             }
-            else if (!OpeningBattle.IsDeployment(op.Code) && op.Code is not (0 or 2 or 3 or 5 or 0x0a or 0x0b or 0x44))
+            else if (!BattleSetup.IsDeployment(op.Code) && op.Code is not (0 or 2 or 3 or 5 or 0x0a or 0x0b or 0x44))
                 return null;
         }
 
@@ -122,7 +122,7 @@ internal sealed class DeploymentScript
         memory.ResetBattleVariables();
         var selected = new List<EexInstruction>();
         uint random = seed.GetValueOrDefault();
-        bool Matches(EexInstruction i) => i.Code == 0x6e ? OpeningCombat.ScriptRoll(ref random,100) < i.Args[0] :
+        bool Matches(EexInstruction i) => i.Code == 0x6e ? CombatEngine.ScriptRoll(ref random,100) < i.Args[0] :
             i.Args.All(flags.Contains) && !i.FlagsOff!.Any(flags.Contains);
         foreach (var op in EexMachine.Run(prefix,memory,Matches))
         {
@@ -132,9 +132,9 @@ internal sealed class DeploymentScript
                 if (op.Args[1] == 0) flags.Remove(op.Args[0]);
                 else flags.Add(op.Args[0]);
             }
-            else if (OpeningBattle.IsDeployment(op.Code)) selected.Add(op);
+            else if (BattleSetup.IsDeployment(op.Code)) selected.Add(op);
         }
         var layout = prefix with { Body = selected.ToArray() };
-        return cached = OpeningBattle.CanReadDeployment(layout) ? new(layout,states,variables,seed) : null;
+        return cached = BattleSetup.CanReadDeployment(layout) ? new(layout,states,variables,seed) : null;
     }
 }

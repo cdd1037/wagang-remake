@@ -26,7 +26,7 @@ public partial class GameShell
     private async Task RetireBattleUnit(SceneStep step)
     {
         var departing = game!.Actor(step.Person);
-        if (!skipOpening)
+        if (!skipIntroduction)
         {
             if (step.Value != 1 && game.HasRetreatLine(departing))
             {
@@ -45,7 +45,7 @@ public partial class GameShell
         int choice = 0;
         foreach (var step in game!.Scene(e,() => choice))
         {
-            if (skipOpening && step.Kind is not (SceneOp.Move or SceneOp.Music or SceneOp.DuelClose or SceneOp.Choice
+            if (skipIntroduction && step.Kind is not (SceneOp.Move or SceneOp.Music or SceneOp.DuelClose or SceneOp.Choice
                 or SceneOp.CellEffect or SceneOp.Reward or SceneOp.Spoils))
             {
                 game.ApplyStep(step);
@@ -60,20 +60,20 @@ public partial class GameShell
                     board.ScriptSound(step.Person,step.Value);
                     break;
                 case SceneOp.Reward:
-                    if (!skipOpening && step.Person >= 0)
+                    if (!skipIntroduction && step.Person >= 0)
                     {
                         var recipient = game.Actor(step.Person);
                         FocusCell(recipient.Position);
                         await board.ShowReceivedItem(recipient,step.Value);
                     }
-                    if (!skipOpening) await Dialog("获得道具",$"得到了{game.ItemName(step.Value)}！");
+                    if (!skipIntroduction) await Dialog("获得道具",$"得到了{game.ItemName(step.Value)}！");
                     if (game.World.OfferGift(step.Value,step.ItemLevel) is {} incoming) await ShowOverflowShop(game.World,incoming);
-                    else if (!skipOpening) await ShowStackLimit(game.World,step.Value);
+                    else if (!skipIntroduction) await ShowStackLimit(game.World,step.Value);
                     game.World.RecordCollection(step.Value);
                     break;
                 case SceneOp.Spoils:
                     var spoils = step.Spoils!;
-                    if (!skipOpening) await board.ShowSpoils(spoils);
+                    if (!skipIntroduction) await board.ShowSpoils(spoils);
                     foreach (var piece in game.DistributeSpoils(spoils)) await ShowOverflowShop(game.World,piece);
                     break;
                 case SceneOp.Defeat:
@@ -88,23 +88,23 @@ public partial class GameShell
                     break;
                 case SceneOp.DuelEnter: case SceneOp.DuelStart: case SceneOp.DuelSpeech:
                 case SceneOp.DuelAction: case SceneOp.DuelBlow: case SceneOp.DuelSpecial: case SceneOp.DuelWin:
-                    await board.PlayDuel(step,() => skipOpening);
+                    await board.PlayDuel(step,() => skipIntroduction);
                     break;
                 case SceneOp.DuelClose:
-                    if (skipOpening) board.CloseDuel();
+                    if (skipIntroduction) board.CloseDuel();
                     else await board.FinishDuel();
                     var winner = game.Actor(step.Person);
                     int previousLevel = winner.Level;
                     try
                     {
-                        if (!skipOpening && step.Value > 0)
+                        if (!skipIntroduction && step.Value > 0)
                             await board.ShowDuelExperience(winner,game.Actor(step.X),step.Value);
                     }
                     finally { game.ApplyStep(step); }
-                    if (!skipOpening) await board.ShowLevelUps(winner,previousLevel,winner.Level);
+                    if (!skipIntroduction) await board.ShowLevelUps(winner,previousLevel,winner.Level);
                     break;
                 case SceneOp.BattleMapCard:
-                    await board.ShowScriptScreen(4,step.Text,() => skipOpening);
+                    await board.ShowScriptScreen(4,step.Text,() => skipIntroduction);
                     break;
                 case SceneOp.BattleStart:
                     await board.ShowBattleAnnouncement();
@@ -151,7 +151,7 @@ public partial class GameShell
                     await RetireBattleUnit(step);
                     break;
                 case SceneOp.CellEffect:
-                    await board.ScriptCellEffect(step.Value,(step.X,step.Y),skipOpening);
+                    await board.ScriptCellEffect(step.Value,(step.X,step.Y),skipIntroduction);
                     break;
                 case SceneOp.Focus:
                     FocusCell(step.Person >= 0 ? game!.Actor(step.Person).Position : (step.X,step.Y));
@@ -167,7 +167,7 @@ public partial class GameShell
                     var origin = actor.Position;
                     board.EndPose(actor);
                     var path = game.MoveForScene(actor,(step.X,step.Y));
-                    if (!skipOpening)
+                    if (!skipIntroduction)
                     {
                         FocusCell((step.X,step.Y));
                         await board.Walk(actor,path,origin);
@@ -190,7 +190,7 @@ public partial class GameShell
                 case SceneOp.Victory:
                     game!.ApplyStep(step);
                     board.QueueRedraw();
-                    if (await Dialog("瓦岗山异闻录","保存过关进度吗？",true)) await ChooseBattleSave(true);
+                    if (await Dialog("瓦岗山异闻录","保存过关进度吗？",true)) await ChooseCampaignSave(true);
                     return;
                 default:
                     game!.ApplyStep(step);
@@ -239,7 +239,7 @@ public partial class GameShell
         return image;
     }
 
-    private string SkipCaption => playingOpening ? "跳过开场" : "";
+    private string SkipCaption => playingIntroduction ? "跳过开场" : "";
 
     private Task Speak(int person,string text,bool retreat = false,bool offMap = false)
     {
@@ -269,7 +269,7 @@ public partial class GameShell
         if (parts[0].Length != 0 || parts.Length == 1) await Speak(-1,parts[0]);
         foreach (var speech in parts.Skip(1))
         {
-            if (skipOpening || fastStory) return;
+            if (skipIntroduction || fastStory) return;
             int line = speech.IndexOf('\n');
             if (line >= 0)
             {

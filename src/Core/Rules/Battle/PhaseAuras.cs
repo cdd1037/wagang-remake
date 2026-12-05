@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Wagang.Rules;
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     private IEnumerable<PhaseEffect> AuraEffects(BattleActor owner)
     {

@@ -4,7 +4,7 @@ using Wagang.Original;
 
 namespace Wagang.Rules;
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     private readonly Dictionary<int,int> killWeights = new();
     private int commandKills;
@@ -19,13 +19,13 @@ internal sealed partial class BattleSession
         }
     }
 
-    private void RecordCombatResult(BattleActor source,OpeningEventUnit[] before)
+    private void RecordCombatResult(BattleActor source,EventUnit[] before)
     {
         foreach (var previous in before)
         {
             if (!previous.Active || combat.Health(previous.BattleId) != 0) continue;
             World.Memory.Set(10,1);
-            if (source != Selected || Phase != OpeningPhase.Player || Actor(previous.BattleId).Data.Slot < 35) continue;
+            if (source != Selected || Phase != BattlePhase.Player || Actor(previous.BattleId).Data.Slot < 35) continue;
             // Keep the kill through any intervening retreat and count each newly fallen unit once.
             commandKills++;
             commandKillPoints += previous.PersonId >= 210 ? 1 : killWeights.GetValueOrDefault(previous.PersonId,3);

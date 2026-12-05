@@ -5,7 +5,7 @@ internal static class CommandPathChecks
 {
     internal static void Run(string directory)
     {
-        var game = new BattleSession(directory,7,[new(15,15),new(16,15),new(3,15)]);
+        var game = new CampaignSession(directory,7,[new(15,15),new(16,15),new(3,15)]);
         var luo = game.Actor(15);
         var smith = game.Actor(16);
         var yuchi = game.Actor(3);

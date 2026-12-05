@@ -10,7 +10,7 @@ internal partial class BattleMiniature : Control
     private const int MapPixelsPerMiniaturePixel = 8;
     private const int MiniatureTile = BattleMap.TileSize/MapPixelsPerMiniaturePixel;
     private BattleChromeArt art = null!;
-    private BattleSession battle = null!;
+    private CampaignSession battle = null!;
     private BattleViewport camera = null!;
     private Func<BattleActor,bool> onMap = null!;
     private Func<bool> canDrag = null!;
@@ -18,7 +18,7 @@ internal partial class BattleMiniature : Control
     private Vector2I press;
     private Rect2I initial, preview;
 
-    internal void Bind(BattleChromeArt art, BattleSession battle, BattleViewport camera, Func<BattleActor,bool> onMap, Func<bool> canDrag)
+    internal void Bind(BattleChromeArt art, CampaignSession battle, BattleViewport camera, Func<BattleActor,bool> onMap, Func<bool> canDrag)
     {
         this.art = art;
         this.battle = battle;

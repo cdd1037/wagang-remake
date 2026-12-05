@@ -8,12 +8,16 @@ using Cell = (int X,int Y);
 
 namespace Wagang.Rules;
 
-internal sealed partial class BattleSession
+internal enum SavePoint : byte { Battle, Town }
+
+internal sealed record LoadedCampaign(CampaignSession Session, SavePoint Point);
+
+internal sealed partial class CampaignSession
 {
     private readonly byte[] originalDigest;
     public int Music { get; private set; } = 255;
     private int SavingPermission => variables.GetValueOrDefault(0x4ce004,1);
-    public bool CanSave => SavingPermission != 0 && (Outcome == BattleOutcome.Victory || (!Stopped && Phase == OpeningPhase.Player)) && Input == PlayerInput.SelectUnit
+    public bool CanSave => SavingPermission != 0 && (Outcome == BattleOutcome.Victory || (!Stopped && Phase == BattlePhase.Player)) && Input == PlayerInput.SelectUnit
         && Selected == null && pendingCast == null;
     // The 0x44E1C0 phase-end hook checks only the low byte of the manual save switch.
     internal bool CanAutosave => !Stopped && CanSave && (byte)SavingPermission != 0;
@@ -29,14 +33,23 @@ internal sealed partial class BattleSession
         return hash.GetHashAndReset();
     }
 
-    public void Save(string path)
+    public bool CanSaveAt(SavePoint point) => point switch
     {
-        if (!CanSave) throw new InvalidOperationException("请在我军自由选人或胜利结算后保存。");
-        BattleSaveFile.Write(path, WritePayload);
+        SavePoint.Battle => CanSave && !InPrologue,
+        SavePoint.Town => SavingPermission != 0 && CanContinueStory,
+        _ => false
+    };
+
+    public void Save(string path,SavePoint point = SavePoint.Battle)
+    {
+        if (!CanSaveAt(point) || point == SavePoint.Town && !BeginStory(Data.Directory).WaitsForInput)
+            throw new InvalidOperationException("当前剧情或战斗阶段无法保存。");
+        CampaignSaveFile.Write(path,w => WritePayload(w,point));
     }
 
-    private void WritePayload(BinaryWriter w)
+    private void WritePayload(BinaryWriter w,SavePoint point)
     {
+        w.Write((byte)point);
         w.Write(BattleNumber);
         w.Write(sortie.Length);
         foreach (var member in sortie) { w.Write(member.Person); w.Write(member.Level); }
@@ -92,13 +105,17 @@ internal sealed partial class BattleSession
         w.Write((byte)Outcome);
         w.Write((byte)Phase);
         if (Outcome == BattleOutcome.Victory) w.Write(VictoryText ?? "战斗胜利");
-        Aftermath.Write(w);
+        Story.Write(w);
     }
 
-    public static BattleSession FromSave(string directory,string path)
+    public static CampaignSession FromSave(string directory,string path) => LoadSave(directory,path).Session;
+
+    public static LoadedCampaign LoadSave(string directory,string path)
     {
-        using var stream = new MemoryStream(BattleSaveFile.Read(path), writable: false);
+        using var stream = new MemoryStream(CampaignSaveFile.Read(path), writable: false);
         using var r = new BinaryReader(stream);
+        var point = (SavePoint)r.ReadByte();
+        if (!Enum.IsDefined(point)) throw new InvalidDataException("战役存档的恢复位置无效。");
         int number = r.ReadInt32(), count = r.ReadInt32();
         if ((number is < 1 or >= 200 || (number & 1) == 0) || count < 0 || count >= ScriptWorld.SortieEntries || (count == 0) != (number == 1))
             throw new InvalidDataException("存档出战队列无效。");
@@ -113,18 +130,20 @@ internal sealed partial class BattleSession
         }
         if (!r.ReadBytes(32).AsSpan().SequenceEqual(OriginalDigest(directory,number)))
             throw new InvalidDataException("存档使用的战场剧本或原版规则数据与当前目录不同。");
-        var events = OpeningEvents.LoadCampaign(directory,number);
-        var next = new BattleSession(directory,number,party,events,formation:events.Deployment!.Restore(r));
+        var events = BattleScenario.LoadCampaign(directory,number);
+        var next = new CampaignSession(directory,number,party,events,formation:events.Deployment!.Restore(r));
         next.ReadState(r);
         next.Outcome = (BattleOutcome)r.ReadByte();
-        next.Phase = (OpeningPhase)r.ReadByte();
-        if (!Enum.IsDefined(next.Outcome) || !Enum.IsDefined(next.Phase) || !next.CanSave)
+        next.Phase = (BattlePhase)r.ReadByte();
+        if (!Enum.IsDefined(next.Outcome) || !Enum.IsDefined(next.Phase))
             throw new InvalidDataException("存档中的战役阶段无效。");
         if (next.Outcome == BattleOutcome.Victory) next.VictoryText = r.ReadString();
-        next.Aftermath = AftermathProgress.Read(r);
-        if (stream.Position != stream.Length) throw new InvalidDataException("战场存档尾部数据无效。");
+        next.Story = StoryCheckpoint.Read(r);
+        if (stream.Position != stream.Length) throw new InvalidDataException("战役存档尾部数据无效。");
+        if (!next.CanSaveAt(point) || point == SavePoint.Town && !next.BeginStory(directory).WaitsForInput)
+            throw new InvalidDataException("存档中的战役阶段与恢复位置不符。");
         if (next.SavingPermission != 1) next.SetScriptSaving(1); // Native load hook 0x4D0C29.
-        return next;
+        return new(next,point);
     }
 
     private void ReadState(BinaryReader r)
@@ -192,7 +211,7 @@ internal sealed partial class BattleSession
     }
 }
 
-internal sealed partial class OpeningCombat
+internal sealed partial class CombatEngine
 {
     internal uint RandomState { get => randomState; set => randomState = value; }
 

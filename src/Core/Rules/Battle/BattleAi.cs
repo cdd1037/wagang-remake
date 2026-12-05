@@ -5,16 +5,16 @@ using Cell = (int X,int Y);
 
 namespace Wagang.Rules;
 
-internal readonly record struct OpeningAiUnit(
+internal readonly record struct AiUnit(
     int Id, int Side, (int X, int Y) Position, int Mode, int Status, int Hp, int MaxHp, int Family, int ClassId,int PersonId = -1)
 {
     public int CharacterId => PersonId < 0 ? Id : PersonId;
 }
 
-internal readonly record struct OpeningAiChoice((int X, int Y) Destination, int? TargetId, int? StrategyId = null);
+internal readonly record struct AiDecision((int X, int Y) Destination, int? TargetId, int? StrategyId = null);
 internal readonly record struct AiCast(int Target, int Strategy, int Score);
 
-internal static class OpeningAi
+internal static class BattleAi
 {
     private const int Paralysis = 0x02;
     private const int Confusion = 0x08;
@@ -22,14 +22,14 @@ internal static class OpeningAi
     private const int Fear = 0x20;
     private const int Lost = 0x40;
 
-    public static int RecoverStatus(OpeningAiUnit unit, int rawMorale, Func<int> roll, bool alwaysRecover = false)
+    public static int RecoverStatus(AiUnit unit, int rawMorale, Func<int> roll, bool alwaysRecover = false)
     {
         int status = unit.Status;
         foreach (int bit in RecoveringAilments(unit,rawMorale,roll,alwaysRecover)) status &= ~bit;
         return status;
     }
 
-    internal static IEnumerable<int> RecoveringAilments(OpeningAiUnit unit,int rawMorale,Func<int> roll,bool alwaysRecover)
+    internal static IEnumerable<int> RecoveringAilments(AiUnit unit,int rawMorale,Func<int> roll,bool alwaysRecover)
     {
         if (unit.Hp <= 0) yield break;
         // 0x43C767 asks 0x41DEF0 for the half-strength byte (0x40710A).
@@ -45,8 +45,8 @@ internal static class OpeningAi
     }
 
     // Supply units in deployment slot order. The sort is stable within each native priority pass.
-    public static IEnumerable<OpeningAiUnit> ActionOrder(
-        IEnumerable<OpeningAiUnit> units, Func<(int X, int Y), int> terrain)
+    public static IEnumerable<AiUnit> ActionOrder(
+        IEnumerable<AiUnit> units, Func<(int X, int Y), int> terrain)
     {
         return units.OrderBy(unit =>
         {
@@ -64,19 +64,19 @@ internal static class OpeningAi
         });
     }
 
-    public static OpeningAiChoice Choose(
-        OpeningAiUnit unit,
-        IReadOnlyList<OpeningAiUnit> hostiles,
+    public static AiDecision Choose(
+        AiUnit unit,
+        IReadOnlyList<AiUnit> hostiles,
         IEnumerable<Cell> reachable,
-        Func<OpeningAiUnit, (int X, int Y), OpeningAiUnit, bool> inRange,
-        Func<OpeningAiUnit,int> physicalScore,
+        Func<AiUnit, (int X, int Y), AiUnit, bool> inRange,
+        Func<AiUnit,int> physicalScore,
         Func<Cell,int> terrain, Func<Cell,AiCast?> bestCast, IReadOnlyDictionary<Cell,int> bonuses,
         int terrainBonus, Cell? forbidden)
     {
-        OpeningAiUnit? AttackTarget((int X, int Y) cell, out int score)
+        AiUnit? AttackTarget((int X, int Y) cell, out int score)
         {
             score = -1;
-            OpeningAiUnit? chosen = null;
+            AiUnit? chosen = null;
             if (unit.Mode == 4 || (unit.Status & Fear) != 0)
                 return chosen;
 
@@ -100,11 +100,11 @@ internal static class OpeningAi
             return chosen;
         }
 
-        OpeningAiChoice Decide((int X,int Y) pos, out int score)
+        AiDecision Decide((int X,int Y) pos, out int score)
         {
             var target = AttackTarget(pos,out int physical);
             score = Math.Max(0,physical);
-            var decision = new OpeningAiChoice(pos,target?.Id);
+            var decision = new AiDecision(pos,target?.Id);
             if (unit.Mode != 4 && bestCast(pos) is { } cast && cast.Score > score)
             {
                 score = cast.Score;
@@ -140,11 +140,11 @@ internal static class OpeningAi
 
     private static bool IsHealingTerrain(int terrain) => terrain is >= 18 and <= 22;
 
-    internal static bool IsWounded(OpeningAiUnit unit) => unit.Hp > 0 && (unit.CharacterId < 0x400
+    internal static bool IsWounded(AiUnit unit) => unit.Hp > 0 && (unit.CharacterId < 0x400
         ? unit.Hp <= unit.MaxHp*2/5 : unit.ClassId != 0x31 && unit.Family != 0x32 && unit.Hp <= unit.MaxHp/5);
 
     internal static int PhysicalScore(
-        OpeningAiUnit unit, OpeningAiUnit target, int expected,bool commander)
+        AiUnit unit, AiUnit target, int expected,bool commander)
     {
         int score = unit.Mode == 1 ? 10 : 2;
         if (expected >= target.Hp)

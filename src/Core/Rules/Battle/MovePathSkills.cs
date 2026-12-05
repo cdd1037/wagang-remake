@@ -7,7 +7,7 @@ internal abstract record PathSkillEffect(BattleActor Unit);
 internal sealed record BoruoEffect(BattleActor Unit,int Stat,bool BuffChanged,bool Grew) : PathSkillEffect(Unit);
 internal sealed record ForgingEffect(BattleActor Unit,int Slot,bool Leveled) : PathSkillEffect(Unit);
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     // 0x4D8D95 reads the common player path, even for a helper or counterattacker.
     private int ChargeDistance(int person)
@@ -49,7 +49,7 @@ internal sealed partial class BattleSession
     }
 }
 
-internal sealed partial class OpeningCombat
+internal sealed partial class CombatEngine
 {
     internal Func<int,int>? ChargeDistance { private get; set; }
 

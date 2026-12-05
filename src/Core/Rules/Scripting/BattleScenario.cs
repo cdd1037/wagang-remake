@@ -6,15 +6,15 @@ using Wagang.Original;
 
 namespace Wagang.Rules;
 
-internal enum OpeningPhase { Player, Friend, Enemy }
+internal enum BattlePhase { Player, Friend, Enemy }
 
-internal readonly record struct OpeningEventUnit(int PersonId,int BattleId,int X,int Y,int Side,int HitPoints,UnitPresence Presence)
+internal readonly record struct EventUnit(int PersonId,int BattleId,int X,int Y,int Side,int HitPoints,UnitPresence Presence)
 {
     public bool OnMap => Presence == UnitPresence.OnMap;
     public bool Active => OnMap && HitPoints > 0;
 }
 
-internal sealed class OpeningEvents
+internal sealed class BattleScenario
 {
     private readonly EexSection[] scripted;
     private readonly Dictionary<EexSection,((int,int) Cell,int Flag)> pickups = new();
@@ -26,7 +26,7 @@ internal sealed class OpeningEvents
     public string VictoryConditions { get; }
     public string Goal { get; }
 
-    private OpeningEvents(EexScenario file)
+    private BattleScenario(EexScenario file)
     {
         var scenes = file.Scenes;
         if (scenes.Length != 3 || scenes[0].Length != 1 || scenes[2].Length != 1)
@@ -36,7 +36,7 @@ internal sealed class OpeningEvents
         AfterVictory = scenes[2][0];
         VictoryConditions = Introduction.Body.FirstOrDefault(i => i.Code == 0x19)?.Text ?? "";
         Goal = Introduction.Body.FirstOrDefault(i => i.Code == 0x1a)?.Text ?? "";
-        scripted = file.Number == 1 ? scenes[1][1..] : scenes[1];
+        scripted = scenes[1];
         foreach (var section in scripted)
         {
             if (TilePickup(section) is {} pickup) pickups.Add(section,pickup);
@@ -64,14 +64,14 @@ internal sealed class OpeningEvents
 
     private static bool IsOfferingGrant(EexInstruction op) => op is { Code: 0x77, Args: [2,3010,0,0,> 0] };
 
-    public static OpeningEvents Load(string directory,int number = 1)
+    public static BattleScenario Load(string directory,int number = 1)
     {
         if ((number & 1) == 0) throw new InvalidDataException("战场入口需要 S 剧本。");
         var file = EexScenario.Load(directory,number);
-        return new OpeningEvents(file);
+        return new BattleScenario(file);
     }
 
-    internal static OpeningEvents LoadCampaign(string directory,int number)
+    internal static BattleScenario LoadCampaign(string directory,int number)
     {
         var events = Load(directory,number);
         if (events.Deployment == null)
@@ -79,18 +79,18 @@ internal sealed class OpeningEvents
         return events;
     }
 
-    public EexSection? Check(ScriptCheckpoint state) =>
+    public EexSection? Check(BattleEventContext state) =>
         EexMachine.Select(scripted,test => state.Matches(test));
 
     internal int? PickupFlag(EexSection section,(int,int)? landing) =>
         pickups.TryGetValue(section,out var pickup) && pickup.Cell == landing ? pickup.Flag : null;
 
-    internal IEnumerable<EexSection> UnlockedByPickup(ScriptCheckpoint state,int flag) =>
+    internal IEnumerable<EexSection> UnlockedByPickup(BattleEventContext state,int flag) =>
         scripted.Where(s => s.Conditions.All(i => i.Code is 2 or 5) &&
             s.Conditions.Any(i => i.Code == 5 && i.Args.Contains(flag)) &&
             s.Conditions.All(i => state.Matches(i)));
 
-    internal EexSection? Check(ScriptCheckpoint state,(int,int)? landing,HashSet<EexSection> unlocked)
+    internal EexSection? Check(BattleEventContext state,(int,int)? landing,HashSet<EexSection> unlocked)
     {
         var selected = Check(state);
         if (selected == null || !victoryExits.Contains(selected) || (landing == null && unlocked.Count == 0))

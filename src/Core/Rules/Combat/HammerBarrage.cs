@@ -8,7 +8,7 @@ internal sealed record AttackRound(IReadOnlyList<CombatHit> Hits,HammerBarrage? 
 internal readonly record struct BarrageStatus(BattleActor Unit,int Before,int After);
 internal sealed record HammerBarrage(BattleActor User,List<BarrageStatus> Statuses,List<GrowthChange> OpeningGrowth);
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     // 0x4D83FE snapshots the adjacent occupancy slots, then draws with replacement.
     private AttackRound HammerAttack(BattleActor actor,BattleActor selectedTarget)

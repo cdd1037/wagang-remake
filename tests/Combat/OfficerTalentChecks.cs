@@ -7,10 +7,10 @@ internal static class OfficerTalentChecks
     {
         foreach (var (stage,cost,expected) in new[] { (1,10,13),(2,20,26) })
         {
-            var battle = new BattleSession(directory,31,[new(0,20),new(4,20)]);
+            var battle = new CampaignSession(directory,31,[new(0,20),new(4,20)]);
             battle.ApplyStep(new(SceneOp.Victory));
-            battle.Aftermath.ScriptNumber = 32;
-            battle.Aftermath.Scene = 2;
+            battle.Story.ScriptNumber = 32;
+            battle.Story.Scene = 2;
             battle.Flags.Add(1293);
             battle.World.Memory.Set(4001,8);
             battle.World.Memory.Set(1030,stage);
@@ -41,7 +41,7 @@ internal static class OfficerTalentChecks
     internal static void Run(string directory)
     {
         CheckShanOffering(directory);
-        var game = new BattleSession(directory,7,[new(0,10),new(2,10),new(9,10),new(12,10),new(29,10)]);
+        var game = new CampaignSession(directory,7,[new(0,10),new(2,10),new(9,10),new(12,10),new(29,10)]);
         var world = game.World;
         var hero = game.Actor(0);
         var partner = game.Actor(2);
@@ -98,13 +98,13 @@ internal static class OfficerTalentChecks
         var town = world.Fork([]);
         town.SetField(10,16,255);
         uint seed = 1, expected = seed;
-        int lucky = OpeningCombat.ScriptRoll(ref expected,5);
+        int lucky = CombatEngine.ScriptRoll(ref expected,5);
         town.Join([10,0,0],[],ref seed);
         int cls = town.Field(10,17)!.Value;
         int levels = town.Field(10,18)!.Value;
         var control = world.Fork([]);
         control.SetField(10,16,255);
-        uint other = Enumerable.Range(2,100).Select(i => (uint)i).First(s => OpeningCombat.ScriptRoll(ref s,5) != lucky);
+        uint other = Enumerable.Range(2,100).Select(i => (uint)i).First(s => CombatEngine.ScriptRoll(ref s,5) != lucky);
         control.Join([10,0,0],[],ref other);
         Check(seed == expected && levels > 0 && control.Field(10,17) == cls &&
             town.Field(10,2+lucky)-control.Field(10,2+lucky) == levels,

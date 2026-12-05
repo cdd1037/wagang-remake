@@ -4,7 +4,7 @@ using Cell = (int X,int Y);
 
 namespace Wagang.Rules;
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     private BattleActor[] NearbySpecialTargets(BattleActor actor)
     {

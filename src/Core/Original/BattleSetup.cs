@@ -7,7 +7,7 @@ namespace Wagang.Original;
 
 internal readonly record struct SortieMember(int Person,int Level);
 
-internal sealed record OpeningUnit(
+internal sealed record DeployedUnit(
     int PersonId, string Name, int Sprite, int X, int Y, int Facing, int Side,
     int Movement, int Family, int ClassId, int AiMode,
     int Level, int Weapon, int Armor, bool Hidden = false,
@@ -19,7 +19,7 @@ internal sealed record OpeningUnit(
 }
 
 // Deployment before the first scripted appearance. The event interpreter moves these units.
-internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnLimit, int MapId,
+internal sealed record BattleSetup(IReadOnlyList<DeployedUnit> Units, int TurnLimit, int MapId,
     int LeaderId, int BossId, int FocusId, int Climate, int WeatherLevel, int EnemyLevelOffset)
 {
     internal const int PlayerSlots = 15;
@@ -61,7 +61,7 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         return RosterRows(intro,false).Concat(RosterRows(intro,true)).All(row => (uint)row[0] < 1024 && persons.Add(row[0]));
     }
 
-    public static OpeningBattle Load(OriginalData data,EexSection intro,SortieMember[] party,int? initialFocus = null,
+    public static BattleSetup Load(OriginalData data,EexSection intro,SortieMember[] party,int? initialFocus = null,
         int scenarioNumber = 1)
     {
         int[] Args(int op) => intro.Body.First(i => i.Code == op).Args;
@@ -84,7 +84,7 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         int mapId = Args(0x27)[4];
         var positions = intro.Body.Where(i => i.Code == 0x4b).ToDictionary(i => i.Args[0],i => i.Args);
         int playerCount = Math.Min(party.Length,PlayerSlots);
-        OriginalScenarioPatches.CompletePlayerDeployment(scenarioNumber,mapId,playerCount,positions);
+        ScenarioCorrections.CompletePlayerDeployment(scenarioNumber,mapId,playerCount,positions);
         for (int k = 0; k < playerCount; k++)
         {
             if (!positions.TryGetValue(k,out var entry)) throw new InvalidDataException($"未找到出战槽 {k} 的部署位置。");
@@ -99,7 +99,7 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         int focus = initialFocus ?? intro.Body.FirstOrDefault(i => i.Code == 0x5c)?.Args[0] ?? party[0].Person;
         var knownPeople = units.Select(u => u.Person).ToHashSet();
         if (!knownPeople.Contains(focus)) focus = party[0].Person;
-        var result = new List<OpeningUnit>();
+        var result = new List<DeployedUnit>();
         var assigned = new HashSet<int>();
         foreach ((int pid, Deployment unit) in units)
         {
@@ -115,13 +115,13 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
             bool acceptsOrder = unit.Slot >= PlayerSlots && person[17] != 0;
             int mode = unit.Slot < PlayerSlots ? 7 : acceptsOrder ? unit.AiMode : 0;
             int target = acceptsOrder && knownPeople.Contains(unit.TargetPerson) ? unit.TargetPerson : -1;
-            result.Add(new OpeningUnit(pid, OriginalText.ReadField(name),
+            result.Add(new DeployedUnit(pid, OriginalText.ReadField(name),
                 sprite, unit.X, unit.Y, unit.Facing, unit.Side, movement, family, cls, mode,
                 unit.Level, unit.Weapon, unit.Armor, unit.Hidden,
                 target, accessory, System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(person[13..]),unit.Slot,overrides[pid],
                 acceptsOrder ? unit.Destination : null,DuplicatePerson:!assigned.Add(pid)));
         }
-        return new OpeningBattle(result.AsReadOnly(),(byte)settings[2],mapId,settings[7],settings[5],focus,
+        return new BattleSetup(result.AsReadOnly(),(byte)settings[2],mapId,settings[7],settings[5],focus,
             settings[8] == 65535 ? 0 : settings[8],settings[9] == 65535 ? 1 : settings[9],levelOffset);
     }
 
@@ -204,7 +204,7 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
     private static void ExpectWord(BinaryReader script, int word)
     {
         if (script.ReadUInt16() != word)
-            throw new InvalidDataException($"首战剧本偏移 0x{script.BaseStream.Position - 2:x} 格式不符。");
+            throw new InvalidDataException($"战场剧本偏移 0x{script.BaseStream.Position - 2:x} 格式不符。");
     }
 
     private sealed record Deployment(int X, int Y, int Facing, int Side, int AiMode, bool Hidden, int Level,

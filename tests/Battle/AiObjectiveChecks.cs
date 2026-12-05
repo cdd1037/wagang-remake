@@ -6,7 +6,7 @@ internal static class AiObjectiveChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory);
+        var battle = new CampaignSession(directory);
         var escort = battle.Actor(35);
         var leader = battle.Actor(0);
         var enemy = battle.Actor(59);
@@ -31,7 +31,7 @@ internal static class AiObjectiveChecks
         try
         {
             battle.Save(path);
-            var saved = BattleSession.FromSave(directory,path).Actor(35);
+            var saved = CampaignSession.FromSave(directory,path).Actor(35);
             Check(saved.Data.TargetPerson == 0 && saved.Destination == (8,7),"save both the active person and stored point");
         }
         finally { File.Delete(path); }

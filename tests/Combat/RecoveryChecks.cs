@@ -6,7 +6,7 @@ internal static class RecoveryChecks
 {
     internal static void Run(string directory)
     {
-        var game = new BattleSession(directory,7,[new(24,10)]);
+        var game = new CampaignSession(directory,7,[new(24,10)]);
         var archer = game.Actor(24);
         var foes = game.Actors.Where(u => u.Data.Side >= 2).Take(2).ToArray();
         var enemy = foes[0];

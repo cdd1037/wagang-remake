@@ -5,7 +5,7 @@ internal static class RepeatedStrategyChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory);
+        var battle = new CampaignSession(directory);
         var caster = battle.Actor(0);
         var enemies = battle.Actors.Where(u => u.Data.Side >= 2 && u.Data.PersonId != 137).Take(4).ToArray();
         foreach (var unit in battle.Actors) unit.Presence = UnitPresence.Hidden;

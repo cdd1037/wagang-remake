@@ -18,7 +18,7 @@ internal sealed class CombatGear
         for (int i=0;i<7;i++) SetScriptField(i,field(i));
     }
 
-    public CombatGear(OpeningUnit unit, ReadOnlySpan<byte> cls, RecordTable records)
+    public CombatGear(DeployedUnit unit, ReadOnlySpan<byte> cls, RecordTable records)
     {
         items = records;
         for (int slot = 0; slot < 2; slot++)

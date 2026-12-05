@@ -101,7 +101,7 @@ public partial class GameShell
 
     private void UpdateForecast()
     {
-        hoveredUnit = !busy && storyScene == null && game is { Stopped:false, Phase:OpeningPhase.Player }
+        hoveredUnit = !busy && storyScene == null && game is { Stopped:false, Phase:BattlePhase.Player }
             && game.Input != PlayerInput.Command && forecastCell.X >= 0 ? game.At(forecastCell) : null;
         forecast = hoveredUnit != null && (!pickingSiege || game!.CanSiege(game.Selected!,hoveredUnit))
             ? game!.ForecastAt(forecastCell) : null;

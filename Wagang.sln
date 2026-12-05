@@ -5,7 +5,7 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wagang", "src\Wagang.csproj", "{E2C805FD-5076-4442-8CA0-C5CA4B5B6BD8}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BattleChecks", "tests\BattleChecks.csproj", "{0B12C85F-97A4-4627-B00F-BB0979B456A2}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wagang.Tests", "tests\Wagang.Tests.csproj", "{0B12C85F-97A4-4627-B00F-BB0979B456A2}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wagang.Core", "src\Core\Wagang.Core.csproj", "{56FB6199-5A75-4575-BACE-1DA644CFC66C}"
 EndProject

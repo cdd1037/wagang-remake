@@ -6,7 +6,7 @@ internal static class AttackCommandChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory,7,[new(0,15),new(3,15)]);
+        var battle = new CampaignSession(directory,7,[new(0,15),new(3,15)]);
         var hero = battle.Actor(0);
         var yuchi = battle.Actor(3);
         var enemies = battle.Actors.Where(a => a.Data.Slot >= 35 && a.Data.PersonId >= 210).Take(3).ToArray();

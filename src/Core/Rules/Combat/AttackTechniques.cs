@@ -16,7 +16,7 @@ internal static class AttackTechniqueNames
     };
 }
 
-internal sealed partial class OpeningCombat
+internal sealed partial class CombatEngine
 {
     private sealed class Initiative
     {

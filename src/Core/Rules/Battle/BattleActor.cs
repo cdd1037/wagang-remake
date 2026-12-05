@@ -6,9 +6,9 @@ namespace Wagang.Rules;
 
 internal enum UnitPresence : byte { Empty, Hidden, OnMap, Retired }
 
-internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
+internal sealed class BattleActor(DeployedUnit data, CombatEngine combat)
 {
-    public OpeningUnit Data { get; internal set; } = data;
+    public DeployedUnit Data { get; internal set; } = data;
     public Cell Position { get; internal set; } = (data.X, data.Y);
     public int Portrait { get; internal set; } = data.Portrait;
     public int Facing { get; internal set; } = data.Facing;
@@ -40,7 +40,7 @@ internal sealed class BattleActor(OpeningUnit data, OpeningCombat combat)
     // Combat settles HP before the script or presentation finishes removing the actor.
     public bool Defeated => Presence == UnitPresence.Retired || (Presence == UnitPresence.OnMap && HP <= 0);
     public bool Available => Active && Data.Slot < 35 && AiMode == 7 && !Acted && (Status & (8 | 0x40)) == 0;
-    public OpeningAiUnit Ai => new(Data.BattleId, Data.Side, Position, AiMode, Status, HP, MaxHP, Data.Family,Data.ClassId,Data.PersonId);
+    public AiUnit Ai => new(Data.BattleId, Data.Side, Position, AiMode, Status, HP, MaxHP, Data.Family,Data.ClassId,Data.PersonId);
 
     internal void Face(Cell from, Cell to)
     {

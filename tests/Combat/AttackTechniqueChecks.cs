@@ -5,7 +5,7 @@ internal static class AttackTechniqueChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory,7,[new(4,15),new(32,15),new(43,15),new(33,15),new(44,15),new(3,15),
+        var battle = new CampaignSession(directory,7,[new(4,15),new(32,15),new(43,15),new(33,15),new(44,15),new(3,15),
             new(34,15),new(14,15),new(101,15)]);
         var foes = battle.Actors.Where(u => u.Data.Slot >= 35).Take(3).ToArray();
         var target = foes[0];

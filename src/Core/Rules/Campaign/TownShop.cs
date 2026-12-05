@@ -8,7 +8,7 @@ namespace Wagang.Rules;
 internal sealed record MerchantStock(int Merchant,int[] Equipment,int[] Items);
 internal readonly record struct EquipmentSale(int Price,int? Fruit,int FruitCredit);
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     internal MerchantStock ShopStock(int scenario)
     {
@@ -57,7 +57,7 @@ internal sealed partial class ScriptWorld
     }
 }
 
-internal sealed partial class AftermathScene
+internal sealed partial class StoryScene
 {
     internal bool TownToolbar => World.Field(0xc02,27) != 0;
     internal bool InventoryChanged { get; set; }
@@ -121,7 +121,7 @@ internal sealed partial class AftermathScene
 internal sealed class TownShop
 {
     internal const int IncomingSlot = -2;
-    private readonly AftermathScene? scene;
+    private readonly StoryScene? scene;
     private readonly MerchantStock stock;
     private readonly bool buying;
     internal ScriptWorld World { get; }
@@ -129,7 +129,7 @@ internal sealed class TownShop
     internal bool Closed { get; private set; }
     private bool Open => !Closed && (Incoming.HasValue || scene!.CanShop(buying));
 
-    internal TownShop(AftermathScene scene,bool buying,MerchantStock stock) =>
+    internal TownShop(StoryScene scene,bool buying,MerchantStock stock) =>
         (this.scene,World,this.buying,this.stock) = (scene,scene.World,buying,stock);
 
     internal TownShop(ScriptWorld world,MerchantStock stock,StoredItem incoming) =>

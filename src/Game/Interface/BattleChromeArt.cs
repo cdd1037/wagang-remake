@@ -75,7 +75,7 @@ internal sealed class BattleChromeArt
     private readonly byte[] palette;
     private readonly AtlasTexture[][] weather = new AtlasTexture[5][];
 
-    public BattleChromeArt(string directory, BattleSession battle,InterfaceArt interfaceArt)
+    public BattleChromeArt(string directory, CampaignSession battle,InterfaceArt interfaceArt)
     {
         this.directory = directory;
         this.interfaceArt = interfaceArt;
@@ -91,7 +91,7 @@ internal sealed class BattleChromeArt
             }
             digits = ImageTexture.CreateFromImage(masks);
         }
-        int map = battle.Opening.MapId;
+        int map = battle.Setup.MapId;
         palette = StoredArchive.ReadEntry(OriginalFiles.Resolve(directory,"Fei.WA"),map,768);
         if (palette.Length != 768) throw new InvalidDataException("战场色表尺寸有误。");
         RouteLeft = OriginalArt.Bitmap(Engine.Read(2,350),keyIndexZero:true);

@@ -6,12 +6,12 @@ namespace Wagang.Rules;
 
 internal sealed record BattleSpoils(int Gold,StoredItem[] Items);
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     public string? ResultBonus()
     {
-        var hero = Actor(Opening.LeaderId);
-        var bonus = OpeningResultBonus.Roll(hero.Data.ClassId,combat.Roll,hero.HP > 0);
+        var hero = Actor(Setup.LeaderId);
+        var bonus = VictoryStatBonus.Roll(hero.Data.ClassId,combat.Roll,hero.HP > 0);
         if (bonus.Stat < 0) return null;
         combat.AddStat(hero.Data.BattleId,bonus.Stat,bonus.Amount);
         string[] names = ["攻击","防御","精神","反应","士气"];

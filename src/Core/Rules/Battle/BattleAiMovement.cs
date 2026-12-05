@@ -5,7 +5,7 @@ using Cell = (int X,int Y);
 
 namespace Wagang.Rules;
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     public (List<Cell> Path,BattleActor? Target) PlanAndMove(BattleActor actor)
     {
@@ -26,7 +26,7 @@ internal sealed partial class BattleSession
         Cell point = actor.Destination ?? (0,0);
         bool scripted = (LiveField(actor,31).GetValueOrDefault() & 0x80) != 0;
         List<Cell> path;
-        var choice = new OpeningAiChoice(actor.Position,null);
+        var choice = new AiDecision(actor.Position,null);
         if (scripted)
             path = actor.AiMode is 0 or 4 ? movement.ScriptedPath(Map,actor.Position,target?.Position ?? point,mover,occupied) : [];
         else
@@ -52,7 +52,7 @@ internal sealed partial class BattleSession
         return (path,victim);
     }
 
-    private OpeningAiChoice ChooseAiMove(BattleActor actor,BattleActor? target,Cell point,MovementProfile mover,
+    private AiDecision ChooseAiMove(BattleActor actor,BattleActor? target,Cell point,MovementProfile mover,
         BattleActor[] enemies,HashSet<Cell> occupied,Dictionary<Cell,List<Cell>> reachable)
     {
         if (actor.AiMode is < 0 or > 4) return new(actor.Position,null);
@@ -83,7 +83,7 @@ internal sealed partial class BattleSession
         }
         var nearby = new Lazy<int?>(() => FindEnemy(budget));
         bool evaluate = actor.AiMode == 2;
-        bool retreat = actor.AiMode is 0 or 1 or 3 && actor.Data.Slot != 35 && OpeningAi.IsWounded(actor.Ai);
+        bool retreat = actor.AiMode is 0 or 1 or 3 && actor.Data.Slot != 35 && BattleAi.IsWounded(actor.Ai);
         if (retreat)
         {
             var leader = Actors.FirstOrDefault(a => a.Data.Slot == (actor.Data.Side < 2 ? 0 : 35));
@@ -111,13 +111,13 @@ internal sealed partial class BattleSession
 
         var spells = LearnedStrategies(actor);
         var scores = new Dictionary<int,int>();
-        int Score(OpeningAiUnit unit)
+        int Score(AiUnit unit)
         {
             if (!scores.TryGetValue(unit.Id,out int score))
                 scores[unit.Id] = score = PhysicalAttackScore(actor,Actor(unit.Id));
             return score;
         }
-        return OpeningAi.Choose(actor.Ai,enemies.Select(a => a.Ai).ToArray(),reachable.Keys,
+        return BattleAi.Choose(actor.Ai,enemies.Select(a => a.Ai).ToArray(),reachable.Keys,
             (a,pos,d) => combat.CanReach(a.Id,d.Position.X-pos.X,d.Position.Y-pos.Y),Score,pos => Terrain(pos),
             pos => (actor.Status & 4) == 0 ? ChooseSpell(actor,pos,spells) : null,bonuses,
             Math.Max(0,TerrainPercent(actor)/10-10),forbidden);
@@ -136,7 +136,7 @@ internal sealed partial class BattleSession
                     for (int x = 0; x < Map.Columns; x++)
                         if ((x,y) != enemy.Position) cells[(x,y)] = enemy.Data.BattleId;
             }
-            else foreach (var (dx,dy) in OpeningCombat.OrderedOffsets(code))
+            else foreach (var (dx,dy) in CombatEngine.OrderedOffsets(code))
                 cells[(enemy.Position.X+dx,enemy.Position.Y+dy)] = enemy.Data.BattleId;
         }
         return cells;

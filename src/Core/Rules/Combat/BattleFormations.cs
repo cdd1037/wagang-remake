@@ -2,7 +2,7 @@ using System;
 
 namespace Wagang.Rules;
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     private int CountFormationMembers(int person)
     {
@@ -32,7 +32,7 @@ internal sealed partial class ScriptWorld
     }
 }
 
-internal sealed partial class OpeningCombat
+internal sealed partial class CombatEngine
 {
     internal Func<int,int>? FormationMembers { private get; set; }
 

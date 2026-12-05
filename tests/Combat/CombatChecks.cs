@@ -33,9 +33,9 @@ internal static class CombatChecks
         WeatherStrategyChecks.Run(directory);
     }
 
-    internal static void DefeatForCheck(this BattleSession battle, int person) => battle.combat.LoseHealth(person,battle.Actor(person).HP);
+    internal static void DefeatForCheck(this CampaignSession battle, int person) => battle.combat.LoseHealth(person,battle.Actor(person).HP);
 
-    internal static void CheckMovementGear(this BattleSession battle)
+    internal static void CheckMovementGear(this CampaignSession battle)
     {
         var rider = battle.Actor(0);
         var enemy = battle.Actor(59);
@@ -71,13 +71,13 @@ internal static class CombatChecks
         Check(battle.PlanAndMove(enemy).Path.Last() == (6,5),"AI uses the same mounted route through a zone of control");
     }
 
-    internal static void CheckDamageModifiers(this BattleSession battle,string directory)
+    internal static void CheckDamageModifiers(this CampaignSession battle,string directory)
     {
         const int wang = 13, luo = 19, target = 59;
-        OpeningCombat Deploy(int person)
+        CombatEngine Deploy(int person)
         {
-            var sortie = OpeningBattle.Load(battle.Data,battle.Events.Introduction,[new(person,10)]);
-            return OpeningCombat.Load(battle.Data,sortie,battle.World.Tables,42);
+            var sortie = BattleSetup.Load(battle.Data,battle.Events.Introduction,[new(person,10)]);
+            return CombatEngine.Load(battle.Data,sortie,battle.World.Tables,42);
         }
         var combat = Deploy(wang);
         Check(battle.World.Tables.SelfSacrificeHolder == 1024,"standalone entry has no 舍命 holder");
@@ -121,7 +121,7 @@ internal static class CombatChecks
         Check(hit.Damage == (hit.Critical ? extra*3/2 : extra),"智将 adds calibrated spirit on a miss before critical damage");
     }
 
-    internal static void CheckMingjing(this BattleSession battle)
+    internal static void CheckMingjing(this CampaignSession battle)
     {
         var wei = battle.Actor(23);
         var hero = battle.Actor(0);
@@ -167,7 +167,7 @@ internal static class CombatChecks
         Check(!Cured(hero),"zero-HP Wei Zheng cannot cure allies before retirement");
     }
 
-    internal static void CheckCounterEquipment(this BattleSession battle)
+    internal static void CheckCounterEquipment(this CampaignSession battle)
     {
         var hero = battle.Actor(0);
         var enemy = battle.Actor(210);
@@ -204,7 +204,7 @@ internal static class CombatChecks
         Check(battle.combat.SpecialBlow(0,210,0,0)[0].Damage > 0,"小乖 lets 苍龙过阵枪's forced critical through");
     }
 
-    internal static void CheckStrikeAilments(this BattleSession battle)
+    internal static void CheckStrikeAilments(this CampaignSession battle)
     {
         var hero = battle.Actor(0);
         var enemy = battle.Actor(210);
@@ -233,7 +233,7 @@ internal static class CombatChecks
             && extra.Status == 4,"piercing seals the secondary target independently of the protected primary");
     }
 
-    internal static void CheckAttackAreas(this BattleSession battle)
+    internal static void CheckAttackAreas(this CampaignSession battle)
     {
         var hero = battle.Actor(0);
         var primary = battle.Actor(210);
@@ -280,7 +280,7 @@ internal static class CombatChecks
             "a secondary kill sets the retreat event flag even when the primary survives");
     }
 
-    internal static void CheckGrudge(this BattleSession battle,string directory)
+    internal static void CheckGrudge(this CampaignSession battle,string directory)
     {
         var combat = battle.combat;
         var hero = battle.Actor(0);
@@ -311,7 +311,7 @@ internal static class CombatChecks
         try
         {
             battle.Save(save);
-            battle = BattleSession.FromSave(directory,save);
+            battle = CampaignSession.FromSave(directory,save);
         }
         finally { File.Delete(save); }
         tables = battle.World.Tables;
@@ -330,7 +330,7 @@ internal static class CombatChecks
         Check(tables.Grudge(primary.Data.Slot) == 0,"player phase clears enemy slots");
     }
 
-    internal static void CheckFormationStats(this BattleSession battle)
+    internal static void CheckFormationStats(this CampaignSession battle)
     {
         var hero = battle.Actor(0);
         var ally = battle.Actor(35);
@@ -372,7 +372,7 @@ internal static class CombatChecks
         Check(hero.BaseStat(4) == 192,"瓦面金装锏 adds 20 percent of base morale");
     }
 
-    internal static void CheckPhysicalPlayback(this BattleSession battle)
+    internal static void CheckPhysicalPlayback(this CampaignSession battle)
     {
         var hero = battle.Actor(0);
         var enemy = battle.Actor(210);
@@ -413,7 +413,7 @@ internal static class CombatChecks
             "missing growth");
     }
 
-    internal static void CheckStrategies(this BattleSession battle)
+    internal static void CheckStrategies(this CampaignSession battle)
     {
         var hero = battle.Actor(0);
         var enemy = battle.Actor(59);

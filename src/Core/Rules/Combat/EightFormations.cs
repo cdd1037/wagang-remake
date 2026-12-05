@@ -2,7 +2,7 @@ using System;
 
 namespace Wagang.Rules;
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     // 0x423EDC records the result for each target before playing or applying any of them.
     private StrategyImpact RollEightFormations(BattleActor caster,BattleStrategy spell,BattleActor target)

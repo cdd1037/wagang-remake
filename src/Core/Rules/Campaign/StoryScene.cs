@@ -6,84 +6,23 @@ using Wagang.Original;
 
 namespace Wagang.Rules;
 
-// Story checkpoints sit between sections. Story commands operate on a working copy until the scene ends.
-internal sealed class AftermathProgress
-{
-    public TownView? View { get; set; }
-    public int Scene { get; set; }
-    public int ScriptNumber { get; set; } = 2; // R_01 follows the standalone S_00 entry.
-    public int SceneCount { get; set; }
-    public int? NextFile { get; set; }
-    public bool Ended { get; set; }
-    public int Alignment { get; set; } = 50; // R_00 initial value for the standalone battle entry.
-    public byte SystemRecord { get; set; }
-    public HashSet<int> Recruits { get; } = [];
-    public byte[] Source { get; set; } = [];
-
-    public void Write(BinaryWriter w)
-    {
-        w.Write(View != null);
-        View?.Write(w);
-        w.Write((byte)Scene);
-        w.Write((byte)Alignment);
-        w.Write(SystemRecord);
-        w.Write(ScriptNumber);
-        w.Write(SceneCount);
-        w.Write(NextFile ?? -1);
-        w.Write(Ended);
-        w.Write((byte)Source.Length);
-        w.Write(Source);
-        w.Write(Recruits.Count);
-        foreach (int person in Recruits.Order()) w.Write(person);
-    }
-
-    public static AftermathProgress Read(BinaryReader r)
-    {
-        var p = new AftermathProgress { View = r.ReadBoolean() ? TownView.Read(r) : null, Scene = r.ReadByte(), Alignment = r.ReadByte(), SystemRecord = r.ReadByte() };
-        p.ScriptNumber = r.ReadInt32();
-        p.SceneCount = r.ReadInt32();
-        int next = r.ReadInt32();
-        p.NextFile = next < 0 ? null : next;
-        p.Ended = r.ReadBoolean();
-        int length = r.ReadByte();
-        if ((uint)p.ScriptNumber > 199 || (p.ScriptNumber & 1) != 0 || p.SceneCount is < 0 or > 255 ||
-            next is < -1 or > 200 || length is not (0 or 32)) throw new InvalidDataException("存档剧本位置无效。");
-        p.Source = r.ReadBytes(length);
-        if (p.Scene > p.SceneCount || p.Alignment > 100) throw new InvalidDataException("剧情存档阶段无效。");
-        int Count()
-        {
-            int count = r.ReadInt32();
-            return count is >= 0 and <= 1024 ? count : throw new InvalidDataException("剧情存档人物数量无效。");
-        }
-        for (int i = Count(); i > 0; i--) p.Recruits.Add(r.ReadInt32());
-        return p;
-    }
-
-    public AftermathProgress Copy()
-    {
-        var copy = new AftermathProgress { View = View, ScriptNumber = ScriptNumber, NextFile = NextFile, SceneCount = SceneCount, Ended = Ended, Scene = Scene, Alignment = Alignment, SystemRecord = SystemRecord, Source = Source };
-        copy.Recruits.UnionWith(Recruits);
-        return copy;
-    }
-}
-
-internal sealed partial class AftermathScene
+internal sealed partial class StoryScene
 {
     private readonly EexSection[] sections;
-    private readonly AftermathProgress origin;
-    internal bool StartedFrom(AftermathProgress progress) => ReferenceEquals(origin,progress);
-    private readonly BattleSession battle;
+    private readonly StoryCheckpoint origin;
+    internal bool StartedFrom(StoryCheckpoint progress) => ReferenceEquals(origin,progress);
+    private readonly CampaignSession battle;
     private uint random;
     internal int Gold => World.Gold;
     internal Dictionary<int,int> Items => World.Inventory.Stacks;
     internal List<ChronicleEntry> History { get; } = [];
     internal uint RandomState => random;
-    internal AftermathProgress Progress { get; }
+    internal StoryCheckpoint Progress { get; }
     internal HashSet<int> Flags { get; }
     internal Dictionary<int,int> Variables { get; }
     internal ScriptWorld World { get; }
     internal StoredItem? IncomingEquipment { get; private set; }
-    internal BattleSession Owner => battle;
+    internal CampaignSession Owner => battle;
     internal bool Finished { get; private set; }
     private bool started;
     public string Title { get; private set; } = "";
@@ -97,8 +36,8 @@ internal sealed partial class AftermathScene
         .Select(i => i.Resolve(World.Memory.Variable).Args[0] & 0xfff).ToHashSet();
     public int Graphic(int id) => World.Field(id,0) ?? 0;
 
-    internal AftermathScene(string path,AftermathProgress previous,IEnumerable<int> flags,
-        Dictionary<int,int> variables,BattleSession battle,int? scriptNumber = null)
+    internal StoryScene(string path,StoryCheckpoint previous,IEnumerable<int> flags,
+        Dictionary<int,int> variables,CampaignSession battle,int? scriptNumber = null)
     {
         origin = previous;
         int number = scriptNumber ?? previous.NextFile ?? previous.ScriptNumber;
@@ -146,7 +85,7 @@ internal sealed partial class AftermathScene
                 ? ScriptWorld.Compare(Items.GetValueOrDefault(a[0]),a[2],a[3]) : World.TestAttribute(a,false);
             case 0x37: return ScriptWorld.Compare(a[0] switch { 0 => Gold, 1 => Variables.GetValueOrDefault(ScriptWorld.ScenarioCounter,Progress.ScriptNumber)/2, 2 => Progress.Alignment,
                 _ => throw BattleScript.Unsupported(test) },a[1],a[2]);
-            case 0x6e: return OpeningCombat.ScriptRoll(ref random,100) < a[0];
+            case 0x6e: return CombatEngine.ScriptRoll(ref random,100) < a[0];
             case 0x77: case 0x78: return World.ConditionWrite(test);
             case 0x79: return World.Memory.Compare(a);
             default: throw BattleScript.Unsupported(test);
@@ -191,11 +130,11 @@ internal sealed partial class AftermathScene
                     endFile = true;
                     break;
                 case 0x38: World.ChangeAttribute(a,false); break;
-                case 0x3a when a[0] == 0: World.Gold = BattleSession.ResourceChange(Gold,a[1],a[2],9999999); break;
+                case 0x3a when a[0] == 0: World.Gold = CampaignSession.ResourceChange(Gold,a[1],a[2],9999999); break;
                 case 0x3a when a[0] == 1: Variables[0x4b0776] = (byte)a[2]; break;
                 case 0x3a when a[0] == 2:
                     if (a[1] != 0 || (uint)a[2] <= 100)
-                        Progress.Alignment = BattleSession.ResourceChange(Progress.Alignment,a[1],a[2],100);
+                        Progress.Alignment = CampaignSession.ResourceChange(Progress.Alignment,a[1],a[2],100);
                     yield return op;
                     break;
                 case 0x06:
@@ -260,7 +199,7 @@ internal sealed partial class AftermathScene
                     break;
                 case 0x74: Variables[0x4ce004] = a[0]; break;
                 case 0x71 when a[0] is 0 or 4:
-                    World.Memory.Set(4088,OpeningCombat.ScriptRoll(ref random,World.Memory.Variable(4088)));
+                    World.Memory.Set(4088,CombatEngine.ScriptRoll(ref random,World.Memory.Variable(4088)));
                     break;
                 case 0x75: World.SetField(a[0],27,a[1]); break;
                 case 0x71 when a[0] == 5: World.WriteSystemRecord(Progress); break;
@@ -276,54 +215,5 @@ internal sealed partial class AftermathScene
         if (advance) Progress.Scene++;
         if (Progress.Scene == Progress.SceneCount) Progress.NextFile ??= Variables.GetValueOrDefault(ScriptWorld.ScenarioCounter,Progress.ScriptNumber)+1;
         Finished = true;
-    }
-}
-
-internal sealed partial class BattleSession
-{
-    private EexScenario? storyFile;
-    internal EexScenario StoryFile(string path,int number) => storyFile = EexScenario.Load(path,number,storyFile);
-    internal uint ScriptRandomState => combat.RandomState;
-    public AftermathProgress Aftermath { get; private set; } = new();
-    public bool CanContinueStory => Outcome == BattleOutcome.Victory && !Aftermath.Ended && (Aftermath.NextFile is {} next ? next < 200 && (next & 1) == 0 : Aftermath.Source.Length == 0 || Aftermath.Scene < Aftermath.SceneCount);
-    public AftermathScene BeginStory(string path) => CanContinueStory ? new(path,Aftermath,Flags,variables,this) :
-        throw new InvalidOperationException("当前没有待播放的战后剧情。");
-
-    internal void BeginPrologue()
-    {
-        if (BattleNumber != 1 || Stopped) throw new InvalidOperationException("序章需要新的首战会话。");
-        Outcome = BattleOutcome.Victory;
-        Aftermath = new AftermathProgress { ScriptNumber = 0 };
-        // The standalone battle bootstrap already includes Guan Yi. The prologue joins him itself.
-        World.SetField(Opening.LeaderId,16,1);
-    }
-
-    internal bool FinishPrologue()
-    {
-        if (Aftermath.ScriptNumber != 0 || Aftermath.NextFile != 1) return false;
-        var prologue = Aftermath;
-        Aftermath = new AftermathProgress { Alignment = prologue.Alignment, SystemRecord = prologue.SystemRecord };
-        Aftermath.Recruits.UnionWith(prologue.Recruits);
-        Flags.RemoveWhere(flag => flag < 256);
-        variables[ScriptWorld.ScenarioCounter] = BattleNumber;
-        World.Memory.ResetBattleVariables();
-        foreach (var actor in Actors.Where(a => a.Data.Side == 0)) RestoreDeployment(actor);
-        Outcome = BattleOutcome.InProgress;
-        return true;
-    }
-
-    public void FinishStory(AftermathScene story)
-    {
-        if (!CanContinueStory || !story.Finished || story.Owner != this || !story.StartedFrom(Aftermath)) return;
-        Flags.Clear();
-        Flags.UnionWith(story.Flags);
-        variables.Clear();
-        foreach (var p in story.Variables) variables.Add(p.Key,p.Value);
-        story.World.CommitFields(World);
-        foreach (var actor in Actors) World.RefreshActor(actor);
-        foreach (var entry in story.History) entry.ApplyTo(Chronicle);
-        Aftermath = story.Progress.Copy();
-        Gold = story.Gold;
-        combat.RandomState = story.RandomState;
     }
 }

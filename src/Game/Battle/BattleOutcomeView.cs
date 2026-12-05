@@ -41,11 +41,11 @@ public partial class BattleBoard
         DrawRect(field,Colors.Black);
         string[] lines = (session!.VictoryText ?? "").Split('\n',StringSplitOptions.RemoveEmptyEntries);
         var pos = field.GetCenter()+new Vector2(0,-16*lines.Length);
-        if (session.Aftermath.Scene > 0)
+        if (session.Story.Scene > 0)
         {
-            DrawCaption(session.Aftermath.ScriptNumber == 2 ? "盟定贾家楼" : "战后剧情",pos,32,Colors.Gold);
+            DrawCaption(session.Story.ScriptNumber == 2 ? "盟定贾家楼" : "战后剧情",pos,32,Colors.Gold);
             pos.Y += 36;
-            DrawCaption($"战后剧情　{session.Aftermath.Scene} / {session.Aftermath.SceneCount}",pos,19,Colors.White);
+            DrawCaption($"战后剧情　{session.Story.Scene} / {session.Story.SceneCount}",pos,19,Colors.White);
             return;
         }
         DrawCaption($"{session.BattleLabel}　胜利",pos,32,Colors.Gold);

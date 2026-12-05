@@ -1,0 +1,230 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Wagang.Original;
+using Wagang.Rules;
+
+namespace Wagang.Game;
+
+public partial class GameShell
+{
+    private async Task ShowReport(DialogLayout layout,bool hasCloseButton = true)
+    {
+        var dialog = new Window { Visible = false, Exclusive = true };
+        AddChild(dialog);
+        layout.SetUpWindow(dialog,Theme);
+        var done = new TaskCompletionSource();
+        void Close() => done.TrySetResult();
+        if (hasCloseButton) layout.Button(2,Close);
+        dialog.CloseRequested += Close;
+        dialog.WindowInput += ev =>
+        {
+            if (!ev.IsActionPressed("ui_cancel")) return;
+            dialog.SetInputAsHandled();
+            Close();
+        };
+        dialog.PopupCenteredOnOwner();
+        try { await done.Task; }
+        finally { dialog.Hide(); dialog.QueueFree(); }
+    }
+
+    private async Task ShowRoster()
+    {
+        var layout = chromeArt!.Layout(186);
+        var dialog = new Window { Visible = false, Exclusive = true };
+        AddChild(dialog);
+        layout.SetUpWindow(dialog,Theme);
+        var close = new TaskCompletionSource<bool>();
+        dialog.CloseRequested += () => close.TrySetResult(true);
+        dialog.WindowInput += ev => { if (ev.IsActionPressed("ui_cancel")) { dialog.SetInputAsHandled(); close.TrySetResult(true); } };
+        layout.Button(2,() => close.TrySetResult(true));
+        var group = new ButtonGroup();
+        var own = layout.Place(layout.Bounds(1033),new CheckBox { Text = "我军",ButtonGroup = group,ButtonPressed = true });
+        var enemy = layout.Place(layout.Bounds(1043),new CheckBox { Text = "敌军",ButtonGroup = group });
+        var tree = layout.Place(layout.Bounds(1026),new Tree { Columns = 11, HideRoot = true, ColumnTitlesVisible = true,
+            SelectMode = Tree.SelectModeEnum.Row, AllowRmbSelect = true, ScrollHorizontalEnabled = false });
+        string[] headers = ["武将名","部队属性","Lv","Exp","HP","MP","攻击","防御","精神","反应","士气"];
+        int[] weights = [95,80,32,51,76,76,49,49,49,49,49];
+        for (int i=0;i<headers.Length;i++)
+        {
+            tree.SetColumnTitle(i,headers[i]);
+            tree.SetColumnExpandRatio(i,weights[i]);
+            tree.SetColumnTitleAlignment(i,i == 0 ? HorizontalAlignment.Left : i is 1 or 4 or 5 ? HorizontalAlignment.Center : HorizontalAlignment.Right);
+        }
+        StyleReport(tree);
+        int[] families = Enumerable.Range(0,27).Select(i => (int)chromeArt.Engine.ByteAt(0x486408+i)).ToArray();
+        int sortColumn = 0;
+        bool reversed = false;
+        int SortValue(OfficerReading a) => sortColumn switch
+        {
+            0 => a.Id,
+            1 => Array.IndexOf(families,a.Family)*3 - (a.ClassId < 39 ? a.ClassId%3 : 0),
+            2 => -a.Level, 3 => -a.Experience, 4 => -a.HP, 5 => -a.MP, _ => -a.Stat(sortColumn-6)
+        };
+        void Fill()
+        {
+            tree.Clear();
+            var root = tree.CreateItem();
+            var party = storyScene?.World;
+            IEnumerable<OfficerReading> readings = party == null
+                ? game!.Actors.Where(a => a.Active && (a.Data.Side >= 2) == enemy.ButtonPressed)
+                    .Select(a => new OfficerReading(game.World,a.Data.PersonId,a))
+                : party.PartyMembers().Select(id => new OfficerReading(party,id));
+            var actors = readings.OrderBy(a => a.Id).OrderBy(a => reversed ? -SortValue(a) : SortValue(a)).ToArray();
+            // 0x4641C4 uses MulDiv per column; column zero receives the unallocated pixels.
+            int width = (int)tree.Size.X - (actors.Length > 17 ? 12 : 0);
+            int remaining = width;
+            for (int i=weights.Length-1;i>=0;i--)
+            {
+                int w = i == 0 ? remaining : Mathf.RoundToInt((float)width*weights[i]/weights.Sum());
+                tree.SetColumnExpand(i,false);
+                tree.SetColumnCustomMinimumWidth(i,w);
+                remaining -= w;
+            }
+            int count = 0;
+            foreach (var actor in actors)
+            {
+                var row = tree.CreateItem(root);
+                row.SetMetadata(0,actor.Id);
+                row.SetText(0,actor.Name); row.SetText(1,OfficerData.ClassName(actor.ClassId));
+                row.SetText(2,actor.Level.ToString()); row.SetText(3,actor.Experience == 255 ? "MAX" : actor.Experience.ToString());
+                row.SetText(4,$"{actor.HP}/{actor.MaxHP}"); row.SetText(5,$"{actor.MP}/{actor.MaxMP}");
+                for (int i=0;i<5;i++)
+                {
+                    row.SetText(6+i,actor.Stat(i).ToString());
+                    if (actor.Buff(i) != 3) row.SetCustomColor(6+i,actor.Buff(i)<3 ? Colors.Red : Colors.Blue);
+                }
+                if ((actor.Status & 16) != 0) row.SetCustomColor(4,Colors.Red);
+                if ((actor.Status & 4) != 0) row.SetCustomColor(5,Colors.Red);
+                StripeRow(tree,row,count++);
+                for (int i=1;i<11;i++) row.SetTextAlignment(i,i is 1 or 4 or 5 ? HorizontalAlignment.Center : HorizontalAlignment.Right);
+            }
+            // The native list paints the bands and column dividers below the final occupied row.
+            while (count < 17)
+            {
+                var empty = tree.CreateItem(root);
+                for (int i=0;i<11;i++) empty.SetSelectable(i,false);
+                StripeRow(tree,empty,count++);
+            }
+        }
+        tree.ColumnTitleClicked += (column,button) =>
+        {
+            if (button != (long)MouseButton.Left) return;
+            reversed = column == sortColumn && !reversed;
+            sortColumn = (int)column;
+            Fill();
+        };
+        own.Visible = enemy.Visible = storyScene == null;
+        own.Pressed += Fill;
+        enemy.Pressed += Fill;
+        Fill();
+        OfficerWindow? details = null;
+        void InspectRow(TreeItem? row)
+        {
+            if (row == null || row.GetMetadata(0).VariantType == Variant.Type.Nil) return;
+            int id = row.GetMetadata(0).AsInt32();
+            var actor = storyScene == null ? game!.Actor(id) : null;
+            if (actor != null) FocusCell(actor.Position);
+            if (details == null)
+            {
+                details = new OfficerWindow { Visible = false, ForceNative = true };
+                dialog.AddChild(details);
+                details.Setup(game!,OfficerData,board,chromeArt,Theme);
+            }
+            details.Display(new OfficerReading(storyScene?.World ?? game!.World,id,actor));
+        }
+        DialogLayout.BindReportRows(tree,(row,_) => InspectRow(row));
+        dialog.PopupCenteredOnOwner();
+        try { await close.Task; }
+        finally { dialog.Hide(); dialog.QueueFree(); }
+    }
+
+    private async Task ShowTerrainTables()
+    {
+        var art=chromeArt!;
+        var tabs=new TabContainer();
+        var families = game!.Data.Families;
+        var terrainImages=new NativeResources(OriginalFiles.Resolve(directory,"Mapatr.dll"));
+        int[] ids = [0,5,15,10];
+        var elements = ids.Select(id => OriginalArt.Bitmap(OfficerData.StrategyIcons.Read(2,100+2*game!.strategies[id].Icon),keyIndexZero:true)).ToArray();
+        foreach(bool costs in new[]{ false,true })
+        {
+            var tree=new Tree { Name=costs ? "消耗机动力":"地形效果", HideRoot=true,ColumnTitlesVisible=true,Columns=28 };
+            StyleReport(tree);
+            for(int i=0;i<28;i++)
+            {
+                tree.SetColumnTitle(i,art.Engine.TextAt(0x558100+i*5));
+                tree.SetColumnExpand(i,false);
+                tree.SetColumnCustomMinimumWidth(i,i==0 ? 124 : 36);
+            }
+            var root=tree.CreateItem();
+            var order = Enumerable.Range(0,24).Where(t => art.Engine.ByteAt(0x4d5fbc+t)==1).ToArray();
+            var rows = new Dictionary<int,TreeItem>();
+            foreach (int terrain in order)
+            {
+                var row=tree.CreateItem(root);
+                rows.Add(terrain,row);
+                StripeRow(tree,row,row.GetIndex());
+                row.CustomMinimumHeight = 48;
+                var terrainImage = OriginalArt.Bitmap(terrainImages.Read(2,100+terrain));
+                string name = game!.World.Tables.TerrainName(terrain,TerrainNames[terrain]);
+                row.SetCellMode(0,TreeItem.TreeCellMode.Custom);
+                row.SetCustomDrawCallback(0,Callable.From<TreeItem,Rect2>((_,rect) =>
+                {
+                    var canvas = tree.GetCustomDrawingCanvasItem();
+                    var origin = rect.Position;
+                    terrainImage?.Draw(canvas,origin+Vector2.Right);
+                    tree.GetThemeDefaultFont().DrawString(canvas,origin+new Vector2(53,19),name,fontSize:12,modulate:Colors.Black);
+                    var iconAt = origin+new Vector2(50,32);
+                    for (int i=0;i<ids.Length;i++)
+                    {
+                        if (!game.TerrainAllowsStrategy(ids[i],(byte)terrain)) continue;
+                        elements[i]?.Draw(canvas,iconAt);
+                        iconAt.X += 17;
+                    }
+                }));
+                for(int family=0;family<27;family++)
+                {
+                    var familyData = families[family];
+                    int cost=familyData[terrain+30];
+                    int effect=Math.Clamp((int)familyData[terrain],8,12);
+                    bool unavailable=cost==255 || (!costs && familyData[terrain]==0);
+                    row.SetText(family+1,unavailable ? "--" : (costs ? cost : effect).ToString());
+                    int index=unavailable ? 0x1e : costs ? cost switch
+                        { 1=>0x3d, 2=>0x5b, 3=>0x26, _=>0x1e }
+                        : effect switch { 12=>0x24, 11=>0x26, 10=>0x5b, 9=>0x3d, _=>0x75 };
+                    row.SetCustomColor(family+1,art.PaletteColor(index));
+                }
+            }
+            int lastColumn = 0;
+            bool reverse = false;
+            tree.ColumnTitleClicked += (column,button) =>
+            {
+                if (button != (long)MouseButton.Left) return;
+                reverse = column == lastColumn && !reverse;
+                lastColumn = (int)column;
+                int Value(int terrain)
+                {
+                    if (column == 0) return terrain;
+                    var familyData = families[(int)column-1];
+                    return costs ? -familyData[terrain+30] : familyData[terrain+30] == 255 ? 0 : -familyData[terrain];
+                }
+                foreach (int terrain in order.OrderBy(t => reverse ? -Value(t) : Value(t)).Reverse())
+                    if (rows[terrain] != root.GetFirstChild()) rows[terrain].MoveBefore(root.GetFirstChild());
+                foreach (var row in rows.Values)
+                    for (int i=0;i<tree.Columns;i++)
+                    {
+                        row.ClearCustomBgColor(i);
+                        if ((row.GetIndex() & 1) != 0) row.SetCustomBgColor(i,new Color(0,0,0,0.16f));
+                    }
+            };
+            tabs.AddChild(tree);
+        }
+        var layout = art.Layout(335);
+        layout.Place(layout.Bounds(1029),tabs);
+        await ShowReport(layout);
+    }
+}

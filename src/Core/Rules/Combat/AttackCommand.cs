@@ -4,7 +4,7 @@ using Cell = (int X,int Y);
 
 namespace Wagang.Rules;
 
-internal sealed partial class OpeningCombat
+internal sealed partial class CombatEngine
 {
     // 0x436586 visits each range in its own order; its fallback is the last eligible occupant.
     private static readonly Cell[][] AttackOffsets = BuildAttackOffsets();
@@ -45,7 +45,7 @@ internal sealed partial class OpeningCombat
 
 }
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     private BattleActor? FindPhysicalTarget(BattleActor attacker,Cell from,BattleActor? preferred = null)
     {
@@ -56,7 +56,7 @@ internal sealed partial class BattleSession
         if (range == 10)
             return Actors.Where(a => a.Active && (a.Data.Slot < 35) != (attacker.Data.Slot < 35))
                 .OrderBy(a => a.Position.Y).ThenBy(a => a.Position.X).LastOrDefault();
-        var offsets = OpeningCombat.OrderedOffsets(range);
+        var offsets = CombatEngine.OrderedOffsets(range);
         for (int i = offsets.Length-1; i >= 0; i--)
         {
             var (x,y) = offsets[i];

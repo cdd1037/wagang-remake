@@ -6,20 +6,20 @@ using Wagang.Original;
 
 namespace Wagang.Rules;
 
-internal sealed record ScriptCheckpoint(int Turn, OpeningPhase Phase, IReadOnlyList<OpeningEventUnit> Units,
-    IReadOnlySet<int> Flags, int Leader, BattleSession Battle)
+internal sealed record BattleEventContext(int Turn, BattlePhase Phase, IReadOnlyList<EventUnit> Units,
+    IReadOnlySet<int> Flags, int Leader, CampaignSession Battle)
 {
     private static bool Compare(int value, int threshold, int mode) => mode switch
     {
         0 => value >= threshold, 1 => value < threshold, _ => value == threshold
     };
 
-    private IEnumerable<OpeningEventUnit> Select(int person) => Units.Where(u => u.Active && (person switch
+    private IEnumerable<EventUnit> Select(int person) => Units.Where(u => u.Active && (person switch
     {
         0x400 => true, 0x401 => u.Side < 2, 0x402 => u.Side >= 2, _ => u.PersonId == person
     }));
 
-    private IEnumerable<OpeningEventUnit> AdjacentCandidates(int person) => person >= 0x400 ? Select(person) :
+    private IEnumerable<EventUnit> AdjacentCandidates(int person) => person >= 0x400 ? Select(person) :
         Units.Where(u => u.PersonId == person && u.Presence != UnitPresence.Empty).Take(1).Where(u => u.Active);
 
     internal static bool SideMatches(int side, int selector) => selector switch
@@ -66,7 +66,7 @@ internal static class BattleScript
     internal static InvalidDataException Unsupported(EexInstruction i) =>
         new($"未支持的 EEX 指令或参数 0x{i.Code:X2}（0x{i.Offset:X}）。");
 
-    private static IEnumerable<SceneStep> TerrainSteps(EexInstruction op,BattleSession battle)
+    private static IEnumerable<SceneStep> TerrainSteps(EexInstruction op,CampaignSession battle)
     {
         int[] a = op.Args;
         bool fire = op.Code == 0x21;
@@ -99,7 +99,7 @@ internal static class BattleScript
             yield return new(SceneOp.Sound,Person:terrain == 12 ? 16 : 15,Value:1);
     }
 
-    internal static IEnumerable<SceneStep> Run(EexSection section, BattleSession battle, Func<int> choice)
+    internal static IEnumerable<SceneStep> Run(EexSection section, CampaignSession battle, Func<int> choice)
     {
         int[] duelists = [];
         int duelExperience = 0;
@@ -115,7 +115,7 @@ internal static class BattleScript
                 yield return new(SceneOp.FinishAttack);
             switch (i.Code)
             {
-                // OpeningBattle consumed the deployment and map records when creating the roster.
+                // BattleSetup consumed the deployment and map records when creating the roster.
                 case 0x44: battle.World.Tables.ClearGrudge(0,115); break;
                 case 0x48 when i.IssueGuestEquipment:
                     if (battle.ScriptActor(a[0]) is { Data.Side: 1 } && battle.World.Field(a[0],16) != 0)
@@ -168,7 +168,7 @@ internal static class BattleScript
                     var right = battle.Actor(duelists[1]);
                     var left = battle.Actor(duelists[0]);
                     duelExperience = a[0] == 1 && right.Data.Side == 0
-                        ? OpeningCombat.DuelExperience(left.Level-right.Level)*(left.Data.PersonId == battle.Opening.BossId ? 2 : 1)
+                        ? CombatEngine.DuelExperience(left.Level-right.Level)*(left.Data.PersonId == battle.Setup.BossId ? 2 : 1)
                         : 0;
                     yield return new(SceneOp.DuelWin,Person:duelists[a[0]],X:a[0]);
                     break;
@@ -223,7 +223,7 @@ internal static class BattleScript
                     yield return new(SceneOp.Retire,Person:leaving.Data.BattleId,Value:i.Code == 0x31 ? 1 : a[7] == 1 ? 2 : 0);
                     break;
                 case 0x31: case 0x53:
-                    var departing = battle.EventUnits().Where(u => u.OnMap && ScriptCheckpoint.SideMatches(u.Side,a[6])
+                    var departing = battle.EventUnits().Where(u => u.OnMap && BattleEventContext.SideMatches(u.Side,a[6])
                         && u.X >= a[2] && u.X <= a[4] && u.Y >= a[3] && u.Y <= a[5]);
                     foreach (var unit in departing.OrderBy(u => u.Y).ThenBy(u => u.X))
                         yield return new(SceneOp.Retire,Person:unit.BattleId,Value:i.Code == 0x31 ? 1 : a[7] is 0 or 0xffff ? 0 : 1);
@@ -257,7 +257,7 @@ internal static class BattleScript
                         yield return new(SceneOp.Reveal,Person:hidden.Data.BattleId);
                     break;
                 case 0x4e:
-                    if ((uint)a[7] >= OpeningBattle.AiModes.Length) break;
+                    if ((uint)a[7] >= BattleSetup.AiModes.Length) break;
                     var targets = a[0] is 0 or 65535 ? battle.Actors.Where(u => u.Data.PersonId == a[1]) :
                         battle.ScriptTargets(2,0,0,a[2],a[3],a[4],a[5],a[6]);
                     foreach (var u in targets.Where(u => battle.World.Field(u.Data.PersonId,16) != 0))
@@ -265,7 +265,7 @@ internal static class BattleScript
                         int x = (byte)a[9], y = (byte)a[10];
                         bool cell = a[7] is 4 or 6 && x < battle.Map.Columns && y < battle.Map.Rows;
                         yield return new(SceneOp.SetAi,u.Data.BattleId,cell ? x : -1,cell ? y : -1,
-                            OpeningBattle.AiModes[a[7]],Items:a);
+                            BattleSetup.AiModes[a[7]],Items:a);
                     }
                     break;
                 case 0x4f:

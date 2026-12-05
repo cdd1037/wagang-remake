@@ -5,7 +5,7 @@ internal static class ElementStrategyChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory);
+        var battle = new CampaignSession(directory);
         var caster = battle.Actor(0);
         var enemies = battle.Actors.Where(u => u.Data.Side >= 2).Take(5).ToArray();
         foreach (var unit in battle.Actors) unit.Presence = UnitPresence.Hidden;
@@ -13,7 +13,7 @@ internal static class ElementStrategyChecks
         caster.Position = (5,5);
         caster.Status = 0;
         battle.World.SetField(0,8,200);
-        Check(battle.strategies.Take(20).All(BattleSession.SupportsStrategy) &&
+        Check(battle.strategies.Take(20).All(CampaignSession.SupportsStrategy) &&
             battle.World.Tables.StrategyPower(4) == 100 && battle.World.Tables.StrategyPower(19) == 120,
             "all twenty elemental spells use the native power table");
 
@@ -102,16 +102,16 @@ internal static class ElementStrategyChecks
         Check(caster.EquipmentExperience(1) == 4,"the armor book grants three at level nine");
         foreach (bool commander in new[] { false,true })
         {
-            var opening = battle.Opening with { BossId = commander ? person : 65535 };
-            var combat = OpeningCombat.Load(battle.Data,opening,battle.World.Tables,42);
-            int expected = OpeningCombat.DuelExperience(combat.Level(person)-combat.Level(0)) * (commander ? 2 : 1);
+            var opening = battle.Setup with { BossId = commander ? person : 65535 };
+            var combat = CombatEngine.Load(battle.Data,opening,battle.World.Tables,42);
+            int expected = CombatEngine.DuelExperience(combat.Level(person)-combat.Level(0)) * (commander ? 2 : 1);
             int Progress() => combat.Level(0)*100+combat.Experience(0);
             int start = Progress();
             combat.LoseHealth(person,combat.Health(person)-1);
             combat.SetStatus(person,8);
             combat.Strike(0,person,0,0,1,0,allowCounter:false);
             Check(Progress() == start + expected,"physical kill experience for the configured commander");
-            combat = OpeningCombat.Load(battle.Data,opening,battle.World.Tables,42);
+            combat = CombatEngine.Load(battle.Data,opening,battle.World.Tables,42);
             combat.AwardStrategyExperience(0,0,[(person,true,true)]);
             Check(Progress() == start + expected,"strategy kill experience for the configured commander");
         }

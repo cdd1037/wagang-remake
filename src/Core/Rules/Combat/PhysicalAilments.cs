@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Wagang.Rules;
 
-internal sealed partial class OpeningCombat
+internal sealed partial class CombatEngine
 {
     // 0x405889 resolves ordinary ailments after rolling damage for the whole swing.
     private void ApplyStrikeStatuses(Combatant attacker,List<CombatHit> hits,int first,AttackTechnique? technique)

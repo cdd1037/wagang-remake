@@ -5,7 +5,7 @@ internal static class AssassinationChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory,7,[new(22,10),new(137,10)]);
+        var battle = new CampaignSession(directory,7,[new(22,10),new(137,10)]);
         var caster = battle.Actor(22);
         var immune = battle.Actor(137);
         var target = battle.Actors.First(a => a.Data.Side >= 2 && a.Data.PersonId >= 210);
@@ -67,7 +67,7 @@ internal static class AssassinationChecks
         try
         {
             battle.Save(save);
-            battle = BattleSession.FromSave(directory,save);
+            battle = CampaignSession.FromSave(directory,save);
             caster = battle.Actor(22);
             target = battle.Actor(targetId);
             int oldHP = target.HP;

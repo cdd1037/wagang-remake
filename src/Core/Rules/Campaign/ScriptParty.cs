@@ -112,14 +112,14 @@ internal sealed partial class ScriptWorld
             int level = Math.Clamp(PartyLevel()+adjustment,1,70);
             for (int f = 1; f <= 26; f++) SetField(id,f,PersonDefault(id,f));
             int cls = Field(id,17)!.Value;
-            int lucky = OpeningCombat.ScriptRoll(ref random,5);
+            int lucky = CombatEngine.ScriptRoll(ref random,5);
             for (int i = 0; i < 7; i++)
             {
                 int growth = battle.Data.Classes[cls][2+i];
                 if (i < 5)
                 {
                     int grade = Math.Clamp(Field(id,9+i)!.Value/10-5,2,5);
-                    growth = OpeningCombat.AttributeGain(Tables,id,i,growth,grade,lucky);
+                    growth = CombatEngine.AttributeGain(Tables,id,i,growth,grade,lucky);
                 }
                 int field = 2+i;
                 if (i == 6 && Field(id,field) == 1) continue;

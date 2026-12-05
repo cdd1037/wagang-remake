@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Wagang.Rules;
 
-internal sealed partial class OpeningCombat
+internal sealed partial class CombatEngine
 {
     public int Level(int pid) => units[pid].Level;
     public int Experience(int pid) => units[pid].Experience;

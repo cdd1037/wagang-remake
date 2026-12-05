@@ -63,7 +63,7 @@ internal sealed class OfficerReading
     internal int EquipmentLevel(int slot) => slot < 2 ? Field(21+slot*3) : 0;
     internal int EquipmentExperience(int slot) => Field(22+slot*3);
     internal int EquipmentNextLevel(int slot) => Unit?.EquipmentNextLevel(slot) ?? gear!.NextLevel(slot);
-    internal int Sprite => Unit?.Data.Sprite ?? OpeningBattle.BattleSprite(ClassId,0,Field(27));
+    internal int Sprite => Unit?.Data.Sprite ?? BattleSetup.BattleSprite(ClassId,0,Field(27));
 }
 
 internal sealed partial class ScriptWorld

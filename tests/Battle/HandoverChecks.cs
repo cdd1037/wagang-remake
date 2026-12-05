@@ -5,7 +5,7 @@ internal static class HandoverChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory,7,[new(0,15),new(11,15),new(13,15)]);
+        var battle = new CampaignSession(directory,7,[new(0,15),new(11,15),new(13,15)]);
         var hero = battle.Actor(0);
         var fan = battle.Actor(11);
         var recipient = battle.Actor(13);
@@ -74,7 +74,7 @@ internal static class HandoverChecks
         try
         {
             battle.Save(save);
-            var loaded = BattleSession.FromSave(directory,save);
+            var loaded = CampaignSession.FromSave(directory,save);
             Check(loaded.Actor(0).Equipment(2) == 47 && loaded.Actor(13).Equipment(2) < 0 &&
                 loaded.Actor(11).Acted && loaded.Rewards[47] == 1,"handover saved with actor and warehouse");
         }

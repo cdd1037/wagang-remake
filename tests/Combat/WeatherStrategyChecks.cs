@@ -5,7 +5,7 @@ internal static class WeatherStrategyChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory);
+        var battle = new CampaignSession(directory);
         var caster = battle.Actor(0);
         caster.Presence = UnitPresence.OnMap;
         battle.World.SetField(0,8,200);
@@ -25,7 +25,7 @@ internal static class WeatherStrategyChecks
             var cast = battle.UseCommand(caster.Position).Cast!;
             Check(cast.Weather == expected && cast.Impacts.Count == 0 && battle.combat.RandomState == seed &&
                 battle.WeatherKind == shown && caster.MP == mp,"weather cast waits for presentation without a hit roll");
-            if (expected.Changed) OpeningCombat.ScriptRoll(ref seed,8);
+            if (expected.Changed) CombatEngine.ScriptRoll(ref seed,8);
             battle.FinishCast(cast);
             battle.FinishCast(cast);
             battle.FinishPlayerAction();
@@ -43,7 +43,7 @@ internal static class WeatherStrategyChecks
         {
             var checkpoint = (battle.combat.RandomState,caster.MP,caster.Experience,caster.EquipmentExperience(0));
             battle.Save(save);
-            battle = BattleSession.FromSave(directory,save);
+            battle = CampaignSession.FromSave(directory,save);
             caster = battle.Actor(0);
             Check(battle.WeatherKind == 3 &&
                 (battle.combat.RandomState,caster.MP,caster.Experience,caster.EquipmentExperience(0)) == checkpoint,"storm checkpoint");

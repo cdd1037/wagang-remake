@@ -24,7 +24,7 @@ internal sealed record EexScenario(int Number,byte[] Digest,EexSection[][] Scene
         try
         {
             var scenes = EexSection.ReadFile(reader,routine);
-            OriginalScenarioPatches.ApplyScriptPatches(number,scenes);
+            ScenarioCorrections.ApplyScriptPatches(number,scenes);
             return new(number,digest,scenes);
         }
         catch (IOException e) { throw new InvalidDataException($"{file}：{e.Message}",e); }

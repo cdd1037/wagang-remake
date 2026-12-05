@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://Game/GameShell.cs" id="1"]
 [ext_resource type="Script" path="res://Game/Battle/BattleBoard.cs" id="2"]
-[ext_resource type="Script" path="res://Game/Campaign/StoryHeader.cs" id="3"]
+[ext_resource type="Script" path="res://Game/Story/StoryHeader.cs" id="3"]
 
 [sub_resource type="StyleBoxFlat" id="Bar"]
 bg_color = Color(0.94, 0.94, 0.94, 1)

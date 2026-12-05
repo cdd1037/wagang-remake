@@ -5,7 +5,7 @@ internal static class AiRetreatChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory);
+        var battle = new CampaignSession(directory);
         var hero = battle.Actors.Single(a => a.Data.Slot == 0);
         var ally = battle.Actors.First(a => a.Data.Side == 1);
         var enemyLeader = battle.Actors.Single(a => a.Data.Slot == 35);
@@ -41,10 +41,10 @@ internal static class AiRetreatChecks
         }
 
         var wounded = enemy.Ai with { Id = 1024, PersonId = 1024, Family = 0, ClassId = 0, MaxHp = 100, Hp = 20 };
-        Check(OpeningAi.IsWounded(wounded) && !OpeningAi.IsWounded(wounded with { Hp = 21 }) &&
-            !OpeningAi.IsWounded(wounded with { ClassId = 49 }) && !OpeningAi.IsWounded(wounded with { Family = 50 }),
+        Check(BattleAi.IsWounded(wounded) && !BattleAi.IsWounded(wounded with { Hp = 21 }) &&
+            !BattleAi.IsWounded(wounded with { ClassId = 49 }) && !BattleAi.IsWounded(wounded with { Family = 50 }),
             "generic units use the one-fifth threshold and native class exemptions");
-        Check(OpeningAi.IsWounded(wounded with { PersonId = hero.Data.PersonId, Hp = 40 }),
+        Check(BattleAi.IsWounded(wounded with { PersonId = hero.Data.PersonId, Hp = 40 }),
             "a repeated named unit keeps the named retreat threshold in its separate battle slot");
 
         foreach (var a in battle.Actors) a.Presence = UnitPresence.Hidden;

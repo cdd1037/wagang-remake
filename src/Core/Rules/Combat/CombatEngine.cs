@@ -8,7 +8,7 @@ namespace Wagang.Rules;
 
 internal readonly record struct CombatTarget(int PersonId, byte Terrain);
 
-internal sealed partial class OpeningCombat
+internal sealed partial class CombatEngine
 {
     private const int TerrainCount = 30;
     private const int Attack = 0;
@@ -25,7 +25,7 @@ internal sealed partial class OpeningCombat
     private readonly int bossId;
     private readonly int mapId;
 
-    private OpeningCombat(RecordTable families, uint seed,ScriptTables scriptTables,int bossId,int mapId)
+    private CombatEngine(RecordTable families, uint seed,ScriptTables scriptTables,int bossId,int mapId)
     {
         this.families = families;
         this.scriptTables = scriptTables;
@@ -34,11 +34,11 @@ internal sealed partial class OpeningCombat
         randomState = seed;
     }
 
-    public static OpeningCombat Load(OriginalData data, OpeningBattle opening,ScriptTables scriptTables,uint? seed = null)
+    public static CombatEngine Load(OriginalData data, BattleSetup opening,ScriptTables scriptTables,uint? seed = null)
     {
-        var combat = new OpeningCombat(data.Families, seed ?? (uint)Environment.TickCount,scriptTables,opening.BossId,opening.MapId);
+        var combat = new CombatEngine(data.Families, seed ?? (uint)Environment.TickCount,scriptTables,opening.BossId,opening.MapId);
 
-        foreach (OpeningUnit unit in opening.Units)
+        foreach (DeployedUnit unit in opening.Units)
         {
             ReadOnlySpan<byte> dataPerson = data.People[unit.PersonId];
             ReadOnlySpan<byte> dataClass = data.Classes[unit.ClassId];
@@ -194,7 +194,7 @@ internal sealed partial class OpeningCombat
         return before == after || attacker.Deployment.Side != 0 ? [] : [new(person,before,after,WeaponGain:gain)];
     }
 
-    private Combatant InitializeUnit(OpeningUnit unit, ReadOnlySpan<byte> person, ReadOnlySpan<byte> dataClass,
+    private Combatant InitializeUnit(DeployedUnit unit, ReadOnlySpan<byte> person, ReadOnlySpan<byte> dataClass,
         RecordTable items)
     {
         var gear = new CombatGear(unit, dataClass, items);
@@ -425,10 +425,10 @@ internal sealed partial class OpeningCombat
         return (int)((state >> 16) & 0x7fff) % count;
     }
 
-    private sealed class Combatant(OpeningCombat combat,OpeningUnit unit, int[] raw, byte[] growth, CombatGear gear,
+    private sealed class Combatant(CombatEngine combat,DeployedUnit unit, int[] raw, byte[] growth, CombatGear gear,
         int baseHealth, int baseMagic, int range)
     {
-        public OpeningUnit Deployment { get; set; } = unit;
+        public DeployedUnit Deployment { get; set; } = unit;
         public int[] Raw { get; } = raw;
         public byte[] Growth { get; } = growth;
         public int[] Stats { get; } = (int[])raw.Clone();
@@ -444,8 +444,8 @@ internal sealed partial class OpeningCombat
         public int Stat(int stat) => Math.Min(9999, BaseStat(stat)
             * (Buffs[stat] > 3 ? 120 : Buffs[stat] < 3 ? 80 : 100) / 100);
         private int CalibratedStat(int stat) => Gear.Effect(54).HasValue
-            ? Math.Max(Stat(OpeningCombat.Attack),Stat(2)) : Stat(stat);
-        public int Attack => CalibratedStat(OpeningCombat.Attack);
+            ? Math.Max(Stat(CombatEngine.Attack),Stat(2)) : Stat(stat);
+        public int Attack => CalibratedStat(CombatEngine.Attack);
         public int Spirit => CalibratedStat(2);
         public int Morale => Stat(MoraleStat);
         public int BaseHealth { get; set; } = baseHealth;

@@ -4,7 +4,7 @@ using Cell = (int X, int Y);
 
 namespace Wagang.Rules;
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     private Dictionary<Cell,List<Cell>> paths = new();
     private Cell origin;
@@ -50,7 +50,7 @@ internal sealed partial class BattleSession
 
     public void Select(BattleActor actor)
     {
-        if (Stopped || Phase != OpeningPhase.Player || Input != PlayerInput.SelectUnit || !actor.Active) return;
+        if (Stopped || Phase != BattlePhase.Player || Input != PlayerInput.SelectUnit || !actor.Active) return;
         Selected = actor;
         World.RememberRangeUnit(actor);
         origin = actor.Position;

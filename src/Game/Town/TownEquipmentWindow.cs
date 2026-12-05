@@ -7,7 +7,7 @@ namespace Wagang.Game;
 
 public partial class GameShell
 {
-    private Task ShowTownEquipment(AftermathScene scene)
+    private Task ShowTownEquipment(StoryScene scene)
     {
         var world = scene.World;
         var bag = world.Inventory;

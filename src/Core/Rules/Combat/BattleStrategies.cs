@@ -29,7 +29,7 @@ internal sealed record StrategyCast(BattleActor Caster,BattleStrategy Spell,IRea
 {
     public StrategyPass First { get; } = new(Impacts);
     public StrategyPass? Second { get; internal set; }
-    internal OpeningEventUnit[]? BeforeSettlement { get; set; }
+    internal EventUnit[]? BeforeSettlement { get; set; }
     internal List<(int Person,bool Killed,bool Hurt)> Awards { get; } = [];
     // The native drain reads slot zero of the final pass, including a zero left by a fallen target.
     private StrategyImpact? DrainResult
@@ -66,7 +66,7 @@ internal sealed record BattleStrategy(int Id, string Name, int Effect, int Side,
     }
 }
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     internal readonly BattleStrategy[] strategies;
     private readonly Cell[] strategyAreaOffsets = new Cell[12];
@@ -77,7 +77,7 @@ internal sealed partial class BattleSession
         {0,0,0,1,2,3}, {0,0,0,0,1,2}, {0,1,2,2,3,3}, {0,0,1,1,4,4}, {0,1,4,4,4,4}
     };
 
-    public int WeatherKind => WeatherTable[Opening.Climate,currentWeatherLevel];
+    public int WeatherKind => WeatherTable[Setup.Climate,currentWeatherLevel];
     private void UpdateWeather(int level = 6)
     {
         int roll = combat.Roll(8); // 0x449F91 draws even when setting an explicit level.
@@ -97,7 +97,7 @@ internal sealed partial class BattleSession
         for (int i = 0; i < 6; i++)
         {
             int level = id == 58 ? 5-i : i;
-            int kind = WeatherTable[Opening.Climate,level];
+            int kind = WeatherTable[Setup.Climate,level];
             if (id == 58 ? kind >= 2 : kind == id-59)
                 return new(level,kind,level != currentWeatherLevel);
         }
@@ -174,7 +174,7 @@ internal sealed partial class BattleSession
         bool ally = (caster.Data.Side >= 2) == (target.Data.Side >= 2);
         if (ally != (spell.Side == 1)) return false;
         var dest = target == caster ? from : target.Position;
-        if (!OpeningCombat.InRange(EffectiveCastRange(caster,spell),dest.X-from.X,dest.Y-from.Y,ally)) return false;
+        if (!CombatEngine.InRange(EffectiveCastRange(caster,spell),dest.X-from.X,dest.Y-from.Y,ally)) return false;
         int pid = caster.Data.BattleId;
         if (spell.Effect == 0 && WeatherKind > 1 && combat.EquipmentEffect(pid,50) == null) return false;
         if (!FitsTerrain(spell,Terrain(dest)) && combat.EquipmentEffect(pid,50) == null) return false;
@@ -284,7 +284,7 @@ internal sealed partial class BattleSession
             3 or 8 or 18 or 24 or 26 or 27 or 29 or 31 or 34 or 35 or 37 => chance*4/5,
             4 or 20 or 28 or 30 or 36 => chance*3/5,
             32 => chance/2,
-            9 => target.Data.Slot == 0 || target.Data.PersonId == Opening.BossId ? 0 : chance/3,
+            9 => target.Data.Slot == 0 || target.Data.PersonId == Setup.BossId ? 0 : chance/3,
             _ => chance
         };
         if (spell.Id == 20 && caster.Data.Family == 12) chance = chance * 3/2;

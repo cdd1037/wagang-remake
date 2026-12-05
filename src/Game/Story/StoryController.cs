@@ -11,12 +11,39 @@ namespace Wagang.Game;
 
 public partial class GameShell
 {
-    private AftermathScene? storyScene;
+    private StoryScene? storyScene;
     private bool fastStory;
+    private LoadedCampaign? pendingTownLoad;
 
     private enum StoryExit { Continue, Title, Quit }
 
     private async Task<StoryExit> ContinueStory()
+    {
+        while (game is {} session)
+        {
+            var previous = session.Story;
+            var exit = await PlayStoryScene();
+            if (pendingTownLoad is {} saved)
+            {
+                pendingTownLoad = null;
+                if (!await BindSavedCampaign(saved) || saved.Point != SavePoint.Town) return StoryExit.Continue;
+                continue;
+            }
+            if (exit != StoryExit.Continue || !session.InPrologue) return exit;
+            if (session.FinishPrologue())
+            {
+                EnterBattleView();
+                await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+                await PlayBattleIntroduction(session);
+                if (!session.Stopped) FocusAvailableUnit(session);
+                return StoryExit.Continue;
+            }
+            if (ReferenceEquals(session.Story,previous) || !session.CanContinueStory) return StoryExit.Title;
+        }
+        return StoryExit.Continue;
+    }
+
+    private async Task<StoryExit> PlayStoryScene()
     {
         var battle = game!;
         bool minimap = smallWindow.Visible;
@@ -66,7 +93,7 @@ public partial class GameShell
                     storyScene.Progress.View = board.CaptureTown();
                     battle.FinishStory(storyScene);
                 }
-                if (!storyScene.HasTownActions || !battle.CanContinueStory || battle.Aftermath.Scene != previous) break;
+                if (!storyScene.HasTownActions || !battle.CanContinueStory || battle.Story.Scene != previous) break;
                 fastStory = false;
                 storyScene = battle.BeginStory(directory);
             }
@@ -96,7 +123,7 @@ public partial class GameShell
     private const int LeaveTownView = -2, SortieAction = -3, BuyAction = -4, SellAction = -5, EquipAction = -6;
     private TaskCompletionSource<int>? townInput;
 
-    private async Task<int> PickTownAction(AftermathScene scene)
+    private async Task<int> PickTownAction(StoryScene scene)
     {
         var choices = scene.ClickablePeople();
         townInput = new();
@@ -104,7 +131,7 @@ public partial class GameShell
         board.ShowTownCommands(scene.TownToolbar,scene.HasSortie,scene.Flags);
         controls.Show();
         RefreshChrome();
-        board.TownClicked = person => { if (choices.Contains(person)) townInput?.TrySetResult(person); };
+        board.TownClicked = person => { if (!townReport && choices.Contains(person)) townInput?.TrySetResult(person); };
         try { return await townInput.Task; }
         finally
         {
@@ -116,7 +143,7 @@ public partial class GameShell
         }
     }
 
-    private async Task<bool> PlayStorySection(BattleSession battle,AftermathScene scene,int clicked,int[]? optional)
+    private async Task<bool> PlayStorySection(CampaignSession battle,StoryScene scene,int clicked,int[]? optional)
     {
         int answer = 0;
         bool gameOver = false;

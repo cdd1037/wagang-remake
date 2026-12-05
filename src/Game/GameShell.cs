@@ -14,11 +14,11 @@ public partial class GameShell : VBoxContainer
 {
     private const string Settings = "user://original.cfg";
     private static readonly string[] TerrainNames = "平原 草原 树林 荒地 山地 岩山 山崖 雪原 桥梁 浅滩 沼泽 池塘 小河 大河 栅栏 城墙 城内 城门 城池 关隘 鹿砦 村庄 兵营 民居 宝物库 云梯 火 船 祭坛 地下".Split(' ');
-    private BattleSession? game;
+    private CampaignSession? game;
     private BattleBoard board = null!;
     private ScrollContainer scroll = null!;
     private Button end = null!;
-    private bool busy, playingOpening, skipOpening;
+    private bool busy, playingIntroduction, skipIntroduction;
     private bool pickingSiege;
     private OfficerWindow? officerWindow;
     private OfficerRecords? officerRecords;
@@ -49,7 +49,7 @@ public partial class GameShell : VBoxContainer
         InitViewLayout();
         messages = new ScriptMessageView { Field = board.MessageField, SpeakerPosition = board.SpeakerPosition, MapScale = () => board.Scale.X, Skip = () =>
         {
-            if (playingOpening) skipOpening = true;
+            if (playingIntroduction) skipIntroduction = true;
             if (storyScene != null) fastStory = true;
         } };
         GetNode<CanvasLayer>("CommandLayer").AddChild(messages);
@@ -197,13 +197,13 @@ public partial class GameShell : VBoxContainer
         return Task.CompletedTask;
     }
 
-    private string PhaseName() => game?.Phase switch { OpeningPhase.Friend => "友军", OpeningPhase.Enemy => "敌军", _ => "我军" };
+    private string PhaseName() => game?.Phase switch { BattlePhase.Friend => "友军", BattlePhase.Enemy => "敌军", _ => "我军" };
 
     private void Refresh()
     {
         if (board == null) return;
         // The native player input loop (0x44E1F4) resumes only after the entire action or script returns.
-        board.SetMapInputEnabled(!busy && game is { Stopped:false, Phase:OpeningPhase.Player });
+        board.SetMapInputEnabled(!busy && game is { Stopped:false, Phase:BattlePhase.Player });
         board.QueueRedraw();
         GetNode<Button>("%ChooseDirectory").Disabled = busy;
         GetNode<Button>("%Goal").Disabled = busy || game == null;
@@ -222,9 +222,9 @@ public partial class GameShell : VBoxContainer
         if (!busy) officerWindow?.RefreshOfficer();
     }
 
-    private void FocusAvailableUnit(BattleSession battle)
+    private void FocusAvailableUnit(CampaignSession battle)
     {
-        var leader = battle.Actor(battle.Opening.LeaderId);
+        var leader = battle.Actor(battle.Setup.LeaderId);
         var focus = leader.Active ? leader : battle.Actors.FirstOrDefault(a => a.Active && a.Data.Side < 2);
         if (focus != null) FocusCell(focus.Position);
     }
@@ -256,7 +256,7 @@ public partial class GameShell : VBoxContainer
             var extra = layout.Place(layout.Bounds(confirm ? 6 : 1),new Button { Text = SkipCaption });
             extra.Pressed += () =>
             {
-                skipOpening = true;
+                skipIntroduction = true;
                 answer.TrySetResult(true);
             };
             buttons.Add(extra);

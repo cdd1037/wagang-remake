@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Wagang.Rules;
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     // wagan.wa 0x4D698E, orthogonal helpers precede diagonal helpers.
     private static readonly (int X, int Y)[] SiegeNeighbors =

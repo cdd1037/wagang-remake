@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace Wagang.Rules;
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     public static bool UsesHandoverBag(BattleActor actor) => actor.Data.PersonId == 11;
 

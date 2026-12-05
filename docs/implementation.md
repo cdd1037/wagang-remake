@@ -18,7 +18,7 @@
 | 剧本与部署 | 117 份发行剧本用到的 111 种指令均有入口。8,135 个段落各走过一条路径；58 份战场剧本各用一组入场条件完成建场、存档和读档。部署预览用随机状态副本，正式开场按同一序列选择阵容、站位及装备。[剧本执行](../src/Core/Rules/Scripting/EexMachine.cs) · [部署检查](../tests/Campaign/DeploymentChecks.cs) |
 | 战场与角色 | 已接入移动、撤回、控制区、普攻、反击、围攻和波及。规则覆盖 64 条可习得策略、17 种战场消耗品、9 种主动绝招、9 种自动特技、54 种发行装备效果，以及 28 种确认可触发的引擎异术。[战斗规则与装备](battle-rules.md) |
 | 剧情与城镇 | 篇名、对白、影片和单挑按剧本播放。城镇支持自动事件、点人探索、买卖、换装、选将和出战。跨关继承队伍、金钱、逐件武具、消耗品和剧情变量。[剧本演出](presentation-and-campaign.md#剧本演出) · [城镇与商店](presentation-and-campaign.md#城镇商店与环境设定) |
-| 存档与资源 | 手动与自动存档使用第 13 版 `.wgb`，保存入场分支和战斗随机状态。玩家结束我军阶段时按剧本许可轮换五个自动槽。战后剧情从已完成的段落边界恢复。原版资源先按原文件名查找，再逐层忽略大小写匹配，遇到歧义会列出候选。[存档格式](../src/Core/Rules/Persistence/BattleSaveFile.cs) · [资源路径](../src/Core/Original/OriginalFiles.cs) |
+| 存档与资源 | 手动与自动存档使用第 14 版 `.wgb`。标题、战场及等待输入的城镇共用战役读档菜单。城镇手动档记录已提交的剧情段落、人物位置、交易与旗标，读回后直接恢复城镇操作。战场档保存入场分支和战斗随机状态，并在我军阶段结束时按剧本许可轮换五个自动槽。原版资源先按原文件名查找，再逐层忽略大小写匹配，遇到歧义会列出候选。[存档格式](../src/Core/Rules/Persistence/CampaignSaveFile.cs) · [资源路径](../src/Core/Original/OriginalFiles.cs) |
 
 发行版未用的 11 种 EEX 指令中，`0x10` 按空操作处理；尚未实现的有 `0x35/0x39/0x3C`、`0x54/0x56/0x57` 和 `0x5E/0x70/0x72/0x73`。四神策略在发行版没有习得途径，「天魔」「弱杀」没有剧本指定的持有者。[EEX 指令](../analysis/ghidra/EEX.md) · [武将异术](battle-rules.md#武将异术)
 
@@ -34,14 +34,14 @@
 
 ## 兼容取舍
 
-- **部署与剧情。** `S_04` 给同时出阵的王伯当与鲁明星各用一个撤退旗标。`S_36` 姜松按低于 20 级、20–39 级和 40 级以上（含 40）分别使用兵种 6、7、8，临时友军配箭袖氅，已入队者保留玩家配装。`S_40` 用本关阵型补足缺少的站位；`S_45` 妖风抽不到合法目标时继续执行后续指令。[名单与撤退事件](reward-events.md#部署与撤退事件) · [关卡处理](../src/Core/Original/OriginalScenarioPatches.cs)
+- **部署与剧情。** `S_04` 给同时出阵的王伯当与鲁明星各用一个撤退旗标。`S_36` 姜松按低于 20 级、20–39 级和 40 级以上（含 40）分别使用兵种 6、7、8，临时友军配箭袖氅，已入队者保留玩家配装。`S_40` 用本关阵型补足缺少的站位；`S_45` 妖风抽不到合法目标时继续执行后续指令。[名单与撤退事件](reward-events.md#部署与撤退事件) · [关卡处理](../src/Core/Original/ScenarioCorrections.cs)
 - **战斗与成长。** 重制沿用 70 级硬上限。苏烈的「逐影随行咒」在 AI 搜索和实际施策时都扩展射程，四格选敌对 `S_50` 走位与难度的影响待评估。只剩迷失单位时，玩家可以结束回合。[等级上限](battle-rules.md#跨过七十级的经验结算) · [苏烈的选策射程](battle-rules.md#苏烈的-ai-选策射程) · [迷失与结束回合](battle-rules.md#迷失单位与结束回合)
 - **存档与随机数。** 战斗和致命台词共用随机序列，读档恢复保存时的状态。重制先校验整份存档再切换会话。宝物与结局保存在 `Niuniu.wa`，环境设定另存 `settings.cfg`，避免覆盖结局记录。[存档与随机数](presentation-and-campaign.md#原版槽位的文件与读档随机数) · [结局与设置](presentation-and-campaign.md#结局记录与环境设置)
 - **演出。** 踏破连营即使因麻痹中止也恢复战场亮度。结局影片允许手动跳过。`S_44` 血手飞钹统一用有效矩形播放闪区和施加减益。[麻痹收尾](presentation-and-campaign.md#踏破连营的麻痹收尾) · [影片跳过](presentation-and-campaign.md#原版影片跳过) · [血手飞钹](presentation-and-campaign.md#玄女神刀与血手飞钹)
 
 ## 验证入口
 
-从仓库根目录运行。日常构建使用 `dotnet build Wagang.sln`。核心回归单独使用 `dotnet run --project tests/BattleChecks.csproj`，可在命令末尾追加下表参数。原版目录默认为 `game/`，也可显式指定，如 `-- D:\Games\Wagang --combat`。
+从仓库根目录运行。日常构建使用 `dotnet build Wagang.sln`。核心回归单独使用 `dotnet run --project tests/Wagang.Tests.csproj`，可在命令末尾追加下表参数。原版目录默认为 `game/`，也可显式指定，如 `-- D:\Games\Wagang --combat`。
 
 | 核心回归范围 | 追加参数 |
 | --- | --- |

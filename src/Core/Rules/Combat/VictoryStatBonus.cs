@@ -2,11 +2,11 @@ using System;
 
 namespace Wagang.Rules;
 
-internal readonly record struct OpeningResultBonus(int Stat, int Amount)
+internal readonly record struct VictoryStatBonus(int Stat, int Amount)
 {
     // Selection from the surviving player slots precedes this roll in S_00.wagan.
     // random takes an exclusive upper bound.
-    public static OpeningResultBonus Roll(int classId, Func<int, int> random, bool eligible)
+    public static VictoryStatBonus Roll(int classId, Func<int, int> random, bool eligible)
     {
         if (!eligible)
             return new(-1, 0);

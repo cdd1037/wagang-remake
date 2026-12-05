@@ -185,7 +185,7 @@ public partial class BattleBoard
         ClearPresentation();
     }
 
-    internal void FinishOpening()
+    internal void FinishIntroduction()
     {
         CloseDuel();
         ClearPresentation();
@@ -532,11 +532,11 @@ public partial class BattleBoard
     }
 
     // 0x44AC28 sweeps in opposite directions for the player and enemy phases.
-    private OpeningPhase? announcedPhase;
+    private BattlePhase? announcedPhase;
     private int phaseColumns,phaseCleared;
     private bool phaseTitle,phaseTurn;
 
-    internal async Task ShowPhaseBanner(OpeningPhase phase,Action resetActionFlags)
+    internal async Task ShowPhaseBanner(BattlePhase phase,Action resetActionFlags)
     {
         announcedPhase = phase;
         int columns = Mathf.CeilToInt(VisibleField.Size.X/Tile);
@@ -545,7 +545,7 @@ public partial class BattleBoard
         {
             for (phaseColumns=1;phaseColumns<columns;phaseColumns++) await Hold(0);
             phaseTitle = true;
-            if (phase == OpeningPhase.Player)
+            if (phase == BattlePhase.Player)
             {
                 await Hold(0.5);
                 phaseTurn = true;
@@ -564,10 +564,10 @@ public partial class BattleBoard
         }
     }
 
-    private void DrawPhaseBanner(OpeningPhase phase)
+    private void DrawPhaseBanner(BattlePhase phase)
     {
         var view = VisibleField;
-        bool player = phase == OpeningPhase.Player;
+        bool player = phase == BattlePhase.Player;
         float covered = Math.Min(view.Size.X,phaseColumns*Tile);
         float cleared = Math.Min(covered,phaseCleared*Tile);
         float x = player ? view.Position.X+cleared : view.End.X-covered;
@@ -1106,7 +1106,7 @@ public partial class BattleBoard
 
     private async Task ShowAutomaticBun(BattleActor unit,CombatReading before,int healing)
     {
-        await PlayItemUse(unit,unit,BattleSession.BunItem);
+        await PlayItemUse(unit,unit,CampaignSession.BunItem);
         await ShowGauge(unit,unit,before,before.HP+healing,before.MP,longHold:true);
         staged.Remove(unit);
     }

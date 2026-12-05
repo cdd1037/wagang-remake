@@ -6,7 +6,7 @@ internal static class WarehouseChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory);
+        var battle = new CampaignSession(directory);
         var world = battle.World;
         for (int id=0;id<26;id++) world.SetField(id,16,255);
         world.SetField(0,16,0);
@@ -26,8 +26,8 @@ internal static class WarehouseChecks
             "script removal takes the earliest matching warehouse slot");
 
         battle.ApplyStep(new(SceneOp.Victory));
-        battle.Aftermath.ScriptNumber = 0;
-        battle.Aftermath.Scene = 1;
+        battle.Story.ScriptNumber = 0;
+        battle.Story.Scene = 1;
         world.SetField(0xc02,27,1);
         world.Memory.Set(3979,0);
         world.EquipSlot(0,0,0,2,47);
@@ -46,11 +46,12 @@ internal static class WarehouseChecks
         string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".wgb");
         try
         {
-            battle.Save(path);
-            var loaded = BattleSession.FromSave(directory,path);
-            Check(loaded.World.Inventory.OccupiedSlots.SequenceEqual(bag.OccupiedSlots) &&
+            battle.Save(path,SavePoint.Town);
+            var saved = CampaignSession.LoadSave(directory,path);
+            var loaded = saved.Session;
+            Check(saved.Point == SavePoint.Town && loaded.World.Inventory.OccupiedSlots.SequenceEqual(bag.OccupiedSlots) &&
                 loaded.World.WornItem(0,0).Id == 255,"each warehouse slot and the town equipment survive reloading");
-            var next = new BattleSession(directory,3,[new(0,1)]);
+            var next = new CampaignSession(directory,3,[new(0,1)]);
             loaded.World.CopyCampaignTo(next.World,[0]);
             Check(next.World.Inventory.OccupiedSlots.SequenceEqual(bag.OccupiedSlots),"the warehouse transfers to the next battle");
         }
@@ -60,13 +61,13 @@ internal static class WarehouseChecks
 
     private static void CheckOverflow(string directory)
     {
-        var battle = new BattleSession(directory);
+        var battle = new CampaignSession(directory);
         var world = battle.World;
         var old = new StoredItem(0,3,255);
         world.Inventory.Receive(old);
         while (world.Inventory.Equipment.Count() < PartyInventory.Capacity) world.Inventory.Receive(new(47,255,255));
         world.Inventory.Stacks[87] = 2;
-        var town = new AftermathScene(directory,new(),[],[],battle,12);
+        var town = new StoryScene(directory,new(),[],[],battle,12);
         var staged = town.World;
         staged.SetField(1,16,0);
         staged.EquipSlot(1,0,23,3,47);

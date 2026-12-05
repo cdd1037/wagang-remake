@@ -3,15 +3,15 @@ using static BattleFixture;
 
 internal static class PickupChecks
 {
-    private static BattleSession Stage(string directory,int number)
+    private static CampaignSession Stage(string directory,int number)
     {
-        var battle = new BattleSession(directory,number,[new(0,15),new(8,15)]);
+        var battle = new CampaignSession(directory,number,[new(0,15),new(8,15)]);
         foreach (var unit in battle.Actors) unit.Presence = UnitPresence.Hidden;
         battle.Actor(0).Presence = UnitPresence.OnMap;
         return battle;
     }
 
-    private static void MoveAndStrike(BattleSession battle,(int X,int Y) tile,int person)
+    private static void MoveAndStrike(CampaignSession battle,(int X,int Y) tile,int person)
     {
         var hero = battle.Actor(0);
         var enemy = battle.Actor(person);

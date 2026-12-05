@@ -10,15 +10,15 @@ internal readonly record struct AuraImpact(BattleActor Target,int Amount);
 internal readonly record struct PhaseChange(BattleActor Actor, PhaseEffect Effect, int Value,
     IReadOnlyList<AuraImpact>? AuraImpacts = null, GrowthChange? Regeneration = null);
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
-    internal bool StartsActionPhase => !Stopped && !TimedOut && Phase != OpeningPhase.Friend;
+    internal bool StartsActionPhase => !Stopped && !TimedOut && Phase != BattlePhase.Friend;
 
     public void AdvancePhase(bool deferActionReset = false)
     {
         if (Stopped || Selected != null) return;
-        Phase = Phase switch { OpeningPhase.Player => OpeningPhase.Friend, OpeningPhase.Friend => OpeningPhase.Enemy, _ => OpeningPhase.Player };
-        if (Phase == OpeningPhase.Player)
+        Phase = Phase switch { BattlePhase.Player => BattlePhase.Friend, BattlePhase.Friend => BattlePhase.Enemy, _ => BattlePhase.Player };
+        if (Phase == BattlePhase.Player)
         {
             Turn++;
             if (Turn <= TurnLimit) UpdateWeather();
@@ -36,9 +36,9 @@ internal sealed partial class BattleSession
 
     public IEnumerable<PhaseChange> StartPhaseEffects()
     {
-        if (Stopped || Phase == OpeningPhase.Friend) yield break;
-        int firstSlot = Phase == OpeningPhase.Player ? 0 : 35;
-        int pastLastSlot = Phase == OpeningPhase.Player ? 35 : 115;
+        if (Stopped || Phase == BattlePhase.Friend) yield break;
+        int firstSlot = Phase == BattlePhase.Player ? 0 : 35;
+        int pastLastSlot = Phase == BattlePhase.Player ? 35 : 115;
         var ownSide = Actors.Where(a => a.Active && Map.Contains(a.Position) && a.Data.Slot >= firstSlot && a.Data.Slot < pastLastSlot)
             .OrderBy(a => a.Data.Slot).ToArray();
         foreach (var actor in ownSide)
@@ -55,7 +55,7 @@ internal sealed partial class BattleSession
             }
             else
             {
-                foreach (int bit in OpeningAi.RecoveringAilments(actor.Ai,combat.RawMorale(actor.Data.BattleId),
+                foreach (int bit in BattleAi.RecoveringAilments(actor.Ai,combat.RawMorale(actor.Data.BattleId),
                     combat.RollPercent,combat.EquipmentEffect(actor.Data.BattleId,20).HasValue))
                 {
                     yield return new(actor,PhaseEffect.StatusRecovery,bit);
@@ -65,10 +65,10 @@ internal sealed partial class BattleSession
             foreach (int stat in combat.DecayBuffs(actor.Data.BattleId))
                 yield return new(actor,PhaseEffect.BuffExpired,stat);
         }
-        if (Phase == OpeningPhase.Player) World.Tables.ClearGrudge(35,115);
+        if (Phase == BattlePhase.Player) World.Tables.ClearGrudge(35,115);
         else World.Tables.ClearGrudge(0,35);
         for (int slot = firstSlot; slot < pastLastSlot; slot++) variables.Remove(ScriptWorld.ReactivationUsed+slot);
-        foreach (var change in AdvanceAssassinations(enemyTargets:Phase == OpeningPhase.Player))
+        foreach (var change in AdvanceAssassinations(enemyTargets:Phase == BattlePhase.Player))
             yield return change;
         // Later slots may heal or poison an earlier unit. Read HP and status at the poison pass.
         foreach (var actor in ownSide.Where(a => (a.Status & 0x10) != 0 && a.HP > 1))

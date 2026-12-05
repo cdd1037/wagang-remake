@@ -6,22 +6,22 @@ internal static class DeploymentChecks
 {
     internal static async Task Run(string directory,string savePath)
     {
-        var pending = BattleSession.FromSave(directory,savePath);
+        var pending = CampaignSession.FromSave(directory,savePath);
         foreach (int unusable in new[] {-1,10,199,200})
         {
-            pending.Aftermath.NextFile = unusable;
+            pending.Story.NextFile = unusable;
             Check(!pending.CanEnterBattle,$"unavailable campaign entry {unusable}");
         }
-        pending.Aftermath.NextFile = 11;
-        pending.Aftermath.Ended = true;
+        pending.Story.NextFile = 11;
+        pending.Story.Ended = true;
         Check(!pending.CanEnterBattle,"an ending closes the campaign entry");
-        pending.Aftermath.Ended = false;
+        pending.Story.Ended = false;
         Check(pending.CanEnterBattle,"later static deployment is available from the scenario data");
         var sixth = await pending.EnterBattle(directory,_ => Task.FromResult<int[]?>([])) ??
             throw new InvalidOperationException("Expected the data-driven S_05 deployment.");
         sixth.Save(savePath);
         Check(sixth.BattleNumber == 11 && sixth.World.ReadSortie().SequenceEqual([0]) &&
-            BattleSession.FromSave(directory,savePath).BattleNumber == 11,"later static deployment can be saved and loaded");
+            CampaignSession.FromSave(directory,savePath).BattleNumber == 11,"later static deployment can be saved and loaded");
         Console.WriteLine("Passed data-driven campaign entry and save restoration for S_05.");
         await CheckDeploymentFlags(directory);
         await CheckOpeningBranches(directory);
@@ -31,10 +31,10 @@ internal static class DeploymentChecks
 
     private static async Task CheckDeploymentFlags(string directory)
     {
-        var pending = new BattleSession(directory);
+        var pending = new CampaignSession(directory);
         pending.ApplyStep(new(SceneOp.Victory));
         pending.World.SetSortie([0]);
-        pending.Aftermath.NextFile = 89;
+        pending.Story.NextFile = 89;
         string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
         try
         {
@@ -49,7 +49,7 @@ internal static class DeploymentChecks
                 if (enabled) next.Flags.Remove(803);
                 else next.Flags.Add(803);
                 next.Save(path);
-                var restored = BattleSession.FromSave(directory,path);
+                var restored = CampaignSession.FromSave(directory,path);
                 Check(restored.Flags.Contains(803) != enabled && restored.ScriptActor(present) != null &&
                     restored.ScriptActor(absent) == null,"loading uses entry flags for the roster and live flags for gameplay");
                 restored.AdvancePhase();
@@ -58,7 +58,7 @@ internal static class DeploymentChecks
                 Check(restored.Actor(224).Position == (14,29) && !restored.AutomaticOrder().Contains(restored.Actor(224)),
                     "S_44 preserves its off-map deployment without scheduling that unit for an action");
             }
-            pending.Aftermath.NextFile = 77;
+            pending.Story.NextFile = 77;
             foreach (bool enabled in new[] { false,true })
             {
                 if (enabled) pending.Flags.Add(272);
@@ -66,7 +66,7 @@ internal static class DeploymentChecks
                 Check(next!.Actor(46).Equipment(0) == (enabled ? 11 : 33),"S_38 issues the weapon from the selected branch");
             }
             // Distinct routes have different sortie menus. Conflicting route flags cannot supply a single menu.
-            pending.Aftermath.NextFile = 59;
+            pending.Story.NextFile = 59;
             pending.Flags.Add(855);
             Check(pending.CanEnterBattle,"one S_29 route supplies a sortie menu");
             pending.World.SetField(15,16,0);
@@ -83,16 +83,16 @@ internal static class DeploymentChecks
 
     private static async Task CheckOpeningBranches(string directory)
     {
-        var slots = OpeningEvents.LoadCampaign(directory,81).Deployment!;
+        var slots = BattleScenario.LoadCampaign(directory,81).Deployment!;
         Check(slots.Select()!.Layout.Body.Count(i => i.Code == 0x4b) == 12 &&
             slots.Select(new HashSet<int> {827,866,876})!.Layout.Body.Count(i => i.Code == 0x4b) == 15,
             "S_40 nested jumps complete the selected slots and reach map creation");
 
-        var pending = new BattleSession(directory);
+        var pending = new CampaignSession(directory);
         pending.ApplyStep(new(SceneOp.Victory));
-        async Task<BattleSession> Enter(int number)
+        async Task<CampaignSession> Enter(int number)
         {
-            pending.Aftermath.NextFile = number;
+            pending.Story.NextFile = number;
             Check(pending.CanEnterBattle,"expected an available campaign deployment");
             return await pending.EnterBattle(directory,_ => Task.FromResult<int[]?>([])) ??
                 throw new InvalidOperationException("Unexpected sortie cancellation.");
@@ -105,7 +105,7 @@ internal static class DeploymentChecks
             Check(first.ScriptActor(95) != null && first.ScriptActor(121) == null,"S_47 skips the alternative roster");
             first.Flags.Add(737);
             first.Save(path);
-            var restored = BattleSession.FromSave(directory,path);
+            var restored = CampaignSession.FromSave(directory,path);
             Check(restored.ScriptActor(95) != null && restored.Flags.Contains(737),"S_47 restores its original jump path");
             pending.Flags.Add(737);
             var second = await Enter(95);
@@ -131,7 +131,7 @@ internal static class DeploymentChecks
 
     private static async Task CheckVariableDeployment(string directory)
     {
-        var pending = new BattleSession(directory);
+        var pending = new CampaignSession(directory);
         pending.ApplyStep(new(SceneOp.Victory));
         pending.World.SetSortie([0]);
         pending.World.Memory.Set(3941,498);
@@ -142,7 +142,7 @@ internal static class DeploymentChecks
         {
             foreach (var (number,cell) in new[] { (109,(4,2)),(111,(28,6)),(113,(8,3)),(115,(12,27)) })
             {
-                pending.Aftermath.NextFile = number;
+                pending.Story.NextFile = number;
                 Check(pending.CanEnterBattle,"variable-backed reinforcement roster is available");
                 var battle = await pending.EnterBattle(directory,_ => throw new InvalidOperationException("Unexpected sortie menu."));
                 Check(battle!.Actor(498).Data.Slot == 15 && battle.Actor(500).Data.Slot == 16 &&
@@ -153,11 +153,11 @@ internal static class DeploymentChecks
                     "later fixed allies coexist with all selected reinforcements");
                 battle.World.Memory.Set(3943,499);
                 battle.Save(path);
-                var restored = BattleSession.FromSave(directory,path);
+                var restored = CampaignSession.FromSave(directory,path);
                 Check(restored.World.Memory.Variable(3943) == 499 && restored.Actor(500).Position == cell &&
                     restored.ScriptActor(499) == null,"save restores the entry roster independently of live EVs");
             }
-            pending.Aftermath.NextFile = 111;
+            pending.Story.NextFile = 111;
             pending.World.Memory.Set(3941,500);
             Check(!pending.CanEnterBattle,"duplicate resolved person IDs invalidate the cached formation");
             pending.World.Memory.Set(3941,1024);
@@ -173,12 +173,12 @@ internal static class DeploymentChecks
 
     private static async Task CheckRandomDeployment(string directory)
     {
-        var pending = new BattleSession(directory);
+        var pending = new CampaignSession(directory);
         pending.ApplyStep(new(SceneOp.Victory));
         pending.World.SetSortie([0]);
-        async Task<BattleSession> Enter(int number,uint seed)
+        async Task<CampaignSession> Enter(int number,uint seed)
         {
-            pending.Aftermath.NextFile = number;
+            pending.Story.NextFile = number;
             pending.combat.RandomState = seed;
             Check(pending.CanEnterBattle && pending.CanEnterBattle && pending.combat.RandomState == seed,
                 "checking deployment does not advance campaign RNG");
@@ -198,10 +198,10 @@ internal static class DeploymentChecks
                     .SequenceEqual([SceneOp.BattleMapCard,SceneOp.FadeFromBlack]),
                     "S_24 reaches the map after deployment");
                 uint after = seed;
-                for (int i = 0; i < 3; i++) OpeningCombat.ScriptRoll(ref after,100);
+                for (int i = 0; i < 3; i++) CombatEngine.ScriptRoll(ref after,100);
                 Check(battle.combat.RandomState == after,"the opening consumes exactly three rolls");
                 battle.Save(path);
-                var loaded = BattleSession.FromSave(directory,path);
+                var loaded = CampaignSession.FromSave(directory,path);
                 Check(loaded.Actor(ally).Position == (14,6) && loaded.combat.RandomState == after,
                     "loading restores both the original random roster and the current RNG");
             }
@@ -238,7 +238,7 @@ internal static class DeploymentChecks
             Check(guest.Data.ClassId == 8 && guest.Equipment(1) == armour &&
                 combined.World.Field(0,1) == 70,"post-map class and portrait writes run without reissuing deployment gear");
             combined.Save(path);
-            var restoredGuest = BattleSession.FromSave(directory,path).Actor(14);
+            var restoredGuest = CampaignSession.FromSave(directory,path).Actor(14);
             Check(restoredGuest.Level == 47 && restoredGuest.Data.ClassId == 8 && restoredGuest.Equipment(1) == 40 &&
                 restoredGuest.AiMode == 0,"the allied party member's class, gear and orders survive loading");
 

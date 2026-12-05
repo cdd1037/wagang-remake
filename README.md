@@ -16,10 +16,12 @@ Godot .NET 重制工程。安装 .NET 10 SDK，用 Godot 4.7.2 .NET 版打开 [`
 
 Windows 客户端通过系统的 Media Foundation 直接播放原版 WMV 过场，无需安装 FFmpeg 或预先转码。游戏目录中如有同名 OGV，客户端会优先播放该文件。[剧本演出](docs/presentation-and-campaign.md#剧本演出)
 
-[游戏入口](src/Game/GameShell.cs)连接主窗口和标题菜单。标题使用通用界面资源，选择新游戏或读档后才建立战斗会话。战场输入与回合推进在 [Battle](src/Game/Battle/)，城镇、商店与出阵在 [Campaign](src/Game/Campaign/)，对白与剧本播放在 [Story](src/Game/Story/)。通用窗口和媒体适配分别在 [Interface](src/Game/Interface/) 和 [Media](src/Game/Media/)。
+[游戏入口](src/Game/GameShell.cs)连接主窗口和标题菜单。战场输入与回合推进在 [Battle](src/Game/Battle/)，城镇操作、商店与出阵在 [Town](src/Game/Town/)，剧情推进与播放在 [Story](src/Game/Story/)。标题、存档菜单和通用窗口在 [Interface](src/Game/Interface/)，媒体适配在 [Media](src/Game/Media/)。
+
+战役存档写入 Godot 用户目录的 `saves/`，轮换自动存档位于 `saves/auto/`。第 14 版 `.wgb` 可恢复战场和城镇，早期格式需新开战役。
 
 [Wagang.Core](src/Core/) 由游戏与回归程序共用。[Original](src/Core/Original/) 解码原版文件，每场战斗共用一份只读的 `data.wa` 记录表。[Rules](src/Core/Rules/) 按战场流程（Battle）、战斗计算（Combat）、剧本执行（Scripting）、战役（Campaign）和存档（Persistence）分组。[回归用例](tests/) 按相同职责排列。
 
-日常构建只编译游戏和核心库。需要回归时，从仓库根目录运行 `dotnet run --project tests/BattleChecks.csproj` 检查首战部署、单挑经验和开场状态。开发战斗规则时追加 `-- --combat` 即可单跑战斗计算。其他模块、完整回归和 Godot 演出的命令见[验证入口](docs/implementation.md#验证入口)。
+日常构建只编译游戏和核心库。需要回归时，从仓库根目录运行 `dotnet run --project tests/Wagang.Tests.csproj` 检查首战部署、单挑经验和开场状态。开发战斗规则时追加 `-- --combat` 即可单跑战斗计算。其他模块、完整回归和 Godot 演出的命令见[验证入口](docs/implementation.md#验证入口)。
 
 跨关入口按本地剧本的部署指令开放。核心回归已从落风麓首战推进到第五战两条胜利路线，接续 `R_05`。后续关卡的逐关验证、战斗规则与装备操作进度见[实现进度与待办](docs/implementation.md)。

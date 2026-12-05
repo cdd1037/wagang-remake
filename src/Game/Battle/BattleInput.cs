@@ -17,14 +17,17 @@ public partial class GameShell
         }
         if (storyScene != null && input.IsActionPressed("ui_cancel"))
         {
-            if (townInput != null) townInput.TrySetResult(LeaveTownView);
-            else fastStory = true;
+            if (!townReport)
+            {
+                if (townInput != null) townInput.TrySetResult(LeaveTownView);
+                else fastStory = true;
+            }
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (playingOpening && input.IsActionPressed("ui_cancel"))
+        if (playingIntroduction && input.IsActionPressed("ui_cancel"))
         {
-            skipOpening = true;
+            skipIntroduction = true;
             GetViewport().SetInputAsHandled();
             return;
         }
@@ -67,7 +70,7 @@ public partial class GameShell
 
     private async Task OnCell(Cell pos, bool right)
     {
-        if (game == null || game.Stopped || game.Phase != OpeningPhase.Player) return;
+        if (game == null || game.Stopped || game.Phase != BattlePhase.Player) return;
         var actor = game.At(pos);
         if (right)
         {

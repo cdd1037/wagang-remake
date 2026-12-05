@@ -181,7 +181,7 @@ public partial class GameShell
             await Dialog("部队命令",error);
             return false;
         }
-        if (choice.Kind == BattleCommandKind.Strategy && BattleSession.SkipsStrategyPicker(choice.Id) ||
+        if (choice.Kind == BattleCommandKind.Strategy && CampaignSession.SkipsStrategyPicker(choice.Id) ||
             choice.Kind == BattleCommandKind.Special && game.SpecialMoveFor(game.Selected!) == SpecialMove.Intimidate)
             await ResolveCommandTarget(game.Selected!.Position);
         return true;
@@ -191,7 +191,7 @@ public partial class GameShell
     {
         if (game?.Selected is not {} actor) return;
         bool handover = kind == BattleCommandKind.Handover;
-        if (handover && !BattleSession.UsesHandoverBag(actor))
+        if (handover && !CampaignSession.UsesHandoverBag(actor))
         {
             await BeginCommand(new(kind,actor.Equipment(2)));
             return;
@@ -221,12 +221,12 @@ public partial class GameShell
         else if (isItem)
         {
             foreach (int id in game.Consumables())
-                rows.Add((id,game.ItemName(id),game.ItemEffect(id),game.World.Inventory.Stacks[id],BattleSession.CanUseItemType(id),game.ItemIcon(id)));
+                rows.Add((id,game.ItemName(id),game.ItemEffect(id),game.World.Inventory.Stacks[id],CampaignSession.CanUseItemType(id),game.ItemIcon(id)));
         }
         else
         {
             foreach (var s in game.CommandStrategies(actor))
-                rows.Add((s.Id,s.Name,s.EffectName,game.BaseStrategyCost(s),game.StrategyCost(actor,s,actor.Position) <= actor.MP && BattleSession.SupportsStrategy(s),s.Icon));
+                rows.Add((s.Id,s.Name,s.EffectName,game.BaseStrategyCost(s),game.StrategyCost(actor,s,actor.Position) <= actor.MP && CampaignSession.SupportsStrategy(s),s.Icon));
         }
         var picker = new Window { Visible = false, Exclusive = true };
         AddChild(picker);
@@ -311,7 +311,7 @@ public partial class GameShell
         game.Cancel();
         if (kind == BattleCommandKind.Handover) board.PlaySound(1);
         if (kind is BattleCommandKind.Strategy or BattleCommandKind.Item ||
-            (kind == BattleCommandKind.Handover && BattleSession.UsesHandoverBag(game.Selected!)))
+            (kind == BattleCommandKind.Handover && CampaignSession.UsesHandoverBag(game.Selected!)))
             await PickCommand(kind);
         return true;
     }

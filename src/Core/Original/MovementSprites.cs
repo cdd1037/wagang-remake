@@ -25,7 +25,7 @@ internal sealed class MovementSprites
     {
         byte[] palette = StoredArchive.ReadEntry(OriginalFiles.Resolve(directory, "Fei.WA"), 0, 768);
         if (palette.Length != 768)
-            throw new InvalidDataException("Fei.WA 首战色表应包含 256 项。");
+            throw new InvalidDataException("Fei.WA 战场色表应包含 256 项。");
 
         byte[] data = File.ReadAllBytes(OriginalFiles.Resolve(directory, "face.wa"));
         if (data.Length < 0x4c8) throw new InvalidDataException("face.wa 的文件头不完整。");

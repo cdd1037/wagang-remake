@@ -5,7 +5,7 @@ internal static class SpecialMoveChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory,7,[new(0,15),new(1,15),new(3,15),new(8,15),new(17,15),
+        var battle = new CampaignSession(directory,7,[new(0,15),new(1,15),new(3,15),new(8,15),new(17,15),
             new(5,15),new(7,15),new(19,15),new(26,15)]);
         var enemies = battle.Actors.Where(a => a.Data.Slot >= 35).Take(2).ToArray();
         var target = enemies[0];

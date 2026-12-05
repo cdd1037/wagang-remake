@@ -12,12 +12,12 @@ internal enum BattleOutcome { InProgress, Victory, Defeat }
 
 internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget, RepeatStrategy, RepeatAttack, RepeatMove, PreviewRange }
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
-    public OpeningBattle Opening { get; }
+    public BattleSetup Setup { get; }
     public BattleMap Map { get; }
     public IReadOnlyList<BattleActor> Actors { get; }
-    public OpeningEvents Events { get; }
+    public BattleScenario Events { get; }
     internal List<TerrainChange> TerrainChanges { get; } = [];
     public HashSet<Cell> ExitCells { get; } = new();
     public int TurnLimit { get; private set; }
@@ -30,7 +30,7 @@ internal sealed partial class BattleSession
     internal OriginalData Data { get; }
     private readonly Dictionary<int,int> variables = new();
     public int Turn { get; private set; } = 1;
-    public OpeningPhase Phase { get; private set; } = OpeningPhase.Player;
+    public BattlePhase Phase { get; private set; } = BattlePhase.Player;
     public PlayerInput Input { get; private set; }
     public BattleActor? Selected { get; private set; }
     public BattleOutcome Outcome { get; private set; }
@@ -38,31 +38,32 @@ internal sealed partial class BattleSession
     public HashSet<int> Flags { get; } = new();
     public IReadOnlyDictionary<int,int> Rewards => World.Inventory.Counts();
     private readonly MovementRange movement;
-    internal readonly OpeningCombat combat;
+    internal readonly CombatEngine combat;
     private readonly Dictionary<int,BattleActor> byId;
     internal int BattleNumber { get; }
     private readonly SortieMember[] sortie;
     private readonly BattleDeployment deployment;
     internal SystemRecordFile? SystemFile { get; set; }
-    public BattleSession(string directory,SystemRecordFile? systemFile = null) : this(directory,1,[],systemFile:systemFile) {}
+    public CampaignSession(string directory,SystemRecordFile? systemFile = null) : this(directory,1,[],systemFile:systemFile) {}
 
-    internal BattleSession(string directory,int number,SortieMember[] party,OpeningEvents? events = null,SystemRecordFile? systemFile = null,
+    internal CampaignSession(string directory,int number,SortieMember[] party,BattleScenario? events = null,SystemRecordFile? systemFile = null,
         BattleDeployment? formation = null)
     {
         SystemFile = systemFile;
         Data = new OriginalData(directory);
         BattleNumber = number;
+        Story = new() { ScriptNumber = number+1 };
         sortie = party;
         originalDigest = OriginalDigest(directory,number);
-        Events = events ?? OpeningEvents.Load(directory,number);
+        Events = events ?? BattleScenario.Load(directory,number);
         deployment = formation ?? Events.Deployment?.Select(randomState:(uint)Environment.TickCount) ??
             throw new System.IO.InvalidDataException("当前条件无法生成战场部署。");
         int? focus = Events.Introduction.Body.FirstOrDefault(i => i.Code == 0x5c)?.Args[0];
-        Opening = OpeningBattle.Load(Data,deployment.Layout,party,focus,number);
-        BattleLabel = OfficerRecords.BattleName(directory,Opening.MapId);
+        Setup = BattleSetup.Load(Data,deployment.Layout,party,focus,number);
+        BattleLabel = OfficerRecords.BattleName(directory,Setup.MapId);
         strategies = BattleStrategy.Load(Data.Strategies);
-        currentWeatherLevel = Opening.WeatherLevel;
-        Map = BattleMap.Load(directory, Opening.MapId);
+        currentWeatherLevel = Setup.WeatherLevel;
+        Map = BattleMap.Load(directory, Setup.MapId);
         var engine = new NativeResources(OriginalFiles.Resolve(directory,"wagan.wa"));
         // 0x4359F5 reads the low byte of each coordinate. Area 3 visits all twelve pairs.
         for (int i = 0; i < strategyAreaOffsets.Length; i++)
@@ -70,12 +71,12 @@ internal sealed partial class BattleSession
         LoadKillWeights(engine);
         var scriptTables = new ScriptTables(engine,variables);
         scriptTables.FillUnassignedSkillHolders();
-        combat = OpeningCombat.Load(Data,Opening,scriptTables,deployment.EntryRandomState);
+        combat = CombatEngine.Load(Data,Setup,scriptTables,deployment.EntryRandomState);
         movement = new MovementRange(Data.Families);
         Conditions = Events.VictoryConditions;
         Goal = Events.Goal;
-        TurnLimit = Opening.TurnLimit;
-        Actors = Opening.Units.Select(data => new BattleActor(data, combat)).ToArray();
+        TurnLimit = Setup.TurnLimit;
+        Actors = Setup.Units.Select(data => new BattleActor(data, combat)).ToArray();
         foreach (var actor in Actors)
             if (actor.Destination is {} point && ((uint)point.X >= Map.Columns || (uint)point.Y >= Map.Rows))
                 actor.Destination = null;

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Wagang.Original;
 
-internal static class OriginalScenarioPatches
+internal static class ScenarioCorrections
 {
     // S_40 writes the optional positions selectively even when R_40 sends more people.
     // Use the remaining positions from S_40's complete formation. The original

@@ -5,20 +5,20 @@ using Cell = (int X, int Y);
 
 namespace Wagang.Rules;
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     private bool CanActAutomatically(BattleActor actor) => actor.Active && Map.Contains(actor.Position) && actor.AiMode != 7 &&
         (actor.Status & (8|0x40)) == 0 && (LiveField(actor,31).GetValueOrDefault() & 6) == 0;
 
     public IEnumerable<BattleActor> AutomaticOrder()
     {
-        if (Phase == OpeningPhase.Player) yield break;
-        bool friends = Phase == OpeningPhase.Friend;
+        if (Phase == BattlePhase.Player) yield break;
+        bool friends = Phase == BattlePhase.Friend;
         do
         {
             var units = Actors.Where(a => a.Presence == UnitPresence.OnMap && Map.Contains(a.Position) && (a.Data.Slot < 35) == friends)
                 .OrderBy(a => a.Data.Slot).Select(a => a.Ai);
-            var order = OpeningAi.ActionOrder(units,pos => Terrain(pos)).ToArray();
+            var order = BattleAi.ActionOrder(units,pos => Terrain(pos)).ToArray();
             variables.Remove(ScriptWorld.ReorderAi);
             foreach (var unit in order)
             {
@@ -51,7 +51,7 @@ internal sealed partial class BattleSession
             int score;
             if (spell.Id is 39 or 40 or 41 or 42 or 43)
             {
-                score = OpeningAi.IsWounded(target.Ai) ? 50 : 0;
+                score = BattleAi.IsWounded(target.Ai) ? 50 : 0;
                 if (StrategyArea(caster,spell) != 0)
                 {
                     var nearby = ExtraStrategyTargets(caster,from,spell,target).ToArray();

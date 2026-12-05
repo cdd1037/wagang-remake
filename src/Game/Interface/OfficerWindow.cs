@@ -10,7 +10,7 @@ namespace Wagang.Game;
 // Modeless RT_DIALOG 166 and the four pages selected by the table at 0x487628.
 internal partial class OfficerWindow : Window
 {
-    private BattleSession battle = null!;
+    private CampaignSession battle = null!;
     private OfficerRecords records = null!;
     private BattleBoard board = null!;
     private BattleChromeArt chrome = null!;
@@ -24,7 +24,7 @@ internal partial class OfficerWindow : Window
     private readonly Dictionary<(string,int),Texture2D?> art = [];
     private static readonly string[] Stats = ["攻击","防御","精神","反应","士气"];
 
-    internal void Setup(BattleSession session,OfficerRecords data,BattleBoard map,BattleChromeArt chrome,Theme theme)
+    internal void Setup(CampaignSession session,OfficerRecords data,BattleBoard map,BattleChromeArt chrome,Theme theme)
     {
         (battle,records,board,this.chrome) = (session,data,map,chrome);
         layout = chrome.Layout(166);
@@ -227,7 +227,7 @@ internal partial class OfficerWindow : Window
                 for (int i=0;i<5;i++) pageLayout.Text(grades[i],"EDCBASX"[Math.Min(6,records.ClassValue(cls,2+i))].ToString());
                 pageLayout.Text(1380,records.ClassValue(cls,0).ToString());
                 int shape = records.ClassValue(cls,1);
-                pageLayout.Picture(1449,Texture("range",shape,() => BattleDetail.DiagramTexture(records,"Jiqi.wa",shape,battle.Opening.MapId)));
+                pageLayout.Picture(1449,Texture("range",shape,() => BattleDetail.DiagramTexture(records,"Jiqi.wa",shape,battle.Setup.MapId)));
                 pageLayout.Frame(pageLayout.Bounds(1446));
                 pageLayout.Text(1446,records.Text(350+cls),true);
                 break;

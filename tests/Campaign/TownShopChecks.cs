@@ -5,10 +5,10 @@ internal static class TownShopChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory);
+        var battle = new CampaignSession(directory);
         battle.ApplyStep(new(SceneOp.Victory));
-        battle.Aftermath.ScriptNumber = 0;
-        battle.Aftermath.Scene = 1;
+        battle.Story.ScriptNumber = 0;
+        battle.Story.Scene = 1;
         battle.World.SetField(0xc02,27,1);
         battle.World.SetField(20,16,255);
         battle.World.Gold = 10000;
@@ -33,14 +33,18 @@ internal static class TownShopChecks
         Check(seller.Price(87) == regular*3/4 && seller.Trade(87,3),"sales keep their regular price");
         int expected = cash-2*price+3*seller.Price(87);
         scene.FinishInventoryChanges(scene.Progress.View);
-        Check(battle.Aftermath.Scene == 1 && battle.Gold == expected && battle.Rewards[87] == 96 &&
+        Check(battle.Story.Scene == 1 && battle.Gold == expected && battle.Rewards[87] == 96 &&
             !shop.Trade(87,1),"closing the shop commits the trade without consuming a town event");
         string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".wgb");
         try
         {
-            battle.Save(path);
-            var loaded = BattleSession.FromSave(directory,path);
-            Check(loaded.BeginStory(directory).Items[87] == 96 && loaded.Gold == expected,"trade survives a town checkpoint");
+            battle.SetScriptSaving(0);
+            Check(!battle.CanSaveAt(SavePoint.Town),"the script can disable saving in town");
+            battle.SetScriptSaving(1);
+            battle.Save(path,SavePoint.Town);
+            var saved = CampaignSession.LoadSave(directory,path);
+            Check(saved.Point == SavePoint.Town && saved.Session.BeginStory(directory).Items[87] == 96 &&
+                saved.Session.Gold == expected,"trade survives a town checkpoint");
         }
         finally { File.Delete(path); }
         battle.World.Inventory.Stacks[87] = 255;
@@ -58,10 +62,10 @@ internal static class TownShopChecks
 
     private static void CheckEquipment(string directory)
     {
-        var battle = new BattleSession(directory);
+        var battle = new CampaignSession(directory);
         battle.ApplyStep(new(SceneOp.Victory));
-        battle.Aftermath.ScriptNumber = 0;
-        battle.Aftermath.Scene = 1;
+        battle.Story.ScriptNumber = 0;
+        battle.Story.Scene = 1;
         battle.World.SetField(0xc02,27,1);
         var scene = battle.BeginStory(directory);
         var world = scene.World;

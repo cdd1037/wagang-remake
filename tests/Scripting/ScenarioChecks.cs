@@ -24,7 +24,7 @@ internal static class ScenarioChecks
             }
             files++;
         }
-        var session = new BattleSession(directory);
+        var session = new CampaignSession(directory);
         var world = session.World;
         var memory = world.Memory;
         CheckOfficerSkills(session);
@@ -69,21 +69,21 @@ internal static class ScenarioChecks
         try
         {
             session.Save(snapshot);
-            var loaded = BattleSession.FromSave(directory,snapshot);
+            var loaded = CampaignSession.FromSave(directory,snapshot);
             Check(loaded.World.Tables.TerrainName(13,"大河") == "海洋" &&
                 loaded.World.Memory.Read(EexMemory.PT+36) == memory.Read(EexMemory.PT+36),"restored script table and PT[9]");
         }
         finally { File.Delete(snapshot); }
 
-        var prologue = new AftermathScene(directory,new(),[],[],session,0);
+        var prologue = new StoryScene(directory,new(),[],[],session,0);
         var opening = prologue.Play(() => 1).ToList();
         Check(prologue.Finished && prologue.Progress.Scene == 1 && prologue.Progress.Recruits.Contains(0)
             && opening.Any(i => i.Code == 0x14),"R_00 prologue");
-        var clicked = new AftermathScene(directory,new() { Scene = 1 },[26],[],session,0);
+        var clicked = new StoryScene(directory,new() { Scene = 1 },[26],[],session,0);
         var reply = clicked.Play(() => 1,616).ToList();
         Check(clicked.Finished && clicked.Title == "攻击" && clicked.Progress.Scene == 1
             && reply.Any(i => i.Code == 0x33 && i.Args[0] == 616),"R_00 interactive section returns to the same scene");
-        var idle = new AftermathScene(directory,new() { Scene = 1 },[],[],session,0);
+        var idle = new StoryScene(directory,new() { Scene = 1 },[],[],session,0);
         Check(!idle.Play(() => 1).Any() && !idle.Finished,"town waits when no section qualifies");
 
         CheckScriptCommands(directory);
@@ -92,19 +92,19 @@ internal static class ScenarioChecks
         Console.WriteLine($"Decoded {files} scenario files, {sections} sections, {jumps} jumps ({cross} across sections).");
     }
 
-    private static void CheckLateStory(string directory,BattleSession battle)
+    private static void CheckLateStory(string directory,CampaignSession battle)
     {
-        var sortie = new AftermathScene(directory,new() { Scene = 1 },[827,828,829,876,866],[],battle,80);
+        var sortie = new StoryScene(directory,new() { Scene = 1 },[827,828,829,876,866],[],battle,80);
         sortie.World.SetField(0xc02,27,1);
         _ = sortie.Play(() => 1,sortie:true).ToArray();
         Check(sortie.Progress.NextFile == 81 && sortie.World.ReadSortie().SequenceEqual(
             [0,13,23,11,2,9,24,8,1,15,12,29,26,7,5,14,17]),"R_40 finishes writing the extended forced sortie");
 
-        var support = new AftermathScene(directory,new() { Scene = 1 },[],[],battle,110);
+        var support = new StoryScene(directory,new() { Scene = 1 },[],[],battle,110);
         support.World.Gold = 800;
         _ = support.Play(() => 1,20).ToArray();
         Check(support.Flags.Contains(1294) && support.World.Memory.Variable(3908) == 800,"R_55 opens the support ledger");
-        var confirm = new AftermathScene(directory,support.Progress,support.Flags,support.Variables,battle,110);
+        var confirm = new StoryScene(directory,support.Progress,support.Flags,support.Variables,battle,110);
         confirm.World.Gold = 800;
         confirm.World.Memory.Set(3909,120);
         _ = confirm.Play(() => 1,662).ToArray();
@@ -114,14 +114,14 @@ internal static class ScenarioChecks
 
     private static void CheckCombatMemory(string directory)
     {
-        var cavalry = new BattleSession(directory,41,[new(0,15)],OpeningEvents.LoadCampaign(directory,41));
+        var cavalry = new CampaignSession(directory,41,[new(0,15)],BattleScenario.LoadCampaign(directory,41));
         var rider = cavalry.Actors.Single(a => a.Data.Slot == 67);
         cavalry.World.SetField(rider.Data.PersonId,41,1);
         Play(cavalry,cavalry.Events.Introduction,1);
         Check(rider.Buff(5) == 6 && rider.Status == 0 && cavalry.World.Memory.Read(0x4b2c50+67*36+29) == 6 &&
             cavalry.Flags.Contains(520),"S_20 applies the four-byte cavalry boost and finishes its opening");
 
-        var battle = new BattleSession(directory,59,[new(0,15)],OpeningEvents.LoadCampaign(directory,59));
+        var battle = new CampaignSession(directory,59,[new(0,15)],BattleScenario.LoadCampaign(directory,59));
         var memory = battle.World.Memory;
         memory.Write(ScriptWorld.AttackSlots,0x56341221);
         Play(battle,battle.Events.Introduction,1);
@@ -129,7 +129,7 @@ internal static class ScenarioChecks
             "S_29 resets the attack slot without changing adjacent bytes and finishes its opening");
 
         var wind = EexScenario.Load(directory,91).Scenes[1].Single(s => s.Title == "妖风1");
-        var field = new BattleSession(directory,91,[new(0,15)],OpeningEvents.LoadCampaign(directory,91));
+        var field = new CampaignSession(directory,91,[new(0,15)],BattleScenario.LoadCampaign(directory,91));
         var ally = field.Actors.First(a => a.Data.Side == 1);
         ally.Presence = UnitPresence.OnMap;
         ally.Position = (10,25);
@@ -149,7 +149,7 @@ internal static class ScenarioChecks
             "unaligned terrain write at the last map cell");
     }
 
-    private static void CheckOfficerSkills(BattleSession session)
+    private static void CheckOfficerSkills(CampaignSession session)
     {
         var world = session.World;
         var records = new OfficerRecords(session.Data,new(Path.Combine(session.Data.Directory,"wagan.wa")));
@@ -178,7 +178,7 @@ internal static class ScenarioChecks
 
     private static void CheckScriptCommands(string directory)
     {
-        var battle = new BattleSession(directory);
+        var battle = new CampaignSession(directory);
         Play(battle,battle.Events.Introduction,0);
         var world = battle.World;
         var hero = battle.Actor(0);
@@ -194,8 +194,8 @@ internal static class ScenarioChecks
             args[5] = 133;
             return op with { Args = args };
         }).ToArray();
-        var duel = new BattleSession(directory,1,[],battle.Events,formation:formation with { Layout = formation.Layout with { Body = layout } });
-        int commanderExperience = 2*OpeningCombat.DuelExperience(duel.Actor(133).Level-duel.Actor(0).Level);
+        var duel = new CampaignSession(directory,1,[],battle.Events,formation:formation with { Layout = formation.Layout with { Body = layout } });
+        int commanderExperience = 2*CombatEngine.DuelExperience(duel.Actor(133).Level-duel.Actor(0).Level);
         var result = Play(duel,duel.Events.Introduction,0).Single(s => s.Kind == SceneOp.DuelClose);
         Check(result.Person == 0 && result.Value == commanderExperience,"duelling the designated commander doubles the winner's experience");
 
@@ -231,7 +231,7 @@ internal static class ScenarioChecks
         Check(hero.Active && hero.HP == hero.MaxHP && hero.Position == stay && hero.Facing == 2,"relative slot re-entry");
 
         var saved = battle.ScriptRandomState;
-        int expected = OpeningCombat.ScriptRoll(ref saved,73);
+        int expected = CombatEngine.ScriptRoll(ref saved,73);
         world.Memory.Set(4088,73);
         Execute(Op(0x71,0));
         Check(world.Memory.Variable(4088) == expected && battle.ScriptRandomState == saved,"battle script random stream");
@@ -257,7 +257,7 @@ internal static class ScenarioChecks
         try
         {
             battle.Save(save);
-            battle = BattleSession.FromSave(directory,save);
+            battle = CampaignSession.FromSave(directory,save);
             Check(!battle.RepeatGoalFlash && battle.ExitCells.SetEquals([(edge,5),(edge,6)]),"saved latest goal rectangle");
             Execute(Op(0x21,cellX,cellY,1,0,1));
             Check(battle.Terrain((cellX,cellY)) == 17,"saved fire restores gate terrain");
@@ -270,7 +270,7 @@ internal static class ScenarioChecks
         Check(battle.Map.RenderPatch(directory,14).Length == 144*144*3,"Nima gate patch");
         Check(new StoryGraphics(directory).Portrait(0).Length == 64*80*3,"Nao story portrait");
 
-        var movieEnding = new AftermathScene(directory,new() { Scene = 15 },[161],[],battle,16);
+        var movieEnding = new StoryScene(directory,new() { Scene = 15 },[161],[],battle,16);
         var ending = movieEnding.Play(() => 1).ToArray();
         Check(movieEnding.Progress.Ended && ending.Where(i => i.Code == 0x22).Select(i => i.Args[0]).SequenceEqual([9,2]) &&
             ending.Last().Code == 0x0f,"R_08 presents both videos before recording the ending");

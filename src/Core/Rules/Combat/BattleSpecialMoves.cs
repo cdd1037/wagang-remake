@@ -22,7 +22,7 @@ internal sealed record SpecialAttack(SpecialMove Move,List<CombatHit> Hits,List<
     };
 }
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     internal SpecialMove? SpecialMoveFor(BattleActor actor)
     {

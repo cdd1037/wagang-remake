@@ -53,7 +53,7 @@ public partial class GameShell
                     ShowView(GameView.Title);
                     break;
                 case TitleAction.LoadGame:
-                    await ChooseBattleSave(false,confirmReplace:false);
+                    await ChooseCampaignSave(false,fromTitle:true);
                     if (currentView == GameView.Battle) return;
                     break;
                 case TitleAction.Settings:
@@ -88,22 +88,9 @@ public partial class GameShell
     {
         try
         {
-            var newGame = new BattleSession(path,OpenSystemRecord());
-            BindBattle(path,newGame,resetSpeakers:true);
-            newGame.BeginPrologue();
-            while (game == newGame && newGame.CanContinueStory)
-            {
-                var previous = newGame.Aftermath;
-                var exit = await ContinueStory();
-                if (exit != StoryExit.Continue) return exit == StoryExit.Quit;
-                if (ReferenceEquals(newGame.Aftermath,previous)) return false;
-            }
-            if (game != newGame || !newGame.FinishPrologue()) return false;
-            EnterBattleView();
-            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-            await PlayBattleIntroduction(newGame);
-            if (!newGame.Stopped) FocusAvailableUnit(newGame);
-            return true;
+            BindBattle(path,CampaignSession.NewCampaign(path,OpenSystemRecord()),resetSpeakers:true);
+            var exit = await ContinueStory();
+            return exit == StoryExit.Quit || exit == StoryExit.Continue && currentView == GameView.Battle;
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
         {

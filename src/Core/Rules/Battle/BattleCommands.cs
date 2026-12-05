@@ -12,7 +12,7 @@ internal sealed record CommandResult(bool Completed, string Text, SpecialAttack?
     StrategyCast? Cast = null, int? ItemId = null, string ItemOutcome = "",
     bool ReopenStrategies = false, int? HandoverItemId = null, Action? SettleItem = null);
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     private BattleCommand? pendingCommand;
     public BattleCommandKind? TargetKind => pendingCommand?.Kind;
@@ -95,12 +95,12 @@ internal sealed partial class BattleSession
         int x = dest.X - actor.Position.X,y = dest.Y - actor.Position.Y;
         return command.Kind switch
         {
-            BattleCommandKind.Handover => OpeningCombat.InRange(1,x,y),
-            BattleCommandKind.Item => OpeningCombat.InRange(1,x,y,true),
+            BattleCommandKind.Handover => CombatEngine.InRange(1,x,y),
+            BattleCommandKind.Item => CombatEngine.InRange(1,x,y,true),
             BattleCommandKind.Strategy when SkipsStrategyPicker(command.Id) => dest == actor.Position,
-            BattleCommandKind.Strategy => OpeningCombat.InRange(EffectiveCastRange(actor,strategies[command.Id]),x,y,strategies[command.Id].Side == 1),
+            BattleCommandKind.Strategy => CombatEngine.InRange(EffectiveCastRange(actor,strategies[command.Id]),x,y,strategies[command.Id].Side == 1),
             BattleCommandKind.Special when SpecialMoveFor(actor) == SpecialMove.Intimidate => dest == actor.Position,
-            BattleCommandKind.Special => (actor.Status & 0x20) == 0 && OpeningCombat.InRange(combat.SpecialRange(actor.Data.BattleId),x,y),
+            BattleCommandKind.Special => (actor.Status & 0x20) == 0 && CombatEngine.InRange(combat.SpecialRange(actor.Data.BattleId),x,y),
             _ => InRange(actor,dest)
         };
     }

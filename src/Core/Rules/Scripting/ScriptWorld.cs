@@ -17,7 +17,7 @@ internal sealed partial class ScriptWorld
     internal const int ActingPerson = 0x4b5df0, CombatPerson = 0x4b5df4;
     private const int GoldAddress = 0x4b077c;
     private const int Units = 0x4b2c50, MapBuffer = 0x02000000;
-    private readonly BattleSession battle;
+    private readonly CampaignSession battle;
     private readonly Dictionary<int,int> values;
     private readonly byte[] sprites;
     private readonly BattleActor?[] slots;
@@ -55,7 +55,7 @@ internal sealed partial class ScriptWorld
     internal ScriptTables Tables { get; }
     internal EexMemory Memory { get; }
 
-    internal ScriptWorld(BattleSession battle,Dictionary<int,int> values,NativeResources engine,ScriptTables tables)
+    internal ScriptWorld(CampaignSession battle,Dictionary<int,int> values,NativeResources engine,ScriptTables tables)
     {
         this.battle = battle;
         this.values = values;
@@ -89,7 +89,7 @@ internal sealed partial class ScriptWorld
     }
 
     internal ScriptWorld Fork(Dictionary<int,int> values) => new(this,values);
-    internal void WriteSystemRecord(AftermathProgress progress)
+    internal void WriteSystemRecord(StoryCheckpoint progress)
     {
         byte value = (byte)Memory.Variable(2699);
         battle.SystemFile?.WriteByte(0,value);
@@ -191,8 +191,8 @@ internal sealed partial class ScriptWorld
         int cls = values.GetValueOrDefault(FieldKey(person,17),actor.Data.ClassId);
         var row = battle.Data.Classes[cls];
         int sprite = values.TryGetValue(EexMemory.ByteVars+person,out int overrideValue)
-            ? OpeningBattle.BattleSprite(cls,actor.Data.Side,overrideValue)
-            : cls != actor.Data.ClassId ? OpeningBattle.BattleSprite(cls,actor.Data.Side,sprites[person]) : actor.Data.Sprite;
+            ? BattleSetup.BattleSprite(cls,actor.Data.Side,overrideValue)
+            : cls != actor.Data.ClassId ? BattleSetup.BattleSprite(cls,actor.Data.Side,sprites[person]) : actor.Data.Sprite;
         int target = actor.Data.TargetPerson;
         if (values.TryGetValue(Units+actor.Data.Slot*36+8,out int targetSlot))
             target = (uint)targetSlot < slots.Length ? slots[targetSlot]?.Data.PersonId ?? -1 : -1;
@@ -461,7 +461,7 @@ internal sealed partial class ScriptWorld
     }
 }
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     internal void SetScriptSaving(int value) => variables[0x4ce004] = value;
 
@@ -478,7 +478,7 @@ internal sealed partial class BattleSession
             if (ScriptUnit(mode,person,slot) is {} u && u.Presence == UnitPresence.OnMap) yield return u;
             yield break;
         }
-        foreach (var u in Actors.Where(u => u.Presence == UnitPresence.OnMap && ScriptCheckpoint.SideMatches(u.Data.Side,side) &&
+        foreach (var u in Actors.Where(u => u.Presence == UnitPresence.OnMap && BattleEventContext.SideMatches(u.Data.Side,side) &&
             u.Position.X >= x1 && u.Position.X <= x2 && u.Position.Y >= y1 && u.Position.Y <= y2)
             .OrderBy(u => u.Position.Y).ThenBy(u => u.Position.X)) yield return u;
     }
@@ -488,10 +488,10 @@ internal sealed partial class BattleSession
     internal void SetNextScript(int value)
     {
         variables[ScriptWorld.ScenarioCounter] = (byte)value;
-        Aftermath.NextFile = (byte)value+1;
+        Story.NextFile = (byte)value+1;
     }
 
-    internal int ScriptResource(int kind) => kind switch { 0 => Gold, 1 => variables.GetValueOrDefault(ScriptWorld.ScenarioCounter,BattleNumber)/2, 2 => Aftermath.Alignment,
+    internal int ScriptResource(int kind) => kind switch { 0 => Gold, 1 => variables.GetValueOrDefault(ScriptWorld.ScenarioCounter,BattleNumber)/2, 2 => Story.Alignment,
         _ => throw new InvalidDataException($"无效的资源编号 {kind}。") };
 
     internal static int ResourceChange(int old,int mode,int value,int maximum)
@@ -508,7 +508,7 @@ internal sealed partial class BattleSession
             case 0: Gold = ResourceChange(Gold,a[1],a[2],9999999); break;
             case 1: variables[0x4b0776] = (byte)a[2]; break;
             case 2 when a[1] != 0 || (uint)a[2] <= 100:
-                Aftermath.Alignment = ResourceChange(Aftermath.Alignment,a[1],a[2],100);
+                Story.Alignment = ResourceChange(Story.Alignment,a[1],a[2],100);
                 break;
         }
     }
@@ -539,7 +539,7 @@ internal sealed partial class BattleSession
     internal void RunSpecial(int id)
     {
         if (id is 0 or 4) World.Memory.Set(4088,combat.Roll(World.Memory.Variable(4088)));
-        else if (id == 5) World.WriteSystemRecord(Aftermath);
+        else if (id == 5) World.WriteSystemRecord(Story);
     }
 
     internal void SetRetreatLine(BattleActor unit,bool enabled) =>
@@ -586,9 +586,9 @@ internal sealed partial class BattleSession
     }
 }
 
-internal sealed partial class OpeningCombat
+internal sealed partial class CombatEngine
 {
-    internal void RefreshClass(OpeningUnit data,ReadOnlySpan<byte> cls)
+    internal void RefreshClass(DeployedUnit data,ReadOnlySpan<byte> cls)
     {
         var u = units[data.BattleId];
         u.Deployment = data;

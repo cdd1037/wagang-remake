@@ -25,7 +25,7 @@ internal readonly record struct CombatHit(int Attacker,int Defender,CombatReadin
     public GrowthChange? LifeDrain { get; init; }
 }
 
-internal sealed partial class OpeningCombat
+internal sealed partial class CombatEngine
 {
     internal CombatReading Reading(int person)
     {

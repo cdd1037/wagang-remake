@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Wagang.Rules;
 
-internal sealed partial class BattleSession
+internal sealed partial class CampaignSession
 {
     internal const int BunItem = 87;
 
@@ -35,7 +35,7 @@ internal sealed partial class BattleSession
     }
 }
 
-internal sealed partial class OpeningCombat
+internal sealed partial class CombatEngine
 {
     internal Func<int,int>? EatBunAfterStrike { private get; set; }
 }

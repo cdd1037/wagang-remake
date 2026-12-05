@@ -5,7 +5,7 @@ internal static class AilmentStrategyChecks
 {
     internal static void Run(string directory)
     {
-        var battle = new BattleSession(directory,7,[new(22,10),new(137,10)]);
+        var battle = new CampaignSession(directory,7,[new(22,10),new(137,10)]);
         var caster = battle.Actor(22);
         var immune = battle.Actor(137);
         var foes = battle.Actors.Where(u => u.Data.Side >= 2 && u.Data.ClassId < 39).Take(2).ToArray();
@@ -33,8 +33,8 @@ internal static class AilmentStrategyChecks
             for (uint seed = 0; seed < 10000; seed++)
             {
                 uint state = seed;
-                bool first = OpeningCombat.ScriptRoll(ref state,100) < chance;
-                bool second = OpeningCombat.ScriptRoll(ref state,100) < chance;
+                bool first = CombatEngine.ScriptRoll(ref state,100) < chance;
+                bool second = CombatEngine.ScriptRoll(ref state,100) < chance;
                 if (first == status && second == damage) return seed;
             }
             throw new InvalidOperationException("No independent-roll fixture");
@@ -61,8 +61,8 @@ internal static class AilmentStrategyChecks
         Check(target.Movement == 0 && foes[1].HP == 0 && foes[1].Status == 8,
             "area paralysis stops movement and skips the lethal secondary target");
         var trapped = target.Ai;
-        Check((OpeningAi.RecoverStatus(trapped,60,() => 99) & 2) != 0 &&
-            (OpeningAi.RecoverStatus(trapped,60,() => 0) & 2) == 0,"paralysis persists until its recovery roll succeeds");
+        Check((BattleAi.RecoverStatus(trapped,60,() => 99) & 2) != 0 &&
+            (BattleAi.RecoverStatus(trapped,60,() => 0) & 2) == 0,"paralysis persists until its recovery roll succeeds");
         Check(battle.SpellHitChance(caster,battle.strategies[31],immune) == 0 &&
             battle.SpellHitChance(caster,battle.strategies[46],immune) == 0,"金刚 precedes confusion and guaranteed hit cases");
 

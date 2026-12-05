@@ -4,14 +4,14 @@ string? suite = options.FirstOrDefault();
 if (paths.Length > 1 || options.Length > 1 ||
     suite is not (null or "--battle" or "--combat" or "--scenarios" or "--campaign" or "--saves" or "--scripts"))
 {
-    Console.Error.WriteLine("Usage: BattleChecks [game-directory] [--battle | --combat | --scenarios | --campaign | --saves | --scripts]");
+    Console.Error.WriteLine("Usage: Wagang.Tests [game-directory] [--battle | --combat | --scenarios | --campaign | --saves | --scripts]");
     return 2;
 }
 
 string directory = Path.GetFullPath(paths.FirstOrDefault() ?? "game");
 if (suite is null or "--battle" or "--scripts")
 {
-    OpeningChecks.CheckDeployment(directory);
+    FirstBattleChecks.CheckDeployment(directory);
     Console.WriteLine("Passed opening deployment, duel experience and initial battle state.");
 }
 if (suite is "--scenarios" or "--scripts") ScenarioChecks.Run(directory);
@@ -31,7 +31,7 @@ if (suite is "--saves" or "--scripts")
 }
 if (suite is "--battle" or "--campaign" or "--scripts")
 {
-    var (field, victory) = OpeningChecks.Run(directory);
+    var (field, victory) = FirstBattleChecks.Run(directory);
     if (suite is "--campaign" or "--scripts")
     {
         TownShopChecks.Run(directory);
