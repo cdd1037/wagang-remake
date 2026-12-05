@@ -164,6 +164,7 @@ wagan.wa	0x4d0135	comment		写档补丁借用原函数栈帧，调用 0x4D0160 �
 wagan.wa	0x4d0160	function	WriteExtendedSlotState	把槽号代入 savedata\Sv0%db.WAs，打开成功后从 0x55A000 请求写出 0x12000 字节；此函数在 0x4D01A1 只检查写入返回值是否为零。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d01b4	function	ReadExtendedSlotState	把槽号代入 savedata\Sv0%db.WAs，打开成功后向 0x55A000 请求读取 0x12000 字节；这里只检查读取返回值是否非零。隔离执行让 ReadFile 只返回 0x4200 字节，原函数仍走成功分支，覆盖前缀，保留余下旧数据。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d01f0	comment		把 B 档读进活跃的 0x55A000 扩展缓冲。0x4D01F5 只检查是否读到非零字节。主档在之后 0x41AE63 检查版本，失败路径未回滚此缓冲。	docs/presentation-and-campaign.md#原版槽位的文件与读档随机数
+wagan.wa	0x44d283	comment		恢复战场时比较战场对象首字节和当前地图号。读档置 0xFF 后，成功恢复扬州之战会从 S 档偏移 0x23 得到图号 36，经 0x44D29A 调 RequestBattleMapImage，并在 0x44C35F 写回当前地图号。	analysis/ghidra/ScarResearch.md
 wagan.wa	0x4d0c29	comment		置位 0x4CF304 和 0x4CE004 后先读 B 伴随档。返回非零才从 0x41ADC6 继续打开和验证 D 主档，返回零跳到 0x4D0C55。	docs/presentation-and-campaign.md#原版槽位的文件与读档随机数
 wagan.wa	0x4d0c55	comment		伴随档读取返回零的分支落点。原始字节 00 00 在 EAX 为零时解为 ADD byte ptr [EAX],AL，会访问零地址。客户端实际表现未运行核实。	docs/presentation-and-campaign.md#原版槽位的文件与读档随机数
 wagan.wa	0x4d0da8	label	StoryGraphicCachePersonIds	剧情角色图像缓存中 25 个槽的人物编号表，每项一个 u16。	wagang-godot/docs/mod_patches.md

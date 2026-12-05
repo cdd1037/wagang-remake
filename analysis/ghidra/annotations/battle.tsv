@@ -15,6 +15,7 @@ wagan.wa	0x422f7c	comment		房谋减费后回到这里。0x472840 读取施术�
 wagan.wa	0x42363d	comment		毒烟、瘴雾、陷阱、濠壑对当前目标判定中毒或麻痹，状态结果保存到 ctx+0x255+i。	analysis/review/round4/skills/findings.md
 wagan.wa	0x4236b6	comment		无论该目标的异常状态是否命中，接着计算伤害。伤害函数独立判定命中，结果记录在 ctx+0x84+4*i。	analysis/review/round4/skills/findings.md
 wagan.wa	0x427025	comment		阶段入口在兵种系为 16 时跳入，先重新初始化策略上下文，再经 0x4D3F88 将周围同组单位的士气档设为 6。发行只有兵种 42 雄师属该系，S_05 文件 0x49B 的敌方设定含原始兵种为雄师的左天成。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x42b989	comment		标题初始化调用 0x47EC82 请求 640×440 客户区并居中，随后 0x47B4F7 切换到固定尺寸。	game/wagan.wa#0x42b989
 wagan.wa	0x435884	function	FindBattleUnitAtCell	按地图格查单位。玩家回合点击与剧本区域逐格处理均使用这个入口。	game/wagan.wa#0x435884
 wagan.wa	0x43b470	function	GetBattleClassFamilyByUnitPersonId	由单位头部四字节人物号定位人物记录，再经 0x4077D0 取兵种族。战场步骑和施法兵种的判定均调用此入口。	wagang-godot/docs/rules.md
 wagan.wa	0x43bae9	comment		杜如晦邻接加成处理后检查目标装备效果 54。命中效果时取低字节数值，以 0x47FA9E 饱和相减，随后检查金刚和效果 55。发行道具 55 阵谱的效果 54 数值为 20，S_10 文件 0x5AD6 可取得。	wagang-godot/docs/mod_patches.md
@@ -32,7 +33,9 @@ wagan.wa	0x441be8	comment		0x4419B6 模式 1 的内部调用请求 SE 17，随�
 wagan.wa	0x442ae4	function	ClearBattleUnitOccupancy	从单位 +6 取格坐标，调用 0x435900 在该格的占用网格写 0xFF。此包装只清占用；退场调用者另外处理状态。发行 S_00 文件 0x2B6D 在单挑后对人物 133 调用 op 0x53 退场。	wagang-godot/docs/rules.md
 wagan.wa	0x443120	function	WriteBattleUnitPresenceState	将参数低字节写入单位 +0x0C。在场单位撤退时 0x441874 压入 3 后调用，战场清退和击破奖励均只筛选状态 2，因此退场后不会再被这两处扫描选中。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x44c8e6	function	CountBattleUnitsByColour	矩形模式逐格读取占用槽，其余遍历 0–114 槽。只计状态 2，未查 HP。颜色筛选 0–3 为单色，4 为 0/1，5 为 2/3，6 为全部。S_00 文件 0x3945 使用模式 1 统计格 (6,16) 的任意颜色单位。	wagang-godot/docs/eex.md
+wagan.wa	0x44d092	comment		战场存档恢复也按 624×384 初始化地图视区。0x44D2D2 设置普通战场窗口，0x44D2E1 检查环境选项 0x4000，置位时 0x44D2EA 调用 0x47BC6B 最大化。	game/wagan.wa#0x44d092
 wagan.wa	0x44d2cd	comment		此调用点传入 (0,56,624,384)，对应 13 列、8 行初始视野；0x44D427 的另一条战场初始化路径也使用这组尺寸。随后窗口调整可改变可见格数。	game/wagan.wa#0x44d2cd
+wagan.wa	0x44d862	comment		新战场初始化 624×384 视区后设置普通战场窗口。0x44D871 检查环境选项 0x4000，置位时 0x44D87A 调用 0x47BC6B 最大化。	game/wagan.wa#0x44d862
 wagan.wa	0x44dff6	comment		0x44DF61 的毒伤除法续接点，沿用原栈帧及最大 HP，ECX 由 0x4E0077 设置。商最低取 1，若达到当前 HP 则改为当前 HP 减 1，再显示变化框。	wagang-godot/docs/rules.md
 wagan.wa	0x44e555	comment		自由选人的右键空地分支设置战场命令 6，随后显示结束所有部队命令的确认框。	game/wagan.wa#0x44e555
 wagan.wa	0x44ed5b	function	PromptToSaveAfterBattle	切换场景模式字节到 4，再显示“保存进度吗？”的是非框；肯定答复才直接调用 0x41A466 打开存档列表。调用者接着单次轮询剧本。	wagang-godot/docs/mod_patches.md
@@ -73,6 +76,12 @@ wagan.wa	0x4760ee	comment		创建天气图子窗，工具栏内左上 (406,1)，
 wagan.wa	0x47611d	comment		创建战名、格坐标和地形栏，左上 (0,34)，内容 254×17。	game/wagan.wa#0x47611d
 wagan.wa	0x476165	comment		创建回合栏，左上 (264,34)，内容 122×17。	game/wagan.wa#0x476165
 wagan.wa	0x47645e	function	SwitchToBattleToolbar	进入战场时建立、显示战场工具栏，并设置初始禁用状态。	analysis/review/toolbar/findings.md
+wagan.wa	0x47b4f7	function	RestoreFixedSceneWindow	还原已最小化或最大化的主窗，清地图镜头偏移和战场视区标志，切到固定场景尺寸。标题图和固定场景用同一入口。	game/wagan.wa#0x47b4f7
+wagan.wa	0x47b75a	function	ComputeMaximizedBattleWindowRect	以工作区、整张地图和 1280×1024 上限计算最大化矩形。视区以 48 像素为一格取整，另计工具栏及窗口装饰。	game/wagan.wa#0x47b75a
+wagan.wa	0x47bac7	function	ComputeNormalBattleWindowRect	普通战场外框从 624×384 的地图视区计算，显示区域高度不足时减少地图行数，再计工具栏、系统菜单和窗口装饰。	game/wagan.wa#0x47bac7
+wagan.wa	0x47bb9f	function	ApplyNormalBattleWindowSize	新战场与读入战场存档共用。按普通战场外框调整主窗口尺寸，保持窗口位置，随后更新工具栏和主窗口。	game/wagan.wa#0x47bb9f
+wagan.wa	0x47bc6b	function	MaximizeMainWindowForBattle	用 ShowWindow(SW_MAXIMIZE) 最大化主窗口。地图格大小仍为 48 像素，可见范围由 WM_SIZE 更新。	game/wagan.wa#0x47bc6b
+wagan.wa	0x47bde5	function	SetMainWindowMinMaxInfo	处理 WM_GETMINMAXINFO。固定场景的最小和最大拖动尺寸相同；战场最小尺寸用 0x47BAC7，最大尺寸和位置用 0x47B75A。	game/wagan.wa#0x47bde5
 wagan.wa	0x47bf83	function	HandleMainWindowResize	主窗口 WM_SIZE。先通知工具栏；战场激活时按实际客户区宽与高减地图起点 Y 更新视野，并限制镜头边界。	game/wagan.wa#0x47bf83
 wagan.wa	0x48baec	label	CurrentBattleMapNumber	独立 DWORD，发行初值 0xFFFF，0x44C35F 写入当前战场图号。0x4D569A 比较它的低字节与 34，限制张善相攻击中毒；城镇低字节为 0xFF。	wagang-godot/docs/ARCHITECTURE.md
 wagan.wa	0x48ea78	label	BattleToolbarButtons	战场工具栏 TBBUTTON 表，含分隔项；建栏处 0x4760AC 搭配位图资源 302、24×24 图块。	analysis/review/toolbar/findings.md

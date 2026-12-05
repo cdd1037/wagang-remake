@@ -28,7 +28,7 @@ wagan.wa	0x407469	comment		五维成长把成长档 EAX 与暂存的兵种成长
 wagan.wa	0x407480	comment		人物逐属性重复增长的回边。递增双字计数，再以有符号低字节与升级次数低字节比较；到界转下一属性。常规经验升级每次由 0x408993 传 1。次数低字节 0x80–0xFF 时首轮即跳过，未见发行流程传该范围。	wagang-godot/docs/rules.md
 wagan.wa	0x407497	comment		从 AddPersonStat 返回后，返回值非零时减去本次写入前的属性值；覆盖当前项的显示增量，多次成长只留下最后一次的变化。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x4074b5	comment		0x4073B8 升级处理的共栈尾段。0x4E019A 返回时 DL 为升级次数，ECX 指向人物；累加人物等级 +0x2C，达到 70 将 +0x2D 置 FF，再按原 show 参数决定显示。	wagang-godot/docs/rules.md
-wagan.wa	0x4074cf	comment		升级处理的显示分支，依据 show 参数决定是否播放升级表现并生成提示。	wagang-godot/docs/rules.md
+wagan.wa	0x4074cf	comment		人物成长与等级已写入。show 非零才进入显示，战场先走动作 11，结束后请求 SE11 再显示升级报告。报告返回以后扫描按实际兵种新学会的策略。	docs/presentation-and-campaign.md#获得经验与升级的演出时序
 wagan.wa	0x407522	comment		0x4DBE5F 显示升级报告后回到三条 NOP，随即从策略编号 0 扫到 67。只显示当前兵种习得等级恰等于升后等级的策略。主档 SV05D.WAS 中管毅是 Lv3 游侠，data.wa e5 的医疗在游侠 Lv4 习得。	wagang-godot/docs/rules.md
 wagan.wa	0x4077d0	function	GetPersonClassFamily	根据人物兵种映射到兵种系；0 至 38 三阶合一，39 至 52 各自对应独立兵种系。	wagang-godot/docs/rules.md
 wagan.wa	0x407a09	function	PersonHasEquipmentEffect	检查所穿宝物武器、防具的特效编号以及辅助装备的类型是否匹配。	wagang-godot/docs/rules.md
@@ -36,6 +36,7 @@ wagan.wa	0x407af2	function	GetPersonEquipmentEffectValue	按武器、防具、�
 wagan.wa	0x407bb3	function	LookupPersonRecord	将参数乘 0x48，加上 [0x4D0048] 中的基址。结果留在 ECX 供随后的成员调用使用，RET 4。	wagang-godot/docs/rules.md
 wagan.wa	0x407c0e	function	GetEquipmentStatBonus	汇总人物三件装备对指定属性的贡献；武器和防具分别考虑基础成长与宝物特效。	wagang-godot/docs/rules.md
 wagan.wa	0x4082d6	function	AddEquipmentExperience	接受武器、防具两个槽。普通装备等级上限 3，阈值 100；宝物上限 10，入口等级为 9 时阈值 250，否则为 150。一次调用中的循环沿用入函数时选出的阈值，满级将经验置 FF。	wagang-godot/docs/rules.md
+wagan.wa	0x4083a7	comment		装备经验达到阈值后已在 0x408395 写入新等级，本处同步播放对应升级演出和装备详情。提示返回后才继续消费门槛经验，循环完成后写装备剩余经验或 FF。	docs/presentation-and-campaign.md#获得经验与升级的演出时序
 wagan.wa	0x408950	function	ApplyPersonExperience	入函数时检查等级是否已达 70。对给定经验总额，每满 100 调一次人物升级。0x408984 循环只检查剩余经验，结束后才重新查等级并写回剩余经验或 FF。69 级从 95 经验一次获得 112 时可升至 71。	docs/battle-rules.md#跨过七十级的经验结算
 wagan.wa	0x408984	comment		经验消费循环。已越过入口的等级门槛后，按剩余额反复升级和减 100，直至剩余额不足 100。0x40899A 之后才再次检查 70 级。	docs/battle-rules.md#跨过七十级的经验结算
 wagan.wa	0x4d2de7	function	AddCappedPersonAbilityField	属性号 0–4 向人物 +0x11 起的五个字累加并封顶 9999；5–9 向 +0x21 起的五个能力字节累加并封顶 100。太保令调用方两组各加 2，重制对应增量及上限相同。	game/wagan.wa

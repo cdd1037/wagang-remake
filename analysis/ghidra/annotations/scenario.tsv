@@ -22,7 +22,7 @@ wagan.wa	0x422870	comment		非致死结算的中毒分支设置状态位 0x10，
 wagan.wa	0x4228d0	comment		非致死结算的麻痹分支设置状态位 0x02，伤害落空仍可麻痹。	analysis/review/round4/skills/findings.md
 wagan.wa	0x422add	comment		独立读取已经保存的伤害结果，非零时进入扣兵流程。状态落空并不会阻止扣兵。	analysis/review/round4/skills/findings.md
 wagan.wa	0x42298b	comment		效果码 0 且本目标伤害结果为零才选择 Xben[0x2D]，由 0x422A04 仅登记这个目标，再播放、重画并等待。若异常落空但独立伤害命中，不补播失败片。	docs/presentation-and-campaign.md#战斗与角色技能演出
-wagan.wa	0x4229ad	comment		效果码 0x40 和 0x50 共用入口，将附加效果号设为 0xFF，随后检查伤害结果。命中的暗杀保留 0x40 进入此处，跳过失败效果，伤害为零也直接跳过扣兵。	docs/battle-rules.md
+wagan.wa	0x4229ad	comment		效果码 0x40（含暗杀命中）和 0x50（暗鬼损失 MP）共用入口，将附加效果号设为 0xFF，随后检查伤害结果。暗杀命中保留 0x40 且零伤害，无附片或扣兵。暗杀落空写效果码 0，走 0x42298B 的失败片。	docs/battle-rules.md
 wagan.wa	0x4257a7	comment		策略 33、34（毒烟、瘴雾）将状态结果码设为 0x70，再调用 0x423549 逐目标结算。	analysis/review/round4/skills/findings.md
 wagan.wa	0x4257d9	comment		策略 35、36（陷阱、濠壑）将状态结果码设为 0x72，再调用 0x423549 逐目标结算。	analysis/review/round4/skills/findings.md
 wagan.wa	0x426aa8	function	GetStoryActorSlotAddress	按 0x49CF68 + u16(槽号) × 0x40 计算记录地址。创建函数以参数 0x80 得到表后地址作为失败哨兵。	wagang-godot/docs/eex.md

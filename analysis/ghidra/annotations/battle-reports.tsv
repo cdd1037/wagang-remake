@@ -43,7 +43,10 @@ wagan.wa	0x44e706	function	CycleToReadyPlayerUnit	按槽号检查 0～34 槽，�
 wagan.wa	0x44efd9	comment		有效回合且非续战首轮、零基回合号非零时才以参数 0xFF 更新天气。回合超时判定在 0x44EEFF 先行。重制普通循环结束一轮先调用 set_weather(6)，下轮才判超时；最后一轮未提前结束时会多抽一次天气随机数。	wagang-godot/docs/rules.md
 wagan.wa	0x450036	function	ShowPlayerUnitChangeGauge	为我军单位在 0x44FC4B 选出的邻近区域绘制 4×3 格变化框，显示兵力、策略值、人物经验和装备经验。只改显示用增量；后续调用方另写人物及装备数值。Godot BattleHUD.gauge 复现分段提示。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x45019f	comment		武器续段：判断是否宝物，显示上限普通 100、宝物 250，宝物上限不查等级。只在原经验加显示增量超上限时改写显示参数。SV05D.WAS 中管毅一级轩辕神枪是宝物，提示上限 250；真正升级在九级前用 150。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x4507ea	comment		只在两种装备显示增量都为零时跳过四刻度动画。上方武器缺失或经验为 0xFF 时将武器显示标志清零但保留其增量参数，护具同类路径会把增量清零。若调用者传入非零武器增量，原版仍可停留四刻度，Godot 将该增量置零。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x450189	comment		武器空槽或经验 0xFF 时清 [EBP+0x1C] 的显示增量，并置 [EBP-4] 的 MAX 字样标志。护具同类处理在 0x4501DC。隔离执行用非零武器增量复核了空槽和 MAX，两者都不进入四拍计数。	docs/presentation-and-campaign.md#获得经验与升级的演出时序
+wagan.wa	0x45023d	comment		我军 192×144 变化框共用绘制入口。兵力、策略值、人物经验各用 24×24 图标及 128×8 量条。武器／护具图标为 16×16，框内 (24,120) 与 (112,120)，同一行在 X=48 与 136 用 %3u 或 MAX。	docs/presentation-and-campaign.md#战场装备经验面板
+wagan.wa	0x450679	comment		三行资源变化的五次更新以 k=4 到 0 计，每次先等一拍。显示值为旧值加带符号增量，再减去向零截断的增量除四乘 k。三行更新结束后再等两拍，才进入装备段。	docs/presentation-and-campaign.md#获得经验与升级的演出时序
+wagan.wa	0x4507ea	comment		两种装备显示增量任一非零才进入四拍计数。每拍显示原经验加显示增量，再减去增量整除 3 乘 k，k 从 3 到 0。最后 0x450961 按长停参数等待 2 或 6 拍并撤框。	docs/presentation-and-campaign.md#获得经验与升级的演出时序
 wagan.wa	0x450984	function	ShowBattleUnitChangeGauge	兵力、策略值、人物经验和两种装备经验共五项皆零才直接退出。阵营字节为零经 0x450036 绘三行与装备，其他阵营走两行。单挑关闭 0x44996C 用此入口显示奖给我军第 1 方的经验，再于 0x449996 另行结算。	wagang-godot/docs/duel.md
 wagan.wa	0x450ed5	function	DrawForecastResourceBars	在 HP、MP 条上用不同颜色标出预测的变化量。数字继续显示单位当前值。	wagang-godot/docs/rules.md
 wagan.wa	0x45111c	function	ComputeBattleGaugeFill128	种类 0 或 1 取人物最大兵力或最大策略值，种类 2 的经验上限固定 100，经验低字节为 0xFF 时作满值。先截断百分比再换算成 128 像素宽。Godot 对正常范围沿用同一公式，并额外限制百分比。	wagang-godot/docs/mod_patches.md

@@ -127,6 +127,7 @@ wagan.wa	0x4d35d9	comment		上游释义：威震八荒分支。根据攻击者�
 wagan.wa	0x4d3945	comment		踏破连营分支。将人物、攻击者、目标以及起始坐标传给 0x4D4BA0。 此处以五个栈参数调用 0x4D4BA0，再跳回 0x4D3189。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d3a2d	comment		踏破连营推进时按已记录的朝向和步数改写脚本移动路径，使部队沿直线穿过连续敌军。 先调用 0x437E2E 取得普通路径，再检查 [0x55A6D0] 决定是否调用 0x4D396A 修改。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d3a89	comment		苍龙过阵枪分支。显示技名、攻击后提升自身攻击并降低目标攻击，按学习开关追加成对能力变化。 先显示技名，调用 0x4D3581 击打，再经 0x45AA5C 变更能力；额外分支检查 [0x55AC08]。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d3ace	comment		苍龙过阵枪在本击兵力和经验结算后调用 0x45AA5C，把目标攻击阶段置 0。仅检查目标仍在场，兵力为零也进入 0x43E69F。原阶段高于 0 时先播 Xben39，再写阶段；命令返回后的清退扫描才播放退场。	docs/presentation-and-campaign.md#致死一击与武将退场
 wagan.wa	0x4d4ba0	function	RunChargeThroughEnemyLine	上游释义：踏破连营按攻守坐标定直线方向，执行贯穿打击，再按阻挡、可进入地形与麻痹状态处理推进及增益。 本地已核到的范围：从该入口的控制流可追到0x4D64EA、0x4D6366、0x4D3581。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d4d5e	function	CheckChargeCoordinateBounds	踏破连营边界检查读取 X 和 [ebp+7]，后者取到返回地址高字节。超过宽度才拒绝 X，等于宽度会继续后续占用及地形判断。 0x4D4D6B 取 [EBP+7]，而入参自 [EBP+8] 开始。宽和高均用 JA，等于边界仍返回 0。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d53d4	function	CanCommandedPersonUseSpecialMove	取 0x4CF310 中当前受令人物的编号，交给 0x4D5444 筛选以控制绝招按钮。 0x4D53D7 直接压入 [0x4CF310]，并原样带回 0x4D5444 的结果。	wagang-godot/docs/mod_patches.md

@@ -69,6 +69,7 @@ wagan.wa	0x430480	function	DarkenIndexedImage	遍历宽乘高个像素，索引 
 wagan.wa	0x431290	function	ShowEndingCreditsPicture	入口后原画面代码被 NOP 填充到 0x431426；有效段加载 GHAI.wa 第 6 项，将 640×400 位图绘于 (0,40)，淡入后等 5 秒，再允许点击提前结束最长 20 秒的等待。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x4327ef	function	DrawScriptNarrationCaption	处理剧情字幕。首次需要压暗时保存并处理画面底部 640×80 条带；依据三个标志重置位置、换行和停留。左起点为第 8 个八像素列，首次绘字行 Y 为 368。	wagang-godot/docs/rules.md
 wagan.wa	0x4328a7	comment		五次都从同一份原始条带复制到工作区，按本轮序号 0 至 4 降低通道值，贴出后各等两刻度。0x43290E 再保存末轮结果供清字幕时恢复。Godot 用黑色矩形逐步升至 27% 不透明度，暗区的逐通道饱和与索引反查有差异。	wagang-godot/docs/rules.md
+wagan.wa	0x43293f	comment		待压暗位与当前场景模式独立。R_00 在 0x466 重进模式 1 置位，经 0x47C 进入模式 0 后，0x494 的旁白仍先压暗新画面底带。清字恢复已保存的压暗条带。	analysis/ghidra/UI.md#剧情过程界面
 wagan.wa	0x43294e	comment		仅脚本的换行参数非零时检查新行是否达到 Y=440。达到后回到首行并恢复所存条带。单条字符串的 LF 走 0x432A0F，行距同为 24 像素，该路径没有此边界检查。	wagang-godot/docs/rules.md
 wagan.wa	0x4329e1	comment		0x42C8B0 返回所消耗的字节数，包含行末 LF；用该长度推进字符串批次及当前八像素列。剩余仍有文本时把列重设为 8 并将 Y 增加 24。正常版 59 个 R 剧本的 1301 条字幕中有 73 条含 LF。	wagang-godot/docs/rules.md
 wagan.wa	0x432a34	comment		停留参数非零才进入等待。选项位 0x800 置位时调用 0x42C733 等输入，否则消息速度值 0、1、其他分别调 0x42C646 等待 5、10、20 轮。每轮按两个 50 毫秒刻度设置截止点，可用有效鼠标输入结束。	wagang-godot/docs/rules.md
@@ -99,6 +100,7 @@ wagan.wa	0x4710e4	comment		未指定原点时沿子窗口层级取得顶层客�
 wagan.wa	0x47130c	function	DrawOffsetControlText	先将文字向右下偏移 1 像素绘制，再画原位正文；用于部分花色高光及禁用文字。	analysis/review/round2/title/findings.md
 wagan.wa	0x471981	function	DrawCommandButtonUsingSystemColors	将系统颜色 15（按钮底色）和 8（窗口文字）及可选图标结构传给 0x4719B4。模板 279 的攻击等按钮经 0x45BDB5 调此入口，取消经 0x45BD84 传空图标。Godot ChoiceMenu 采用主题颜色和灰化调制。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4719b4	function	PaintDialogButtonContent	读取 BM_GETSTATE 的 BST_PUSHED 位。普通按钮按下时文字矩形向右下各移 1 像素。单选和复选标记保留 13×13 像素，文字起点距同侧边缘 18 像素；铺对话框花纹前从裁剪区排除标记。	analysis/ghidra/UI.md
+wagan.wa	0x471e7d	comment		模板 279 的普通按钮传标志 3 和 IsWindowEnabled 的结果。96×30 的行在 (8,7)、(72,7) 各画同一枚 16×16 图标，禁用走 DrawStateA(0x23)。0x4714E4 将禁用文字设为系统色 16，0x471411 用微软雅黑 9 磅、字重 400 居中绘制；禁用或花色二先在右下 (1,1) 画系统色 20 的高光。	analysis/ghidra/UI.md
 wagan.wa	0x472281	function	InstallCommandIconsOnInventoryTabs	给页签安装由 CmdIcon.dll 建立的共享图标列表，并按两项分别写入零基图标 0 和 2。模板 325 道具一览、327 买进、329 卖出均有页签；Godot UIStyle.tab_icons 也返回剑与袋。	wagang-godot/docs/gfx.md
 wagan.wa	0x472403	function	DrawInsetButtonOrTabIcon	先查图标宽高并以控件高度求纵向居中，首图标左边距取该垂直空隙加 1。标志位 2 可请求右侧再画一枚，第四参数非零时从共享图标列表绘制，零时使用 DrawState。Godot 行图标采用相同左边距公式。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x473202	function	PaintTiledPixelWindowFrame	逐格贴 48×48 的 Kao 图块，样式为零时取 +0x18DC0，非零取 +0x1ABC0，再画三像素阴影和内沿。单挑的 624×384 框恰好铺 13×8 格。原版花色会覆盖 +0x1ABC0，Godot 单挑从固定的 Kao 切片取图。	wagang-godot/docs/duel.md

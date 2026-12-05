@@ -15,6 +15,7 @@ wagan.wa	0x41a0a4	function	IsFirstTownActionWindowMissing	仅检查动作对象�
 wagan.wa	0x41a0c0	function	DisableAllTownActionButtons	调用 0x41A07F 循环置位动作对象 +0x10 的低四位，禁用四个动作的输入。	analysis/review/toolbar/findings.md
 wagan.wa	0x41a0f3	function	EnableAllTownActionButtons	调用 0x41A058 循环清除动作对象 +0x10 的低四位，恢复四个动作的输入。	analysis/review/toolbar/findings.md
 wagan.wa	0x426b35	function	UpdateTownActionInput	先检查主菜单第二项的可用状态，与输入相符时直接返回；否则更新主菜单，并在动作窗状态允许时切换动作按钮的可用性。	analysis/review/toolbar/findings.md
+wagan.wa	0x42c292	comment		显示非战场状态子窗口后，读取当前路线值并重绘 200×8 的量条。地名槽在之后单独重绘。	analysis/ghidra/UI.md#剧情过程界面
 wagan.wa	0x461cb0	function	OpenTownEquipDialog	构造装备界面的局部对象，并经 0x46C030 以对话资源 328 打开装备窗口。	wagang-godot/docs/rules.md
 wagan.wa	0x461d18	function	OpenTownBuyOrSellDialog	参数 0 经 0x46A9CD 打开买进资源 327，参数 1 经 0x46B799 打开卖出资源 329。其他参数直接返回。	wagang-godot/docs/rules.md
 wagan.wa	0x4635ea	comment		调用 CreateToolbarEx 创建常规工具栏。城镇和战场在各自的调用点传入不同的按钮表、位图和高度。	analysis/review/toolbar/findings.md
@@ -23,6 +24,9 @@ wagan.wa	0x474d41	comment		工具栏命令 104 向主窗口发送 WM_CLOSE，进
 wagan.wa	0x475116	comment		处理工具提示通知 TTN_NEEDTEXTA（−520），按按钮命令 ID 选取文字。	analysis/review/toolbar/findings.md
 wagan.wa	0x475967	function	InstallMainWindowMenu	从资源加载 APPMENU，替换主窗口菜单并重新绘制；顶层项目为文件、功能、情报。	analysis/review/toolbar/findings.md
 wagan.wa	0x475d67	comment		创建城镇常规栏，使用位图 106 和 24×28 图块。	analysis/review/toolbar/findings.md
+wagan.wa	0x475da5	comment		创建非战场标题槽，绘图表面 0x12。工具栏局部矩形为 (270,2,160,17)。地名槽在 0x475DD6 创建，表面 0x13，矩形为 (447,2,176,17)。	analysis/ghidra/UI.md#剧情过程界面
+wagan.wa	0x475e03	comment		创建非战场路线量条，工具栏局部矩形为 (342,25,200,8)。随后从 (322,22) 和 (546,22) 放置位图 350、351 的两个子窗口。	analysis/ghidra/UI.md#剧情过程界面
+wagan.wa	0x475e67	comment		统一显示或隐藏标题、地名、路线量条和两端图标这五个非战场状态子控件。状态保存在工具栏对象 +0x10C。	analysis/ghidra/UI.md#剧情过程界面
 wagan.wa	0x476063	function	EnsureBattleToolbarWindow	检查 [this+8] 是否已是有效 HWND，有效时直接返回；否则用位图 302 建战场工具栏，设栏高 56，再建常用状态子控件并返回 [this+8]。0x4761E5 调用，0x476173 RET 4。	analysis/review/toolbar/findings.md
 wagan.wa	0x4760ac	comment		创建战场常规栏，使用位图 302 和 24×24 图块，随后设置栏高 56。	analysis/review/toolbar/findings.md
 wagan.wa	0x4764b8	function	SwitchFromBattleToolbar	退出战场工具栏布局，切换到常规布局并设置初始输入状态。	analysis/review/toolbar/findings.md

@@ -41,8 +41,8 @@ wagan.wa	0x4d525e	function	ShowUnusedThreeStringMessage	以硬编码指针 0x555
 wagan.wa	0x4d5292	function	FormatThreeLineMessageInClassTable	把第 2、第 1、第 3 个字符串按顺序以换行拼入 0x4ABFA0，再调用 0x42DE12。暂存地址就是游侠兵种表首址。唯一找到的直接调用来自 0x4D525E，未确认正常流程会改写该表。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d568d	comment		张善相攻击的附加效果同时检查人物编号及地图编号，地图 34 及以前可对目标附加中毒。 此段先比较人物记录编号 0x10CC，再与地图号 0x22 比较；通过后向状态写入例程传掩码 0x10。	wagang-godot/docs/rules.md
 wagan.wa	0x4d6366	function	ShowBattlePanelText	上游释义：在战场面板显示传入的文字，攻击技演出用它显示技名，提示指令也可调用。 本地已核到的范围：从该入口的控制流可追到0x44A88A。	wagang-godot/docs/rules.md
-wagan.wa	0x4d64ea	function	DimMapForTechniqueBanner	上游释义：显示攻击技横幅前压暗战场画面。 本地已核到的范围：可直接定位到0x4D64F5 的 CALL 0x455e44，随后是0x4D650A 的 CALL 0x455e6b。	wagang-godot/docs/rules.md
-wagan.wa	0x4d6576	function	RestoreMapAfterTechniqueBanner	上游释义：攻击技名称显示结束后恢复地图画面。 本地已核到的范围：可直接定位到0x4D6581 的 CALL 0x455e44，随后是0x4D6596 的 CALL 0x455e6b。	wagang-godot/docs/rules.md
+wagan.wa	0x4d64ea	function	DimMapForTechniqueBanner	取可见区宽高，各整除 48。用色号 0x2D 生成棋盘格，从第 0 列向右重画，每次一列、覆盖所有完整行；每列泵一次窗口消息，无逐列定时等待。	docs/presentation-and-campaign.md#绝招阴影与解除
+wagan.wa	0x4d6576	function	RestoreMapAfterTechniqueBanner	先以 0x451DAB 禁用遮罩，再从左至右按单列重画地图和单位。与 0x4D64EA 使用相同的行列范围和消息泵。	docs/presentation-and-campaign.md#绝招阴影与解除
 wagan.wa	0x4d724c	comment		物理附加效果入口检查目标装备效果 57，符合免疫条件时转往后续伤害结算。 实际装备检查在 0x4D7266 的子程序，以 0x39 调用 0x407A09；该处根据结果跳往 0x405A6A 或返回原附加效果路径。	wagang-godot/docs/rules.md
 wagan.wa	0x4d72e0	comment		逐目标结算循环在命中检查前处理龙吟或鬼门刀。检查的是战斗对象当时记录的目标，效果 57 可挡下附加效果。 0x4D7266 用上下文 +1 的槽号查效果 0x39；龙吟标志在 0x4D72F6 比较，早于普通命中结果处理。	wagang-godot/docs/rules.md
 wagan.wa	0x4d731d	comment		龙吟用 50% 概率在武器和防具之间选取降级槽，等级大于零才扣除。 此处调用 0x47FB32，两个分支分别先比较所选槽的等级与零。	wagang-godot/docs/rules.md
@@ -68,6 +68,7 @@ wagan.wa	0x4db68c	comment		0x407172 跳入，基础防御字在人物记录 +0x1
 wagan.wa	0x4db71b	comment		0x4071A3 跳入，基础精神字在人物记录 +0x15。地图字节为 0xFF 时处理柴绍（人物 21、武器 0x23、EV[3186] 低字节非零）或管毅（人物 0、武器 0x17、EV[3184] 低字节非零）。柴绍缩放全部基础值，管毅仅缩放扣除 EV[3418] 后的部分。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4db7aa	comment		0x4071D7 跳入，基础反应字在人物记录 +0x17。地图字节为 0xFF 时处理罗成（人物 19、武器 0x1A、EV[3189] 低字节非零）或管毅的宿痕。罗成缩放全部基础值，管毅扣除 EV[3419] 后缩放。装备百分比加成已经用原始属性字算好。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4db839	comment		0x407208 跳入，基础士气字在人物记录 +0x19。地图字节为 0xFF 时处理王伯当（人物 13、防具 0x2E、EV[3182] 低字节非零）或管毅的宿痕。王伯当按防具等级缩放全部基础值，管毅按武器等级缩放扣除 EV[3420] 后的部分。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4db8e2	comment		管毅的城镇攻击分支。地图号低字节为 0xFF 才从 0x4DB5FD 到达。原值低于 EV[3416] 时，SUB 保留 32 位负差，0x4DB675 无符号整除会得到大数，继而封顶为 9999；防御、精神、反应和士气有对应路径。隔离执行确认人物五维记录可保持原值。	analysis/ghidra/ScarResearch.md
 wagan.wa	0x4db9bd	comment		0x40720D 跳入的士气连理分支。持有者须匹配 EV[3970]，本人和固定人物 29 的首个单位槽都须为状态 2。在战场中有符号距离字节小于 5 时按每接近一格增加 5% 缩放封顶后的士气。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4dbad6	comment		0x407177 跳入的防御连理分支。持有者须匹配 EV[3971]，本人和固定人物 0 的首个单位槽都须为状态 2。沿用防御栈帧和防御基础字 +0x13，借 0x4071E1 或 0x4071E6 的通用收尾返回。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4dbbef	comment		0x4071DC 跳入的反应连理分支。持有者须匹配 EV[3971]，本人和固定人物 12 的首个单位槽都须为状态 2。缩放在装备加成与 9999 封顶之后。	wagang-godot/docs/mod_patches.md

@@ -35,6 +35,7 @@ wagan.wa	0x43ef2f	comment		迷失接在怯力之后，以相同衰减概率判�
 wagan.wa	0x43fcc9	function	RedrawActiveBattleUnitCell	只在单位状态为 2 时，用格坐标减镜头像素偏移除以 48 的商，再以宽高 1×1 调 0x45218F 重绘。此调用读取镜头位置，不改变位置。AI 行动结束后可在剧本轮询前到达。	wagang-godot/docs/rules.md
 wagan.wa	0x449de6	function	SetBattleInputCommandSurfacesEnabled	统一调整工具栏和菜单入口。参数 0 传零给 0x47BC88、0x4759BC、0x44F960；非零改用战斗上下文 +0x520。顶层 0x44EE76 置该字段，0x44EE95 清零；单位命令前暂关，命令结果汇合和后续结算尾部按各自边界恢复。关闭入口时仍持续泵消息供动画及界面刷新。	wagang-godot/docs/rules.md
 wagan.wa	0x44ac28	function	ShowBattlePhaseBanner	上游释义：显示我军或敌军阶段提示。我军带回合数，到达回合上限时显示最终回合。 本地已核到的范围：从该入口的控制流可追到0x406690、0x44A88A。	wagang-godot/docs/rules.md
+wagan.wa	0x44af9c	comment		我军和敌军阶段横幅停留后逐槽清行动字节的 0x06，扫描槽 0 至 114，随后重画缩小图、揭开遮罩。恢复存档时 0x44AF6A 绕过清位。友军行动入口不调用横幅。	docs/presentation-and-campaign.md#施策朝向与阶段灰显
 wagan.wa	0x44c601	function	PollBattleScenarioEvents	入口从 0x410990 缓存读取器的节数 [R+0x24] 作为本次轮询上限。每次以参数 0 调用 0x4180C1，再经 0x47EAC4 处理一条待处理窗口消息。0x44F7B0 读到 [R+8] 为零时立刻返回，否则继续至次数上限。	wagang-godot/docs/eex.md
 wagan.wa	0x44c638	comment		常规战场检查点的剧本调用点。0x44C601 用入口缓存的节数限制迭代；此处忽略 0x4180C1 的返回码，窗口消息处理后才用读取器偏移决定是否继续。	wagang-godot/docs/eex.md
 wagan.wa	0x44c658	function	LatchDefaultBattleVictory	战斗状态为零时，在槽 35 至 115（含）找状态 3 或 4 的指定主将。未找到便以 0x44C8E6 的筛选值 5 检查是否还有颜色 2 或 3 的在场单位。任一胜利条件成立时，0x44F840 将事件槽 5 置 1；战斗状态已非零时直接返回 1。剧本 0x42 再读取事件槽 5 作测试。	wagang-godot/docs/eex.md
