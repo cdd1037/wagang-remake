@@ -71,8 +71,12 @@ internal partial class StoryHeader : Control
             if (content == null || art == null) return;
             DrawTextureRect(art.TitleBand,slot,true);
             if (!string.IsNullOrEmpty(text))
-                DrawString(GetThemeDefaultFont(),slot.Position+new Vector2(0,14),text,
-                    HorizontalAlignment.Center,slot.Size.X,14);
+            {
+                int width = (int)slot.Size.X/8*8;
+                var shown = BattleChromeArt.FitText(text,width);
+                int x = (width-BattleChromeArt.TextWidth(shown))/16*8;
+                art.DrawSceneText(this,shown,slot.Position+new Vector2(x,1),BattleChromeArt.SceneWhite);
+            }
         }
     }
 

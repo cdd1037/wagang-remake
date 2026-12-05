@@ -50,7 +50,7 @@ public partial class GameShell
         if (hoveredUnit is not {} unit || game == null || chromeArt == null) return;
         var art = chromeArt;
         void Text(int x,int y,string value,int color = 0x12,int? edge = null) =>
-            BattleChromeArt.DrawCells(ink,sceneFont,value,new(x,y),art.PaletteColor(color),edge is int e ? art.PaletteColor(e) : null);
+            art.DrawSceneText(ink,value,new(x,y),art.PaletteColor(color),edge is int e ? art.PaletteColor(e) : null);
 
         var officer = new OfficerReading(game.World,unit.Data.PersonId,unit);
         int side = unit.Data.Side;

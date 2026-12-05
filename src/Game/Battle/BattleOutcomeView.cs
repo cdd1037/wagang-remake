@@ -381,9 +381,7 @@ public partial class BattleBoard
             var rect = new Rect2(center.X-120,top+i*96,240,48);
             Chrome.DrawTiledPanel(this,rect);
             DrawTexture(effects.Item(id),rect.Position+new Vector2(16,8));
-            var font = GetThemeDefaultFont();
-            DrawString(font,rect.Position+new Vector2(80,16+font.GetAscent(16)),session!.ItemName(id),fontSize:16,
-                modulate:Chrome.PaletteColor(0xac));
+            Chrome.DrawSceneText(this,session!.ItemName(id),rect.Position+new Vector2(80,16),Chrome.PaletteColor(0xac));
         }
     }
 }

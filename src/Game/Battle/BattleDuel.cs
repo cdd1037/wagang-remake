@@ -331,7 +331,7 @@ public partial class BattleBoard
             if (f.Speech.Length == 0) continue;
             var bubble = side == 0 ? new Vector2(120,32) : new Vector2(184,288);
             DrawRect(new Rect2(bubble,new Vector2(320,64)),Colors.White);
-            DrawMultilineString(ThemeDB.FallbackFont,bubble+new Vector2(12,21),f.Speech,
+            DrawMultilineString(Chrome.SceneFont,bubble+new Vector2(12,21),f.Speech,
                 HorizontalAlignment.Left,296,16,3,Colors.Black);
         }
         if (duelBanner.Length != 0)

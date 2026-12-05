@@ -287,7 +287,6 @@ public partial class BattleBoard
         DrawSetTransform(Vector2.Zero);
         foreach (var (id,p) in portraits)
             DrawTexture(p.Texture,p.Position,new Color(1,1,1,id == fadingPortrait ? portraitAlpha : 1));
-        var font = ThemeDB.FallbackFont;
         if (captionShade > 0) DrawRect(new Rect2(0,320,640,80),new Color(0,0,0,captionShade));
         if (caption.Length != 0)
         {
@@ -295,7 +294,7 @@ public partial class BattleBoard
             foreach (string line in caption.Split('\n'))
             {
                 if (y >= 400) break;
-                DrawString(font,new Vector2(64,y+font.GetAscent(16)),line,width:576,fontSize:16);
+                Chrome.DrawSceneText(this,BattleChromeArt.FitText(line,576),new Vector2(64,y),BattleChromeArt.SceneWhite);
                 y += 24;
             }
         }

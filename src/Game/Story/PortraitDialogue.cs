@@ -23,15 +23,6 @@ internal partial class ScriptMessageView
     private SpeakerOrder battleSpeakers = new(), storySpeakers = new();
     private Texture2D? leftMark, rightMark, unitMark;
     private BattleChromeArt portraitArt = null!;
-    private readonly FontVariation dialogueFont = new()
-    {
-        BaseFont = new SystemFont
-        {
-            FontNames = ["SimSun","宋体","Noto Serif CJK SC"],
-            DisableEmbeddedBitmaps = true
-        },
-        VariationEmbolden = 0.8f
-    };
     internal Func<int,(Vector2 Position,int? Facing)?> SpeakerPosition { get; set; } = null!;
 
     internal void BindPortraitArt(NativeResources marks,BattleChromeArt art,bool resetSpeakers)
@@ -70,7 +61,7 @@ internal partial class ScriptMessageView
     }
 
     private void DrawCells(ReadOnlySpan<char> text,Vector2 position,Color color) =>
-        BattleChromeArt.DrawCells(canvas,dialogueFont,text,position,color);
+        portraitArt.DrawSceneText(canvas,text,position,color);
 
     private void DrawPortraitDialogue()
     {
@@ -106,7 +97,7 @@ internal partial class ScriptMessageView
             tail = basis+new Vector2(left ? 71 : 327,47);
         }
         // The large native backing rectangle stores map pixels. Only this strip is filled.
-        canvas.DrawRect(new Rect2(band,new(305,80)),portraitArt.PaletteColor(0x12));
+        canvas.DrawRect(new Rect2(band,new(305,80)),BattleChromeArt.SceneWhite);
         canvas.DrawTexture(left ? portraitArt.LeftDialogueTail : portraitArt.RightDialogueTail,tail);
         if (face != null) canvas.DrawTexture(face,portrait);
         if (leftMark != null) canvas.DrawTexture(leftMark,portrait+new Vector2(left ? 136 : -335,29));

@@ -668,7 +668,7 @@ public partial class BattleBoard
 
     private void DrawCaption(string text, Vector2 center, int size, Color color)
     {
-        var font = ThemeDB.FallbackFont;
+        var font = size >= 32 ? headingFont : Chrome.SceneFont;
         center.X -= font.GetStringSize(text,fontSize:size).X/2;
         DrawStringOutline(font,center,text,fontSize:size,size:BattleChromeArt.OnePixelOutline,modulate:Colors.Black);
         DrawString(font,center,text,fontSize:size,modulate:color);

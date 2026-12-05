@@ -8,6 +8,7 @@ wagan.wa	0x42d007	comment		战场保存上个发言者记录指针；换人时�
 wagan.wa	0x42d1cb	comment		战场具名对白在基点 (X+14+左侧时80,Y−2) 填 305×80 的色表 0x12 底条。姓名用 0x3A，横坐标对齐到 8 像素列；正文色 0x1F，基点 Y+19 开始，行距 20。先前 544×256 参数用于保存背景。	game/wagan.wa#0x42d1cb
 wagan.wa	0x42d68d	comment		城镇对白以 0x4B1B24 记前一发言者，0x48C81C 记左右；人物 0 固定左侧。0x42D75B 将场景人物绘制 Y 与 (视区高−40)/2 比较来选排版，头像最终落点见 0x4D42AE。	game/wagan.wa#0x42d68d
 wagan.wa	0x42d980	comment		剧情具名对白填 305×80 的 0x12 色底条，位置为基点 X+64（左侧再加 80）、Y+9。姓名放在 Y+11，正文放在 Y+30，使用相同的 8 像素列对齐；头像与两条边饰另外叠画。	game/wagan.wa#0x42d980
+wagan.wa	0x4d4636	comment		此处及 0x4D4672 叠画 mark.wa 第 2、3 号边饰，主色 #F0F0F0。场景底条使用色号 0x12，原始值 #FFFFFF 经过显示色表的 4 位精度转换也成为 #F0F0F0。	analysis/review/dialogue/findings.md#对白底板和边饰的接缝
 wagan.wa	0x42dfeb	comment		抉择文本实际铺底为 288×64，色号 0x12，左上在基点 (+112,+26)。0x42E040 另绘 Kao+0x198C0 的 16×16 气泡尖，0x42E06E 起的两侧为各 16×64 的 Kao 纹饰。	game/wagan.wa#0x42dfeb
 wagan.wa	0x42e155	comment		抉择逐行绘制使用通用字格函数，传逐字延时 0；以行首 Y−1 保存命中区顶边，下一行下移 20。每行提交画面后在 0x42E18A 请求 10 个计时单位。	game/wagan.wa#0x42e155
 wagan.wa	0x42e235	comment		抉择每行单独保存 288×18 区域，行首间距 20。0x42E2DE 开始先判横坐标，再按已绘行的纵坐标找悬停行；0x42E383 要求点击结果为 1 才确认。	game/wagan.wa#0x42e235

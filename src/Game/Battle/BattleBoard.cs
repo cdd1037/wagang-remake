@@ -296,9 +296,10 @@ public partial class BattleBoard : Control
             var center = offset+Pixel(change.Cell)+TileSize/2;
             if (change.Patch == 0)
             {
-                var pos = center-new Vector2(ThemeDB.FallbackFont.GetStringSize("火",fontSize:20).X/2,0);
-                target.DrawStringOutline(ThemeDB.FallbackFont,pos,"火",fontSize:20,size:BattleChromeArt.OnePixelOutline,modulate:Colors.Black);
-                target.DrawString(ThemeDB.FallbackFont,pos,"火",fontSize:20,modulate:Colors.OrangeRed);
+                var font = Chrome.SceneFont;
+                var pos = center-new Vector2(font.GetStringSize("火",fontSize:20).X/2,0);
+                target.DrawStringOutline(font,pos,"火",fontSize:20,size:BattleChromeArt.OnePixelOutline,modulate:Colors.Black);
+                target.DrawString(font,pos,"火",fontSize:20,modulate:Colors.OrangeRed);
             }
             if (change.Patch == 2)
                 target.DrawColoredPolygon([center+new Vector2(0,-7),center+new Vector2(5,0),

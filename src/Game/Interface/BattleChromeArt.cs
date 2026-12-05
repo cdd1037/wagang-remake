@@ -12,20 +12,26 @@ internal sealed class BattleChromeArt
 {
     // Godot's FreeType text renderer uses quarter-pixel units for outline radius.
     internal const int OnePixelOutline = 4;
+    private const byte SceneWhiteChannel = 0xf0;
+    internal static readonly Color SceneWhite = Color.Color8(SceneWhiteChannel,SceneWhiteChannel,SceneWhiteChannel);
 
     internal static int CellWidth(char ch) => ch < 128 ? 8 : 16;
 
-    internal static int TextWidth(string text)
+    internal static int TextWidth(ReadOnlySpan<char> text)
     {
         int width = 0;
         foreach (char ch in text) width += CellWidth(ch);
         return width;
     }
 
-    internal static void DrawCells(CanvasItem ink,Font font,ReadOnlySpan<char> text,Vector2 top,Color color,Color? outline = null)
+    internal static ReadOnlySpan<char> FitText(ReadOnlySpan<char> text,int width)
     {
-        if (outline is {} edge) DrawCellLayer(ink,font,text,top,edge,outline:true);
-        DrawCellLayer(ink,font,text,top,color,outline:false);
+        for (int i=0;i<text.Length;i++)
+        {
+            width -= CellWidth(text[i]);
+            if (width < 0) return text[..i];
+        }
+        return text;
     }
 
     private static void DrawCellLayer(CanvasItem ink,Font font,ReadOnlySpan<char> text,Vector2 top,Color color,bool outline,Texture2D? digits = null)
@@ -98,13 +104,16 @@ internal sealed class BattleChromeArt
         RouteRight = OriginalArt.Bitmap(Engine.Read(2,351),keyIndexZero:true);
         byte[] kao = File.ReadAllBytes(OriginalFiles.Resolve(directory,"Kao.wa"));
         if (kao.Length < 0x1b550 + 144) throw new InvalidDataException("战场状态栏底纹不完整。");
-        LeftDialogueTail = BattleBoard.AtlasTile(kao,palette,0x198c0,16);
-        RightDialogueTail = BattleBoard.AtlasTile(kao,palette,0x199c0,16);
+        // The original displays scene palette entry 0x12 at 4-bit channel precision.
+        var dialoguePalette = (byte[])palette.Clone();
+        dialoguePalette.AsSpan(0x12*3,3).Fill(SceneWhiteChannel);
+        LeftDialogueTail = BattleBoard.AtlasTile(kao,dialoguePalette,0x198c0,16);
+        RightDialogueTail = BattleBoard.AtlasTile(kao,dialoguePalette,0x199c0,16);
         TownSpeakerLeft = BattleBoard.AtlasTile(kao,palette,0xa80,24);
         TownSpeakerRight = BattleBoard.AtlasTile(kao,palette,0x840,24);
         UnitBackdrop = Indexed(kao.AsSpan(0x18dc0,48*48),48,48);
-        ChoiceLeft = BattleBoard.AtlasTile(kao,palette,0x19ac0,16,64);
-        ChoiceRight = BattleBoard.AtlasTile(kao,palette,0x19ec0,16,64);
+        ChoiceLeft = BattleBoard.AtlasTile(kao,dialoguePalette,0x19ac0,16,64);
+        ChoiceRight = BattleBoard.AtlasTile(kao,dialoguePalette,0x19ec0,16,64);
         for (int i=0;i<Bars.Length;i++) Bars[i] = Indexed(kao.AsSpan(i*64,64),8,8);
         var gray = (byte[])palette.Clone();
         for (int i=0;i<256;i++)
@@ -223,8 +232,21 @@ internal sealed class BattleChromeArt
         ink.DrawRect(new(0,0,1,size.Y-1),PaletteColor(0x18));
     }
 
-    internal Font SceneFont { get; } = new FontVariation {
-        BaseFont = new SystemFont { FontNames = ["SimSun","宋体","Noto Serif CJK SC"] }, VariationEmbolden = 0.8f };
+    internal Font SceneFont { get; } = new FontVariation
+    {
+        BaseFont = new SystemFont
+        {
+            FontNames = ["SimSun","宋体","Noto Serif CJK SC"],
+            DisableEmbeddedBitmaps = true
+        },
+        VariationEmbolden = 0.8f
+    };
+
+    internal void DrawSceneText(CanvasItem ink,ReadOnlySpan<char> text,Vector2 top,Color color,Color? outline = null)
+    {
+        if (outline is {} edge) DrawCellLayer(ink,SceneFont,text,top,edge,outline:true);
+        DrawCellLayer(ink,SceneFont,text,top,color,outline:false);
+    }
 
     public void DrawBattleText(CanvasItem ink,string text,Vector2 top,int color = 0x12,int? edge = null)
     {

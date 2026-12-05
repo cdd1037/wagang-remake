@@ -103,6 +103,11 @@ public partial class GameShell
             AxisStretchHorizontal = StyleBoxTexture.AxisStretchMode.Tile,AxisStretchVertical = StyleBoxTexture.AxisStretchMode.Tile };
         foreach (Side side in Enum.GetValues<Side>()) paper.SetContentMargin(side,4);
         text.AddThemeStyleboxOverride("normal",paper);
+        text.AddThemeFontOverride("normal_font",new SystemFont
+        {
+            FontNames = ["SimSun","宋体","Noto Serif CJK SC"],
+            FontWeight = 600
+        });
         text.AddThemeFontSizeOverride("normal_font_size",14);
         layout.Place(new(5,4,191,179),text);
         var order = layout.Place(layout.Bounds(1031),new CheckBox { Text = layout.Item(1031).Caption,

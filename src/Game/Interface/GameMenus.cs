@@ -197,6 +197,14 @@ public partial class GameShell
         cursorFrames = [OriginalArt.MouseCursor(chromeArt.Engine.Read(1,9)),
             OriginalArt.MouseCursor(chromeArt.Engine.Read(1,10)),OriginalArt.MouseCursor(chromeArt.Engine.Read(1,11)),OriginalArt.MouseCursor(chromeArt.Engine.Read(1,12))];
         GetNode<StoryHeader>("%StoryHeader").BindArt(chromeArt);
+        foreach (string name in new[]{"MapTitle","Cell","Round"})
+        {
+            var label = GetNode<Label>("%"+name);
+            label.AddThemeFontOverride("font",chromeArt.SceneFont);
+            label.AddThemeFontSizeOverride("font_size",16);
+            label.AddThemeColorOverride("font_color",BattleChromeArt.SceneWhite);
+            label.ClipText = true;
+        }
         GetNode<Label>("%MapTitle").Text = battle.BattleLabel;
         var commands = GetNode<HBoxContainer>("%TownCommandRow");
         foreach (var (name,id) in new[]{ ("出征",341),("装备",344),("买进",343),("卖出",342) })

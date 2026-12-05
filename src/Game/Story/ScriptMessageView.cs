@@ -39,7 +39,7 @@ internal partial class ScriptMessageView : Control
     private int Rows => Named ? 3 : 4;
     private bool Choosing => options.Length != 0;
     private bool Named => person is >= 0 and < 1024 && !Choosing;
-    private Font Font => GetThemeDefaultFont();
+    private Font Font => portraitArt.SceneFont;
 
     public override void _Ready()
     {
@@ -213,7 +213,7 @@ internal partial class ScriptMessageView : Control
         {
             // 0x42DFEB: centred in the view, independently positioned portrait, tail and patterned borders.
             if (face != null) canvas.DrawTexture(face,new(59,132));
-            canvas.DrawRect(new(216,178,288,64),portraitArt.PaletteColor(0x12));
+            canvas.DrawRect(new(216,178,288,64),BattleChromeArt.SceneWhite);
             canvas.DrawTexture(portraitArt.LeftDialogueTail,new(184,212));
             canvas.DrawTexture(portraitArt.ChoiceLeft,new(200,178));
             canvas.DrawTexture(portraitArt.ChoiceRight,new(504,178));
@@ -222,7 +222,7 @@ internal partial class ScriptMessageView : Control
                 var row = OptionRect(i);
                 if (i == selected) canvas.DrawRect(row,portraitArt.PaletteColor(0x3a));
                 DrawCells(options[i],row.Position+Vector2.Down,
-                    portraitArt.PaletteColor(i == selected ? 0x12 : 0x1f));
+                    i == selected ? BattleChromeArt.SceneWhite : portraitArt.PaletteColor(0x1f));
             }
             return;
         }
