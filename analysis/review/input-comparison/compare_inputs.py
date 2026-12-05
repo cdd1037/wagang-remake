@@ -8,7 +8,7 @@ import sys
 from PIL import Image, ImageChops
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 PORT = ROOT / "wagang-godot"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(PORT / "tools"))

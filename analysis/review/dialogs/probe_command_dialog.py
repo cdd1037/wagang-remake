@@ -14,7 +14,7 @@ def bind(library, name, result, *arguments):
 
 
 def measure_template(resource_id, control_ids):
-    engine = Path(__file__).resolve().parents[2] / "game" / "wagan.wa"
+    engine = Path(__file__).resolve().parents[3] / "game" / "wagan.wa"
     kernel = c.WinDLL("kernel32", use_last_error=True)
     user = c.WinDLL("user32", use_last_error=True)
     load = bind(kernel, "LoadLibraryExW", w.HMODULE, w.LPCWSTR, w.HANDLE, w.DWORD)
