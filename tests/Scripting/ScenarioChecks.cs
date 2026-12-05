@@ -89,7 +89,6 @@ internal static class ScenarioChecks
         CheckScriptCommands(directory);
         CheckCombatMemory(directory);
         CheckLateStory(directory,session);
-        PickupChecks.Run(directory);
         Console.WriteLine($"Decoded {files} scenario files, {sections} sections, {jumps} jumps ({cross} across sections).");
     }
 

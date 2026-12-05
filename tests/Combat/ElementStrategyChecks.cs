@@ -30,11 +30,7 @@ internal static class ElementStrategyChecks
         {
             caster.Acted = false;
             battle.combat.ChangeMagic(0,200);
-            var spell = battle.strategies[id];
-            spell.LearningLevels[caster.Data.ClassId] = 1;
-            battle.Select(caster);
-            battle.PickDestination(caster.Position);
-            Check(battle.SelectCommand(new(BattleCommandKind.Strategy,id)) == null,spell.Name);
+            var spell = SelectStrategy(battle,caster,id);
             var result = battle.UseCommand(cell);
             Check(result.Cast != null,spell.Name+" "+result.Text);
             battle.FinishCast(result.Cast!);

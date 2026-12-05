@@ -26,12 +26,9 @@ internal static class StatStrategyChecks
         {
             caster.Acted = false;
             battle.combat.ChangeMagic(0,200);
-            battle.strategies[id].LearningLevels[caster.Data.ClassId] = 1;
-            battle.Select(caster);
-            battle.PickDestination(caster.Position);
-            Check(battle.SelectCommand(new(BattleCommandKind.Strategy,id)) == null,"select "+battle.strategies[id].Name);
+            var spell = SelectStrategy(battle,caster,id);
             var cast = battle.UseCommand(target.Position).Cast;
-            Check(cast != null,"cast "+battle.strategies[id].Name);
+            Check(cast != null,"cast "+spell.Name);
             battle.FinishCast(cast!);
             battle.FinishPlayerAction();
         }

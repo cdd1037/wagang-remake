@@ -35,14 +35,10 @@ internal static class RepeatedStrategyChecks
 
         StrategyCast SelectCast(int id,BattleActor target)
         {
-            var spell = battle.strategies[id];
-            spell.LearningLevels[caster.Data.ClassId] = 1;
             caster.Acted = false;
             battle.combat.ChangeMagic(0,200);
-            battle.Select(caster);
-            battle.PickDestination(caster.Position);
-            Check(battle.SelectCommand(new(BattleCommandKind.Strategy,id)) == null &&
-                battle.StrategyCursorArea == battle.StrategyArea(caster,spell),"the targeting cursor uses the effective area");
+            var spell = SelectStrategy(battle,caster,id);
+            Check(battle.StrategyCursorArea == battle.StrategyArea(caster,spell),"the targeting cursor uses the effective area");
             return battle.UseCommand(target.Position).Cast!;
         }
         battle.combat.LoseHealth(north.Data.PersonId,north.HP-1);

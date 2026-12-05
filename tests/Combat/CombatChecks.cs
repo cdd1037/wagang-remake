@@ -4,6 +4,35 @@ using static BattleFixture;
 
 internal static class CombatChecks
 {
+    internal static void Run(string directory)
+    {
+        StartBattle(directory).CheckMovementGear();
+        StartBattle(directory).CheckPhysicalPlayback();
+        StartBattle(directory).CheckCounterEquipment();
+        StartBattle(directory).CheckStrikeAilments();
+        StartBattle(directory).CheckAttackAreas();
+        StartBattle(directory).CheckGrudge(directory);
+        StartBattle(directory).CheckFormationStats();
+        AttackCommandChecks.Run(directory);
+        SpecialMoveChecks.Run(directory);
+        AttackTechniqueChecks.Run(directory);
+        OfficerTalentChecks.Run(directory);
+        RecoveryChecks.Run(directory);
+        ReactivationChecks.Run(directory);
+        AssassinationChecks.Run(directory);
+
+        var magic = StartBattle(directory);
+        magic.CheckStrategies();
+        magic.CheckDamageModifiers(directory);
+        ElementStrategyChecks.Run(directory);
+        RepeatedStrategyChecks.Run(directory);
+        EightFormationsChecks.Run(directory);
+        AilmentStrategyChecks.Run(directory);
+        MagicStrategyChecks.Run(directory);
+        StatStrategyChecks.Run(directory);
+        WeatherStrategyChecks.Run(directory);
+    }
+
     internal static void DefeatForCheck(this BattleSession battle, int person) => battle.combat.LoseHealth(person,battle.Actor(person).HP);
 
     internal static void CheckMovementGear(this BattleSession battle)

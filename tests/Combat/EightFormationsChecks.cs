@@ -17,11 +17,7 @@ internal static class EightFormationsChecks
         battle.combat.ChangeMagic(0,200);
         battle.combat.LoseHealth(foes[0].Data.PersonId,1);
         foes[1].Status = 0;
-        var spell = battle.strategies[38];
-        spell.LearningLevels[caster.Data.ClassId] = 1;
-        battle.Select(caster);
-        battle.PickDestination(caster.Position);
-        Check(battle.SelectCommand(new(BattleCommandKind.Strategy,38)) == null,"select 八阵");
+        SelectStrategy(battle,caster,38);
         // First target recovers to full, second target is confused. Neither outcome rolls damage.
         uint seed = 0, finalState;
         do

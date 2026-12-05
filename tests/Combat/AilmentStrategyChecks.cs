@@ -20,11 +20,7 @@ internal static class AilmentStrategyChecks
         {
             caster.Acted = false;
             battle.combat.ChangeMagic(22,200);
-            var spell = battle.strategies[id];
-            spell.LearningLevels[caster.Data.ClassId] = 1;
-            battle.Select(caster);
-            battle.PickDestination(caster.Position);
-            Check(battle.SelectCommand(new(BattleCommandKind.Strategy,id)) == null,spell.Name);
+            SelectStrategy(battle,caster,id);
             int hp = target.HP, status = target.Status;
             battle.combat.RandomState = seed;
             var cast = battle.UseCommand(target.Position).Cast;

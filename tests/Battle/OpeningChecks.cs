@@ -4,7 +4,7 @@ using static BattleFixture;
 
 internal static class OpeningChecks
 {
-    internal static BattleSession StartBattle(string directory)
+    internal static void CheckDeployment(string directory)
     {
         var game = new BattleSession(directory);
         var hero = game.Actor(0);
@@ -18,7 +18,6 @@ internal static class OpeningChecks
         var damage = steps.Where(s => s.Kind == SceneOp.StageDamage).ToArray();
         Check(damage.Length == 6 && damage.All(s => game.Actor(s.Person).Status == 24 &&
             game.Actor(s.Person).MaxHP-game.Actor(s.Person).HP == s.Value),"opening status and damage");
-        return game;
     }
 
     internal static (BattleSession Field, BattleSession Victory) Run(string directory)
@@ -188,40 +187,6 @@ internal static class OpeningChecks
                 "quiet rewards and absent recipients omit the presentation");
         }
 
-        HandoverChecks.Run(directory);
-        StartBattle(directory).CheckMovementGear();
-        StartBattle(directory).CheckPhysicalPlayback();
-        StartBattle(directory).CheckCounterEquipment();
-        StartBattle(directory).CheckStrikeAilments();
-        StartBattle(directory).CheckAttackAreas();
-        AttackCommandChecks.Run(directory);
-        SpecialMoveChecks.Run(directory);
-        AttackTechniqueChecks.Run(directory);
-        OfficerTalentChecks.Run(directory);
-        StartBattle(directory).CheckGrudge(directory);
-        StartBattle(directory).CheckFormationStats();
-        RecoveryChecks.Run(directory);
-        CommandPathChecks.Run(directory);
-        Console.WriteLine("Passed grouped attacks, piercing, follow-up, counter and growth playback records.");
-        var magic = StartBattle(directory);
-        magic.CheckStrategies();
-        ElementStrategyChecks.Run(directory);
-        RepeatedStrategyChecks.Run(directory);
-        TownShopChecks.Run(directory);
-        SystemRecordChecks.Run(directory);
-        AutosaveChecks.Run(directory);
-        WarehouseChecks.Run(directory);
-        EightFormationsChecks.Run(directory);
-        AilmentStrategyChecks.Run(directory);
-        MagicStrategyChecks.Run(directory);
-        StatStrategyChecks.Run(directory);
-        ReactivationChecks.Run(directory);
-        AiRetreatChecks.Run(directory);
-        AiObjectiveChecks.Run(directory);
-        WeatherStrategyChecks.Run(directory);
-        AssassinationChecks.Run(directory);
-        magic.CheckDamageModifiers(directory);
-        Console.WriteLine("Passed terrain rejection and deferred strategy settlement.");
         return (field, clearedBattle ?? throw new InvalidOperationException("Missing victory checkpoint."));
     }
 }

@@ -92,7 +92,7 @@ func check_unit_report() -> String:
     return ""
 
 func run() -> void:
-    scene = preload("res://Game/GameShell.tscn").instantiate()
+    scene = (load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene).instantiate()
     root.add_child(scene)
     for child in scene.get_node("%Tools").get_children():
         if child is Button:

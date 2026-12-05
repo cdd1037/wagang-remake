@@ -14,7 +14,7 @@ func run() -> void:
     if turn == null or poison == null:
         quit(1)
         return
-    var scene := preload("res://Game/GameShell.tscn").instantiate()
+    var scene := (load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene).instantiate()
     root.add_child(scene)
     # The dummy display starts at 64x64. Give the battle map a visible area for its effect clips.
     scene.get_node("%Viewport").custom_minimum_size = Vector2(768, 550)

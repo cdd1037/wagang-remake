@@ -106,7 +106,7 @@ func run() -> void:
         root.size_changed.connect(capture_size)
     if not native:
         root.size = Vector2i(960,720) if direct_battle else Vector2i(1440,1080)
-    var scene := preload("res://Game/GameShell.tscn").instantiate()
+    var scene := (load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene).instantiate()
     root.add_child(scene)
     if check_startup:
         await frames(5)
@@ -214,7 +214,7 @@ func check_native_battle(scene: Node) -> void:
         return
     root.position += Vector2i(30,30)
     root.size += Vector2i(48,48)
-    var reopened := preload("res://Game/GameShell.tscn").instantiate()
+    var reopened := (load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene).instantiate()
     root.add_child(reopened)
     await frames(5)
     if not expect(root.size.distance_to(size) <= 1 and window_frame(root).position == position,

@@ -147,11 +147,24 @@
 
 ## 验证入口
 
-从仓库根目录运行。按改动涉及的模块选择检查。
+从仓库根目录运行。日常构建使用 `dotnet build Wagang.sln`。核心回归单独使用 `dotnet run --project tests/BattleChecks.csproj`，可在命令末尾追加下表参数。原版目录默认为 `game/`，也可显式指定，如 `-- D:\Games\Wagang --combat`。
 
-| 范围 | 命令或入口 |
+| 核心回归范围 | 追加参数 |
 | --- | --- |
-| 构建 | `dotnet build Wagang.sln` |
-| 首战部署、单挑与开场状态 | `dotnet run --project tests/BattleChecks.csproj -- game` |
-| 完整核心回归（含剧本解码、战斗、跨关和存档） | `dotnet run --project tests/BattleChecks.csproj -- game --scripts` |
-| 界面交互与战场演出 | 构建后运行 `godot --path src --fixed-fps 60 --script ../tests/presentation.gd -- --skip-opening` |
+| 首战部署、单挑经验与开场状态 | 无 |
+| 战场命令、AI、拾取与首战分支 | `-- --battle` |
+| 攻击、策略、人物技能与成长 | `-- --combat` |
+| 剧本解码与指令 | `-- --scenarios` |
+| 商店、仓库和跨关，含生成战役起点的首战分支 | `-- --campaign` |
+| 系统记录与自动存档 | `-- --saves` |
+| 全部核心回归 | `-- --scripts` |
+
+Godot 演出检查使用已构建的游戏。
+
+| 演出范围 | 命令 |
+| --- | --- |
+| 开场音频 | `godot --headless --path src --fixed-fps 60 --script ../tests/opening_audio.gd -- --battle-opening` |
+| 战场界面与悬停预报 | `godot --path src --fixed-fps 60 --script ../tests/presentation.gd -- --skip-opening` |
+| 标题与序章窗口 | `godot --path src --fixed-fps 60 --script ../tests/window_layout.gd` |
+| 战场缩小图与窗口位置恢复 | `godot --path src --fixed-fps 60 --script ../tests/window_layout.gd -- --skip-opening` |
+| 地图倍率、窗口调整与镜头居中 | `godot --headless --path src --fixed-fps 60 --script ../tests/window_layout.gd -- --skip-opening` |
