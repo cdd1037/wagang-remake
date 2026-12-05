@@ -6,6 +6,9 @@ internal static class EightFormationsChecks
     internal static void Run(string directory)
     {
         var battle = new CampaignSession(directory);
+        Check(!battle.strategies[38].FocusTargetBeforeCast &&
+            battle.strategies[58..61].All(spell => !spell.FocusTargetBeforeCast) && battle.strategies[0].FocusTargetBeforeCast,
+            "八阵图 and weather skip the pre-cast focus, ordinary fire magic focuses its target");
         var caster = battle.Actor(0);
         var foes = battle.Actors.Where(u => u.Data.Side >= 2 && u.Data.PersonId != battle.Setup.BossId).Take(2).ToArray();
         foreach (var unit in battle.Actors) unit.Presence = UnitPresence.Hidden;

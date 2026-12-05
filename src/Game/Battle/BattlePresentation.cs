@@ -1007,7 +1007,7 @@ public partial class BattleBoard
         PlaySound(8);
         int id = effects.Engine.ByteAt(0x4866c0+cast.Spell.Id);
         var first = pass.FirstTarget ?? target;
-        if ((id & 0xc0) != 0xc0) focus(first);
+        if (cast.Spell.FocusTargetBeforeCast) focus(first);
         // 0x421A93 selects the first 64×64 attack frame for this direction.
         AttackPose(caster,caster.Facing,0);
         await Hold(0.4);

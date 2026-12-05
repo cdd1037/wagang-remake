@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Wagang.Original;
 
 namespace Wagang.Rules;
@@ -52,6 +53,24 @@ internal sealed partial class StoryScene
         .SelectMany(s => s.Conditions).Where(i => i.Code == 0x2d)
         .Select(i => i.Resolve(World.Memory.Variable).Args[0] & 0xfff).ToHashSet();
     public int Graphic(int id) => World.Field(id,0) ?? 0;
+
+    internal async Task<int> ChooseOption(EexInstruction menu,Func<Task<int>> choose,Func<string,Task<bool>> confirm)
+    {
+        int choice = await choose();
+        if (Progress.ScriptNumber != 80 || menu.Offset != 0x2bca || menu.Text != "提供仙果\n无能为力" || choice != 1)
+            return choice;
+
+        var fruit = Enumerable.Range(98,6).Select(id => (Name:battle.ItemName(id),Count:Math.Min(10,Items.GetValueOrDefault(id)))).ToArray();
+        if (fruit.All(f => f.Count == 10)) return choice;
+        string amounts = string.Join("、",fruit.Select(f => $"{f.Name}×{f.Count}"));
+        string message = $"仙果需要每种十个，现有数量不足。\n这次会交出：{amounts}。\n仍要交付吗？";
+        while (!await confirm(message))
+        {
+            choice = await choose();
+            if (choice != 1) break;
+        }
+        return choice;
+    }
 
     internal StoryScene(string path,StoryCheckpoint previous,IEnumerable<int> flags,
         Dictionary<int,int> variables,CampaignSession battle,int? scriptNumber = null)

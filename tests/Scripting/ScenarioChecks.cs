@@ -90,9 +90,43 @@ internal static class ScenarioChecks
         CheckCombatMemory(directory);
         CheckLateStory(directory,session);
         CheckPalaceChoices(directory,session);
+        CheckFruitOffering(directory,session);
         CheckShortSortie(directory,session);
         CheckBattleResults(directory);
         Console.WriteLine($"Decoded {files} scenario files, {sections} sections, {jumps} jumps ({cross} across sections).");
+    }
+
+    private static void CheckFruitOffering(string directory,CampaignSession session)
+    {
+        foreach (var (stock,offer,confirm,retreats) in new[]
+        {
+            (9,true,false,0),(9,true,true,0),(0,false,false,0),(10,true,true,0),(10,true,true,1)
+        })
+        {
+            var story = new StoryScene(directory,new(),[],[],session,80);
+            for (int id = 98; id <= 103; id++) story.Items[id] = id == 98 ? stock : 12;
+            story.World.SetField(1,15,retreats);
+            int answer = 0, choices = 0, warnings = 0;
+            foreach (var op in story.Play(() => answer))
+            {
+                if (op.Code != 0x12) continue;
+                if (op.Text != "提供仙果\n无能为力") { answer = 1; continue; }
+                answer = story.ChooseOption(op,() => Task.FromResult(++choices == 1 && offer ? 1 : 2),message =>
+                {
+                    warnings++;
+                    Check(message.Contains($"精强果×{stock}") && Enumerable.Range(99,5).All(id =>
+                        message.Contains($"{session.ItemName(id)}×10")) && story.Items[98] == stock && !story.Flags.Contains(884),
+                        "the shortage notice lists the actual quantities before spending fruit or setting the reward flag");
+                    return Task.FromResult(confirm);
+                }).GetAwaiter().GetResult();
+            }
+            bool delivered = offer && confirm;
+            Check(story.Finished && choices == (offer && !confirm ? 2 : 1) && warnings == (offer && stock < 10 ? 1 : 0) &&
+                story.Items.GetValueOrDefault(98) == (delivered ? Math.Max(0,stock-10) : stock) &&
+                Enumerable.Range(99,5).All(id => story.Items[id] == (delivered ? 2 : 12)) &&
+                story.Flags.Contains(884) == (delivered && stock >= 10 && retreats == 0),
+                "R_40 honors the final choice, fruit threshold and retreat history");
+        }
     }
 
     private static void CheckShortSortie(string directory,CampaignSession session)

@@ -119,31 +119,64 @@ internal static class PickupChecks
 
     private static void CheckBranchedVictories(string directory)
     {
-        foreach (var (chapter,tile,route,claim,material,amount) in new[]
+        // Low-difficulty rewards from the released tile events. Keep both S_11 victory branches.
+        foreach (var (chapter,tile,claim,reward,amount,foe,enemyCell) in new[]
         {
-            (11,(21,9),22,30,3008,5), (11,(21,9),24,30,3008,5),
-            (40,(24,8),17,38,3007,7), (41,(27,27),0,24,0,1)
+            (11,(9,16),29,3010,3,260,(10,16)), (11,(21,9),30,3008,5,259,(20,9)),
+            (40,(5,32),36,3010,10,275,(6,32)), (40,(24,8),38,3007,7,274,(25,8)),
+            (40,(7,15),37,3009,7,275,(6,15)), (40,(31,6),20,94,1,390,(31,7)),
+            (40,(5,15),21,93,1,275,(5,14)),
+            (41,(21,13),47,3010,8,234,(22,13)), (41,(16,7),48,3010,9,223,(15,7)),
+            (41,(3,4),49,3009,8,492,(4,4)), (41,(23,32),50,3008,9,248,(24,32)),
+            (41,(3,13),20,94,1,258,(4,13)), (41,(13,3),21,93,1,492,(14,3)),
+            (41,(24,4),22,92,1,314,(23,4)), (41,(25,27),23,95,1,248,(25,28)),
+            (41,(27,27),24,97,1,859,(27,26))
         })
+        foreach (int route in chapter == 11 ? new[] { 22,24 } : new[] { chapter == 40 ? 17 : 14 })
         {
-            var battle = Stage(directory,chapter*2+1);
-            var hero = battle.Actor(0);
-            hero.Position = tile;
-            if (route != 0) battle.Flags.Add(route);
+            var battle = new CampaignSession(directory,chapter*2+1,[new(0,30),new(8,30)]);
+            Play(battle,battle.Events.Introduction,1);
+            var hero = battle.Actor(chapter == 11 ? 8 : 0);
+            var enemy = battle.Actor(foe);
+            var movement = new MovementRange(battle.Data.Families);
+            var empty = new HashSet<(int,int)>();
+            List<(int X,int Y)> Approach(BattleActor actor,(int,int) end,HashSet<(int,int)> obstacles) =>
+                movement.Find(battle.Map,actor.Position,new(actor.Data.Family,false,false,false,false),255,empty,obstacles)[end];
+            Check(hero.Active && enemy.Active && (Approach(enemy,enemyCell,empty).Count == 0 || enemy.AiMode != 2),
+                $"S_{chapter} enemy {foe} can reach its test position");
+            var path = Approach(hero,tile,[enemyCell]);
+            // Reconstruct the last action on the release map after the other enemies have retired.
+            foreach (var unit in battle.Actors.Where(u => u != hero && u != enemy)) unit.Presence = UnitPresence.Retired;
+            hero.Position = path[^2];
+            enemy.Position = enemyCell;
+            enemy.Status = 8;
+            battle.WriteLiveField(enemy,33,1);
+            battle.Flags.Add(route);
+            battle.World.Memory.Set(4004,0);
             battle.Select(hero);
-            Check(battle.PickDestination(tile) != null,"the actor can stay on the treasure");
+            Check(battle.PickDestination(tile) is { Count: 1 } && battle.CanAttack(hero,enemy),
+                $"S_{chapter} can step onto {tile} and attack");
+            battle.PickAttack();
+            battle.combat.RandomState = 512;
+            Check(battle.Strike(hero,enemy).Count > 0 && enemy.HP == 0,"the landing attack defeats the last enemy");
             battle.FinishPlayerAction();
-            int before = chapter == 41 ? battle.Rewards.GetValueOrDefault(97) : battle.World.Memory.Variable(material);
-            using var events = battle.CheckEvents().GetEnumerator();
-            Check(events.MoveNext() && battle.Events.PickupFlag(events.Current,tile) == claim,
-                $"S_{chapter} selects the landing before victory on route {route}");
-            Play(battle,events.Current,1);
-            int after = chapter == 41 ? battle.Rewards.GetValueOrDefault(97) : battle.World.Memory.Variable(material);
-            Check(battle.Flags.Contains(claim) && after-before == amount,"the cache pays exactly once");
-            Check(events.MoveNext(),"victory follows the cache");
-            Check(events.Current.Title == "战斗胜利",$"S_{chapter} next event after the cache: {events.Current.Title}");
-            Play(battle,events.Current,1);
-            Check(!events.MoveNext() && battle.Outcome == BattleOutcome.Victory && battle.Flags.Contains(600+chapter) &&
-                (chapter != 11 || battle.Flags.Contains(764) == (route == 22)),"victory commits the route's own flags");
+            int Stock() => reward >= 3000 ? battle.World.Memory.Variable(reward) : battle.Rewards.GetValueOrDefault(reward);
+            int claims = 0;
+            foreach (var section in battle.CheckEvents())
+            {
+                int before = Stock();
+                bool pickup = battle.Events.PickupFlag(section,tile) == claim;
+                if (section.Title == "战斗胜利")
+                    Check(claims == 1 && battle.Flags.Contains(claim),$"S_{chapter} {tile} pays before victory");
+                Play(battle,section,1);
+                if (pickup)
+                {
+                    claims++;
+                    Check(Stock()-before == amount && battle.Flags.Contains(claim),$"S_{chapter} {tile} reward and claim flag");
+                }
+            }
+            Check(claims == 1 && battle.Outcome == BattleOutcome.Victory && battle.Flags.IsSupersetOf([claim,600+chapter]) &&
+                (chapter != 11 || battle.Flags.Contains(764) == (route == 22)),$"S_{chapter} {tile} route {route} victory");
         }
         var ongoing = Stage(directory,23);
         ongoing.Actor(0).Position = (21,9);

@@ -51,6 +51,8 @@ internal sealed record BattleStrategy(int Id, string Name, int Effect, int Side,
 {
     private static readonly string[] Effects = "攻击(火) 攻击(水) 攻击(地) 攻击(风) 攻击 吸收HP 吸收MP 能力下降 防御下降 反应下降 士气下降 能力上升 防御上升 反应上升 士气上升 混乱 中毒 麻痹 穷计 恢复HP 恢复MP 恢复状态 再次行动 气候变化 谜 兵法 全部上升 机动上升".Split();
     public string EffectName => Effects[Effect];
+    // Native cast-result category is FF for 八阵图 and C0 for the three weather spells.
+    public bool FocusTargetBeforeCast => Id != 38 && Id is not (>= 58 and <= 60);
 
     public static BattleStrategy[] Load(RecordTable strategies)
     {

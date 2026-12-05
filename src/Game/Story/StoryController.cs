@@ -165,7 +165,8 @@ public partial class GameShell
             switch (op.Code)
             {
                 case 0x12:
-                    answer = await ScriptChoice(op.Args[1],op.Text,false);
+                    answer = await scene.ChooseOption(op,() => ScriptChoice(op.Args[1],op.Text,false),
+                        warning => Dialog("提供仙果",warning,confirm:true));
                     break;
                 case 0x6a: case 0x0f:
                     gameOver = op.Code == 0x6a;
