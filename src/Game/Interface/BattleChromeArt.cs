@@ -140,6 +140,15 @@ internal sealed class BattleChromeArt
 
     public DialogLayout Layout(int id,bool decorate = true) => interfaceArt.Layout(id,decorate);
 
+    private readonly Dictionary<int,Texture2D?> equipmentIcons = [];
+    internal Texture2D? EquipmentIcon(OfficerRecords records,int item)
+    {
+        int icon = records.ItemIcon(item);
+        if (!equipmentIcons.TryGetValue(icon,out var texture))
+            equipmentIcons[icon] = texture = OriginalArt.Bitmap(records.ItemIcons.Read(2,101+icon*2),keyIndexZero:true);
+        return texture;
+    }
+
     private readonly Dictionary<int,Texture2D> sortieArt = [];
     public Texture2D SortieArt(OfficerRecords records,int id,int width,int height)
     {

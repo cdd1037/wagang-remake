@@ -26,6 +26,7 @@ public partial class GameShell
         reportLayer = new CanvasLayer();
         AddChild(reportLayer);
         fieldMaterial = new ShaderMaterial { Shader = GD.Load<Shader>("res://Game/Battle/FieldPanel.gdshader") };
+        InitHoverDetails();
         forecastPanel = FieldPanel(new(192,96),DrawForecast);
         forecastPanel.Name = "UnitReport";
         forecastPanel.Hide();
@@ -60,7 +61,7 @@ public partial class GameShell
         var officer = new OfficerReading(game.World,unit.Data.PersonId,unit);
         int side = unit.Data.Side;
         Text(8,4,officer.Name,side == 0 && unit.Acted ? 0x18 : 0x12,BattleChromeArt.FactionColorIndex(side));
-        Text(80,4,$"{OfficerData.ClassName(officer.ClassId)} Lv{unit.Level,2}");
+        Text(80,4,$"{OfficerData.ClassName(unit.Data.ClassId)} Lv{unit.Level,2}");
         DrawBar(24,0,unit.HP,unit.MaxHP,forecast?.HealthChange ?? 0);
         DrawBar(48,1,unit.MP,unit.MaxMP,forecast?.MagicChange ?? 0);
         if (forecast is {} action)
@@ -120,17 +121,17 @@ public partial class GameShell
         forecast = action;
         forecastSource = source;
         forecastPanel.Visible = hoveredUnit != null;
-        if (hoveredUnit == null) return;
         PositionForecast();
-        forecastPanel.GetChild<Control>(0).QueueRedraw();
+        if (hoveredUnit != null) forecastPanel.GetChild<Control>(0).QueueRedraw();
     }
 
     private void PositionForecast()
     {
-        if (hoveredUnit == null) return;
-        var bounds = board.UnitPanelBounds(hoveredUnit,forecastSource,2);
+        if (hoveredUnit is not {} unit) { hoverDetails.Hide(); return; }
+        var bounds = board.UnitPanelBounds(unit,forecastSource,2);
         forecastPanel.Position = board.GetGlobalTransform()*bounds.Position;
         forecastPanel.Scale = board.Scale;
+        PositionHoverDetails(unit);
     }
 
     private async Task ShowActionPreview(CampaignSession battle,BattleActor actor,

@@ -299,8 +299,7 @@ internal partial class OfficerWindow : Window
             var title = pageLayout.Text(titles[slot],names[slot]+"∶ "+(present ? records.ItemName(id) : "无"));
             if (present)
             {
-                int icon = records.ItemIcon(id);
-                pageLayout.Picture(1410+slot,Texture("item",icon,() => OriginalArt.Bitmap(records.ItemIcons.Read(2,101+2*icon),keyIndexZero:true)));
+                pageLayout.Picture(1410+slot,chrome.EquipmentIcon(records,id));
                 int level = officer.EquipmentLevel(slot);
                 if (slot < 2)
                 {
