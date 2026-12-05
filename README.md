@@ -1,27 +1,33 @@
 # 瓦岗山异闻录 · 重制
 
-Godot .NET 重制工程。安装 .NET 10 SDK，用 Godot 4.7.2 .NET 版打开 [`src/project.godot`](src/project.godot)，构建后按 F5。从命令行也可在仓库根目录执行 `dotnet build Wagang.sln`，再用 Godot .NET 运行 `godot --path src`。
+用 Godot .NET 和 C# 直接读取原版资源、规则表与剧本。玩家从序章进入落风麓之战，随后在战场、城镇和剧情之间推进战役。连续战役回归已覆盖前五战及第五战通往 `R_05` 的两条胜利路线。[实现进度与待办](docs/implementation.md)
 
-默认读取仓库根目录的 `game/`，并显示标题菜单。「开始游戏」从序章进入首战，「读取进度」打开存档列表。进入战场后可在「文件」菜单切换原版目录。开场演出和人物对白中按 Esc 可快进。命令行加 `-- --skip-opening` 可直接进入首战我军回合。点管毅查看移动范围，点目的格后在人物旁选择命令。右键或 Esc 返回上一层，在命令窗取消会恢复原位和朝向。自由选人时，右键武将查看情报，右键空地询问是否结束回合。友军、敌军依次行动。
+## 运行游戏
 
-[研究资料](analysis/README.md) 包括 Ghidra 标注、原版界面研究和参考仓库的历史对照。`game/` 由本机提供，`wagang-godot/` 是单独维护的参考仓库。
+准备 .NET 10 SDK、Godot 4.7.2 .NET 版和本机原版游戏目录。默认从仓库根目录的 `game/` 读取原版文件。在编辑器中打开 [project.godot](src/project.godot)，构建后按 F5。也可在仓库根目录运行：
+
+```powershell
+dotnet build Wagang.sln
+godot --path src
+```
+
+标题菜单的「新游戏」从序章开始，「读取进度」可恢复战役。战场「文件」菜单可切换原版目录。Windows 直接用 Media Foundation 播放原版 WMV。游戏目录里有同名 OGV 时优先播放 OGV。战役存档位于 Godot 用户目录的 `saves/`，轮换自动档位于 `saves/auto/`。当前读取第 14 版 `.wgb`，更早版本需新开战役。
+
+**首战操作**　点击管毅查看移动范围，再点目的格选择命令。右键或 Esc 返回上一层，在命令窗取消会恢复原位和朝向。自由选人时，右键武将查看情报，右键空地会询问是否结束我军回合。Esc 可快进剧情。开发时运行 `godot --path src -- --skip-opening` 可直达首战我军回合；验证序章选择、授枪和旗标继承需从标题开始。
+
+## 开发入口
+
+| 要做的事 | 文档 | 代码入口 |
+| --- | --- | --- |
+| 查覆盖范围、已知风险和待回放关卡 | [实现进度与待办](docs/implementation.md) | [核心回归](tests/) |
+| 修改移动、AI、策略、人物或装备 | [战斗规则与装备](docs/battle-rules.md) | [战场调度](src/Core/Rules/Battle/) · [战斗计算](src/Core/Rules/Combat/) |
+| 查击破、拾取、发奖和切场顺序 | [奖励、旗标与切场](docs/reward-events.md) | [剧本解释器](src/Core/Rules/Scripting/) · [战役状态](src/Core/Rules/Campaign/) |
+| 调整演出、界面或读档流程 | [游戏演出与战役流程](docs/presentation-and-campaign.md) | [游戏入口](src/Game/GameShell.cs) · [存档](src/Core/Rules/Persistence/) |
+| 运行核心或 Godot 回归 | [验证入口](docs/implementation.md#验证入口) | [测试参数分派](tests/Program.cs) |
+| 查原版函数、资源和历史对照 | [研究资料](analysis/README.md) | [原版数据解码](src/Core/Original/) |
 
 ## 实现原则
 
-- 以本地最新版原程序、资源和剧本为行为依据。战场、城镇和剧本演出默认忠实于玩家看到、听到和操作到的效果，包括素材、配色、布局、操作层级、音效和播放顺序。逆向结果用于解释这些效果，实现时可选用合适的 Godot 能力。例如，对白以字形、字重、换行、位置和可读性为准，字体绘制与窗口缩放可交给引擎。原版细节可查阅 [Ghidra 研究索引](analysis/ghidra/README.md)。
-- C# 直接处理原版数据，按场景解码并复用。原始文件留在用户选定的目录。普通 C# 类型管理数据与规则，Godot 负责窗口、输入、绘制和播放。
-- 原作有问题时可以修正。有更合理的现代方案时也可以采用，包括改善高 DPI 下的清晰度、文字可读性或操作体验。有意改变玩家可感知的表现或游戏规则时，在相关实现旁或[实现进度](docs/implementation.md)中记录原行为、改动和原因。
+以本机发行程序、素材和剧本为依据，优先还原玩家看到、听到和操作到的效果，包括行动顺序、界面层级和声音时机。C# 按场景解码并复用原版数据，Godot 负责窗口、输入、绘制和播放。原始文件保留在玩家选定的目录。
 
-## 工程与回归
-
-Windows 客户端通过系统的 Media Foundation 直接播放原版 WMV 过场，无需安装 FFmpeg 或预先转码。游戏目录中如有同名 OGV，客户端会优先播放该文件。[剧本演出](docs/presentation-and-campaign.md#剧本演出)
-
-[游戏入口](src/Game/GameShell.cs)连接主窗口和标题菜单。战场输入与回合推进在 [Battle](src/Game/Battle/)，城镇操作、商店与出阵在 [Town](src/Game/Town/)，剧情推进与播放在 [Story](src/Game/Story/)。标题、存档菜单和通用窗口在 [Interface](src/Game/Interface/)，媒体适配在 [Media](src/Game/Media/)。
-
-战役存档写入 Godot 用户目录的 `saves/`，轮换自动存档位于 `saves/auto/`。第 14 版 `.wgb` 可恢复战场和城镇，早期格式需新开战役。
-
-[Wagang.Core](src/Core/) 由游戏与回归程序共用。[Original](src/Core/Original/) 解码原版文件，每场战斗共用一份只读的 `data.wa` 记录表。[Rules](src/Core/Rules/) 按战场流程（Battle）、战斗计算（Combat）、剧本执行（Scripting）、战役（Campaign）和存档（Persistence）分组。[回归用例](tests/) 按相同职责排列。
-
-日常构建只编译游戏和核心库。需要回归时，从仓库根目录运行 `dotnet run --project tests/Wagang.Tests.csproj` 检查首战部署、单挑经验和开场状态。开发战斗规则时追加 `-- --combat` 即可单跑战斗计算。其他模块、完整回归和 Godot 演出的命令见[验证入口](docs/implementation.md#验证入口)。
-
-跨关入口按本地剧本的部署指令开放。核心回归已从落风麓首战推进到第五战两条胜利路线，接续 `R_05`。后续关卡的逐关验证、战斗规则与装备操作进度见[实现进度与待办](docs/implementation.md)。
+可以修正原作缺陷，也可以改善高 DPI 显示、文字和操作体验。有意改变可感知的表现或规则时，在相关实现旁或进度页记录原行为、改动和原因。[项目开发约定](AGENTS.md)

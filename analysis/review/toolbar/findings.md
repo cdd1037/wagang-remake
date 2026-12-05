@@ -1,6 +1,6 @@
 # 城镇、战场的菜单与工具栏
 
-比对对象为 `game/wagan.wa`（SHA-256 `d1c1a69c3feec6b32a753fce81701abfc33672a503e896e20dc2b861f46f3520`）及当前 `wagang-godot/game/src`。以下地址为 PE 虚拟地址。结论来自资源和静态反汇编，窗口样式的最终效果仍取决于运行时的 Windows 公共控件。
+发行引擎的菜单命令、工具栏和城镇动作按钮各有分派入口。下表依据资源、反汇编与参考仓库源码；最终窗口样式还取决于 Windows 公共控件。 [对照基线](../README.md#对照基线)
 
 ## 顶部菜单与工具栏
 
@@ -66,4 +66,3 @@ python analysis/review/toolbar/disasm.py 419e36:419e53 419e68:419ec4 419f22:419f
 python analysis/review/toolbar/disasm.py 4d1bf0:4d1c07 474ba7:474bd7 42b5f0:42b6b2
 python analysis/review/toolbar/xrefs.py 419f22 4759bc 419fe2
 ```
-

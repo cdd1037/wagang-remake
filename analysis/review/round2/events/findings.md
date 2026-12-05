@@ -1,6 +1,6 @@
 # 战斗剧情属性指令审计
 
-审计对象为本地 `game/wagan.wa`（SHA-256 `D1C1A69C3FEEC6B32A753FCE81701ABFC33672A503E896E20DC2B861F46F3520`）和 Godot 上游 `bb4237d1ecf651dbda1041c66223d6fd45e7ddae`。原版结论来自 PE32 反汇编与随游戏分发的 EEX，Godot 结果来自 4.7.2 headless 实测。
+参考仓库基线在隐藏单位 HP 归零时漏写 `EV[10]`，可改变 `S_41` 的退场段条件。隐藏状态来自受控样本；下表保留修正前的 Godot 4.7.2 无界面输出和原版静态对照。 [对照基线](../../README.md#对照基线)
 
 ## 0x38 把隐藏单位的战场 HP 降为 0 时漏发剧情信号
 
@@ -30,4 +30,3 @@ godot --headless --path wagang-godot/game --script "$review/launch.gd" -- "$revi
 ```
 
 证据见 [Godot 实测日志](godot-run.log)、[原版反汇编](original-disassembly.txt) 和 [本地原版 S_41 剧本摘录](S_41-excerpt.txt)。
-
