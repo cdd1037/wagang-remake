@@ -7,7 +7,7 @@ using Wagang.Rules;
 
 namespace Wagang.Game;
 
-public partial class Battlefield
+public partial class GameShell
 {
     private async Task<int[]?> ChooseSortie(SortiePlan plan,ScriptWorld world,int mapId)
     {
@@ -42,7 +42,7 @@ public partial class Battlefield
                 preview.CloseRequested += preview.Hide;
                 preview.WindowInput += ev => { if (ev.IsActionPressed("ui_cancel")) { preview.SetInputAsHandled(); preview.Hide(); } };
             }
-            preview.PopupCentered();
+            preview.PopupCenteredOnOwner();
         });
         var people = plan.Forced.Concat(plan.Optional).Distinct().ToDictionary(id => id,id => new OfficerReading(world,id));
         var sprites = people.ToDictionary(p => p.Key,p => board.OfficerSprite(p.Value));
@@ -108,7 +108,7 @@ public partial class Battlefield
                 HorizontalAlignment = HorizontalAlignment.Center,MouseFilter = MouseFilterEnum.Ignore };
             label.AddThemeColorOverride("font_color",Colors.White);
             label.AddThemeColorOverride("font_outline_color",Colors.Black);
-            label.AddThemeConstantOverride("outline_size",2);
+            label.AddThemeConstantOverride("outline_size",BattleChromeArt.OnePixelOutline);
             button.AddChild(label);
             if (candidate)
             {
@@ -152,7 +152,7 @@ public partial class Battlefield
         }
         RefreshSlots();
         Describe(people.Values.First());
-        window.PopupCentered();
+        window.PopupCenteredOnOwner();
         try { return await result.Task; }
         finally { window.Hide(); window.QueueFree(); }
     }

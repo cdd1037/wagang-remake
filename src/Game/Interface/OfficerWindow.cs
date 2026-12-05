@@ -122,7 +122,7 @@ internal partial class OfficerWindow : Window
         }
         pageLayout = null!;
         FillPage();
-        if (!Visible) PopupCentered();
+        if (!Visible) this.PopupCenteredOnOwner();
     }
 
     private void FillPage()
@@ -234,6 +234,7 @@ internal partial class OfficerWindow : Window
         {
             title.AddThemeColorOverride("font_color",title.GetThemeColor("disabled_text","OfficerEquipment"));
             title.AddThemeColorOverride("font_shadow_color",title.GetThemeColor("disabled_shadow","OfficerEquipment"));
+            title.AddThemeConstantOverride("shadow_outline_size",0);
             title.AddThemeConstantOverride("shadow_offset_x",1);
             title.AddThemeConstantOverride("shadow_offset_y",1);
         }

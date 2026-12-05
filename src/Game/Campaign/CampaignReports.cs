@@ -7,7 +7,7 @@ using Wagang.Rules;
 
 namespace Wagang.Game;
 
-public partial class Battlefield
+public partial class GameShell
 {
     private Task ShowHoldings()
     {
@@ -90,7 +90,7 @@ public partial class Battlefield
         if (storyScene != null)
             foreach (var entry in storyScene.History) entry.ApplyTo(entries);
         if (entries.Count == 0) { await Dialog("历史情报","目前无记录"); return; }
-        if (OfficerData.DialogPattern(dialogSkin) is not {} pattern)
+        if (interfaceArt!.Graphics.DialogPattern(dialogSkin) is not {} pattern)
         {
             await Dialog("历史情报","需要设置对话框花色");
             return;

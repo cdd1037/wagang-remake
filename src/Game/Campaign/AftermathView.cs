@@ -26,9 +26,9 @@ public partial class BattleBoard
     private readonly Dictionary<int,(Texture2D Texture,Vector2 Position)> portraits = [];
     private string place = "", title = "", caption = "";
     private float fade;
-    internal int TownAlignment { get; set; }
-    private int meterArrow, townActionX, captionClicks;
-    private bool readingCaption;
+    private int townAlignment, meterArrow, captionClicks;
+    private bool readingCaption, dimNextCaption;
+    private float captionShade;
     private Texture2D[] meterTiles = [];
     private HBoxContainer? townCommands;
     private byte[] figurePalette = [];
@@ -36,12 +36,14 @@ public partial class BattleBoard
 
     private int backgroundKind = -1, backgroundImage, storyMusic = 255;
     internal Action<int>? TownClicked { get; set; }
+    internal event Action<StoryHeaderContent?>? StoryHeaderChanged;
 
-    internal void BeginStoryView(string path,TownView? view,Func<int,int> face)
+    internal void BeginStoryView(string path,TownView? view,Func<int,int> face,int alignment)
     {
         storyGraphics = new(path);
         figurePalette = storyGraphics.FigurePalette();
         meterTiles = new[]{0,0x40,0xc0}.Select(at => AtlasTile(battleAtlas,figurePalette,at,8)).ToArray();
+        townAlignment = alignment;
         townCommands = GetNode<HBoxContainer>("%TownCommandRow");
         fade = 1;
         presenting = true;
@@ -49,6 +51,8 @@ public partial class BattleBoard
         {
             if (view.BackgroundKind >= 0) SetStoryBackground(view.BackgroundKind,view.Image);
             title = view.Title; place = view.Place; caption = view.Caption;
+            dimNextCaption = backgroundKind == 1 && caption.Length == 0;
+            captionShade = caption.Length == 0 ? 0 : 0.72f;
             fade = view.Dark ? 1 : 0;
             foreach (var f in view.Figures) figures[f.Person] = new(f.Sprite,f.X,f.Y,f.Facing,f.Pose);
             foreach (var p in view.Portraits)
@@ -56,6 +60,7 @@ public partial class BattleBoard
             storyMusic = view.Music;
             PlayMusic(storyMusic);
         }
+        UpdateStoryHeader();
         QueueRedraw();
     }
 
@@ -68,7 +73,10 @@ public partial class BattleBoard
         townCommands?.Hide();
         townCommands = null;
         meterArrow = 0;
+        dimNextCaption = false;
+        captionShade = 0;
         storyGraphics = null;
+        StoryHeaderChanged?.Invoke(null);
         storyBackground = null;
         storyGrid = null;
         title = place = caption = "";
@@ -89,39 +97,26 @@ public partial class BattleBoard
     private void SetStoryBackground(int kind,int img)
     {
         int entry = img + (kind switch { 0 => 0, 1 => 114, 2 => 40, _ => throw new System.IO.InvalidDataException("据点背景类型无效。") });
-        using var image = Image.CreateFromData(640,400,false,Image.Format.Rgb8,storyGraphics!.Background(entry));
+        using var image = Image.CreateFromData(StoryGraphics.Width,StoryGraphics.Height,false,Image.Format.Rgb8,storyGraphics!.Background(entry));
         storyBackground = ImageTexture.CreateFromImage(image);
         storyGrid = kind == 2 ? storyGraphics.Grid(img) : null;
         backgroundKind = kind;
         backgroundImage = img;
     }
 
-    private (float Scale,Vector2 Origin) StoryCanvas()
-    {
-        var view = VisibleField;
-        float scale = Math.Min(view.Size.X/640,view.Size.Y/440);
-        return (scale,(view.GetCenter()-new Vector2(320,180)*scale).Round());
-    }
-
     private static Vector2 FigurePosition(Figure f) => new(8*(f.X-f.Y)+312,4*(f.X+f.Y)-256);
 
-    internal Rect2 MessageField()
-    {
-        if (storyGraphics == null) return new Rect2(GlobalPosition+VisibleField.Position,VisibleField.Size);
-        var (scale,origin) = StoryCanvas();
-        return new Rect2(GlobalPosition+origin,new Vector2(640,400)*scale);
-    }
+    internal Rect2 MessageField() => GetGlobalTransform()*VisibleField;
 
     internal (Vector2 Position,int? Facing)? SpeakerPosition(int person)
     {
         if (storyGraphics != null)
         {
-            var (scale,origin) = StoryCanvas();
             if (figures.TryGetValue(person,out var f) && f.Pose != 18)
-                return (GlobalPosition+origin+FigurePosition(f)*scale,f.Facing);
+                return (GetGlobalTransform()*FigurePosition(f),f.Facing);
             return null;
         }
-        return session?.ScriptActor(person) is {} actor ? (GlobalPosition+Pixel(actor.Position)+TileSize/2,null) : null;
+        return session?.ScriptActor(person) is {} actor ? (GetGlobalTransform()*(Pixel(actor.Position)+TileSize/2),null) : null;
     }
 
     private bool HandleTownClick(InputEvent input)
@@ -130,22 +125,35 @@ public partial class BattleBoard
         if (input is not InputEventMouseButton { Pressed:true } click) return true;
         if (click.ButtonIndex is MouseButton.Left or MouseButton.Right && AdvanceNarration()) return true;
         if (click.ButtonIndex != MouseButton.Left) return true;
-        var (scale,origin) = StoryCanvas();
-        if (scale <= 0 || TownClicked == null) return true;
-        var pos = (click.Position-origin)/scale;
-        if (!new Rect2(0,0,640,400).HasPoint(pos)) return true;
-        foreach (var (id,f) in figures.OrderByDescending(p => p.Value.X+p.Value.Y).ThenByDescending(p => p.Value.Y))
-            if (f.Pose != 18 && new Rect2(FigurePosition(f),new(48,64)).Grow(-4).HasPoint(pos))
-            {
-                TownClicked(id);
-                break;
-            }
+        if (TownClicked != null && TownFigureAt(click.Position) is int person) TownClicked(person);
         return true;
+    }
+
+    internal int? TownFigureAt(Vector2 boardPosition)
+    {
+        if (backgroundKind != 2) return null;
+        var pos = boardPosition.Floor();
+        if (!new Rect2(Vector2.Zero,GameLayout.StorySize).HasPoint(pos)) return null;
+
+        // Last painted wins, including ties. The native hit box includes both far edges.
+        int? hit = null;
+        (int Depth,int Y) top = (int.MinValue,int.MinValue);
+        foreach (var (id,f) in figures)
+        {
+            if (f.Pose == 18 || (id & 0x3000) == 0x3000) continue;
+            var delta = pos-FigurePosition(f);
+            if (delta.X < 0 || delta.X > 48 || delta.Y < 0 || delta.Y > 64) continue;
+            var order = (f.X+f.Y,f.Y);
+            if (order.CompareTo(top) < 0) continue;
+            top = order;
+            hit = id;
+        }
+        return hit;
     }
 
     internal void ShowTownCommands(bool visible,bool canSortie,IReadOnlySet<int> flags)
     {
-        townActionX = 590;
+        int townActionX = 590;
         foreach (var (name,flag) in new[]{ ("卖出",0xf3),("买进",0xf2),("装备",0xf1) })
         {
             var button = townCommands!.GetNode<Button>(name);
@@ -155,15 +163,7 @@ public partial class BattleBoard
         townCommands!.ResetSize();
         townCommands.GetNode<Button>("%TownSortie").Disabled = !canSortie;
         townCommands.Visible = visible;
-        LayoutSortie();
-    }
-
-    private void LayoutSortie()
-    {
-        if (townCommands?.Visible != true) return;
-        var (scale,origin) = StoryCanvas();
-        townCommands.Position = (origin+new Vector2(townActionX,350)*scale).Round();
-        townCommands.Scale = Vector2.One*scale;
+        townCommands.Position = new(townActionX,350);
     }
 
     internal bool AdvanceNarration()
@@ -176,6 +176,15 @@ public partial class BattleBoard
 
     internal async Task ShowNarration(EexInstruction op,Func<bool> fast,int speed,bool manual)
     {
+        if (dimNextCaption)
+        {
+            dimNextCaption = false;
+            for (int step = 1; step <= 5; step++)
+            {
+                captionShade = 0.72f*step/5;
+                if (!fast()) await Hold(0.1);
+            }
+        }
         bool Flag(int index) => op.Args[index] is not (0 or 0xffff);
         if (!Flag(1) || Flag(2) && caption.Count(c => c == '\n') >= 2) caption = "";
         else if (Flag(2)) caption += "\n";
@@ -204,18 +213,23 @@ public partial class BattleBoard
 
     internal async Task ShowAlignment(int value,int mode,Func<bool> fast)
     {
-        int start = TownAlignment;
+        int start = townAlignment;
         if (mode != 0)
             for (int i=1;i<=5 && !fast();i++)
             {
-                TownAlignment = start+(value-start)*i/5;
+                townAlignment = start+(value-start)*i/5;
                 meterArrow = i%2 == 0 ? 0 : mode == 2 ? -1 : 1;
+                UpdateStoryHeader();
                 await Hold(0.15);
             }
-        TownAlignment = value;
+        townAlignment = value;
         meterArrow = 0;
+        UpdateStoryHeader();
         QueueRedraw();
     }
+
+    private void UpdateStoryHeader() =>
+        StoryHeaderChanged?.Invoke(new StoryHeaderContent(title,place,townAlignment,meterArrow,meterTiles));
 
     private Texture2D FigureSheet(Figure f,bool back)
     {
@@ -230,10 +244,6 @@ public partial class BattleBoard
     {
         var view = VisibleField;
         DrawRect(view,Colors.Black);
-        var (scale,origin) = StoryCanvas();
-        if (scale <= 0) return;
-        void Canvas() => DrawSetTransform(origin,0,Vector2.One*scale);
-        Canvas();
         if (storyBackground != null) DrawTexture(storyBackground,Vector2.Zero);
         foreach (var f in figures.Values.OrderBy(f => f.X+f.Y).ThenBy(f => f.Y))
         {
@@ -242,38 +252,31 @@ public partial class BattleBoard
             bool back = f.Facing is 0 or 3, mirror = f.Facing is 1 or 3;
             var position = FigurePosition(f);
             var rect = new Rect2(position,new Vector2(48,64));
-            var clipped = rect.Intersection(new Rect2(0,0,640,400));
+            var clipped = rect.Intersection(new Rect2(Vector2.Zero,GameLayout.StorySize));
             if (!clipped.HasArea()) continue;
             var source = clipped.Position-position;
             if (mirror) source.X = 48-source.X-clipped.Size.X;
             var start = clipped.Position + new Vector2(mirror ? clipped.Size.X : 0,0);
-            DrawSetTransform(origin+start*scale,0,new Vector2(mirror ? -scale : scale,scale));
+            DrawSetTransform(start,0,new Vector2(mirror ? -1 : 1,1));
             DrawTextureRectRegion(FigureSheet(f,back),new Rect2(Vector2.Zero,clipped.Size),
                 new Rect2(source+new Vector2(0,frame*64),clipped.Size));
         }
-        Canvas();
+        DrawSetTransform(Vector2.Zero);
         foreach (var (id,p) in portraits)
             DrawTexture(p.Texture,p.Position,new Color(1,1,1,id == fadingPortrait ? portraitAlpha : 1));
         var font = ThemeDB.FallbackFont;
-        DrawString(font,new Vector2(8,-24),title,HorizontalAlignment.Left,320,15);
-        DrawString(font,new Vector2(8,-5),place,HorizontalAlignment.Left,320,15);
-        int fill = Math.Clamp(TownAlignment*2,1,200);
-        DrawTextureRect(meterTiles[TownAlignment < 16 ? 1 : 0],new Rect2(342,-15,fill,8),true);
-        if (fill < 200) DrawTextureRect(meterTiles[TownAlignment < 85 ? 2 : 1],new Rect2(342+fill,-15,200-fill,8),true);
-        if (meterArrow != 0) DrawString(font,new(545,-6),meterArrow > 0 ? "▲" : "▼",fontSize:12);
+        if (captionShade > 0) DrawRect(new Rect2(0,320,640,80),new Color(0,0,0,captionShade));
         if (caption.Length != 0)
         {
-            if (backgroundKind == 1) DrawRect(new Rect2(0,320,640,80),new Color(0,0,0,0.27f));
             int y = 328;
             foreach (string line in caption.Split('\n'))
             {
                 if (y >= 400) break;
-                DrawString(font,new Vector2(64,y+font.GetAscent(18)),line,width:576,fontSize:18);
+                DrawString(font,new Vector2(64,y+font.GetAscent(16)),line,width:576,fontSize:16);
                 y += 24;
             }
         }
-        if (fade > 0) DrawRect(new Rect2(0,0,640,400),new Color(0,0,0,fade));
-        DrawSetTransform(Vector2.Zero);
+        if (fade > 0) DrawRect(new Rect2(Vector2.Zero,GameLayout.StorySize),new Color(0,0,0,fade));
     }
 
     internal async Task WalkFigures(IReadOnlyList<EexInstruction> moves,Func<bool> fast)
@@ -336,8 +339,14 @@ public partial class BattleBoard
         {
             case 0x27:
                 SetStoryBackground(a[0],a[1+a[0]]);
-                if (a[0] == 1) portraits.Clear();
+                captionShade = 0;
+                if (a[0] == 1)
+                {
+                    portraits.Clear();
+                    dimNextCaption = true;
+                }
                 place = caption = "";
+                UpdateStoryHeader();
                 break;
             case 0x30:
                 if (figures.ContainsKey(a[0]) || figures.Count >= 128) break;
@@ -376,8 +385,14 @@ public partial class BattleBoard
                 if (portraits.ContainsKey(a[0])) await FadePortrait(a[0],16,false,fast);
                 portraits.Remove(a[0]);
                 break;
-            case 0x17: place = op.Text.Split("\n&",2)[0]; break;
-            case 0x18: title = op.Text; break;
+            case 0x17:
+                place = op.Text.Split("\n&",2)[0];
+                UpdateStoryHeader();
+                break;
+            case 0x18:
+                title = op.Text;
+                UpdateStoryHeader();
+                break;
             case 0x24: storyMusic = a[0]; PlayMusic(storyMusic); break;
             case 0x23: ScriptSound(a[0],a[1]); break;
             case 0x09:

@@ -7,7 +7,7 @@ using Wagang.Rules;
 
 namespace Wagang.Game;
 
-public partial class Battlefield
+public partial class GameShell
 {
     private Task ShowOverflowShop(ScriptWorld world,StoredItem piece) => ShowTownShop(world.OpenOverflowShop(piece));
 
@@ -57,7 +57,7 @@ public partial class Battlefield
         body.AddChild(close);
         close.Pressed += Close;
         refreshEquipment();
-        window.PopupCentered();
+        window.PopupCenteredOnOwner();
         try { await done.Task; }
         finally { window.Hide(); window.QueueFree(); }
         if (receipt != null) await Dialog("卖出",receipt);
@@ -151,7 +151,7 @@ public partial class Battlefield
     {
         var world = shop.World;
         var bag = world.Inventory;
-        var people = new OptionButton { Visible = shop.Buying,SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        var people = new DialogComboBox { Visible = shop.Buying,SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         if (shop.Buying)
         {
             foreach (int id in world.EquipmentParty())

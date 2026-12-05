@@ -6,7 +6,7 @@ using Cell = (int X, int Y);
 
 namespace Wagang.Game;
 
-public partial class Battlefield
+public partial class GameShell
 {
     public override void _UnhandledInput(InputEvent input)
     {

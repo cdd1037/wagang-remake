@@ -27,7 +27,7 @@ public partial class BattleBoard
     }
     internal bool SoundEffectsEnabled => soundEnabled;
 
-    private void BindSound(string directory, bool enabled)
+    internal void BindSound(string directory, bool enabled)
     {
         soundDirectory = directory;
         soundEnabled = enabled;

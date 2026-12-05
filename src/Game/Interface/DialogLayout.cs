@@ -159,24 +159,13 @@ internal partial class DialogLayout : Control
         window.AddChild(panel);
         panel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         panel.AddChild(this);
-        var parent = window.GetParent().GetWindow();
-        FitWindow(window,Mathf.Max(1, OS.GetName() == "Windows" ? DisplayServer.ScreenGetDpi(parent.CurrentScreen)/96f :
-            DisplayServer.ScreenGetScale(parent.CurrentScreen)),parent.CurrentScreen);
-    }
-
-    internal static void FitWindow(Window window,float dpi,int? screen = null)
-    {
-        Vector2 size = window.ContentScaleSize;
-        var work = DisplayServer.ScreenGetUsableRect(screen ?? window.CurrentScreen).Size;
-        float scale = Mathf.Min(dpi, Mathf.Min((work.X-12)/size.X,(work.Y-40)/size.Y));
-        var target = (Vector2I)(size*Mathf.Max(0.1f,scale)).Round();
-        if (window.Size != target) window.Size = target;
+        window.FollowOwnerScale(center: true);
     }
 
     [DllImport("user32.dll",ExactSpelling = true)]
     private static extern uint GetSysColor(int index);
 
-    private static Color SystemColor(int index,Color fallback)
+    internal static Color SystemColor(int index,Color fallback)
     {
         if (!OperatingSystem.IsWindows()) return fallback;
         uint rgb = GetSysColor(index);
@@ -256,7 +245,7 @@ internal partial class DialogLayout : Control
         };
     }
 
-    internal static Theme PaperTheme(OfficerRecords records,int skin)
+    internal static Theme PaperTheme(StoryGraphics graphics,int skin)
     {
         var theme = new Theme { DefaultFontSize = 12, DefaultFont = new SystemFont {
             FontNames = ["Microsoft YaHei","微软雅黑","Noto Sans CJK SC"] } };
@@ -266,12 +255,12 @@ internal partial class DialogLayout : Control
         theme.SetColor("selection_text","OfficerEquipment",SystemColor(14,Colors.White));
         theme.SetColor("disabled_text","OfficerEquipment",SystemColor(16,Colors.Gray));
         theme.SetColor("disabled_shadow","OfficerEquipment",SystemColor(20,Colors.White));
-        if (records.DialogPattern(skin,[(byte)selection.R8,(byte)selection.G8,(byte)selection.B8]) is {} selectedPattern)
+        if (graphics.DialogPattern(skin,[(byte)selection.R8,(byte)selection.G8,(byte)selection.B8]) is {} selectedPattern)
         {
             using var image = Image.CreateFromData(48,48,false,Image.Format.Rgb8,selectedPattern);
             theme.SetIcon("selection_pattern","OfficerEquipment",ImageTexture.CreateFromImage(image));
         }
-        if (records.DialogPattern(skin) is {} pattern)
+        if (graphics.DialogPattern(skin) is {} pattern)
         {
             using var image = Image.CreateFromData(48,48,false,Image.Format.L8,pattern);
             surface = new StyleBoxTexture { Texture = ImageTexture.CreateFromImage(image),
@@ -360,6 +349,7 @@ internal partial class DialogLayout : Control
         theme.SetColor("font_color","PopupMenu",SystemColor(7,Colors.Black));
         theme.SetColor("font_hover_color","PopupMenu",selectedText);
         theme.SetColor("font_disabled_color","PopupMenu",Colors.Gray);
+        DialogComboBox.Style(theme,selection,selectedText);
         theme.SetStylebox("title_button_normal","Tree",raised);
         theme.SetStylebox("title_button_hover","Tree",hot);
         theme.SetStylebox("title_button_pressed","Tree",down);

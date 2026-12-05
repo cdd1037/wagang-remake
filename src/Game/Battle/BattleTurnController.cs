@@ -8,7 +8,7 @@ using Wagang.Rules;
 
 namespace Wagang.Game;
 
-public partial class Battlefield
+public partial class GameShell
 {
     private async Task FinishActionEffects(bool endingBattle = false)
     {
@@ -36,11 +36,27 @@ public partial class Battlefield
     private async Task EndOrRestart()
     {
         if (game == null) return;
-        if (game.CanEnterBattle) { await Load(directory,false,entering:true); return; }
-        if (game.CanContinueStory) { await ContinueStory(); return; }
+        if (game.CanEnterBattle) { await LoadBattle(directory,entering:true); return; }
+        if (game.CanContinueStory)
+        {
+            if (await ContinueStory() == StoryExit.Title) await OpenTitle(directory);
+            return;
+        }
         if (game.Stopped) { await OpenTitle(directory); return; }
         if (game.Input != PlayerInput.SelectUnit) return;
         if (await Dialog("结束回合", "结束所有部队的命令吗？", true)) await PlayPhases();
+    }
+
+    private async Task StartActionPhase(BattleSession battle,bool skipBanner = false)
+    {
+        if (!battle.StartsActionPhase) return;
+        void ResetActions()
+        {
+            battle.World.ResetPhaseActionFlags();
+            miniature.QueueRedraw();
+        }
+        if (skipBanner) ResetActions();
+        else await board.ShowPhaseBanner(battle.Phase,ResetActions);
     }
 
     private async Task PlayPhases()
@@ -56,19 +72,20 @@ public partial class Battlefield
                     await Dialog("自动存档失败",e.Message);
                 }
             }
-            game.AdvancePhase();
+            game.AdvancePhase(deferActionReset:true);
             Refresh();
-            await board.ShowPhaseBanner(game.Phase);
+            await StartActionPhase(game);
             await ResolveEvents();
             foreach (var change in game.StartPhaseEffects())
             {
-                if (!board.CellVisible(change.Actor.Position)) FocusCell(change.Actor.Position);
                 if (change.Effect == PhaseEffect.Assassination)
-                {
-                    await board.ShowScriptDamage(change.Actor,change.Value);
                     await messages.Talk($"{change.Actor.Data.Name}被暗杀了！！",true,1,SkipCaption,isNotice:true);
+                else
+                {
+                    if (change.Effect is PhaseEffect.StatusRecovery or PhaseEffect.Mingjing or PhaseEffect.BuffExpired ||
+                        !board.CellVisible(change.Actor.Position)) FocusCell(change.Actor.Position);
+                    await board.ShowPhaseChange(change);
                 }
-                else await board.ShowPhaseChange(change);
             }
             if (game.Stopped) break;
             if (game.Phase == OpeningPhase.Player)
@@ -120,7 +137,7 @@ public partial class Battlefield
     private async Task PresentCast(BattleActor caster, BattleActor target, StrategyCast cast)
     {
         FocusCell(caster.Position);
-        IReadOnlyList<GrowthChange> growth;
+        CombatReading beforeAward;
         async Task ChangeWeather(int kind)
         {
             await board.ShowWeatherTransition(GetNode<TextureRect>("%Weather"),kind);
@@ -131,10 +148,11 @@ public partial class Battlefield
         finally
         {
             castingWeather = null;
-            growth = game!.FinishCast(cast);
+            beforeAward = caster.Reading;
+            game!.FinishCast(cast);
             if (cast.Weather.HasValue) UpdateWeather();
         }
-        await board.ShowGrowth(cast.Second != null ? growth.Skip(cast.First.ArmorGrowth.Count).ToArray() : growth,target);
+        await board.ShowGrowthReports(caster,beforeAward,caster.Reading);
     }
 
     private Task PresentStrikes(IReadOnlyList<CombatHit> hits, SpecialAttack? special = null,HammerBarrage? barrage = null)

@@ -9,7 +9,7 @@ using Cell = (int X, int Y);
 
 namespace Wagang.Game;
 
-public partial class Battlefield
+public partial class GameShell
 {
     private Button skillButton = null!;
     private Button siegeButton = null!;
@@ -20,6 +20,8 @@ public partial class Battlefield
     private VBoxContainer commandRows = null!;
     private NativeResources? itemIcons;
     private NativeResources? spellIcons;
+    private readonly (Texture2D? Icon, Texture2D? Mask)[] commandIcons = new (Texture2D?,Texture2D?)[5];
+    private readonly SystemFont commandFont = new() { FontNames = ["Microsoft YaHei","微软雅黑","Noto Sans CJK SC"], FontWeight = 400 };
 
     private void InitCommandButtons()
     {
@@ -43,23 +45,22 @@ public partial class Battlefield
         strategyButton = Insert("Strategy","策略",3,() => PickCommand(BattleCommandKind.Strategy));
         giveButton = Insert("Give","交给",4,() => PickCommand(BattleCommandKind.Handover));
         itemButton = Insert("Item","道具",5,() => PickCommand(BattleCommandKind.Item));
+        int[] iconByRow = [0,0,0,1,4,2,3];
         foreach (var button in bar.GetChildren().OfType<Button>().Where(b => b.Visible))
         {
+            string caption = button.Text;
+            int iconIndex = iconByRow[button.GetIndex()];
+            button.AccessibilityName = caption;
+            button.Text = "";
             button.CustomMinimumSize = new Vector2(96,30);
-            button.AddThemeFontSizeOverride("font_size",12);
-            button.AddThemeConstantOverride("h_separation",6);
+            button.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
             button.AddThemeStyleboxOverride("normal",CommandButtonStyle(false));
             button.AddThemeStyleboxOverride("hover",CommandButtonStyle(false));
             var pressed = CommandButtonStyle(true);
             button.AddThemeStyleboxOverride("pressed",pressed);
             button.AddThemeStyleboxOverride("hover_pressed",pressed);
             button.AddThemeStyleboxOverride("disabled",CommandButtonStyle(false));
-            button.AddThemeColorOverride("font_color",Colors.Black);
-            button.AddThemeColorOverride("font_hover_color",Colors.Black);
-            button.AddThemeColorOverride("font_pressed_color",Colors.Black);
-            button.AddThemeColorOverride("font_focus_color",Colors.Black);
-            button.AddThemeColorOverride("font_disabled_color",new Color("777777"));
-            button.AddThemeColorOverride("icon_disabled_color",new Color(0.55f,0.55f,0.55f,0.55f));
+            button.Draw += () => DrawCommandContent(button,caption,iconIndex);
             button.GuiInput += ev =>
             {
                 if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right })
@@ -79,9 +80,37 @@ public partial class Battlefield
                     commandRows.GetChildren().OfType<Button>().FirstOrDefault(b => b.Visible && !b.Disabled)?.GrabFocus();
             }).CallDeferred();
         };
-        scroll.GetHScrollBar().ValueChanged += _ => PositionCommandPanel();
-        scroll.GetVScrollBar().ValueChanged += _ => PositionCommandPanel();
-        scroll.Resized += PositionCommandPanel;
+    }
+
+    private void DrawCommandContent(Button button,string caption,int iconIndex)
+    {
+        var ink = button.Disabled ? DialogLayout.SystemColor(16,new Color("a0a0a0")) : DialogLayout.SystemColor(8,Colors.Black);
+        var highlight = DialogLayout.SystemColor(20,Colors.White);
+        var offset = button.GetDrawMode() is BaseButton.DrawMode.Pressed or BaseButton.DrawMode.HoverPressed
+            ? Vector2.One : Vector2.Zero;
+        var (icon,mask) = commandIcons[iconIndex];
+        var texture = button.Disabled ? mask : icon;
+        if (texture != null)
+        {
+            // 0x472403 insets both icons by the vertical gap plus one pixel.
+            float gap = MathF.Floor((button.Size.Y-texture.GetHeight())/2);
+            var left = offset + new Vector2(gap+1,gap);
+            var right = offset + new Vector2(button.Size.X-gap-1-texture.GetWidth(),gap);
+            if (button.Disabled)
+            {
+                button.DrawTexture(texture,left+Vector2.One,highlight);
+                button.DrawTexture(texture,right+Vector2.One,highlight);
+            }
+            var tint = button.Disabled ? ink : Colors.White;
+            button.DrawTexture(texture,left,tint);
+            button.DrawTexture(texture,right,tint);
+        }
+        // 0x471411 uses 9 pt at 96 DPI and centers in the full client rectangle.
+        const int size = 12;
+        var baseline = offset + new Vector2(0,MathF.Floor((button.Size.Y-commandFont.GetHeight(size))/2 + commandFont.GetAscent(size)));
+        if (button.Disabled || dialogSkin == 1)
+            button.DrawString(commandFont,baseline+Vector2.One,caption,HorizontalAlignment.Center,button.Size.X,size,highlight);
+        button.DrawString(commandFont,baseline,caption,HorizontalAlignment.Center,button.Size.X,size,ink);
     }
 
     private static StyleBoxFlat CommandButtonStyle(bool pressed)
@@ -100,14 +129,13 @@ public partial class Battlefield
     private void PositionCommandPanel()
     {
         if (!commandPanel.Visible || game?.Selected is not {} actor) return;
-        var bounds = scroll.GetGlobalRect();
+        var bounds = viewport.DrawableBounds;
         var size = bounds.Size;
-        if (scroll.GetVScrollBar().Visible) size.X -= scroll.GetVScrollBar().Size.X;
-        if (scroll.GetHScrollBar().Visible) size.Y -= scroll.GetHScrollBar().Size.Y;
-        var tile = board.GlobalPosition + new Vector2(actor.Position.X*48,actor.Position.Y*48) - bounds.Position;
+        var tile = board.GetGlobalTransform()*new Vector2(actor.Position.X*48,actor.Position.Y*48) - bounds.Position;
         var panel = commandPanel.Size;
-        float x = tile.X < MathF.Floor(size.X/2) ? tile.X + 64 : tile.X - panel.X - 16;
-        float y = tile.Y - MathF.Truncate((panel.Y-48)/2);
+        float tileSize = 48*board.Scale.X;
+        float x = tile.X < MathF.Floor(size.X/2) ? tile.X + tileSize + 16 : tile.X - panel.X - 16;
+        float y = tile.Y - MathF.Truncate((panel.Y-tileSize)/2);
         commandPanel.GlobalPosition = bounds.Position + new Vector2(
             Math.Clamp(x,0,Math.Max(0,size.X-panel.X)), Math.Clamp(y,0,Math.Max(0,size.Y-panel.Y)));
     }
@@ -117,10 +145,21 @@ public partial class Battlefield
         var icons = new NativeResources(OriginalFiles.Resolve(path,"Cmdicon.dll"));
         itemIcons = new NativeResources(OriginalFiles.Resolve(path,"Itemicon.dll"));
         spellIcons = new NativeResources(OriginalFiles.Resolve(path,"Mgcicon.dll"));
-        var atlas = Enumerable.Range(100,5).Select(id => OriginalArt.Bitmap(icons.Read(2,id),keyIndexZero:true)).ToArray();
-        int[] indices = [0,0,0,1,4,2,3];
-        for (int i=0;i<indices.Length;i++)
-            commandRows.GetChild<Button>(i).Icon = atlas[indices[i]];
+        for (int i=0;i<commandIcons.Length;i++)
+        {
+            var icon = OriginalArt.Bitmap(icons.Read(2,100+i),keyIndexZero:true);
+            if (icon == null)
+            {
+                commandIcons[i] = default;
+                continue;
+            }
+            using var mask = icon.GetImage();
+            for (int y=0;y<mask.GetHeight();y++)
+            for (int x=0;x<mask.GetWidth();x++)
+                mask.SetPixel(x,y,new Color(1,1,1,mask.GetPixel(x,y).A));
+            commandIcons[i] = (icon,ImageTexture.CreateFromImage(mask));
+        }
+        foreach (var button in commandRows.GetChildren().OfType<Button>()) button.QueueRedraw();
     }
 
     private void RefreshCommandButtons()
@@ -258,7 +297,7 @@ public partial class Battlefield
             }
             else if (item.GetMetadata(1).AsBool()) answer.TrySetResult(id);
         });
-        picker.PopupCentered();
+        picker.PopupCenteredOnOwner();
         list.GrabFocus();
         int? picked = await answer.Task;
         picker.Hide();

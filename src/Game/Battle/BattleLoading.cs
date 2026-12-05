@@ -1,0 +1,95 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Wagang.Original;
+using Wagang.Rules;
+
+namespace Wagang.Game;
+
+public partial class GameShell
+{
+    private void BindBattle(string path,BattleSession next,bool resetSpeakers)
+    {
+        var options = LoadDisplayOptions();
+        BindInterface(path,options);
+        board.Bind(next, MovementSprites.Open(path), path, options.MoveSpeed, options.Sound);
+        game = next;
+        board.LevelReport = ShowLevelGain;
+        board.EquipmentNotice = text => messages.Talk(text,true,1,SkipCaption,isNotice:true);
+        pickingSiege = false;
+        officerWindow?.Hide();
+        officerWindow?.QueueFree();
+        officerWindow = null;
+        officerRecords = null;
+        dialogueFaces.Clear();
+        board.BindMusic(path,options.Music,next.Music);
+        BindCommandArt(path);
+        BindChrome(next);
+        var marks = new NativeResources(OriginalFiles.Resolve(path,"mark.wa"));
+        messages.BindPortraitArt(marks,chromeArt!,resetSpeakers);
+    }
+
+    private async Task LoadBattle(string path,BattleSession? restored = null,bool entering = false)
+    {
+        var previous = game;
+        try
+        {
+            var next = entering ? await previous!.EnterBattle(path,plan => ChooseSortie(plan,previous.World,previous.Aftermath.NextFile!.Value/2)) :
+                restored ?? new BattleSession(path,OpenSystemRecord());
+            if (next == null) return;
+            next.SystemFile ??= entering ? previous!.SystemFile : OpenSystemRecord();
+            BindBattle(path,next,resetSpeakers:!entering);
+            EnterBattleView();
+            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            if (restored == null || entering) await PlayBattleIntroduction(next);
+            if (restored == null && !next.Stopped && next.Phase == OpeningPhase.Player && !next.Actors.Any(actor => actor.Available))
+                await PlayPhases();
+            else FocusAvailableUnit(next);
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+        {
+            if (entering && previous != null) await LoadBattle(path,previous);
+            else
+            {
+                game = null;
+                ShowView(GameView.Title);
+            }
+            GD.PushError(e.Message);
+            await Dialog("读取原版战场失败",e.Message);
+        }
+        Refresh();
+    }
+
+    private void EnterBattleView()
+    {
+        var map = game!.Map;
+        using var image = Image.CreateFromData(map.Columns*BattleMap.TileSize,map.Rows*BattleMap.TileSize,
+            false,Image.Format.Rgb8,map.RenderRgb());
+        viewport.MapTexture = ImageTexture.CreateFromImage(image);
+        ShowView(GameView.Battle, maximize: autoMaximize);
+        if (autoMinimap) Callable.From(() =>
+        {
+            if (currentView == GameView.Battle) OpenMinimap();
+        }).CallDeferred();
+    }
+
+    private async Task PlayBattleIntroduction(BattleSession battle)
+    {
+        FocusCell(battle.Actor(battle.Opening.FocusId).Position);
+        playingOpening = true;
+        skipOpening = OS.GetCmdlineUserArgs().Contains("--skip-opening");
+        try
+        {
+            await PlayScene(battle.Events.Introduction);
+            await StartActionPhase(battle,skipOpening);
+            await ResolveEvents();
+        }
+        finally
+        {
+            playingOpening = skipOpening = false;
+            board.FinishOpening();
+        }
+    }
+}

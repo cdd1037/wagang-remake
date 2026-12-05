@@ -9,7 +9,7 @@ using Wagang.Rules;
 
 namespace Wagang.Game;
 
-public partial class Battlefield
+public partial class GameShell
 {
     private const string SettingsFile = "user://settings.cfg";
     private const string SaveFolder = "user://battles";
@@ -39,6 +39,9 @@ public partial class Battlefield
         BuildMenu("文件", [102,101,0,112,0,PickDirectory]);
         BuildMenu("功能", [107,110,109]);
         BuildMenu("情报", [105,40147,40150,40151,106,108,0,40073]);
+        var storyHeader = GetNode<StoryHeader>("%StoryHeader");
+        storyHeader.BindActions(GetNode<Control>("%TownActions"));
+        board.StoryHeaderChanged += storyHeader.SetContent;
         var rail = GetNode<HBoxContainer>("%Tools");
         var raised=ChromeBevel(false);
         var pressed=ChromeBevel(true);
@@ -63,19 +66,16 @@ public partial class Battlefield
             toolButtons.Add(id,button);
         }
         smallWindow = new Window { Title="战场缩小图", Visible=false, Transient=true, Unresizable=true,
-            ForceNative=true, PopupWindow=false };
+            ForceNative=true, PopupWindow=false, ContentScaleMode=Window.ContentScaleModeEnum.CanvasItems,
+            ContentScaleAspect=Window.ContentScaleAspectEnum.Keep };
         miniature = new BattleMiniature();
         smallWindow.AddChild(miniature);
         miniature.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         AddChild(smallWindow);
+        smallWindow.FollowOwnerScale(center: false);
         smallWindow.CloseRequested += smallWindow.Hide;
         board.StrikeVisibilityChanged += miniature.QueueRedraw;
-        scroll.GetHScrollBar().ValueChanged += _ => miniature.QueueRedraw();
-        scroll.GetVScrollBar().ValueChanged += _ => miniature.QueueRedraw();
-        scroll.Resized += miniature.QueueRedraw;
-        scroll.Resized += board.QueueRedraw;
         var timer = new Timer { WaitTime=0.5, Autostart=true };
-        timer.Timeout += SyncWindowDpi;
         timer.Timeout += () =>
         {
             if (game == null || chromeArt == null) return;
@@ -143,7 +143,7 @@ public partial class Battlefield
         _ => Tools.First(t => t.Id == id).Caption
     };
 
-    private void BuildMenu(string title,int[] ids)
+    private MenuButton CreateMenu(string title)
     {
         var menu = new MenuButton { Text=title, SwitchOnHover=true, Flat=true };
         menu.AddThemeColorOverride("font_color",Colors.Black);
@@ -167,28 +167,59 @@ public partial class Battlefield
         popup.AddThemeColorOverride("font_color",Colors.Black);
         popup.AddThemeColorOverride("font_disabled_color",Colors.Gray);
         popup.AddThemeFontSizeOverride("font_size",14);
+        GetNode<HBoxContainer>("%Menus").AddChild(menu);
+        return menu;
+    }
+
+    private void BuildMenu(string title,int[] ids)
+    {
+        var menu = CreateMenu(title);
+        var popup = menu.GetPopup();
         foreach (int id in ids)
             if (id == 0) popup.AddSeparator();
             else popup.AddItem(ChromeCaption(id),id);
         popup.IdPressed += id => InvokeChrome((int)id);
-        GetNode<HBoxContainer>("%Menus").AddChild(menu);
         mainMenus.Add(menu);
     }
 
-    private void BindChrome(string path,BattleSession battle,DisplayOptions options)
+    private InterfaceArt? interfaceArt;
+
+    private void BindInterface(string path,DisplayOptions options)
     {
-        chromeArt = new BattleChromeArt(path,battle);
-        board.Chrome = chromeArt;
-        if (chromeArt.ApplicationIcon is {} appIcon)
+        var art = directory == path && interfaceArt != null ? interfaceArt : new InterfaceArt(path);
+        if (art.ApplicationIcon is {} appIcon)
         {
             using var image = appIcon.GetImage();
             DisplayServer.SetIcon(image);
         }
+        int slot = 0;
+        foreach (var (id,_) in Tools)
+        {
+            if (id == 0) continue;
+            toolButtons[id].Icon = art.Toolbar == null ? null : new AtlasTexture
+                { Atlas = art.Toolbar, Region = new Rect2(slot*24,0,24,24) };
+            slot++;
+        }
+        dialogSkin = options.Skin;
+        Theme = DialogLayout.PaperTheme(art.Graphics,dialogSkin);
+        autoMinimap = options.AutoMinimap;
+        autoMaximize = options.AutoMaximize;
+        levelDetail = options.LevelDetail;
+        messageSpeed = options.MessageSpeed;
+        waitForDialogue = options.WaitForDialogue;
+        directory = path;
+        interfaceArt = art;
+    }
+
+    private void BindChrome(BattleSession battle)
+    {
+        chromeArt = new BattleChromeArt(directory,battle,interfaceArt!);
+        board.Chrome = chromeArt;
         fieldMaterial.SetShaderParameter("palette_lookup",board.PaletteLookup);
-        // Native slots 0, 10 and 11 are the field arrow and the two page-advance frames.
+        // Native slots 0, 10, 11 and 1: arrow, two page-advance frames, town hand.
         cursorFrames = [OriginalArt.MouseCursor(chromeArt.Engine.Read(1,9)),
-            OriginalArt.MouseCursor(chromeArt.Engine.Read(1,10)),OriginalArt.MouseCursor(chromeArt.Engine.Read(1,11))];
-        SetTownChrome(false);
+            OriginalArt.MouseCursor(chromeArt.Engine.Read(1,10)),OriginalArt.MouseCursor(chromeArt.Engine.Read(1,11)),OriginalArt.MouseCursor(chromeArt.Engine.Read(1,12))];
+        GetNode<StoryHeader>("%StoryHeader").BindArt(chromeArt);
         GetNode<Label>("%MapTitle").Text = battle.BattleLabel;
         var commands = GetNode<HBoxContainer>("%TownCommandRow");
         foreach (var (name,id) in new[]{ ("出征",341),("装备",344),("买进",343),("卖出",342) })
@@ -214,15 +245,8 @@ public partial class Battlefield
         GetNode<TextureRect>("%TitleBand").Texture=chromeArt.TitleBand;
         GetNode<TextureRect>("%RoundBand").Texture=chromeArt.TitleBand;
         GetNode<TextureRect>("%TurnProgress").Texture=chromeArt.ProgressBand;
-        miniature.Bind(chromeArt,battle,scroll,board.OnPresentedMap,() => !busy && !battle.Stopped && battle.Phase == OpeningPhase.Player);
+        miniature.Bind(chromeArt,battle,viewport,board.OnPresentedMap,() => !busy && !battle.Stopped && battle.Phase == OpeningPhase.Player);
         smallWindow.Hide();
-        dialogSkin = options.Skin;
-        Theme = DialogLayout.PaperTheme(OfficerData,dialogSkin);
-        autoMinimap = options.AutoMinimap;
-        autoMaximize = options.AutoMaximize;
-        levelDetail = options.LevelDetail;
-        if (autoMaximize && GetWindow().Mode == Window.ModeEnum.Windowed) GetWindow().Mode = Window.ModeEnum.Maximized;
-        if (autoMinimap) Callable.From(() => OpenMinimap()).CallDeferred();
         readyTurn=-1;
         weatherKind=-1;
         UpdateWeather();
@@ -249,13 +273,15 @@ public partial class Battlefield
         if (busy) return false;
         if (id == 101) return game?.CanSave == true;
         if (id == 102) return directory.Length != 0 && game?.Selected == null;
-        if (id is 104 or 112 or PickDirectory or 40073) return true;
+        if (id == 40073) return interfaceArt != null;
+        if (id is 104 or 112 or PickDirectory) return true;
         if (game == null || game.Input != PlayerInput.SelectUnit || (id==110 && game.Stopped)) return false;
         return game.Phase == OpeningPhase.Player || game.Stopped;
     }
 
     private void RefreshChrome()
     {
+        zoomMenu.Disabled = busy;
         foreach (var (id,button) in toolButtons)
         {
             button.Disabled=!ChromeEnabled(id);
@@ -290,16 +316,12 @@ public partial class Battlefield
         foreach (var (id,_) in Tools)
         {
             if (id == 0) continue;
-            var button = toolButtons[id];
-            button.Visible = !town || slot < 8;
-            var texture = town ? chromeArt!.TownToolbar : chromeArt!.Toolbar;
-            button.Icon = texture == null || !button.Visible ? null : new AtlasTexture
-                { Atlas = texture, Region = new Rect2(slot*24,0,24,town ? 28 : 24) };
+            toolButtons[id].Visible = !town || slot < 8;
             slot++;
         }
         foreach (string node in new[]{"Weather","TitleBand","RoundBand","TurnProgress","MapTitle","Cell","Round"})
             GetNode<Control>("%"+node).Visible = !town;
-        GetNode<Control>("Top").CustomMinimumSize = new(0,town ? 34 : 56);
+        GetNode<Control>("%StoryHeader").Visible = town;
     }
 
     private bool townReport;
@@ -331,7 +353,7 @@ public partial class Battlefield
             case 40147: await ShowHoldings(); break;
             case 40150: await ShowTerrainTables(); break;
             case 40151: await ShowChronicle(); break;
-            case 40073: await ShowReport(chromeArt!.Layout(348)); break;
+            case 40073: await ShowReport(interfaceArt!.Layout(348)); break;
         }
     }
 
@@ -361,7 +383,7 @@ public partial class Battlefield
                 string where = next.Aftermath.Scene > 0 ? $"战后剧情第 {next.Aftermath.Scene} 段结束处" : next.Outcome == BattleOutcome.Victory ? $"{next.BattleLabel}战果" : $"{next.BattleLabel}第 {next.Turn} 回合";
                 if (confirmReplace && game != null && !game.Stopped &&
                     !await Dialog("读取战场进度",$"读取{where}？当前未保存的行动将被替换。",true)) return;
-                await Load(directory,false,next);
+                await LoadBattle(directory,next);
             }
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
@@ -386,14 +408,14 @@ public partial class Battlefield
         picker.CurrentDir = folder;
         if (writing) picker.CurrentFile = game!.Aftermath.Scene > 0 ? $"盟定贾家楼-剧情{game.Aftermath.Scene:D2}.wgb" : game.Outcome == BattleOutcome.Victory
             ? $"{game.BattleLabel}-过关.wgb" : $"{game.BattleLabel}-回合{game.Turn:D2}.wgb";
-        picker.PopupCenteredRatio(0.7f);
+        picker.PopupCenteredOnOwner((Vector2I)(GetWindow().GetVisibleRect().Size*0.7f));
         try { return await chosen.Task; }
         finally { picker.Hide(); picker.QueueFree(); }
     }
 
     private async Task<int?> PickSaveSlot(bool writing,bool automatic)
     {
-        var art = chromeArt!;
+        var art = interfaceArt!;
         var layout = art.Layout(writing ? 338 : 337);
         var window = new Window { Visible = false,Exclusive = true };
         AddChild(window);
@@ -445,7 +467,7 @@ public partial class Battlefield
         {
             if (button == MouseButton.Left) Pick(row);
         });
-        window.PopupCentered();
+        window.PopupCenteredOnOwner();
         list.GrabFocus();
         // Populate occupied slots off the UI thread. A damaged slot must not prevent opening the others.
         async Task ReadSummaries()
@@ -476,13 +498,8 @@ public partial class Battlefield
     {
         if (chromeArt==null) return;
         if (smallWindow.Visible) { smallWindow.GrabFocus(); return; }
-        ScaleNativeWindow(smallWindow,screenScale,miniature.CustomMinimumSize);
-        var transform = scroll.GetScreenTransform();
-        var rightEdge = transform * new Vector2(scroll.Size.X - 8,30);
-        var leftEdge = transform * Vector2.Zero;
-        smallWindow.Position = new Vector2I(Mathf.RoundToInt(Mathf.Max(leftEdge.X,rightEdge.X-smallWindow.Size.X)),
-            Mathf.RoundToInt(rightEdge.Y));
-        smallWindow.Show();
+        smallWindow.ContentScaleSize = (Vector2I)miniature.CustomMinimumSize;
+        smallWindow.ShowAtTopRight(scroll,new(8,30));
         miniature.QueueRedraw();
     }
 
@@ -531,7 +548,8 @@ public partial class Battlefield
 
     private async Task ShowDisplaySettings()
     {
-        var bytes = chromeArt!.Engine.Read(5,"KANKYOU") ?? throw new InvalidDataException("缺少环境设定模板。");
+        var art = interfaceArt!;
+        var bytes = art.Engine.Read(5,"KANKYOU") ?? throw new InvalidDataException("缺少环境设定模板。");
         var layout = new DialogLayout(new Wagang.Original.DialogTemplate(bytes));
         var dialog = new Window { Visible = false,Exclusive = true };
         AddChild(dialog);
@@ -555,14 +573,14 @@ public partial class Battlefield
         layout.Frame(layout.Bounds(1016),layout.Item(1016).Caption);
         var msgGroup = new ButtonGroup();
         var moveGroup = new ButtonGroup();
-        var speeds = Enumerable.Range(0,3).Select(i => Check(chromeArt.Engine.IntAt(0x48b4f8+i*4),i == Math.Min(2,messageSpeed),msgGroup)).ToArray();
-        var moves = Enumerable.Range(0,3).Select(i => Check(chromeArt.Engine.IntAt(0x48b508+i*4),i == board.MoveSpeed,moveGroup)).ToArray();
+        var speeds = Enumerable.Range(0,3).Select(i => Check(art.Engine.IntAt(0x48b4f8+i*4),i == Math.Min(2,messageSpeed),msgGroup)).ToArray();
+        var moves = Enumerable.Range(0,3).Select(i => Check(art.Engine.IntAt(0x48b508+i*4),i == board.MoveSpeed,moveGroup)).ToArray();
         var bounds = layout.Bounds(1488);
-        var skin = layout.Place(bounds with { Height = 14 },new OptionButton());
+        var skin = layout.Place(bounds with { Height = 9 },new DialogComboBox());
         foreach (string name in new[]{"花色１","花色２","花色３","花色４","无"}) skin.AddItem(name);
         skin.Select(dialogSkin);
-        skin.ItemSelected += i => dialog.Theme = DialogLayout.PaperTheme(OfficerData,(int)i);
-        dialog.PopupCentered();
+        skin.ItemSelected += i => dialog.Theme = DialogLayout.PaperTheme(art.Graphics,(int)i);
+        dialog.PopupCenteredOnOwner();
         try
         {
             if (!await done.Task) return;
@@ -573,8 +591,8 @@ public partial class Battlefield
             dialogSkin = skin.Selected;
             Theme = dialog.Theme;
             if (officerWindow != null) officerWindow.Theme = Theme;
-            if (autoMaximize && GetWindow().Mode == Window.ModeEnum.Windowed) GetWindow().Mode = Window.ModeEnum.Maximized;
-            var config = new ConfigFile();
+            using var config = new ConfigFile();
+            config.Load(SettingsFile);
             config.SetValue("display","manual_dialogue",waitForDialogue);
             config.SetValue("display","sound",board.SoundEffectsEnabled);
             config.SetValue("display","music",board.MusicEnabled);
@@ -610,7 +628,7 @@ public partial class Battlefield
             dialog.SetInputAsHandled();
             Close();
         };
-        dialog.PopupCentered();
+        dialog.PopupCenteredOnOwner();
         try { await done.Task; }
         finally { dialog.Hide(); dialog.QueueFree(); }
     }
@@ -721,7 +739,7 @@ public partial class Battlefield
             details.Display(new OfficerReading(storyScene?.World ?? game!.World,id,actor));
         }
         DialogLayout.BindReportRows(tree,(row,_) => InspectRow(row));
-        dialog.PopupCentered();
+        dialog.PopupCenteredOnOwner();
         try { await close.Task; }
         finally { dialog.Hide(); dialog.QueueFree(); }
     }

@@ -7,15 +7,37 @@ using Wagang.Rules;
 
 namespace Wagang.Game;
 
-public partial class Battlefield
+public partial class GameShell
 {
     private async Task ResolveEvents()
     {
-        foreach (var e in game!.CheckEvents())
+        foreach (var (section,retiring) in game!.CheckEventsWithRetirements())
         {
-            await PlayScene(e);
+            if (section != null) await PlayScene(section);
+            else
+            {
+                await RetireBattleUnit(new(SceneOp.Retire,retiring!.Data.BattleId));
+                Refresh();
+            }
             board.QueueRedraw();
         }
+    }
+
+    private async Task RetireBattleUnit(SceneStep step)
+    {
+        var departing = game!.Actor(step.Person);
+        if (!skipOpening)
+        {
+            if (step.Value != 1 && game.HasRetreatLine(departing))
+            {
+                string line = OfficerData.Text(650+departing.Data.PersonId).Replace("\\n","\n");
+                if (line.Length != 0) await Speak(departing.Data.PersonId,line,retreat:true);
+            }
+            if (step.Value == 2 || step.Value == 0 && departing.Data.PersonId == 0) FocusCell(departing.Position);
+            else if (!board.CellVisible(departing.Position)) BringCellIntoView(departing.Position);
+            await board.Withdraw(departing,step.Value);
+        }
+        game.ApplyStep(step);
     }
 
     private async Task PlayScene(EexSection e)
@@ -73,12 +95,13 @@ public partial class Battlefield
                     else await board.FinishDuel();
                     var winner = game.Actor(step.Person);
                     int previousLevel = winner.Level;
-                    game.ApplyStep(step);
-                    if (!skipOpening && step.Value > 0)
+                    try
                     {
-                        await board.ShowOpeningBanner($"{winner.Data.Name}　经验 +{step.Value}");
-                        await board.ShowLevelUps(winner,previousLevel,winner.Level);
+                        if (!skipOpening && step.Value > 0)
+                            await board.ShowDuelExperience(winner,game.Actor(step.X),step.Value);
                     }
+                    finally { game.ApplyStep(step); }
+                    if (!skipOpening) await board.ShowLevelUps(winner,previousLevel,winner.Level);
                     break;
                 case SceneOp.BattleMapCard:
                     await board.ShowScriptScreen(4,step.Text,() => skipOpening);
@@ -125,15 +148,7 @@ public partial class Battlefield
                     }
                     break;
                 case SceneOp.Retire:
-                    var departing = game.Actor(step.Person);
-                    if (!board.CellVisible(departing.Position)) BringCellIntoView(departing.Position);
-                    if (step.Value != 1 && game.HasRetreatLine(departing))
-                    {
-                        string line = OfficerData.Text(650+departing.Data.PersonId).Replace("\\n","\n");
-                        if (line.Length != 0) await Speak(departing.Data.PersonId,line,retreat:true);
-                    }
-                    await board.Withdraw(departing,step.Value);
-                    game.ApplyStep(step);
+                    await RetireBattleUnit(step);
                     break;
                 case SceneOp.CellEffect:
                     await board.ScriptCellEffect(step.Value,(step.X,step.Y),skipOpening);
@@ -224,7 +239,7 @@ public partial class Battlefield
         return image;
     }
 
-    private string SkipCaption => playingOpening ? "跳过开场" : storyScene != null ? "快进本段" : "";
+    private string SkipCaption => playingOpening ? "跳过开场" : "";
 
     private Task Speak(int person,string text,bool retreat = false,bool offMap = false)
     {
@@ -232,9 +247,7 @@ public partial class Battlefield
         if (person >= 0 && storyScene == null && !offMap)
         {
             if (actor == null || (!retreat && !board.OnPresentedMap(actor))) return Task.CompletedTask;
-            var field = board.MessageField().Size;
-            scroll.ScrollHorizontal = (board.PresentedPosition(actor).X-(int)field.X/48/2)*48;
-            scroll.ScrollVertical = (board.PresentedPosition(actor).Y-(int)field.Y/48/2)*48;
+            viewport.FocusDialogue(board.PresentedPosition(actor));
         }
         string name = person < 0 ? "" : (storyScene?.World ?? game.World).PersonName(person);
         double hold = waitForDialogue || messageSpeed == 3 ? -1 : messageSpeed switch { 0 => 1.5, 1 => 1, 2 => 2, _ => 0 };
@@ -245,7 +258,7 @@ public partial class Battlefield
     private Task ShowNotice(string text)
     {
         if (text.StartsWith('|'))
-            return storyScene == null ? board.ShowOpeningBanner(text[1..]) :
+            return storyScene == null ? board.ShowTechniqueBanner(text[1..]) :
                 messages.Talk(text[1..],true,1,SkipCaption,isNotice:true,story:true);
         return messages.Talk(text,true,-1,SkipCaption,isNotice:true,story:storyScene != null);
     }

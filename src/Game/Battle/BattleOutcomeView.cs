@@ -8,8 +8,12 @@ namespace Wagang.Game;
 
 public partial class BattleBoard
 {
-    private sealed record Gauge(BattleActor Unit, Rect2 Bounds, CombatReading Reading);
+    private sealed record Gauge(BattleActor Unit, CombatReading Reading);
     private Gauge? gauge;
+    private ColorRect gaugePanel = null!;
+    private Control gaugeInk = null!;
+    private (BattleActor Unit,int Slot,int Level)? equipmentReport;
+    internal Func<string,Task>? EquipmentNotice { get; set; }
     private Texture2D[] gaugeIcons = [], gaugeFills = [], equipmentIcons = [];
 
     private BattleSpoils? spoils;
@@ -52,10 +56,6 @@ public partial class BattleBoard
         }
     }
 
-    private Rect2 VisibleField => scroll == null ? new Rect2(Vector2.Zero,Size) :
-        new Rect2(scroll.ScrollHorizontal,scroll.ScrollVertical,(float)scroll.GetHScrollBar().Page,
-            (float)scroll.GetVScrollBar().Page);
-
     private void BindGaugeArt(byte[] atlas, byte[] palette)
     {
         gaugeIcons = [AtlasTile(atlas,palette,0x180,24), AtlasTile(atlas,palette,0x3c0,24),
@@ -65,10 +65,24 @@ public partial class BattleBoard
         equipmentIcons = [AtlasTile(atlas,palette,0x1a9c0,16), AtlasTile(atlas,palette,0x1aac0,16)];
     }
 
-    private void DrawPanel(Rect2 rect)
+    private void BindGaugePanel()
     {
-        DrawRect(rect,Color.Color8(28,43,57,245));
-        DrawRect(rect,Color.Color8(176,172,143),false,2);
+        if (gaugePanel == null)
+        {
+            gaugePanel = new ColorRect { Name = "BattleChangeGauge", MouseFilter = MouseFilterEnum.Ignore,
+                Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Game/Battle/FieldPanel.gdshader") } };
+            gaugeInk = new Control { MouseFilter = MouseFilterEnum.Ignore };
+            AddChild(gaugePanel);
+            gaugePanel.AddChild(gaugeInk);
+            gaugeInk.Draw += () =>
+            {
+                if (gauge is not {} box) return;
+                Chrome.DrawFieldBorder(gaugeInk,gaugePanel.Size);
+                DrawGauge(box);
+            };
+        }
+        ((ShaderMaterial)gaugePanel.Material).SetShaderParameter("palette_lookup",PaletteLookup);
+        gaugePanel.Hide();
     }
 
     internal Texture2D ResourceIcon(int row) => gaugeIcons[row];
@@ -99,31 +113,32 @@ public partial class BattleBoard
         return new(pos.Clamp(view.Position,(view.End-size).Max(view.Position)),size);
     }
 
-    private void DrawHitBar(BattleActor unit,CombatReading reading)
-    {
-        var origin = Pixel(PresentedPosition(unit))+new Vector2(1,Tile-13);
-        var rect = new Rect2(origin,new Vector2(Tile-2,13));
-        DrawRect(rect,Colors.Black);
-        float fill = (Tile-4)*reading.HP/(float)reading.MaxHP;
-        if (fill > 0) DrawRect(new Rect2(origin+Vector2.One,new Vector2(fill,11)),Color.Color8(64,125,63));
-        DrawString(ThemeDB.FallbackFont,origin+new Vector2(0,11),reading.HP.ToString(),
-            HorizontalAlignment.Center,Tile-2,11,Colors.White);
-    }
-
     internal async Task ShowGrowth(IReadOnlyList<GrowthChange> changes,BattleActor other)
     {
         foreach (var change in changes)
-        {
-            var unit = session!.Actor(change.Person);
-            var before = change.Before;
-            var after = change.After;
-            await ShowGauge(unit,other,before,after);
-            await ShowLevelUps(unit,before.Level,after.Level);
-            for (int level = before.WeaponLevel; level < after.WeaponLevel; level++)
-                await ShowEquipmentLevelUp(unit,true);
-            for (int level = before.ArmorLevel; level < after.ArmorLevel; level++)
-                await ShowEquipmentLevelUp(unit,false);
-        }
+            await ShowGrowth(change,other,change.Before);
+    }
+
+    private async Task ShowGrowth(GrowthChange change,BattleActor other,CombatReading start)
+    {
+        var unit = session!.Actor(change.Person);
+        var before = change.Before;
+        var after = change.After;
+        // The level-up restores some HP/MP after the panel closes.
+        var resources = after.Level == before.Level ? after : before;
+        int exp = before.Level == after.Level ? after.Experience-before.Experience : 100-before.Experience;
+        await ShowGauge(unit,other,start,resources.HP,resources.MP,exp,change.WeaponGain,change.ArmorGain,true);
+        if (strikeReadings.ContainsKey(unit)) strikeReadings[unit] = after;
+        await ShowGrowthReports(unit,before,after);
+    }
+
+    internal async Task ShowGrowthReports(BattleActor unit,CombatReading before,CombatReading after)
+    {
+        await ShowLevelUps(unit,before.Level,after.Level);
+        for (int level = before.WeaponLevel+1; level <= after.WeaponLevel; level++)
+            await ShowEquipmentLevelUp(unit,0,level);
+        for (int level = before.ArmorLevel+1; level <= after.ArmorLevel; level++)
+            await ShowEquipmentLevelUp(unit,1,level);
     }
 
     internal Func<BattleActor,int,Task>? LevelReport { get; set; }
@@ -134,16 +149,15 @@ public partial class BattleBoard
         {
             await ScriptAction(unit,11,false,false);
             PlaySound(11);
-            await Hold(0.5);
-            EndPose(unit);
-            if (LevelReport != null) await LevelReport(unit,level+1);
+            try { if (LevelReport != null) await LevelReport(unit,level+1); }
+            finally { EndPose(unit); }
         }
     }
 
-    private async Task ShowEquipmentLevelUp(BattleActor unit,bool weapon)
+    private async Task ShowEquipmentLevelUp(BattleActor unit,int slot,int level)
     {
         await ScriptAction(unit,12,false,false);
-        if (weapon) await ScriptAction(unit,7,false,false);
+        if (slot == 0) await ScriptAction(unit,7,false,false);
         else
         {
             await ScriptAction(unit,2,false,true);
@@ -154,56 +168,102 @@ public partial class BattleBoard
         }
         await ScriptAction(unit,1,false,false);
         PlaySound(13);
-        await Hold(0.5);
-        EndPose(unit);
-    }
-
-    private Task ShowGauge(BattleActor unit,BattleActor other,int hp,int mp,int nextHP,int nextMP)
-    {
-        var current = unit.Reading;
-        return ShowGauge(unit,other,current with { HP = hp, MP = mp },current with { HP = nextHP, MP = nextMP });
-    }
-
-    private async Task ShowGauge(BattleActor unit,BattleActor other,CombatReading before,CombatReading after)
-    {
-        if (before == after) return;
-        var bounds = UnitPanelBounds(unit,other,unit.Data.Side == 0 ? 3 : 2);
         try
         {
-            for (int tick = 0; tick < 4; tick++)
-            {
-                int Blend(int start,int end) => start+(end-start)*tick/4;
-                // Level changes can reset an experience counter or replace it with the MAX sentinel.
-                var reading = before with
-                {
-                    HP = Blend(before.HP,after.HP), MP = Blend(before.MP,after.MP),
-                    Experience = Blend(before.Experience,before.Level == after.Level ? after.Experience : 100),
-                    WeaponExperience = before.WeaponLevel == after.WeaponLevel
-                        ? Blend(before.WeaponExperience,after.WeaponExperience) : before.WeaponExperience,
-                    ArmorExperience = before.ArmorLevel == after.ArmorLevel
-                        ? Blend(before.ArmorExperience,after.ArmorExperience) : before.ArmorExperience
-                };
-                gauge = new(unit,bounds,reading);
-                await Hold(0.05);
-            }
-            gauge = new(unit,bounds,after);
-            await Hold(unit.Data.Side == 0 ? 0.2 : 0.1);
+            if (EquipmentNotice != null) await EquipmentNotice(slot == 0 ? "武器等级上升！" : "护具等级上升！");
+            equipmentReport = (unit,slot,level);
+            await Hold(0.5);
+            await WaitRewardPage(4);
         }
-        finally { gauge = null; QueueRedraw(); }
+        finally { equipmentReport = null; EndPose(unit); QueueRedraw(); }
+    }
+
+    private void DrawEquipmentReport(BattleActor unit,int slot,int level)
+    {
+        int id = unit.Equipment(slot);
+        var rect = new Rect2((VisibleField.GetCenter()-new Vector2(120,48)).Floor(),new Vector2(240,96));
+        Chrome.DrawTiledPanel(this,rect);
+        DrawTexture(effects.Item(id),rect.Position+new Vector2(16,16));
+        void Text(int x,int y,string value,int color = 0x1f) =>
+            Chrome.DrawBattleText(this,value,rect.Position+new Vector2(x,y),color);
+        Text(72,12,$"{session!.ItemName(id)}  Lv {level}");
+        Text(72,36,unit.Data.Name,0x3a);
+        Text(80+BattleChromeArt.TextWidth(unit.Data.Name),36,"装备中");
+        int type = session.ItemType(id);
+        Text(48,68,slot == 1 ? "防御" : type is >= 10 and <= 13 ? "精神" : "攻击");
+        Text(112,68,$"+{session.EquipmentValue(id,level-1)} ->");
+        Text(168,68,$"+{session.EquipmentValue(id,level)}",0x2a);
+    }
+
+    private Task ShowGauge(BattleActor unit,BattleActor other,int hp,int mp,int nextHP,int nextMP) =>
+        ShowGauge(unit,other,unit.Reading with { HP = hp, MP = mp },nextHP,nextMP,longHold:true);
+
+    internal Task ShowDuelExperience(BattleActor winner,BattleActor other,int points) =>
+        ShowGauge(winner,other,winner.Reading,winner.HP,winner.MP,experience:points,longHold:true);
+
+    private async Task ShowGauge(BattleActor unit,BattleActor other,CombatReading before,int hp,int mp,
+        int experience = 0,int weapon = 0,int armor = 0,bool longHold = false)
+    {
+        bool player = unit.Data.Side == 0;
+        int GearDelta(int slot,int value,int gain)
+        {
+            if (!player || unit.Equipment(slot) < 0 || value == 255) return 0;
+            int cap = unit.EquipmentNextLevel(slot) == 100 ? 100 : 250;
+            return Math.Clamp(gain,0,Math.Max(0,cap-value));
+        }
+        int exp = player && before.Experience != 255 ? Math.Clamp(experience,0,Math.Max(0,100-before.Experience)) : 0;
+        weapon = GearDelta(0,before.WeaponExperience,weapon);
+        armor = GearDelta(1,before.ArmorExperience,armor);
+        if (before.HP == hp && before.MP == mp && exp == 0 && weapon == 0 && armor == 0) return;
+
+        exposedStrikeUnits.Remove(unit);
+        var bounds = UnitPanelBounds(unit,other,player ? 3 : 2);
+        gaugePanel.Position = bounds.Position;
+        gaugePanel.Size = gaugeInk.Size = bounds.Size;
+        var reading = before;
+        void DrawFrame()
+        {
+            gauge = new(unit,reading);
+            gaugeInk.QueueRedraw();
+        }
+        DrawFrame();
+        gaugePanel.Show();
+        try
+        {
+            if (before.HP != hp || before.MP != mp || exp != 0)
+            {
+                for (int k=4; k>=0; k--)
+                {
+                    await Hold(0.05);
+                    reading = reading with { HP = hp-(hp-before.HP)/4*k, MP = mp-(mp-before.MP)/4*k,
+                        Experience = before.Experience+exp-exp/4*k };
+                    DrawFrame();
+                }
+                if (player) await Hold(0.1);
+            }
+            if (weapon != 0 || armor != 0)
+                for (int k=3; k>=0; k--)
+                {
+                    await Hold(0.05);
+                    reading = reading with { WeaponExperience = before.WeaponExperience+weapon-weapon/3*k,
+                        ArmorExperience = before.ArmorExperience+armor-armor/3*k };
+                    DrawFrame();
+                }
+            await Hold(longHold ? 0.3 : 0.1);
+        }
+        finally { gauge = null; gaugePanel.Hide(); QueueRedraw(); }
     }
 
     private void DrawGauge(Gauge box)
     {
-        DrawPanel(box.Bounds);
         var unit = box.Unit;
         var reading = box.Reading;
-        var pos = box.Bounds.Position + new Vector2(8,8);
-        var font = ThemeDB.FallbackFont;
-        var color = unit.Data.Side switch { 0 => Colors.Gold, 1 => Colors.LightGreen, _ => Colors.LightSalmon };
-        DrawString(font,pos+new Vector2(0,14),unit.Data.Name,width:71,fontSize:14,modulate:color);
-        DrawString(font,pos+new Vector2(72,14),$"Lv{reading.Level,2}",fontSize:14);
-        string cls = effects.Engine.TextAt(effects.Engine.IntAt(0x48bea8+4*unit.Data.ClassId));
-        DrawString(font,pos+new Vector2(112,14),cls,width:65,fontSize:14);
+        void Text(int x,int y,string value,int? edge = null) =>
+            Chrome.DrawBattleText(gaugeInk,value,new(x,y),0x12,edge);
+
+        Text(8,8,unit.Data.Name,unit.Data.Side switch { 0 => 0x2a, 1 => 0xad, _ => 0xac });
+        Text(80,8,$"Lv{reading.Level,2}");
+        Text(120,8,effects.Engine.TextAt(effects.Engine.IntAt(0x48bea8+4*unit.Data.ClassId)));
         Bar(0,reading.HP,reading.MaxHP);
         Bar(1,reading.MP,reading.MaxMP);
         if (unit.Data.Side != 0) return;
@@ -211,24 +271,22 @@ public partial class BattleBoard
         for (int slot = 0; slot < 2; slot++)
         {
             if (unit.Equipment(slot) < 0) continue;
-            var icon = pos + new Vector2(16+slot*88,112);
-            DrawTexture(equipmentIcons[slot],icon);
-            int level = slot == 0 ? reading.WeaponLevel : reading.ArmorLevel;
+            gaugeInk.DrawTexture(equipmentIcons[slot],new(24+slot*88,120));
             int exp = slot == 0 ? reading.WeaponExperience : reading.ArmorExperience;
-            DrawString(font,icon+new Vector2(19,13),exp == 255 ? "MAX" : $"L{level}  {exp}",fontSize:13);
+            Text(48+slot*88,120,exp == 255 ? "MAX" : $"{exp,3}");
         }
 
         void Bar(int row,int value,int max)
         {
-            var origin = pos + new Vector2(8,32+row*24);
-            DrawTexture(gaugeIcons[row],origin);
-            var bar = new Rect2(origin+new Vector2(32,8),new Vector2(128,8));
-            DrawRect(bar,Colors.Black);
+            int y = 40+row*24;
+            gaugeInk.DrawTexture(gaugeIcons[row],new(16,y));
+            var bar = new Rect2(48,y+8,128,8);
+            gaugeInk.DrawRect(bar,Chrome.PaletteColor(0x1f));
             bool full = row == 2 && value == 255;
             int percent = full ? 100 : Math.Clamp(value*100/Math.Max(1,max),0,100);
             int fill = percent*128/100;
-            if (fill > 0) DrawTextureRect(gaugeFills[row],new Rect2(bar.Position,new Vector2(fill,8)),true);
-            DrawString(font,origin+new Vector2(56,7),full ? "MAX" : $"{value} / {max}",fontSize:11);
+            if (fill > 0) gaugeInk.DrawTextureRect(gaugeFills[row],new Rect2(bar.Position,new Vector2(fill,8)),true);
+            Text(72,y,full ? "    MAX" : $"{value,4} /{max,4}",0x1f);
         }
     }
 
@@ -300,16 +358,16 @@ public partial class BattleBoard
         if (wipe < 1) return;
         var center = view.GetCenter();
         int size = view.Size.X < 720 ? 48 : 64;
-        float clientHeight = view.Size.Y+(scroll?.GlobalPosition.Y ?? 0);
+        float clientHeight = view.Size.Y+(Camera?.DrawableBounds.Position.Y ?? 0)/Scale.Y;
         float middle = view.End.Y-clientHeight/2;
         if (!showLoot)
         {
-            DrawHeading(Chrome.Engine.TextAt(0x48e19c),middle-size/2,size,0x18,0x15);
-            if (showFee) DrawHeading(Chrome.Engine.TextAt(0x48e1bc).Replace("%5u",award.Gold.ToString().PadLeft(5)),
+            ShowBattleHeading(Chrome.Engine.TextAt(0x48e19c),middle-size/2,size,0x18,0x15);
+            if (showFee) ShowBattleHeading(Chrome.Engine.TextAt(0x48e1bc).Replace("%5u",award.Gold.ToString().PadLeft(5)),
                 middle+size*2-size/2,size,0xad,0x25,0x43);
             return;
         }
-        DrawHeading(Chrome.Engine.TextAt(0x48e184),middle-size*2-size/2,size,0x3a,0x37);
+        ShowBattleHeading(Chrome.Engine.TextAt(0x48e184),middle-size*2-size/2,size,0x3a,0x37);
         float top = middle-size+(award.Items.Length < 3 ? 96 : 0);
         for (int i=0;i<revealedItems;i++)
         {

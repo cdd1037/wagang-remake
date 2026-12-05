@@ -12,6 +12,13 @@ internal partial class ScriptMessageView : Control
     private const int FontSize = 16;
     private readonly List<string> lines = [];
     private readonly Color ink = new("ffffeb");
+    private readonly Control canvas = new()
+    {
+        MouseFilter = MouseFilterEnum.Ignore,
+        TextureFilter = TextureFilterEnum.Nearest,
+        OversamplingWithScale = OversamplingWithScaleEnum.Enabled
+    };
+    private Rect2 messageField;
     private TaskCompletionSource<int>? pending;
     private const double ChoiceRowDelay = 10*0.05; // 0x42DFEB waits ten 50 ms engine ticks after each row.
     private double choiceTime;
@@ -26,6 +33,7 @@ internal partial class ScriptMessageView : Control
     private bool instant;
     internal int CursorFrame => pending != null && Named && shown >= pageChars && hold < 0
         ? 1 + (int)(elapsed / 0.3) % 2 : 0;
+    internal Func<float> MapScale { get; set; } = null!;
     internal Func<Rect2> Field { get; set; } = null!;
     internal Action? Skip { get; set; }
     private int Rows => Named ? 3 : 4;
@@ -36,8 +44,9 @@ internal partial class ScriptMessageView : Control
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        TextureFilter = TextureFilterEnum.Nearest;
         MouseForcePassScrollEvents = false;
+        AddChild(canvas);
+        canvas.Draw += DrawMessage;
         Hide();
         SetProcess(false);
     }
@@ -57,14 +66,15 @@ internal partial class ScriptMessageView : Control
             int cells = 0;
             foreach (char ch in paragraph)
             {
-                if (line.Length > 0 && (Named ? cells+CellWidth(ch) > 288 : Measure(line+ch) > 424))
+                int width = BattleChromeArt.CellWidth(ch);
+                if (line.Length > 0 && (Named ? cells+width > 288 : Measure(line+ch) > 424))
                 {
                     lines.Add(line);
                     line = "";
                     cells = 0;
                 }
                 line += ch;
-                cells += CellWidth(ch);
+                cells += width;
             }
             lines.Add(line);
         }
@@ -90,7 +100,7 @@ internal partial class ScriptMessageView : Control
         pending = new();
         Show();
         SetProcess(true);
-        QueueRedraw();
+        UpdateCanvas(Field());
         return pending.Task;
     }
 
@@ -130,22 +140,24 @@ internal partial class ScriptMessageView : Control
             BeginPage();
         }
         else { Finish(0); return; }
-        QueueRedraw();
+        canvas.QueueRedraw();
     }
 
     public override void _Process(double delta)
     {
+        var field = Field();
+        if (field != messageField) UpdateCanvas(field);
         if (Choosing)
         {
             choiceTime += delta;
             int visible = Math.Min(options.Length,1+(int)(choiceTime/ChoiceRowDelay));
-            if (visible != choiceRows) { choiceRows = visible; QueueRedraw(); }
+            if (visible != choiceRows) { choiceRows = visible; canvas.QueueRedraw(); }
             return;
         }
         if (shown < pageChars)
         {
             shown = Math.Min(pageChars,shown+delta*20);
-            QueueRedraw();
+            canvas.QueueRedraw();
         }
         else
         {
@@ -154,12 +166,18 @@ internal partial class ScriptMessageView : Control
         }
     }
 
-    private (Vector2 Origin,float Scale) Layout()
+    private void UpdateCanvas(Rect2 field)
     {
-        var field = Field();
-        float scale = Mathf.Max(0.001f,Mathf.Min(field.Size.X/640,field.Size.Y/400));
-        var origin = (field.GetCenter()-new Vector2(320,200)*scale).Round();
-        return (origin,scale);
+        messageField = field;
+        canvas.Visible = field.HasArea();
+        if (!canvas.Visible) return;
+
+        var size = field.Size;
+        float scale = Named && !story ? Math.Min(1,Math.Min(size.X/456,size.Y/120)) :
+            Math.Min(1,Math.Min(size.X/640,size.Y/400));
+        canvas.Position = Named ? field.Position : (field.GetCenter()-new Vector2(320,200)*scale).Round();
+        canvas.Scale = Vector2.One*scale;
+        canvas.QueueRedraw();
     }
 
     private Rect2 Box()
@@ -179,11 +197,11 @@ internal partial class ScriptMessageView : Control
     private Rect2 SkipRect() => new(Box().End.X-96,Box().Position.Y < 136 ? Box().End.Y+3 : Box().Position.Y-26,96,23);
     private void Surface(Rect2 rect)
     {
-        DrawRect(rect,new Color("201e19f5"));
-        DrawRect(rect,new Color("a8946d"),false);
+        canvas.DrawRect(rect,new Color("201e19f5"));
+        canvas.DrawRect(rect,new Color("a8946d"),false);
     }
 
-    public override void _Draw()
+    private void DrawMessage()
     {
         if (pending == null) return;
         if (Named)
@@ -191,21 +209,19 @@ internal partial class ScriptMessageView : Control
             DrawPortraitDialogue();
             return;
         }
-        var (origin,scale) = Layout();
-        DrawSetTransform(origin,0,Vector2.One*scale);
         if (Choosing)
         {
             // 0x42DFEB: centred in the view, independently positioned portrait, tail and patterned borders.
-            if (face != null) DrawTexture(face,new(59,132));
-            DrawRect(new(216,178,288,64),portraitArt.PaletteColor(0x12));
-            DrawTexture(portraitArt.LeftDialogueTail,new(184,212));
-            DrawTexture(portraitArt.ChoiceLeft,new(200,178));
-            DrawTexture(portraitArt.ChoiceRight,new(504,178));
+            if (face != null) canvas.DrawTexture(face,new(59,132));
+            canvas.DrawRect(new(216,178,288,64),portraitArt.PaletteColor(0x12));
+            canvas.DrawTexture(portraitArt.LeftDialogueTail,new(184,212));
+            canvas.DrawTexture(portraitArt.ChoiceLeft,new(200,178));
+            canvas.DrawTexture(portraitArt.ChoiceRight,new(504,178));
             for (int i=0;i<choiceRows;i++)
             {
                 var row = OptionRect(i);
-                if (i == selected) DrawRect(row,portraitArt.PaletteColor(0x3a));
-                DrawCells(options[i],options[i].Length,row.Position+Vector2.Down,
+                if (i == selected) canvas.DrawRect(row,portraitArt.PaletteColor(0x3a));
+                DrawCells(options[i],row.Position+Vector2.Down,
                     portraitArt.PaletteColor(i == selected ? 0x12 : 0x1f));
             }
             return;
@@ -213,12 +229,12 @@ internal partial class ScriptMessageView : Control
         var box = Box();
         if (notice)
         {
-            portraitArt.DrawTiledPanel(this,box);
+            portraitArt.DrawTiledPanel(canvas,box);
             for (int i=lineStart;i<Math.Min(lines.Count,lineStart+Rows);i++)
             {
                 int cells = (Wagang.Original.OriginalText.Gbk.GetByteCount(lines[i])+1)/2;
                 float inset = (cells%3) switch { 0 => 24, 1 => 16, _ => 32 };
-                DrawCells(lines[i],lines[i].Length,box.Position+new Vector2(inset,16+(i-lineStart)*20),portraitArt.PaletteColor(0xac));
+                DrawCells(lines[i],box.Position+new Vector2(inset,16+(i-lineStart)*20),portraitArt.PaletteColor(0xac));
             }
         }
         else Surface(box);
@@ -229,7 +245,7 @@ internal partial class ScriptMessageView : Control
         {
             var line = lines[i];
             int count = Math.Min(remaining,line.Length);
-            DrawString(Font,new(x,baseline),line[..count],fontSize:FontSize,modulate:ink);
+            canvas.DrawString(Font,new(x,baseline),line[..count],fontSize:FontSize,modulate:ink);
             remaining -= count;
             baseline += 24;
         }
@@ -237,7 +253,7 @@ internal partial class ScriptMessageView : Control
         {
             var skip = SkipRect();
             Surface(skip);
-            DrawString(Font,skip.Position+new Vector2(0,17),skipCaption,HorizontalAlignment.Center,skip.Size.X,14,ink);
+            canvas.DrawString(Font,skip.Position+new Vector2(0,17),skipCaption,HorizontalAlignment.Center,skip.Size.X,14,ink);
         }
     }
 
@@ -245,9 +261,8 @@ internal partial class ScriptMessageView : Control
     {
         if (pending == null) return;
         AcceptEvent();
-        var (origin,scale) = Layout();
         if (input is not InputEventMouse mouse) return;
-        var pos = (mouse.Position-origin)/scale;
+        var pos = canvas.GetTransform().AffineInverse()*mouse.Position;
         bool left = input is InputEventMouseButton { Pressed:true,ButtonIndex:MouseButton.Left };
         if (Choosing)
         {
@@ -256,12 +271,12 @@ internal partial class ScriptMessageView : Control
                 if (OptionRect(i).HasPoint(pos))
                 {
                     selected = i;
-                    QueueRedraw();
+                    canvas.QueueRedraw();
                     if (left) Finish(i+1);
                     return;
                 }
             selected = -1;
-            QueueRedraw();
+            canvas.QueueRedraw();
         }
         else if (left && !Named && skipCaption.Length != 0 && SkipRect().HasPoint(pos))
         {
@@ -281,9 +296,9 @@ internal partial class ScriptMessageView : Control
             if (input.IsActionPressed("ui_up")) selected = (Math.Max(selected,0)+options.Length-1)%options.Length;
             if (input.IsActionPressed("ui_down")) selected = (selected+1)%options.Length;
             if (input.IsActionPressed("ui_accept")) Finish(Math.Max(0,selected)+1);
-            QueueRedraw();
+            canvas.QueueRedraw();
         }
-        else if (input.IsActionPressed("ui_cancel") && skipCaption.Length != 0)
+        else if (input.IsActionPressed("ui_cancel") && (story || skipCaption.Length != 0))
         {
             Skip?.Invoke();
             Finish(0);

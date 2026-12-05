@@ -5,7 +5,7 @@ using Wagang.Rules;
 
 namespace Wagang.Game;
 
-public partial class Battlefield
+public partial class GameShell
 {
     private ColorRect forecastPanel = null!;
     private BattleActor? hoveredUnit;
@@ -13,8 +13,7 @@ public partial class Battlefield
     private (int X,int Y) forecastCell = (-1,-1);
     private CanvasLayer reportLayer = null!;
     private TaskCompletionSource<bool>? closeTerrain;
-    private readonly Font sceneFont = new FontVariation {
-        BaseFont = new SystemFont { FontNames = ["SimSun","宋体","Noto Serif CJK SC"] }, VariationEmbolden = 0.8f };
+    private Font sceneFont => chromeArt!.SceneFont;
     private ShaderMaterial fieldMaterial = null!;
 
     private void InitForecast()
@@ -25,9 +24,6 @@ public partial class Battlefield
         forecastPanel = FieldPanel(new(192,96),DrawForecast);
         forecastPanel.Name = "UnitReport";
         forecastPanel.Hide();
-        scroll.GetHScrollBar().ValueChanged += _ => PositionForecast();
-        scroll.GetVScrollBar().ValueChanged += _ => PositionForecast();
-        scroll.Resized += PositionForecast;
     }
 
     private ColorRect FieldPanel(Vector2 size,Action<Control> draw)
@@ -38,15 +34,7 @@ public partial class Battlefield
         panel.AddChild(ink);
         ink.Draw += () =>
         {
-            for (int i=0;i<3;i++)
-            {
-                var edge = chromeArt!.PaletteColor(0x1d+i);
-                ink.DrawRect(new Rect2(0,size.Y-3+i,size.X,1),edge);
-                ink.DrawRect(new Rect2(size.X-3+i,0,1,size.Y),edge);
-            }
-            var light = chromeArt!.PaletteColor(0x18);
-            ink.DrawRect(new(0,0,size.X-1,1),light);
-            ink.DrawRect(new(0,0,1,size.Y-1),light);
+            chromeArt!.DrawFieldBorder(ink,size);
             draw(ink);
         };
         return panel;
@@ -62,7 +50,7 @@ public partial class Battlefield
         if (hoveredUnit is not {} unit || game == null || chromeArt == null) return;
         var art = chromeArt;
         void Text(int x,int y,string value,int color = 0x12,int? edge = null) =>
-            art.DrawCells(ink,sceneFont,value,new(x,y),art.PaletteColor(color),edge is int e ? art.PaletteColor(e) : null);
+            BattleChromeArt.DrawCells(ink,sceneFont,value,new(x,y),art.PaletteColor(color),edge is int e ? art.PaletteColor(e) : null);
 
         var officer = new OfficerReading(game.World,unit.Data.PersonId,unit);
         int side = unit.Data.Side;
@@ -125,18 +113,18 @@ public partial class Battlefield
 
     private void PositionForecast()
     {
-        if (hoveredUnit != null)
-            forecastPanel.Position = board.GlobalPosition + board.UnitPanelBounds(hoveredUnit,forecast == null ? null : game!.Selected,2).Position;
+        if (hoveredUnit == null) return;
+        var bounds = board.UnitPanelBounds(hoveredUnit,forecast == null ? null : game!.Selected,2);
+        forecastPanel.Position = board.GetGlobalTransform()*bounds.Position;
+        forecastPanel.Scale = board.Scale;
     }
 
     private async Task ShowTerrain((int X,int Y) cell)
     {
-        var area = board.MessageField();
-        var pixel = board.GlobalPosition+new Vector2(cell.X*48,cell.Y*48);
         byte terrain = game!.Terrain(cell);
         string effect = terrain is >= 18 and <= 22 ? "可以恢复" :
             terrain is 5 or 6 or 11 or 12 or 14 or 15 or 17 or >= 25 ? "无法移动" : "";
-        var cursor = new TextureRect { Texture = board.CellCursor,Position = pixel,MouseFilter = MouseFilterEnum.Ignore };
+        var cursor = new TextureRect { Texture = board.CellCursor,MouseFilter = MouseFilterEnum.Ignore };
         reportLayer.AddChild(cursor);
         var card = FieldPanel(new(144,96),ink =>
         {
@@ -148,14 +136,25 @@ public partial class Battlefield
                 ink.DrawTexture(chromeArt.Elements[i,game.TerrainAllowsStrategy(spells[i],terrain) ? 1 : 0],new(16+i*32,68));
         });
         // 0x45576D uses the visible column count for BOTH comparisons and shifts up by one cell.
-        int half = (int)area.Size.X/96;
-        var local = (pixel-area.Position)/48;
-        card.Position = (pixel+new Vector2(Mathf.CeilToInt(local.X) < half ? 48 : -144,
-            Mathf.CeilToInt(local.Y) < half ? 0 : -48)).Clamp(area.Position,(area.End-card.Size).Max(area.Position));
+        void PositionReport()
+        {
+            var area = viewport.VisibleBoard;
+            var pixel = new Vector2(cell.X*48,cell.Y*48);
+            int half = (int)area.Size.X/96;
+            var local = (pixel-area.Position)/48;
+            var position = (pixel+new Vector2(Mathf.CeilToInt(local.X) < half ? 48 : -144,
+                Mathf.CeilToInt(local.Y) < half ? 0 : -48)).Clamp(area.Position,(area.End-card.Size).Max(area.Position));
+            cursor.Scale = card.Scale = board.Scale;
+            cursor.Position = board.GetGlobalTransform()*pixel;
+            card.Position = board.GetGlobalTransform()*position;
+        }
+        PositionReport();
+        viewport.CameraChanged += PositionReport;
         closeTerrain = new();
         try { await closeTerrain.Task; }
         finally
         {
+            viewport.CameraChanged -= PositionReport;
             closeTerrain = null;
             card.Hide(); cursor.Hide();
             card.QueueFree(); cursor.QueueFree();

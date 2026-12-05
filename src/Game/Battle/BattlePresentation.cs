@@ -11,18 +11,17 @@ namespace Wagang.Game;
 
 public partial class BattleBoard
 {
-    private readonly record struct StagePose(UnitSheet Sheet, int Frame, bool Mirror, int Tone = 0, int ClipHeight = int.MaxValue, float Alpha = 1, int OffsetY = 0);
+    private readonly record struct StagePose(UnitSheet Sheet, int Frame, bool Mirror, int Tone = 0, int ClipHeight = int.MaxValue, float Alpha = 1, int OffsetY = 0, int OffsetX = 0);
     private readonly Dictionary<BattleActor, StagePose> staged = [];
     private readonly Dictionary<BattleActor,CombatReading> strikeReadings = [];
     private readonly Dictionary<BattleActor,int> strikeStatuses = [];
     private readonly Dictionary<BattleActor,(int X,int Y)> strikePositions = [];
     internal (int X,int Y) PresentedPosition(BattleActor unit) => strikePositions.GetValueOrDefault(unit,unit.Position);
-    private readonly List<BattleActor> hitBars = [];
+    private readonly Dictionary<BattleActor,(int Value,int Ink,int Edge)> damageNumbers = [];
     private readonly Dictionary<BattleActor, (string Text, Color Color)> captions = [];
     private int loadedMapEffect = -1;
     private BattleEffects effects = null!;
-    private bool presenting, dimField;
-    private string banner = "";
+    private bool presenting;
     private Texture2D? itemPicture;
     private (BattleActor Unit,int Sprite)? promoting;
     private Vector2 itemOrigin;
@@ -67,22 +66,27 @@ public partial class BattleBoard
                     await Hold(delay);
                 }
                 PlaySound(22);
-                for (int i = 0; i < 32; i++)
+                int tone = 0;
+                for (int i = 0; i < 16; i++)
                 {
-                    staged[unit] = pose with { Tone = Math.Min(15,i+1), Alpha = Math.Min(1,(31-i)/16f) };
+                    tone = Math.Min(15,tone + i/2 + 1);
+                    staged[unit] = pose with { Tone = tone };
+                    await Hold(0.05);
+                }
+                for (int i = 0; i < 16; i++)
+                {
+                    staged[unit] = pose with { Tone = tone, Alpha = (16-i)/16f };
                     await Hold(0.05);
                 }
             }
             else
             {
-                Stand(unit,unit.Facing);
-                var pose = staged[unit];
                 PlaySound(16);
                 for (int i = 0; i < 2; i++)
                 {
-                    staged[unit] = pose with { ClipHeight = 0 };
+                    staged[unit] = new(UnitSheet.Move,0,false,ClipHeight:0);
                     await Hold(0.15);
-                    staged[unit] = pose;
+                    EndPose(unit);
                     await Hold(0.15);
                 }
             }
@@ -177,6 +181,7 @@ public partial class BattleBoard
     {
         loadedMapEffect = -1;
         effects = new BattleEffects(directory,palette);
+        BindGaugePanel();
         ClearPresentation();
     }
 
@@ -201,7 +206,7 @@ public partial class BattleBoard
                 finally { captions.Remove(unit); QueueRedraw(); }
                 break;
             case ForgingEffect forge:
-                if (forge.Leveled) await ShowEquipmentLevelUp(unit,forge.Slot == 0);
+                if (forge.Leveled) await ShowEquipmentLevelUp(unit,forge.Slot,unit.EquipmentLevel(forge.Slot));
                 await ScriptAction(unit,1,false,false);
                 PlaySound(30);
                 await Hold(0.4);
@@ -218,9 +223,15 @@ public partial class BattleBoard
             await ShowGrowth([growth],unit);
             return;
         }
-        if (change.Effect == PhaseEffect.Mingjing)
+        if (change.Effect is PhaseEffect.Mingjing or PhaseEffect.StatusRecovery)
         {
             await PlayEffect(0x2c,[unit],null);
+            return;
+        }
+        if (change.Effect == PhaseEffect.BuffExpired)
+        {
+            var clip = BuffEffects[change.Value];
+            await PlayEffect(unit.Buff(change.Value) < 3 ? clip.Up : clip.Down,[unit],null);
             return;
         }
         if (change.Effect == PhaseEffect.YunxiuPose)
@@ -265,19 +276,8 @@ public partial class BattleBoard
             finally { foreach (var target in targets) captions.Remove(target); QueueRedraw(); }
             return;
         }
-        string caption = change.Effect switch
-        {
-            PhaseEffect.Poison => $"中毒 −{change.Value-unit.HP}",
-            PhaseEffect.BuffExpired => string.Join("、",BuffNames.Where((_,i) => (change.Value & (1<<i)) != 0))+"复原",
-            _ => string.Join("、",StatusNames.Where(s => (change.Value & s.Bit) != 0).Select(s => s.Name))+"解除"
-        };
-        captions[unit] = (caption,change.Effect == PhaseEffect.Poison ? Colors.LightSalmon : Colors.LightGreen);
-        try
-        {
-            if (change.Effect == PhaseEffect.Poison)
-                await ShowScriptDamage(unit,change.Value);
-            else await Hold(0.45);
-        }
+        captions[unit] = ($"中毒 −{change.Value-unit.HP}",Colors.LightSalmon);
+        try { await ShowScriptDamage(unit,change.Value); }
         finally { captions.Remove(unit); QueueRedraw(); }
     }
 
@@ -299,7 +299,11 @@ public partial class BattleBoard
         }
         int bits = step.X;
         if (bits == 0xffff) return;
-        int effect = bits switch
+        int effect = AilmentEffect(bits);
+        if (effect >= 0) await PlayEffect(effect,[unit],null);
+    }
+
+    private static int AilmentEffect(int bits) => bits switch
         {
             _ when (bits & 0x80) != 0 => 0x2c,
             _ when (bits & 16) != 0 => 0x31,
@@ -308,14 +312,71 @@ public partial class BattleBoard
             _ when (bits & 2) != 0 => 0x32,
             _ => -1
         };
-        if (effect >= 0) await PlayEffect(effect,[unit],null);
+
+    private bool techniqueMasked;
+    private float techniqueSweep = 1;
+    private string techniqueTitle = "";
+    private Rect2? shadedTitleView;
+    private readonly HashSet<BattleActor> exposedStrikeUnits = [];
+
+    private void ResetTechniqueShade()
+    {
+        techniqueMasked = false;
+        techniqueSweep = 1;
+        techniqueTitle = "";
+        shadedTitleView = null;
+        exposedStrikeUnits.Clear();
+        QueueRedraw();
     }
 
-    internal async Task ShowOpeningBanner(string text)
+    private void ClearScrolledTitleShade()
     {
-        banner = text;
+        if (shadedTitleView is not {} previous || previous == VisibleField) return;
+        shadedTitleView = null;
+        techniqueMasked = false;
+    }
+
+    // Both native loops repaint columns from the left, pumping messages without a wait per column.
+    // Batch columns per display frame. The example capture completes either sweep between 40 ms samples.
+    private async Task SweepTechniqueShade(bool cover)
+    {
+        exposedStrikeUnits.Clear();
+        ClearScrolledTitleShade();
+        shadedTitleView = null;
+        QueueRedraw();
+        if (techniqueMasked == cover) return;
+        techniqueMasked = cover;
+        techniqueSweep = 0;
+        while (techniqueSweep < 1)
+        {
+            techniqueSweep = Math.Min(1,techniqueSweep+(float)(GetProcessDeltaTime()*30));
+            QueueRedraw();
+            if (techniqueSweep < 1) await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+        }
+    }
+
+    private async Task ShowTechniqueTitle(string text)
+    {
+        await SweepTechniqueShade(true);
+        techniqueTitle = text;
         try { await Hold(1); }
-        finally { banner = ""; QueueRedraw(); }
+        finally
+        {
+            // 0x4D64D0 disables further masked repaints but leaves the existing map pixels on screen.
+            shadedTitleView = VisibleField;
+            techniqueTitle = "";
+            QueueRedraw();
+        }
+    }
+
+    internal async Task ShowTechniqueBanner(string text)
+    {
+        try
+        {
+            await ShowTechniqueTitle(text);
+            await SweepTechniqueShade(false);
+        }
+        finally { ResetTechniqueShade(); }
     }
 
     private Texture2D? fieldMask;
@@ -401,7 +462,7 @@ public partial class BattleBoard
         else if (maskColumns*Tile >= view.Size.X-1 || conditionLines.Length > 0 || conditionLimit)
         {
             // The text rectangle begins 72 pixels from the top of the main client, including its toolbar.
-            float top = view.Position.Y+Math.Max(0,72-(scroll?.GlobalPosition.Y ?? 0));
+            float top = view.Position.Y+Math.Max(0,72-(Camera?.DrawableBounds.Position.Y ?? 0))/Scale.Y;
             Line(art.Engine.TextAt(0x48e1d4),top,0x2a,0x28);
             for (int i=0;i<revealedLines && i<conditionLines.Length;i++)
             {
@@ -412,17 +473,62 @@ public partial class BattleBoard
                 top+size+64,0x1f,0x18);
         }
 
-        void Line(string text,float top,int outer,int inner) => DrawHeading(text,top,size,outer,inner);
+        void Line(string text,float top,int outer,int inner) => ShowBattleHeading(text,top,size,outer,inner);
     }
 
-    private void DrawHeading(string text,float top,int size,int outer,int inner,int ink = 0x12)
+    private readonly List<Label> headingLabels = [];
+    private readonly Font headingFont = new SystemFont
     {
-        var font = GetThemeDefaultFont();
+        FontNames = ["SimSun","宋体","Noto Serif CJK SC"],
+        FontWeight = 700
+    };
+    private int headingCount;
+
+    private void ShowHeading(string text,Vector2 top,float width,int size,Color color,
+        Color near,Color far,Color? third = null,float scale = 1,float alpha = 1)
+    {
+        if (headingCount == headingLabels.Count)
+        {
+            var newLabel = new Label
+            {
+                Name = $"PresentationHeading{headingCount}",
+                HorizontalAlignment = HorizontalAlignment.Center,
+                ClipText = true,
+                MouseFilter = MouseFilterEnum.Ignore,
+                TextureFilter = TextureFilterEnum.Linear,
+                OversamplingWithScale = OversamplingWithScaleEnum.Enabled,
+                LabelSettings = new LabelSettings { Font = headingFont }
+            };
+            AddChild(newLabel);
+            headingLabels.Add(newLabel);
+        }
+
+        var label = headingLabels[headingCount++];
+        var settings = label.LabelSettings;
+        settings.FontSize = size;
+        settings.FontColor = color;
+        int shadows = third.HasValue ? 3 : 2;
+        if (settings.StackedShadowCount != shadows)
+        {
+            settings.StackedShadowCount = shadows;
+            for (int i=0;i<shadows;i++) settings.SetStackedShadowOffset(i,Vector2.One*(i+1));
+        }
+        settings.SetStackedShadowColor(0,near);
+        settings.SetStackedShadowColor(1,far);
+        if (third is {} outer) settings.SetStackedShadowColor(2,outer);
+        label.Text = text;
+        label.Position = top;
+        label.Size = new(width,headingFont.GetHeight(size));
+        label.Scale = Vector2.One*scale;
+        label.Modulate = new Color(1,1,1,alpha);
+        label.Show();
+    }
+
+    private void ShowBattleHeading(string text,float top,int size,int outer,int inner,int ink = 0x12)
+    {
         var view = VisibleField;
-        var pos = new Vector2(view.Position.X,top+font.GetAscent(size));
-        DrawStringOutline(font,pos,text,HorizontalAlignment.Center,view.Size.X,size,4,Chrome.PaletteColor(outer));
-        DrawStringOutline(font,pos,text,HorizontalAlignment.Center,view.Size.X,size,2,Chrome.PaletteColor(inner));
-        DrawString(font,pos,text,HorizontalAlignment.Center,view.Size.X,size,Chrome.PaletteColor(ink));
+        ShowHeading(text,new(view.Position.X,top),view.Size.X,size,Chrome.PaletteColor(ink),
+            Chrome.PaletteColor(inner),Chrome.PaletteColor(outer));
     }
 
     // 0x44AC28 sweeps in opposite directions for the player and enemy phases.
@@ -430,9 +536,8 @@ public partial class BattleBoard
     private int phaseColumns,phaseCleared;
     private bool phaseTitle,phaseTurn;
 
-    internal async Task ShowPhaseBanner(OpeningPhase phase)
+    internal async Task ShowPhaseBanner(OpeningPhase phase,Action resetActionFlags)
     {
-        if (phase == OpeningPhase.Friend) return;
         announcedPhase = phase;
         int columns = Mathf.CeilToInt(VisibleField.Size.X/Tile);
         presenting = true;
@@ -446,6 +551,7 @@ public partial class BattleBoard
                 phaseTurn = true;
             }
             await Hold(1);
+            resetActionFlags();
             phaseTitle = phaseTurn = false;
             for (phaseCleared=1;phaseCleared<columns;phaseCleared++) await Hold(0);
         }
@@ -469,12 +575,12 @@ public partial class BattleBoard
         if (!phaseTitle) return;
         int size = view.Size.X < 720 ? 48 : 64;
         float y = view.GetCenter().Y-size/2;
-        DrawHeading(Chrome.Engine.TextAt(player ? 0x48e154 : 0x48e160),y,size,player ? 0x2a : 0x3a,player ? 0x24 : 0x35);
+        ShowBattleHeading(Chrome.Engine.TextAt(player ? 0x48e154 : 0x48e160),y,size,player ? 0x2a : 0x3a,player ? 0x24 : 0x35);
         if (!phaseTurn) return;
         var battle = session!;
         string turn = battle.Turn >= battle.TurnLimit ? Chrome.Engine.TextAt(0x48e16c) :
             Chrome.Engine.TextAt(0x48e178).Replace("%2u",battle.Turn.ToString().PadLeft(2));
-        DrawHeading(turn,y+size+8,size,0x1f,0x18);
+        ShowBattleHeading(turn,y+size+8,size,0x1f,0x18);
     }
 
     private void ClearPresentation()
@@ -483,13 +589,12 @@ public partial class BattleBoard
         strikeReadings.Clear();
         strikeStatuses.Clear();
         strikePositions.Clear();
-        hitBars.Clear();
+        damageNumbers.Clear();
         captions.Clear();
-        banner = "";
-        dimField = presenting = false;
+        presenting = false;
         itemPicture = null;
         promoting = null;
-        QueueRedraw();
+        ResetTechniqueShade();
     }
 
     private async Task Hold(double seconds)
@@ -507,7 +612,7 @@ public partial class BattleBoard
         var sheet = ActorSheet(actor,pose.Sheet,terrain,pose.Mirror,tone:pose.Tone);
         if (sheet == null) return;
         var origin = Pixel(PresentedPosition(actor)) + Vector2.One * ((Tile-width)/2);
-        origin.Y += pose.OffsetY;
+        origin += new Vector2(pose.OffsetX,pose.OffsetY);
         if (pose.Mirror) origin.X += width;
         DrawSetTransform(origin,0,new Vector2(pose.Mirror ? -1 : 1,1));
         DrawTextureRectRegion(sheet,new Rect2(0,0,width,height),new Rect2(0,pose.Frame*width,width,height),new Color(1,1,1,pose.Alpha));
@@ -521,9 +626,10 @@ public partial class BattleBoard
         staged[unit] = new(UnitSheet.Attack, (facing switch { 0 => 4, 2 => 0, _ => 8 })+frame,
             facing == 1,tone);
 
-    private void React(BattleActor unit, int facing, bool hurt, int tone = 0) =>
+    private void React(BattleActor unit, int facing, bool hurt, int tone = 0,int recoil = 0) =>
         staged[unit] = new(UnitSheet.Special,hurt ? 3 : facing switch { 0 => 1, 2 => 0, _ => 2 },
-            !hurt && facing == 1,tone);
+            !hurt && facing == 1,tone,OffsetY:facing == 0 ? recoil : facing == 2 ? -recoil : 0,
+            OffsetX:facing == 3 ? recoil : facing == 1 ? -recoil : 0);
 
     private void DrawPresentation()
     {
@@ -538,16 +644,24 @@ public partial class BattleBoard
             var point = Pixel(PresentedPosition(actor)) + new Vector2(Tile/2,6);
             DrawCaption(caption.Text,point,16,caption.Color);
         }
-        foreach (var unit in hitBars) DrawHitBar(unit,strikeReadings[unit]);
-        if (gauge != null) DrawGauge(gauge);
+        foreach (var (actor,amount) in damageNumbers)
+        {
+            var view = VisibleField;
+            var point = Pixel(PresentedPosition(actor));
+            if (!view.HasPoint(point)) continue;
+            point.X = view.Position.X+Mathf.Floor((point.X-view.Position.X)/8)*8;
+            Chrome.DrawBattleText(this,amount.Value.ToString(),point,amount.Ink,amount.Edge);
+        }
+        if (equipmentReport is {} report) DrawEquipmentReport(report.Unit,report.Slot,report.Level);
         if (spoils != null) DrawSpoils(spoils);
         if (announcedPhase is {} phase) DrawPhaseBanner(phase);
         if (fieldMask != null) DrawAnnouncement();
-        if (banner.Length > 0)
+        if (techniqueTitle.Length != 0)
         {
-            var viewport = VisibleField;
-            int fontSize = viewport.Size.X >= 720 ? 64 : 48;
-            DrawCaption(banner,viewport.GetCenter()+new Vector2(0,fontSize/3),fontSize,Colors.White);
+            int size = VisibleField.Size.X < 720 ? 48 : 64;
+            var client = GetGlobalTransform().AffineInverse()*(Camera?.BattleClient ?? GetViewportRect());
+            ShowHeading(techniqueTitle,new(client.Position.X,client.GetCenter().Y-headingFont.GetHeight(size)/2),
+                client.Size.X,size,Chrome.PaletteColor(0x12),Chrome.PaletteColor(0x24),Chrome.PaletteColor(0x2a));
         }
     }
 
@@ -555,7 +669,7 @@ public partial class BattleBoard
     {
         var font = ThemeDB.FallbackFont;
         center.X -= font.GetStringSize(text,fontSize:size).X/2;
-        DrawStringOutline(font,center,text,fontSize:size,size:4,modulate:Colors.Black);
+        DrawStringOutline(font,center,text,fontSize:size,size:BattleChromeArt.OnePixelOutline,modulate:Colors.Black);
         DrawString(font,center,text,fontSize:size,modulate:color);
     }
 
@@ -581,9 +695,7 @@ public partial class BattleBoard
             {
                 foreach (var status in barrage.Statuses) strikeStatuses.TryAdd(status.Unit,status.Before);
                 focus(barrage.User);
-                dimField = true;
-                await ShowOpeningBanner(AttackTechnique.HammerBarrage.Name());
-                dimField = false;
+                await ShowTechniqueBanner(AttackTechnique.HammerBarrage.Name());
                 if (barrage.OpeningGrowth.Count > 0) await ShowGrowth(barrage.OpeningGrowth,barrage.User);
             }
             if (special != null)
@@ -606,8 +718,11 @@ public partial class BattleBoard
                     await ShowSpecialWalk(follower,focus);
                 }
                 if (special.Move == SpecialMove.Sweep) await speak(actor,"滚开，滚开！");
-                dimField = special.Banner;
-                if (special.Banner) await ShowOpeningBanner(special.Name);
+                if (special.Banner)
+                {
+                    await ShowTechniqueTitle(special.Name);
+                    if (special.Move == SpecialMove.Intimidate) await SweepTechniqueShade(false);
+                }
                 await ShowSpecialBuffs(special.Before,focus);
             }
             int blow = 0;
@@ -619,11 +734,11 @@ public partial class BattleBoard
                 if (main.Technique is {} technique)
                 {
                     focus(session.Actor(main.Attacker));
-                    dimField = true;
-                    await ShowOpeningBanner(technique.Name());
+                    await ShowTechniqueBanner(technique.Name());
                 }
                 focus(session.Actor(main.Defender));
-                dimField = special is { Banner:true } && special.Move != SpecialMove.Intimidate;
+                if (special != null && special.Move != SpecialMove.Intimidate)
+                    await SweepTechniqueShade(true);
                 if (special?.Move == SpecialMove.ThreeAxes)
                 {
                     var attacker = session.Actor(main.Attacker);
@@ -638,26 +753,41 @@ public partial class BattleBoard
                     var hit = hits[i];
                     var unit = session.Actor(hit.Defender);
                     if (hit.MovementLowered) await ShowSpecialBuffs([new(unit,5,false)],focus);
-                    var damaged = hit.Before with { HP = hit.RemainingHP };
-                    var spent = damaged with { MP = damaged.MP-hit.MagicLoss };
-                    if (hit.MagicLoss > 0) await ShowGauge(unit,session.Actor(hit.Attacker),damaged,spent);
+                    var attacker = session.Actor(hit.Attacker);
+                    var before = hit.ArmorBefore with { HP = hit.Before.HP, MP = hit.Before.MP };
+                    if (!CellVisible(PresentedPosition(unit))) focus(unit);
+                    var spent = before with { HP = hit.RemainingHP, MP = before.MP-hit.MagicLoss };
+                    await ShowGauge(unit,attacker,before,spent.HP,spent.MP+hit.SilentMagicLoss,armor:hit.ArmorGain);
+                    if (hit.Growth is { Count: > 0 } changes && changes[0].Person == hit.Defender)
+                    {
+                        var armor = changes[0];
+                        spent = armor.After with { HP = spent.HP, MP = spent.MP };
+                        await ShowGrowthReports(unit,armor.Before,armor.After);
+                    }
+                    strikeReadings[unit] = spent;
                     if (hit.BunHealing > 0)
                     {
-                        focus(unit);
                         await ShowAutomaticBun(unit,spent,hit.BunHealing);
+                        strikeReadings[unit] = spent with { HP = spent.HP+hit.BunHealing };
                     }
-                    strikeReadings[unit] = spent with { HP = spent.HP+hit.BunHealing };
                 }
-                if (hits[end-1].LifeDrain is {} drain)
+                var last = hits[end-1];
+                var other = session.Actor(last.Defender);
+                var drain = last.LifeDrain;
+                foreach (var change in last.Growth ?? [])
                 {
-                    var unit = session.Actor(drain.Person);
-                    await ShowGauge(unit,session.Actor(main.Defender),drain.Before,drain.After);
-                    strikeReadings[unit] = drain.After;
+                    if (change.Person == last.Defender) continue; // Already shown in this target's panel.
+                    var unit = session.Actor(change.Person);
+                    if (!CellVisible(PresentedPosition(unit))) focus(unit);
+                    var startReading = drain?.Before ?? change.Before;
+                    await ShowGrowth(change,other,startReading);
+                    drain = null;
                 }
-                if (hits[end-1].Growth is {} growth)
+                if (drain is {} recovery)
                 {
-                    foreach (var change in growth) strikeReadings[session.Actor(change.Person)] = change.After;
-                    await ShowGrowth(growth,session.Actor(main.Defender));
+                    var unit = session.Actor(recovery.Person);
+                    await ShowGauge(unit,other,recovery.Before,recovery.After.HP,recovery.After.MP,longHold:true);
+                    strikeReadings[unit] = recovery.After;
                 }
                 StrikeVisibilityChanged?.Invoke();
                 start=end;
@@ -670,7 +800,10 @@ public partial class BattleBoard
             if (special != null)
             {
                 foreach (var walk in special.Displacements) await ShowSpecialWalk(walk,focus);
+                if (special.Move != SpecialMove.Charge) await SweepTechniqueShade(false);
                 await ShowSpecialBuffs(special.After,focus);
+                if (special.Move == SpecialMove.Charge)
+                    await SweepTechniqueShade(false);
             }
         }
         finally { ClearPresentation(); StrikeVisibilityChanged?.Invoke(); }
@@ -679,6 +812,7 @@ public partial class BattleBoard
     private async Task ShowSpecialWalk(SpecialWalk step,Action<BattleActor> focus)
     {
         focus(step.Unit);
+        exposedStrikeUnits.Remove(step.Unit);
         if (strikeStatuses.ContainsKey(step.Unit)) strikeStatuses[step.Unit] &= ~step.ClearedStatus;
         await Walk(step.Unit,step.Path,step.From);
         if (step.Path.Count > 0) strikePositions[step.Unit] = step.Path[^1];
@@ -690,36 +824,22 @@ public partial class BattleBoard
         var main = hits[start];
         var attacker = session!.Actor(main.Attacker);
         var defender = session.Actor(main.Defender);
+        if (techniqueMasked)
+        {
+            exposedStrikeUnits.Add(attacker);
+            exposedStrikeUnits.Add(defender);
+        }
         int facing = Direction(PresentedPosition(attacker),PresentedPosition(defender),attacker.Facing);
         int guard = Direction(PresentedPosition(defender),PresentedPosition(attacker),defender.Facing);
         int table = main.Attacker is 0 or 204 ? 0x42bef2 : threeHammers ? 0x42bf08 : 0x40572e;
         int family = attacker.Data.Family;
         int swing = (uint)family < 27 ? effects.Engine.ByteAt(0x4400df+family) : 0;
         bool hurt = main.Damage > 0;
-        int impactFrame = -1;
+        bool loss = hurt || main.MagicLoss > 0;
         Stand(defender,guard);
         for (int step=0; step<23; step++)
         {
             int action = step<22 ? effects.Engine.ByteAt(table+step) : 9;
-            if (action == 4 && impactFrame < 0)
-            {
-                impactFrame = step;
-                for (int i = start; i < end; i++)
-                {
-                    var target = session.Actor(hits[i].Defender);
-                    hitBars.Add(target);
-                    strikeStatuses[target] = hits[i].StatusAfter;
-                }
-            }
-            if (impactFrame >= 0)
-            {
-                int elapsed = Math.Min(4,step-impactFrame+1);
-                for (int i = start; i < end; i++)
-                {
-                    var hit = hits[i];
-                    strikeReadings[session.Actor(hit.Defender)] = hit.Before with { HP = hit.Before.HP-hit.Damage*elapsed/4 };
-                }
-            }
             switch (action)
             {
                 case 0: case 8:
@@ -727,9 +847,16 @@ public partial class BattleBoard
                     Stand(defender,guard);
                     if (action == 8)
                     {
-                        captions.Clear();
-                        hitBars.Clear();
-                        for (int i=start+1; i<end; i++) staged.Remove(session.Actor(hits[i].Defender));
+                        for (int i=start; i<end; i++)
+                        {
+                            var hit = hits[i];
+                            var unit = session.Actor(hit.Defender);
+                            damageNumbers.Remove(unit);
+                            if (hit.RemainingHP < hit.Before.MaxHP/5)
+                                staged[unit] = new(UnitSheet.Move,9,false);
+                            else if (i != start) staged.Remove(unit);
+                            if (i != start) await Hold(0.1);
+                        }
                     }
                     break;
                 case 1: case 3:
@@ -755,21 +882,35 @@ public partial class BattleBoard
                     break;
                 case 4: case 5: case 6: case 7:
                     AttackPose(attacker,facing,action == 4 ? 2 : 3);
-                    int tone = hurt && action == 4 ? 12 : hurt && action == 5 && main.Critical ? -1 : 0;
-                    React(defender,guard,hurt,tone);
-                    if (action == 4) PlaySound((hurt ? 35 : 30)+(main.Critical ? 1 : 0));
+                    bool recoil = action is 4 or 5;
+                    int tone = recoil && loss ? action == 5 && main.Critical ? -1 : 12 : 0;
+                    if (main.Before.HP > 0)
+                        React(defender,guard,hurt,tone,recoil ? hurt && !main.Critical ? 4 : 8 : 0);
+                    if (action == 4)
+                    {
+                        PlaySound(main.Before.HP == 0 ? 7 : (loss ? 35 : 30)+(main.Critical ? 1 : 0));
+                        for (int i=start; i<end; i++)
+                            strikeStatuses[session.Actor(hits[i].Defender)] = hits[i].StatusAfter;
+                    }
                     if (action == 7)
                     {
-                        for (int i=start; i<end; i++)
+                        for (int i=start; i<(step == 16 ? end : start+1); i++)
                         {
                             var hit = hits[i];
                             var target = session.Actor(hit.Defender);
+                            if (i != start) await Hold(0.05);
+                            if (hit.Before.HP == 0) continue;
                             if (i != start)
                             {
+                                if (techniqueMasked) exposedStrikeUnits.Add(target);
                                 React(target,Direction(PresentedPosition(target),PresentedPosition(attacker),target.Facing),hit.Damage>0);
-                                PlaySound((hit.Damage>0 ? 35 : 30)+(main.Critical ? 1 : 0));
+                                await Hold(0.05);
                             }
-                            captions[target] = (hit.Damage > 0 ? $"−{hit.Damage}" : "格挡",hit.Critical ? Colors.Gold : Colors.White);
+                            int amount = hit.Damage > 0 ? hit.Damage : hit.MagicLoss;
+                            if (amount > 0)
+                                damageNumbers[target] = (amount,hit.Damage == 0 ? 0x45 : hit.Critical ? 0x2a : 0x12,
+                                    hit.Damage > 0 && hit.Critical ? 0x45 : 0x18);
+                            if (i != start) PlaySound((amount > 0 ? 35 : 30)+(main.Critical ? 1 : 0));
                         }
                     }
                     break;
@@ -780,7 +921,6 @@ public partial class BattleBoard
 
     private async Task ShowSpecialBuffs(IReadOnlyList<SpecialBuff> changes,Action<BattleActor> focus)
     {
-        dimField = false;
         foreach (var (unit,stat,raised) in changes)
         {
             focus(unit);
@@ -802,18 +942,17 @@ public partial class BattleBoard
             await ShowCastPass(caster,cast,pass,target,focus,changeWeather);
             if (session!.BeginRepeat(cast) is {} second)
             {
-                await ShowGrowth(cast.First.ArmorGrowth,target);
                 staged.Clear();
                 focus(caster);
                 pass = second;
                 await ShowCastPass(caster,cast,pass,target,focus,changeWeather);
             }
             if (!CellVisible(caster.Position)) focus(caster);
-            var self = pass.Impacts.FirstOrDefault(hit => hit.Unit == caster);
-            int casterHP = caster.HP + (self?.HealthChange ?? 0), casterMP = caster.MP + (self?.MagicChange ?? 0);
-            int paid = Math.Max(0,casterMP-session!.StrategyCost(caster,cast.Spell,caster.Position));
-            await ShowGauge(caster,target,casterHP,casterMP,Math.Min(caster.MaxHP,casterHP+cast.AbsorbedHealth),
-                Math.Min(caster.MaxMP,paid+cast.AbsorbedMagic));
+            var award = session.CasterAward(cast);
+            int paid = Math.Max(0,caster.MP-session.StrategyCost(caster,cast.Spell,caster.Position));
+            var other = pass.SettlementOrder.LastOrDefault()?.Unit ?? target;
+            await ShowGauge(caster,other,caster.Reading,Math.Min(caster.MaxHP,caster.HP+cast.AbsorbedHealth),
+                Math.Min(caster.MaxMP,paid+cast.AbsorbedMagic),award.Experience,award.Weapon,longHold:true);
         }
         finally { ClearPresentation(); }
     }
@@ -824,9 +963,10 @@ public partial class BattleBoard
         foreach (var impact in pass.Impacts) Stand(impact.Unit,impact.Unit.Facing);
         PlaySound(8);
         int id = effects.Engine.ByteAt(0x4866c0+cast.Spell.Id);
-        var first = pass.Impacts.FirstOrDefault()?.Unit ?? target;
+        var first = pass.FirstTarget ?? target;
         if ((id & 0xc0) != 0xc0) focus(first);
-        staged[caster] = new(UnitSheet.Special,4,false);
+        // 0x421A93 selects the first 64×64 attack frame for this direction.
+        AttackPose(caster,caster.Facing,0);
         await Hold(0.4);
         PlaySound(39);
         captions[caster] = (cast.Spell.Name,Colors.White);
@@ -837,10 +977,13 @@ public partial class BattleBoard
         {
             foreach (var result in impacts)
             {
-                if (result.Description == "未命中" || result.Description == "兵力 +0") continue;
+                if (result.MarksAssassination || result.Description == "未命中") continue;
                 if (result.HealthChange < 0 && cast.Spell.Id != 62) React(result.Unit,result.Unit.Facing,true);
-                bool healing = result.HealthChange > 0 || result.MagicChange > 0;
-                captions[result.Unit] = (result.Description,healing ? Colors.LightGreen : Colors.White);
+                bool magic = cast.Spell.Id is 22 or 44 or 45 or 62;
+                int amount = Math.Abs(magic ? result.MagicChange : result.HealthChange);
+                if (amount > 0) damageNumbers[result.Unit] = (amount,magic ? 0x45 : 0x12,0x18);
+                else if (!magic && result.ClearedStatus == 0 && result.AppliedStatus == 0 && result.Description != "兵力 +0")
+                    captions[result.Unit] = (result.Description,Colors.White);
             }
         }
         if (cast.Weather is {} weather)
@@ -868,28 +1011,36 @@ public partial class BattleBoard
         else
             await PlayEffect(id,pass.Impacts.Select(impact => impact.Unit),() => Impact(pass.Impacts));
         if (pass.SettlementOrder.Length > 0) await Hold(Math.Min(1,0.25+0.25*pass.SettlementOrder.Length));
+        damageNumbers.Clear();
         captions.Clear();
         foreach (var hit in pass.SettlementOrder)
         {
+            if (!CellVisible(hit.Unit.Position)) focus(hit.Unit);
             if (hit.Description == "未命中") await PlayEffect(0x2d,[hit.Unit],null);
-            else if ((hit.AppliedStatus & 0x10) != 0)
+            else if (hit.AppliedStatus != 0)
             {
                 strikeStatuses[hit.Unit] = hit.Unit.Status | hit.AppliedStatus;
-                await PlayEffect(0x31,[hit.Unit],null);
+                int effect = AilmentEffect(hit.AppliedStatus);
+                if (effect >= 0) await PlayEffect(effect,[hit.Unit],null);
             }
             else if (hit.ClearedStatus != 0)
             {
-                strikeStatuses[hit.Unit] = hit.Unit.Status & ~hit.ClearedStatus;
+                // 棒喝 / 超脱 commit the cleanse before Xben44, unlike natural recovery.
+                session!.ApplyNextStrategyImpact(cast,pass);
+                strikeStatuses[hit.Unit] = hit.Unit.Status;
+                EndPose(hit.Unit);
                 await PlayEffect(0x2c,[hit.Unit],null);
+                continue;
             }
-            if (hit.HealthChange == 0 && hit.MagicChange == 0) continue;
-            if (!CellVisible(hit.Unit.Position)) focus(hit.Unit);
-            await ShowGauge(hit.Unit,caster,hit.Unit.HP,hit.Unit.MP,hit.Unit.HP+hit.HealthChange,hit.Unit.MP+hit.MagicChange);
-            if (hit.BunHealing != 0)
-            {
-                var damaged = hit.Unit.Reading with { HP = hit.Unit.HP+hit.HealthChange, MP = hit.Unit.MP+hit.MagicChange };
-                await ShowAutomaticBun(hit.Unit,damaged,hit.BunHealing);
-            }
+            var before = hit.Unit.Reading;
+            int hp = Math.Clamp(before.HP+hit.HealthChange,0,before.MaxHP);
+            int mp = Math.Clamp(before.MP+hit.MagicChange,0,before.MaxMP);
+            int armor = session!.StrategyArmorAward(cast,hit);
+            await ShowGauge(hit.Unit,caster,before,hp,mp,armor:armor,longHold:session.StrategyArea(caster,cast.Spell) == 0);
+            session.ApplyNextStrategyImpact(cast,pass);
+            await ShowGrowthReports(hit.Unit,before,hit.Unit.Reading);
+            if (hit.BunHealing > 0)
+                await ShowAutomaticBun(hit.Unit,hit.Unit.Reading with { HP = hp, MP = mp },hit.BunHealing);
         }
     }
 
@@ -956,7 +1107,7 @@ public partial class BattleBoard
     private async Task ShowAutomaticBun(BattleActor unit,CombatReading before,int healing)
     {
         await PlayItemUse(unit,unit,BattleSession.BunItem);
-        await ShowGauge(unit,unit,before,before with { HP = before.HP+healing });
+        await ShowGauge(unit,unit,before,before.HP+healing,before.MP,longHold:true);
         staged.Remove(unit);
     }
 

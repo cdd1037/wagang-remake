@@ -13,6 +13,17 @@ public partial class BattleBoard : Control
 {
     private const int Tile = BattleMap.TileSize;
     private static readonly Vector2 TileSize = new(Tile, Tile);
+    // Translucent ranges keep the terrain visible at fractional display scales.
+    // The original alternated transparent and opaque pixels across each 48×48 cell.
+    private const int RangeRadius = 3;
+    private readonly StyleBoxFlat moveRange = RangeStyle(Color.Color8(132, 76, 139, 140),
+        Color.Color8(199, 152, 214), 1);
+    private readonly StyleBoxFlat attackPreview = RangeStyle(Colors.Transparent, Color.Color8(214, 30, 12), 2);
+    private readonly StyleBoxFlat attackPreviewInner = RangeStyle(Colors.Transparent, Color.Color8(255, 111, 42), 2, inset: 2);
+    private readonly StyleBoxFlat attackRim = RangeStyle(Colors.Transparent, Color.Color8(244, 117, 98), 1);
+    private readonly StyleBoxFlat attackRange = RangeStyle(Color.Color8(240, 38, 28, 128),
+        Color.Color8(142, 40, 22), 1, inset: 1);
+    private readonly StyleBoxFlat goalRange = RangeStyle(Color.Color8(247, 178, 32, 158));
     private readonly record struct SheetKey(int Sprite, UnitSheet Kind = UnitSheet.Move,
         bool Acted = false, bool Poison = false, int Tone = 0, int MaskOffset = 0, bool MirrorMask = false);
     private readonly Dictionary<SheetKey, Texture2D> sheets = [];
@@ -32,13 +43,11 @@ public partial class BattleBoard : Control
     private readonly Dictionary<int, (int X, int Y)> drawnPositions = [];
     private BattleSession? session;
     private MovementSprites? movementSprites;
-    private ScrollContainer? scroll;
+    internal BattleViewport? Camera { private get; set; }
+    private Rect2 VisibleField => Camera?.VisibleBoard ?? new Rect2(Vector2.Zero, Size);
     private int moveSpeed;
     private Texture2D cursor = null!;
     private Texture2D areaCursor = null!;
-    private Texture2D attackBorder = null!;
-    private Texture2D attackDots = null!;
-    private Texture2D moveDots = null!;
     private (int X, int Y) hovered = (-1, -1);
     private ActorPose? animated;
     private bool goalVisible;
@@ -51,14 +60,6 @@ public partial class BattleBoard : Control
         MouseFilter = MouseFilterEnum.Pass;
         MouseForcePassScrollEvents = true;
         TextureFilter = TextureFilterEnum.Nearest;
-        for (Node? parent = GetParent(); parent != null; parent = parent.GetParent())
-        {
-            if (parent is ScrollContainer container)
-            {
-                scroll = container;
-                break;
-            }
-        }
         AddChild(soundPlayer);
         AddChild(musicPlayer);
     }
@@ -66,7 +67,7 @@ public partial class BattleBoard : Control
     internal void Bind(BattleSession session, MovementSprites sprites, string directory, int moveSpeed, bool soundEnabled)
     {
         byte[] palette = StoredArchive.ReadEntry(
-            OriginalFiles.Resolve(directory, "Fei.WA"), 0, 256 * 3);
+            OriginalFiles.Resolve(directory, "Fei.WA"), session.Opening.MapId, 256 * 3);
         byte[] atlas = File.ReadAllBytes(OriginalFiles.Resolve(directory, "Kao.wa"));
         if (palette.Length != 256 * 3 || atlas.Length < 0x1a4c0 + 16 * 16)
             throw new InvalidDataException("首战光标图块或色表不完整。");
@@ -83,9 +84,6 @@ public partial class BattleBoard : Control
         BindGaugeArt(atlas,palette);
         cursor = AtlasTile(atlas, palette, 0x1ec0);
         areaCursor = AtlasTile(atlas, palette, 0x15c0);
-        attackBorder = AtlasTile(atlas, palette, 0x0cc0);
-        attackDots = Dots(palette, 0x28);
-        moveDots = Dots(palette, 0x3c);
         for (int i = 0; i < StatusMarks.Length; i++)
             statusIcons[i] = AtlasTile(atlas, palette, StatusMarks[i].Offset, 16);
         visibleMarks.Clear();
@@ -109,20 +107,15 @@ public partial class BattleBoard : Control
         animated = null;
         BindPresentation(directory, palette);
         goalVisible = false;
-        Size = new Vector2(session.Map.Columns * Tile, session.Map.Rows * Tile);
         QueueRedraw();
     }
 
     public override bool _HasPoint(Vector2 position) =>
-        TryCell(position, out _) && InVisibleMap(GetGlobalTransform() * position);
+        (storyGraphics != null || TryCell(position, out _)) && VisibleField.HasPoint(position);
 
     public override void _Process(double delta)
     {
-        if (storyGraphics != null)
-        {
-            LayoutSortie();
-            return;
-        }
+        if (!IsVisibleInTree() || storyGraphics != null) return;
         // 0x44E230 arms four tenths, then advances the shared eight-phase counter.
         if (session != null && !session.Stopped && !presenting && animated == null)
         {
@@ -177,10 +170,17 @@ public partial class BattleBoard : Control
     }
 
     internal event Action? StrikeVisibilityChanged;
-    internal bool OnPresentedMap(BattleActor actor) => staged.ContainsKey(actor) || animated?.PersonId == actor.Data.BattleId ||
-        (strikeReadings.TryGetValue(actor,out var state) ? state.HP > 0 && actor.Presence == UnitPresence.OnMap : actor.Active);
+    internal bool OnPresentedMap(BattleActor actor) => actor.Presence == UnitPresence.OnMap ||
+        staged.ContainsKey(actor) || animated?.PersonId == actor.Data.BattleId;
 
     public override void _Draw()
+    {
+        headingCount = 0;
+        DrawBoard();
+        for (int i=headingCount;i<headingLabels.Count;i++) headingLabels[i].Hide();
+    }
+
+    private void DrawBoard()
     {
         if (scriptScreenVisible) { DrawScriptScreen(); return; }
         if (session == null)
@@ -197,29 +197,74 @@ public partial class BattleBoard : Control
             }
             DrawTexture(patch,Pixel(change.Cell)-TileSize);
         }
-        var movement = presenting ? [] : session.MovementCells.ToArray();
-        foreach (var cell in movement)
-            DrawTexture(moveDots, Pixel(cell));
-        if (!presenting) foreach (var cell in session.AttackCells)
-            DrawTexture(movement.Length > 0 ? attackBorder : attackDots, Pixel(cell));
+        if (!presenting)
+        {
+            foreach (var cell in session.MovementCells)
+                DrawStyleBox(moveRange, RangeRect(cell));
+
+            bool choosingMove = session.Input is PlayerInput.Move or PlayerInput.RepeatMove;
+            foreach (var cell in session.AttackCells)
+            {
+                var rect = RangeRect(cell);
+                if (choosingMove)
+                {
+                    DrawStyleBox(attackPreview, rect);
+                    DrawStyleBox(attackPreviewInner, rect.Grow(-2));
+                }
+                else
+                {
+                    DrawStyleBox(attackRim, rect);
+                    DrawStyleBox(attackRange, rect.Grow(-1));
+                }
+            }
+        }
 
         if (goalVisible)
             foreach (var exit in session.ExitCells)
-                DrawTexture(attackDots, Pixel(exit));
+                DrawStyleBox(goalRange, RangeRect(exit));
         DrawTerrainMarks(this,Vector2.Zero);
-        if (dimField) DrawRect(new Rect2(Vector2.Zero,Size), new Color(0,0,0,0.55f));
         if (!presenting && animated == null && hovered.X >= 0)
             DrawMapCursor(session.StrategyCursorArea);
+        ClearScrolledTitleShade();
+        var movingAboveShade = techniqueMasked && animated is {} walk ? session.Actor(walk.PersonId) : null;
         foreach (var actor in session.Actors)
         {
             if (!OnPresentedMap(actor))
                 continue;
 
             drawnPositions[actor.Data.BattleId] = actor.Position;
-            DrawActor(actor);
+            if (!exposedStrikeUnits.Contains(actor) && actor != movingAboveShade)
+                DrawActor(actor);
         }
 
+        DrawTechniqueShade();
+        if (movingAboveShade != null) DrawActor(movingAboveShade);
         DrawPresentation();
+    }
+
+    private void DrawTechniqueShade()
+    {
+        if (!techniqueMasked && techniqueSweep >= 1) return;
+        var view = VisibleField;
+        int columns = Mathf.CeilToInt(view.Size.X/Tile);
+        float edge = Math.Min(view.Size.X,Mathf.CeilToInt(columns*techniqueSweep)*Tile);
+        float left = techniqueMasked ? 0 : edge;
+        float right = techniqueMasked ? edge : view.Size.X;
+        if (right > left)
+        {
+            // Anchor the checkerboard to even map pixels while scrolling at fractional zoom.
+            var origin = ((view.Position+new Vector2(left,0))/2).Floor()*2;
+            var end = new Vector2(view.Position.X+right,view.End.Y);
+            DrawTextureRect(Chrome.Dither(0x2d),new(origin,end-origin),true);
+        }
+
+        // Strike frames restore the participants' terrain tiles, then composite sprites (up to 64×64).
+        foreach (var unit in exposedStrikeUnits)
+        {
+            var cell = PresentedPosition(unit);
+            DrawTerrainTile(this,Pixel(cell),cell);
+        }
+        foreach (var unit in exposedStrikeUnits) DrawActor(unit);
     }
 
     internal Texture2D PaletteLookup => effects.Lookup;
@@ -229,7 +274,7 @@ public partial class BattleBoard : Control
     internal void DrawTerrainTile(CanvasItem target,Vector2 at,(int X,int Y) cell)
     {
         var source = new Rect2(Pixel(cell),TileSize);
-        target.DrawTextureRectRegion(((TextureRect)GetParent()).Texture,new(at,TileSize),source);
+        target.DrawTextureRectRegion(Camera!.MapTexture,new(at,TileSize),source);
         foreach (var change in session!.TerrainChanges)
         {
             if (!terrainPatches.TryGetValue(change.Patch,out var patch)) continue;
@@ -249,7 +294,7 @@ public partial class BattleBoard : Control
             if (change.Patch == 0)
             {
                 var pos = center-new Vector2(ThemeDB.FallbackFont.GetStringSize("火",fontSize:20).X/2,0);
-                target.DrawStringOutline(ThemeDB.FallbackFont,pos,"火",fontSize:20,size:4,modulate:Colors.Black);
+                target.DrawStringOutline(ThemeDB.FallbackFont,pos,"火",fontSize:20,size:BattleChromeArt.OnePixelOutline,modulate:Colors.Black);
                 target.DrawString(ThemeDB.FallbackFont,pos,"火",fontSize:20,modulate:Colors.OrangeRed);
             }
             if (change.Patch == 2)
@@ -425,42 +470,23 @@ public partial class BattleBoard : Control
 
     internal bool InVisibleMap(Vector2 point)
     {
-        if (!IsVisibleInTree())
-            return false;
-        if (scroll == null)
-            return true;
-
-        var horizontal = scroll.GetHScrollBar();
-        var vertical = scroll.GetVScrollBar();
-        return scroll.GetGlobalRect().HasPoint(point)
-            && !(horizontal.Visible && horizontal.GetGlobalRect().HasPoint(point))
-            && !(vertical.Visible && vertical.GetGlobalRect().HasPoint(point));
+        return IsVisibleInTree() && VisibleField.HasPoint(GetGlobalTransform().AffineInverse()*point);
     }
 
     private void UpdateEdgeScroll(double delta)
     {
         Vector2I direction = default;
         var mouse = GetGlobalMousePosition();
-        if (acceptsMapInput && session?.Input != PlayerInput.Command && scroll != null && GetWindow().HasFocus()
+        if (acceptsMapInput && session?.Input != PlayerInput.Command && Camera != null && GetWindow().HasFocus()
             && GetViewport().GuiGetHoveredControl() == this && InVisibleMap(mouse))
-        {
-            var local = scroll.GetLocalMousePosition();
-            static int Axis(float point, Godot.Range bar)
-            {
-                if (point < Tile && bar.Value > bar.MinValue) return -1;
-                if (point >= bar.Page-Tile && bar.Value < bar.MaxValue-bar.Page) return 1;
-                return 0;
-            }
-            direction = new(Axis(local.X,scroll.GetHScrollBar()),Axis(local.Y,scroll.GetVScrollBar()));
-        }
+            direction = Camera.EdgeScrollDirection(mouse);
         if (direction != scrollDirection || direction == Vector2I.Zero) edgeElapsed = 0;
         scrollDirection = direction;
-        if (direction == Vector2I.Zero || scroll == null) return;
+        if (direction == Vector2I.Zero || Camera == null) return;
         edgeElapsed += delta;
         if (edgeElapsed < 0.18) return;
         edgeElapsed = 0;
-        scroll.ScrollHorizontal += direction.X*Tile;
-        scroll.ScrollVertical += direction.Y*Tile;
+        Camera.ScrollOffset += direction*Tile;
     }
 
     private static int Direction((int X, int Y) from, (int X, int Y) to, int fallback)
@@ -494,6 +520,17 @@ public partial class BattleBoard : Control
 
     private static Vector2 Pixel((int X, int Y) cell) => new(cell.X * Tile, cell.Y * Tile);
 
+    private static Rect2 RangeRect((int X, int Y) cell) => new Rect2(Pixel(cell), TileSize).Grow(-1);
+
+    private static StyleBoxFlat RangeStyle(Color fill, Color border = default, int width = 0, int inset = 0)
+    {
+        var style = new StyleBoxFlat { BgColor = fill, DrawCenter = fill.A > 0, BorderColor = border,
+            AntiAliasingSize = 0.5f };
+        style.SetBorderWidthAll(width);
+        style.SetCornerRadiusAll(RangeRadius - inset);
+        return style;
+    }
+
     internal static Texture2D AtlasTile(byte[] atlas, byte[] palette, int offset, int size = Tile, int? height = null)
     {
         int rows = height ?? size;
@@ -501,15 +538,6 @@ public partial class BattleBoard : Control
         for (int i = 0; i < size * rows; i++)
             WriteColor(rgba, i, palette, atlas[offset + i]);
         return MakeTexture(size, rows, rgba);
-    }
-
-    private static Texture2D Dots(byte[] palette, byte index)
-    {
-        byte[] rgba = new byte[Tile * Tile * 4];
-        for (int y = 0; y < Tile; y++)
-        for (int x = y & 1; x < Tile; x += 2)
-            WriteColor(rgba, y * Tile + x, palette, index);
-        return MakeTexture(Tile, Tile, rgba);
     }
 
     private static void WriteColor(byte[] rgba, int pixel, byte[] palette, byte index)

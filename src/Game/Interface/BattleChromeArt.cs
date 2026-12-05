@@ -10,41 +10,52 @@ namespace Wagang.Game;
 // Sources are in the active battle palette (B,R,G), including Xixi's opaque index zero.
 internal sealed class BattleChromeArt
 {
+    // Godot's FreeType text renderer uses quarter-pixel units for outline radius.
+    internal const int OnePixelOutline = 4;
+
+    internal static int CellWidth(char ch) => ch < 128 ? 8 : 16;
+
     internal static int TextWidth(string text)
     {
         int width = 0;
-        foreach (char ch in text) width += ch < 128 ? 8 : 16;
+        foreach (char ch in text) width += CellWidth(ch);
         return width;
     }
 
-    internal void DrawCells(CanvasItem ink,Font font,ReadOnlySpan<char> text,Vector2 top,Color color,Color? outline = null)
+    internal static void DrawCells(CanvasItem ink,Font font,ReadOnlySpan<char> text,Vector2 top,Color color,Color? outline = null)
+    {
+        if (outline is {} edge) DrawCellLayer(ink,font,text,top,edge,outline:true);
+        DrawCellLayer(ink,font,text,top,color,outline:false);
+    }
+
+    private static void DrawCellLayer(CanvasItem ink,Font font,ReadOnlySpan<char> text,Vector2 top,Color color,bool outline,Texture2D? digits = null)
     {
         var baseline = new Vector2(0,Mathf.Round(font.GetAscent(16)));
         foreach (char ch in text)
         {
-            if (ch is >= '0' and <= '9')
+            if (digits != null && ch is >= '0' and <= '9')
             {
-                var region = new Rect2((ch-'0')*8,0,8,16);
-                var rect = new Rect2(top,new(8,16));
-                if (outline is {} edge)
-                    for (int y=-1;y<=1;y++)
-                        for (int x=-1;x<=1;x++)
-                            if (x != 0 || y != 0)
-                                ink.DrawTextureRectRegion(DialogueDigits,new(rect.Position+new Vector2(x,y),rect.Size),region,edge);
-                ink.DrawTextureRectRegion(DialogueDigits,rect,region,color);
+                var source = new Rect2((ch-'0')*8,0,8,16);
+                void Digit(Vector2 offset) => ink.DrawTextureRectRegion(digits,new(top+offset,source.Size),source,color);
+                if (outline)
+                {
+                    Digit(Vector2.Left); Digit(Vector2.Right); Digit(Vector2.Up); Digit(Vector2.Down);
+                }
+                else Digit(Vector2.Zero);
             }
             else if (ch != ' ')
             {
-                if (outline is {} edge)
-                    ink.DrawCharOutline(font,top+baseline,ch.ToString(),16,2,edge);
-                ink.DrawChar(font,top+baseline,ch.ToString(),16,color);
+                string glyph = ch.ToString();
+                Vector2 position = top+baseline;
+                if (outline) ink.DrawCharOutline(font,position,glyph,16,OnePixelOutline,color);
+                else ink.DrawChar(font,position,glyph,16,color);
             }
-            top.X += ch < 128 ? 8 : 16;
+            top.X += CellWidth(ch);
         }
     }
 
-    public Texture2D? Toolbar { get; }
-    public Texture2D? TownToolbar { get; }
+    public Texture2D? RouteLeft { get; }
+    public Texture2D? RouteRight { get; }
     public Texture2D TitleBand { get; }
     public Texture2D ProgressBand { get; }
     public Texture2D Miniature { get; }
@@ -52,35 +63,39 @@ internal sealed class BattleChromeArt
     public Texture2D RightDialogueTail { get; }
     public Texture2D TownSpeakerLeft { get; }
     public Texture2D TownSpeakerRight { get; }
-    public Texture2D DialogueDigits { get; }
-    public Texture2D? ApplicationIcon { get; }
     public Texture2D UnitBackdrop { get; }
     public Texture2D ChoiceLeft { get; }
     public Texture2D ChoiceRight { get; }
     public Texture2D[] Bars { get; } = new Texture2D[6];
     public Texture2D[,] Elements { get; } = new Texture2D[4,2];
-    public NativeResources Engine { get; }
+    private readonly Texture2D digits;
+    private readonly InterfaceArt interfaceArt;
+    public NativeResources Engine => interfaceArt.Engine;
     private readonly string directory;
     private readonly byte[] palette;
     private readonly AtlasTexture[][] weather = new AtlasTexture[5][];
 
-    public BattleChromeArt(string directory, BattleSession battle)
+    public BattleChromeArt(string directory, BattleSession battle,InterfaceArt interfaceArt)
     {
         this.directory = directory;
+        this.interfaceArt = interfaceArt;
+        using (var masks = Image.CreateEmpty(80,16,false,Image.Format.Rgba8))
+        {
+            masks.Fill(Colors.Transparent);
+            for (int digit=0; digit<10; digit++)
+            for (int y=0; y<16; y++)
+            {
+                byte row = Engine.ByteAt(0x48b2a8+digit*16+y);
+                for (int x=0; x<8; x++)
+                    if ((row & (0x80>>x)) != 0) masks.SetPixel(digit*8+x,y,Colors.White);
+            }
+            digits = ImageTexture.CreateFromImage(masks);
+        }
         int map = battle.Opening.MapId;
         palette = StoredArchive.ReadEntry(OriginalFiles.Resolve(directory,"Fei.WA"),map,768);
         if (palette.Length != 768) throw new InvalidDataException("战场色表尺寸有误。");
-        Engine = new NativeResources(OriginalFiles.Resolve(directory, "wagan.wa"));
-        // The main and SmallMap window classes both register RT_GROUP_ICON 137.
-        var iconGroup = Engine.Read(14,137);
-        if (iconGroup is { Length: >= 20 })
-        {
-            int icon = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(iconGroup.AsSpan(18));
-            ApplicationIcon = OriginalArt.Bitmap(Engine.Read(3,icon),icon:true);
-        }
-        DialogueDigits = ReadDialogueDigits(Engine);
-        Toolbar = OriginalArt.Bitmap(Engine.Read(2,302));
-        TownToolbar = OriginalArt.Bitmap(Engine.Read(2,106));
+        RouteLeft = OriginalArt.Bitmap(Engine.Read(2,350),keyIndexZero:true);
+        RouteRight = OriginalArt.Bitmap(Engine.Read(2,351),keyIndexZero:true);
         byte[] kao = File.ReadAllBytes(OriginalFiles.Resolve(directory,"Kao.wa"));
         if (kao.Length < 0x1b550 + 144) throw new InvalidDataException("战场状态栏底纹不完整。");
         LeftDialogueTail = BattleBoard.AtlasTile(kao,palette,0x198c0,16);
@@ -114,22 +129,7 @@ internal sealed class BattleChromeArt
         Miniature = Indexed(small,width,height);
     }
 
-    private readonly Dictionary<int,DialogTemplate> templates = [];
-    public DialogLayout Layout(int id,bool decorate = true)
-    {
-        if (!templates.TryGetValue(id,out var template))
-            templates[id] = template = new DialogTemplate(Engine.Read(5,id) ??
-                throw new InvalidDataException($"原版缺少对话框 {id}。"));
-        var layout = new DialogLayout(template,decorate);
-        if (decorate)
-        foreach (var item in template.Items)
-        {
-            if (item.Class != "#130" || item.Caption != "#137") continue;
-            layout.Place(item.Rect,new TextureRect { Texture = ApplicationIcon,MouseFilter = Control.MouseFilterEnum.Ignore,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,StretchMode = TextureRect.StretchModeEnum.KeepCentered });
-        }
-        return layout;
-    }
+    public DialogLayout Layout(int id,bool decorate = true) => interfaceArt.Layout(id,decorate);
 
     private readonly Dictionary<int,Texture2D> sortieArt = [];
     public Texture2D SortieArt(OfficerRecords records,int id,int width,int height)
@@ -211,24 +211,31 @@ internal sealed class BattleChromeArt
             box.Position+new Vector2(box.Size.X,-1)],PaletteColor(0x80));
     }
 
+    public void DrawFieldBorder(CanvasItem ink,Vector2 size)
+    {
+        for (int i=0;i<3;i++)
+        {
+            var edge = PaletteColor(0x1d+i);
+            ink.DrawRect(new(0,size.Y-3+i,size.X,1),edge);
+            ink.DrawRect(new(size.X-3+i,0,1,size.Y),edge);
+        }
+        ink.DrawRect(new(0,0,size.X-1,1),PaletteColor(0x18));
+        ink.DrawRect(new(0,0,1,size.Y-1),PaletteColor(0x18));
+    }
+
+    internal Font SceneFont { get; } = new FontVariation {
+        BaseFont = new SystemFont { FontNames = ["SimSun","宋体","Noto Serif CJK SC"] }, VariationEmbolden = 0.8f };
+
+    public void DrawBattleText(CanvasItem ink,string text,Vector2 top,int color = 0x12,int? edge = null)
+    {
+        if (edge.HasValue) DrawCellLayer(ink,SceneFont,text,top,PaletteColor(edge.Value),true,digits);
+        DrawCellLayer(ink,SceneFont,text,top,PaletteColor(color),false,digits);
+    }
+
     public Color PaletteColor(int index)
     {
         int p=index*3;
         return Color.Color8(palette[p+1],palette[p+2],palette[p]);
-    }
-
-    private static Texture2D ReadDialogueDigits(NativeResources engine)
-    {
-        using var image = Image.CreateEmpty(80,16,false,Image.Format.Rgba8);
-        image.Fill(Colors.Transparent);
-        for (int digit=0;digit<10;digit++)
-        for (int y=0;y<16;y++)
-        {
-            int row = engine.ByteAt(0x48b2a8+digit*16+y);
-            for (int x=0;x<8;x++)
-                if ((row & (0x80 >> x)) != 0) image.SetPixel(digit*8+x,y,Colors.White);
-        }
-        return ImageTexture.CreateFromImage(image);
     }
 
     private Texture2D Indexed(ReadOnlySpan<byte> source, int width, int height)

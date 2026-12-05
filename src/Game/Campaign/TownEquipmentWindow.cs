@@ -5,7 +5,7 @@ using Wagang.Rules;
 
 namespace Wagang.Game;
 
-public partial class Battlefield
+public partial class GameShell
 {
     private Task ShowTownEquipment(AftermathScene scene)
     {
@@ -16,7 +16,7 @@ public partial class Battlefield
         var people = world.EquipmentParty().Select(id => new OfficerReading(world,id)).ToArray();
         OfficerReading? officer = null;
         (int Slot,StoredItem Piece)? preview = null;
-        var selector = layout.Place(layout.Bounds(1098) with { Height = 15 },new OptionButton());
+        var selector = layout.Place(layout.Bounds(1098) with { Height = 15 },new DialogComboBox());
         foreach (var p in people) selector.AddItem($"{p.Name}　{OfficerData.ClassName(p.ClassId)}",p.Id);
         var tree = layout.Place(layout.Bounds(1457),new Tree { Columns = 6,HideRoot = true,ColumnTitlesVisible = true,
             SelectMode = Tree.SelectModeEnum.Row });

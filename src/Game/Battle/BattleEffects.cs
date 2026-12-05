@@ -138,7 +138,11 @@ internal sealed class BattleEffects(string directory, byte[] palette)
     public void TintSprite(byte[] rgba, int tone)
     {
         // 0x43053E uses (15,15,4) for the critical flash; both first channels saturate.
-        if (tone < 0) ShiftSpritePalette(rgba,15,15,-6);
+        if (tone < 0)
+        {
+            ShiftSpritePalette(rgba,12,12,12);
+            ShiftSpritePalette(rgba,15,15,-6);
+        }
         else ShiftSpritePalette(rgba,tone,tone,tone);
     }
 

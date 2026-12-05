@@ -36,7 +36,7 @@ func click_cell(board: Control, cell: Vector2i) -> void:
         var event := InputEventMouseButton.new()
         event.button_index = MOUSE_BUTTON_LEFT
         event.pressed = down
-        event.position = board.global_position + Vector2(cell*48) + Vector2(24,24)
+        event.position = board.get_global_transform() * (Vector2(cell*48) + Vector2(24,24))
         root.push_input(event,true)
     await frames(3)
 
@@ -44,7 +44,7 @@ func click_cell(board: Control, cell: Vector2i) -> void:
 func has_hit_caption(report: Control) -> bool:
     await RenderingServer.frame_post_draw
     var pixels := root.get_texture().get_image()
-    var region := Rect2i(root.get_final_transform() * Rect2(report.position + Vector2(104,75),Vector2(32,16)))
+    var region := Rect2i(root.get_final_transform() * report.get_global_transform() * Rect2(Vector2(104,75),Vector2(32,16)))
     for y in range(region.position.y,region.end.y):
         for x in range(region.position.x,region.end.x):
             var ink := pixels.get_pixel(x,y)
@@ -60,12 +60,12 @@ func check_unit_report() -> String:
     var enemy := Vector2i(7,16)
     var destination := Vector2i(7,15)
     root.grab_focus()
-    view.scroll_horizontal = int(7*48-view.size.x/2)
-    view.scroll_vertical = int(15*48-view.size.y/2)
+    view.scroll_horizontal = int(7*48*board.scale.x-view.size.x/2)
+    view.scroll_vertical = int(15*48*board.scale.y-view.size.y/2)
     await frames(5)
     await hover_cell(board,hero)
-    var hero_tile := Rect2(board.global_position + Vector2(hero*48),Vector2(48,48))
-    if not report.visible or report.size != Vector2(192,96) or report.get_rect().intersects(hero_tile):
+    var hero_tile := board.get_global_transform() * Rect2(Vector2(hero*48),Vector2(48,48))
+    if not report.visible or report.size != Vector2(192,96) or report.get_global_rect().intersects(hero_tile):
         return "Expected the hero's 4×2 report beside the hovered cell"
     await hover_cell(board,enemy)
     if not report.visible or await has_hit_caption(report):
@@ -83,8 +83,8 @@ func check_unit_report() -> String:
         return "Expected the attack command after moving beside the spy"
     attack.pressed.emit()
     await hover_cell(board,enemy)
-    var actor_tile := Rect2(board.global_position + Vector2(destination*48),Vector2(48,48))
-    if not report.visible or report.get_rect().intersects(actor_tile) or not await has_hit_caption(report):
+    var actor_tile := board.get_global_transform() * Rect2(Vector2(destination*48),Vector2(48,48))
+    if not report.visible or report.get_global_rect().intersects(actor_tile) or not await has_hit_caption(report):
         return "Expected a hit forecast that leaves the attacker visible"
     await hover_cell(board,destination)
     if not report.visible or await has_hit_caption(report):
@@ -92,7 +92,7 @@ func check_unit_report() -> String:
     return ""
 
 func run() -> void:
-    scene = preload("res://Game/Battle/Battlefield.tscn").instantiate()
+    scene = preload("res://Game/GameShell.tscn").instantiate()
     root.add_child(scene)
     for child in scene.get_node("%Tools").get_children():
         if child is Button:

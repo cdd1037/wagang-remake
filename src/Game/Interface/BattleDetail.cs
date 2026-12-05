@@ -35,7 +35,7 @@ internal static class BattleDetail
             if (!records.FamilyCanEquip(id,family))
                 label.AddThemeColorOverride("font_color",Colors.Gray);
         }
-        dialog.PopupCentered();
+        dialog.PopupCenteredOnOwner();
     }
 
     public static void Strategy(Window owner,BattleChromeArt art,OfficerRecords records,BattleStrategy spell,BattleSession battle)
@@ -51,7 +51,7 @@ internal static class BattleDetail
         layout.Picture(1320,DiagramTexture(records,"Drink.wa",spell.Area,map));
         layout.Frame(layout.Bounds(1317));
         layout.Text(1317,records.Text(150+spell.Id),true);
-        dialog.PopupCentered();
+        dialog.PopupCenteredOnOwner();
     }
 
     internal static Texture2D DiagramTexture(OfficerRecords records,string file,int index,int map)

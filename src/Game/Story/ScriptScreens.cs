@@ -23,7 +23,8 @@ public partial class BattleBoard
         DrawRect(view,Colors.Black);
         float scale = Math.Min(view.Size.X/640,view.Size.Y/480);
         if (scale <= 0) return;
-        DrawSetTransform(view.GetCenter()-new Vector2(320,240)*scale,0,Vector2.One*scale);
+        var origin = view.GetCenter()-new Vector2(320,240)*scale;
+        DrawSetTransform(origin,0,Vector2.One*scale);
         var tint = new Color(1,1,1,screenAlpha);
         if (screenPicture != null && screenPicture.GetWidth() > 0 && screenPicture.GetHeight() > 0)
         {
@@ -35,13 +36,9 @@ public partial class BattleBoard
         if (screenText.Length != 0)
         {
             int size = screenId switch { 4 => 32, MovieScreen => 18, _ => 64 };
-            var font = ThemeDB.FallbackFont;
-            var position = new Vector2(0,screenId == 4 ? 120 : 240+(font.GetAscent(size)-font.GetDescent(size))/2);
-            for (int d = 2; d >= 0; d--)
-            {
-                float shade = (1-d*0.2f)*screenAlpha;
-                DrawString(font,position+new Vector2(d,d),screenText,HorizontalAlignment.Center,640,size,new(shade,shade,shade));
-            }
+            float top = screenId == 4 ? 120-headingFont.GetAscent(size) : 240-headingFont.GetHeight(size)/2;
+            ShowHeading(screenText,origin+new Vector2(0,top)*scale,640,size,Colors.White,
+                new Color(0.8f,0.8f,0.8f),new Color(0.6f,0.6f,0.6f),scale:scale,alpha:screenAlpha);
         }
         DrawSetTransform(Vector2.Zero);
     }
@@ -102,7 +99,7 @@ public partial class BattleBoard
         if (id != 4) StopStoryAudio();
         if (fast()) return;
         var graphics = storyGraphics ?? new StoryGraphics(soundDirectory);
-        using var image = Image.CreateFromData(640,400,false,Image.Format.Rgb8,graphics.Screen(id));
+        using var image = Image.CreateFromData(StoryGraphics.Width,StoryGraphics.Height,false,Image.Format.Rgb8,graphics.Screen(id));
         screenPicture = ImageTexture.CreateFromImage(image);
         screenId = id;
         screenText = title;

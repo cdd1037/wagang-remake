@@ -44,6 +44,7 @@ public partial class BattleBoard
         duelBanner = "单挑";
         await Hold(1.25);
         duelBanner = "";
+        QueueRedraw();
     }
 
     internal void CloseDuel()
@@ -80,6 +81,7 @@ public partial class BattleBoard
             duelBanner = "胜 负";
             await Hold(1);
             duelBanner = "";
+            QueueRedraw();
             return;
         }
         int side = step.X;
@@ -332,7 +334,12 @@ public partial class BattleBoard
             DrawMultilineString(ThemeDB.FallbackFont,bubble+new Vector2(12,21),f.Speech,
                 HorizontalAlignment.Left,296,16,3,Colors.Black);
         }
-        if (duelBanner.Length != 0) DrawCaption(duelBanner,new Vector2(312,215),64,Colors.White);
+        if (duelBanner.Length != 0)
+        {
+            int size = duelBanner == "单挑" ? 64 : 96;
+            ShowHeading(duelBanner,origin+new Vector2(0,192-size/2)*scale,624,size,Chrome.PaletteColor(0x12),
+                Chrome.PaletteColor(0x15),Chrome.PaletteColor(0x18),Chrome.PaletteColor(0x1f),scale);
+        }
         DrawSetTransform(Vector2.Zero);
     }
 }

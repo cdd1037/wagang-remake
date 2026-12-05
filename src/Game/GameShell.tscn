@@ -1,12 +1,13 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
-[ext_resource type="Script" path="res://Game/Battle/Battlefield.cs" id="1"]
+[ext_resource type="Script" path="res://Game/GameShell.cs" id="1"]
 [ext_resource type="Script" path="res://Game/Battle/BattleBoard.cs" id="2"]
+[ext_resource type="Script" path="res://Game/Campaign/StoryHeader.cs" id="3"]
 
 [sub_resource type="StyleBoxFlat" id="Bar"]
 bg_color = Color(0.94, 0.94, 0.94, 1)
 
-[node name="Battlefield" type="VBoxContainer"]
+[node name="GameShell" type="VBoxContainer"]
 anchor_right = 1.0
 anchor_bottom = 1.0
 theme_override_constants/separation = 0
@@ -21,7 +22,7 @@ custom_minimum_size = Vector2(0, 20)
 theme_override_constants/separation = 0
 
 [node name="Top" type="Panel" parent="."]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 40)
 theme_override_styles/panel = SubResource("Bar")
 clip_contents = true
 
@@ -30,6 +31,16 @@ unique_name_in_owner = true
 offset_top = 1.0
 offset_bottom = 32.0
 theme_override_constants/separation = 0
+
+[node name="StoryHeader" type="Control" parent="Top"]
+unique_name_in_owner = true
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 264.0
+offset_right = -8.0
+mouse_filter = 2
+script = ExtResource("3")
 
 [node name="Weather" type="TextureRect" parent="Top"]
 unique_name_in_owner = true
@@ -84,7 +95,6 @@ theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(1,1,1,1)
 horizontal_alignment = 1
 vertical_alignment = 1
-text = "落风麓之战"
 
 [node name="Cell" type="Label" parent="Top"]
 unique_name_in_owner = true
@@ -118,18 +128,33 @@ visible = false
 unique_name_in_owner = true
 visible = false
 
+[node name="TitlePicture" type="TextureRect" parent="."]
+unique_name_in_owner = true
+size_flags_vertical = 3
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 3
+texture_filter = 1
+
 [node name="Viewport" type="ScrollContainer" parent="."]
+visible = false
 unique_name_in_owner = true
 size_flags_vertical = 3
 
-[node name="MapImage" type="TextureRect" parent="Viewport"]
+[node name="MapSurface" type="Control" parent="Viewport"]
+unique_name_in_owner = true
+mouse_filter = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="MapImage" type="TextureRect" parent="Viewport/MapSurface"]
 unique_name_in_owner = true
 texture_filter = 2
 mouse_filter = 2
-size_flags_horizontal = 0
-size_flags_vertical = 0
+expand_mode = 1
+stretch_mode = 2
 
-[node name="Board" type="Control" parent="Viewport/MapImage"]
+[node name="Board" type="Control" parent="Viewport/MapSurface"]
 unique_name_in_owner = true
 script = ExtResource("2")
 
@@ -145,12 +170,12 @@ anchor_left = 1.0
 anchor_right = 1.0
 grow_horizontal = 0
 
-[node name="TownCommandRow" type="HBoxContainer" parent="Viewport/MapImage/Board"]
+[node name="TownCommandRow" type="HBoxContainer" parent="Viewport/MapSurface/Board"]
 unique_name_in_owner = true
 visible = false
 theme_override_constants/separation = 0
 
-[node name="TownSortie" type="Button" parent="Viewport/MapImage/Board/TownCommandRow"]
+[node name="TownSortie" type="Button" parent="Viewport/MapSurface/Board/TownCommandRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(50,50)
 tooltip_text = "出征"

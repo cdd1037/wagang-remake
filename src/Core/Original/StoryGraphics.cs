@@ -6,6 +6,8 @@ namespace Wagang.Original;
 
 internal sealed class StoryGraphics(string directory)
 {
+    internal const int Width = 640, Height = 400;
+
     private byte[] Entry(string name,int id,int limit,int offset = 0)
     {
         using var file = File.OpenRead(OriginalFiles.Resolve(directory,name));
@@ -30,6 +32,9 @@ internal sealed class StoryGraphics(string directory)
     }
 
     public byte[] FigurePalette() => DisplayPalette(Entry("Fei.WA",0,768));
+    public byte[] Title(int variant) =>
+        ScreenPixels(Entry("GHAI.WA",variant == 0 ? 0 : variant+12,256002),DisplayPalette(Entry("DeDe.WA",0,768)),false);
+
     public byte[] Screen(int id)
     {
         int palette = id switch { 4 => 0, 6 => 1, 7 => 2, _ => throw new ArgumentOutOfRangeException(nameof(id)) };
@@ -45,18 +50,38 @@ internal sealed class StoryGraphics(string directory)
 
     private static byte[] ScreenPixels(byte[] map,byte[] palette,bool tiled)
     {
-        if (map.Length < 256000) throw new InvalidDataException("剧情底图不完整。");
-        byte[] rgb = new byte[640*400*3];
-        for (int y = 0; y < 400; y++)
-        for (int x = 0; x < 640; x++)
+        if (map.Length < Width*Height) throw new InvalidDataException("剧情底图不完整。");
+        byte[] rgb = new byte[Width*Height*3];
+        for (int y = 0; y < Height; y++)
+        for (int x = 0; x < Width; x++)
         {
-            int tile = (y/8*80+x/8)*64+(y%8)*8+x%8;
-            int source = map[tiled ? tile : y*640+x]*3, dest = (y*640+x)*3;
+            int tile = (y/8*(Width/8)+x/8)*64+(y%8)*8+x%8;
+            int source = map[tiled ? tile : y*Width+x]*3, dest = (y*Width+x)*3;
             rgb[dest] = palette[source+1];
             rgb[dest+1] = palette[source+2];
             rgb[dest+2] = palette[source];
         }
         return rgb;
+    }
+
+    public byte[]? DialogPattern(int skin) => DialogPattern(skin,[240]);
+
+    public byte[]? DialogPattern(int skin,ReadOnlySpan<byte> channels)
+    {
+        if (skin >= 4) return null;
+        byte[] pixels = Entry("GHAI.WA", 8 + skin, 48 * 48);
+        byte[] palette = Entry("DeDe.WA", 0, 768);
+        int Sum(int i) => palette[3*i] + palette[3*i+1] + palette[3*i+2];
+        int reference = Sum(22);
+        if (reference == 0) return null;
+        var result = new byte[pixels.Length*channels.Length];
+        for (int i=0;i<pixels.Length;i++)
+        {
+            int shade = Sum(pixels[i]);
+            for (int c=0;c<channels.Length;c++)
+                result[i*channels.Length+c] = (byte)Math.Min(255,channels[c]*shade/reference);
+        }
+        return result;
     }
 
     private byte[]? portraitPalette;

@@ -10,7 +10,7 @@ using Cell = (int X, int Y);
 
 namespace Wagang.Game;
 
-public partial class Battlefield : VBoxContainer
+public partial class GameShell : VBoxContainer
 {
     private const string Settings = "user://original.cfg";
     private static readonly string[] TerrainNames = "平原 草原 树林 荒地 山地 岩山 山崖 雪原 桥梁 浅滩 沼泽 池塘 小河 大河 栅栏 城墙 城内 城门 城池 关隘 鹿砦 村庄 兵营 民居 宝物库 云梯 火 船 祭坛 地下".Split(' ');
@@ -39,14 +39,15 @@ public partial class Battlefield : VBoxContainer
         var window = GetWindow();
         window.MouseEntered += PointerEntered;
         window.MouseExited += PointerExited;
+        windowSizing = new GameWindow(window, this);
         pointerInWindow = window.GuiGetHoveredControl() != null ||
             DisplayServer.GetWindowAtScreenPosition(DisplayServer.MouseGetPosition()) == window.GetWindowId();
-        InitWindowSizing();
         end = GetNode<Button>("%End");
         InitChrome();
         InitForecast();
         InitCommandButtons();
-        messages = new ScriptMessageView { Field = board.MessageField, SpeakerPosition = board.SpeakerPosition, Skip = () =>
+        InitViewLayout();
+        messages = new ScriptMessageView { Field = board.MessageField, SpeakerPosition = board.SpeakerPosition, MapScale = () => board.Scale.X, Skip = () =>
         {
             if (playingOpening) skipOpening = true;
             if (storyScene != null) fastStory = true;
@@ -65,7 +66,7 @@ public partial class Battlefield : VBoxContainer
         GetNode<Button>("%ChooseDirectory").Pressed += () => folder.PopupCenteredRatio(0.7f);
         folder.DirSelected += selected => Run(async () =>
         {
-            if (game == null || game.Stopped || await Dialog("重新开始", "载入目录并重新开始首战？", true))
+            if (game == null || game.Stopped || await Dialog("重新开始", "载入所选目录并返回标题画面？", true))
                 await OpenTitle(selected,rememberDirectory:true);
         });
         GetNode<Button>("%Goal").Pressed += () => Run(ShowConditions);
@@ -97,94 +98,28 @@ public partial class Battlefield : VBoxContainer
             : Path.GetFullPath(Path.Combine(project, "..", "game"));
         var arguments = OS.GetCmdlineUserArgs();
         bool directBattle = arguments.Contains("--skip-opening") || arguments.Contains("--battle-opening");
-        if (Directory.Exists(path)) Run(() => directBattle ? Load(path,false) : OpenTitle(path));
-        else Callable.From(() => folder.PopupCenteredRatio(0.7f)).CallDeferred();
-        Refresh();
-    }
-
-    private async Task Load(string path, bool save, BattleSession? restored = null,bool entering = false)
-    {
-        var previous = game;
-        try
+        if (Directory.Exists(path)) Run(() => directBattle ? LoadBattle(path) : OpenTitle(path));
+        else
         {
-            var systemFile = entering ? previous!.SystemFile! :
-                new SystemRecordFile(ProjectSettings.GlobalizePath("user://Niuniu.wa"));
-            var next = entering ? await previous!.EnterBattle(path,plan => ChooseSortie(plan,previous.World,previous.Aftermath.NextFile!.Value/2)) :
-                restored ?? new BattleSession(path,systemFile);
-            if (next == null) return;
-            next.SystemFile = systemFile;
-            var map = next.Map;
-            using var image = Image.CreateFromData(map.Columns * 48,map.Rows * 48,false,Image.Format.Rgb8,map.RenderRgb());
-            var texture = ImageTexture.CreateFromImage(image);
-            var options = LoadDisplayOptions();
-            messageSpeed = options.MessageSpeed;
-            waitForDialogue = options.WaitForDialogue;
-            board.Bind(next, MovementSprites.Open(path), path, options.MoveSpeed, options.Sound);
-            GetNode<TextureRect>("%MapImage").Texture = texture;
-            game = next;
-            SetBattleExtent(new Vector2I(image.GetWidth(),image.GetHeight()));
-            board.LevelReport = ShowLevelGain;
-            directory = path;
-            pickingSiege = false;
-            officerWindow?.Hide();
-            officerWindow?.QueueFree();
-            officerWindow = null;
-            officerRecords = null;
-            dialogueFaces.Clear();
-            board.BindMusic(path,options.Music,next.Music);
-            BindCommandArt(path);
-            BindChrome(path,next,options);
-            var marks = new NativeResources(OriginalFiles.Resolve(path,"mark.wa"));
-            messages.BindPortraitArt(marks,chromeArt!,resetSpeakers:!entering);
-            if (save)
-            {
-                var config = new ConfigFile();
-                config.SetValue("original","directory",path);
-                if (config.Save(Settings) != Error.Ok) GD.PushWarning("无法保存原版目录设置。");
-            }
-            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-            if (restored == null || entering) await PlayBattleIntroduction(next);
-            if (restored == null && !next.Stopped && next.Phase == OpeningPhase.Player && !next.Actors.Any(actor => actor.Available))
-                await PlayPhases();
-            else FocusAvailableUnit(next);
-        }
-        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
-        {
-            if (entering && previous != null) await Load(path,false,previous);
-            else game = null;
-            GD.PushError(e.Message);
-            await Dialog("读取原版战场失败",e.Message);
+            ShowView(GameView.Title);
+            Callable.From(() => folder.PopupCenteredRatio(0.7f)).CallDeferred();
         }
         Refresh();
     }
 
-    private async Task PlayBattleIntroduction(BattleSession battle)
-    {
-        FocusCell(battle.Actor(battle.Opening.FocusId).Position);
-        playingOpening = true;
-        skipOpening = OS.GetCmdlineUserArgs().Contains("--skip-opening");
-        try
-        {
-            await PlayScene(battle.Events.Introduction);
-            await ResolveEvents();
-            if (!skipOpening && !battle.Stopped) await board.ShowPhaseBanner(battle.Phase);
-        }
-        finally
-        {
-            playingOpening = skipOpening = false;
-            board.FinishOpening();
-        }
-    }
+    private static SystemRecordFile OpenSystemRecord() => new(ProjectSettings.GlobalizePath("user://Niuniu.wa"));
 
     public override void _Process(double delta)
     {
-        if (!pointerInWindow || game == null || cursorFrames.Length == 0 || !board.InVisibleMap(GetGlobalMousePosition()))
+        if (!pointerInWindow || !GetWindow().HasFocus() || game == null || cursorFrames.Length == 0 || !board.InVisibleMap(GetGlobalMousePosition()))
         {
             HideFieldCursor();
             return;
         }
         fieldCursor.Position = fieldCursor.GetGlobalMousePosition();
-        fieldCursor.Texture = cursorFrames[messages.CursorFrame];
+        bool townHand = townInput != null && !townReport && storyScene!.World.TownInteractionEnabled &&
+            GetViewport().GuiGetHoveredControl() == board && board.TownFigureAt(board.GetLocalMousePosition()) is > 0;
+        fieldCursor.Texture = cursorFrames[townHand ? 3 : messages.CursorFrame];
         if (!fieldCursor.Visible)
         {
             Input.MouseMode = Input.MouseModeEnum.Hidden;
@@ -210,6 +145,8 @@ public partial class Battlefield : VBoxContainer
     public override void _ExitTree()
     {
         var window = GetWindow();
+        viewport?.Dispose();
+        windowSizing?.Dispose();
         window.MouseEntered -= PointerEntered;
         window.MouseExited -= PointerExited;
         HideFieldCursor();
@@ -292,34 +229,25 @@ public partial class Battlefield : VBoxContainer
         if (focus != null) FocusCell(focus.Position);
     }
 
-    private void FocusCell(Cell cell)
-    {
-        scroll.ScrollHorizontal = (cell.X * 48 + 24) - (int)scroll.Size.X / 2;
-        scroll.ScrollVertical = (cell.Y * 48 + 24) - (int)scroll.Size.Y / 2;
-    }
+    private void FocusCell(Cell cell) => viewport.FocusCell(cell);
 
-    private void BringCellIntoView(Cell cell)
-    {
-        int columns = Math.Max(1,(int)scroll.Size.X/48), rows = Math.Max(1,(int)scroll.Size.Y/48);
-        scroll.ScrollHorizontal = Math.Clamp(scroll.ScrollHorizontal,48*(cell.X-columns+1),48*cell.X);
-        scroll.ScrollVertical = Math.Clamp(scroll.ScrollVertical,48*(cell.Y-rows+1),48*cell.Y);
-    }
+    private void BringCellIntoView(Cell cell) => viewport.BringCellIntoView(cell);
 
     private async Task<bool> Dialog(string title,string message,bool confirm = false)
     {
         // Before an original directory is available an error must still be readable.
-        if (chromeArt == null)
+        if (interfaceArt == null)
         {
             var fallback = new AcceptDialog { Title = title,DialogText = message,DialogAutowrap = true,Exclusive = true };
             var dismissed = new TaskCompletionSource<bool>();
             fallback.Confirmed += () => dismissed.TrySetResult(true);
             fallback.Canceled += () => dismissed.TrySetResult(false);
             AddChild(fallback);
-            fallback.PopupCentered(new(420,160));
+            fallback.PopupCenteredOnOwner(new(420,160));
             try { return await dismissed.Task; }
             finally { fallback.Hide(); fallback.QueueFree(); }
         }
-        var layout = chromeArt.Layout(confirm ? 340 : 339);
+        var layout = interfaceArt.Layout(confirm ? 340 : 339);
         var answer = new TaskCompletionSource<bool>();
         var buttons = new List<Button> { layout.Button(confirm ? 6 : 1,() => answer.TrySetResult(true)) };
         if (confirm) buttons.Add(layout.Button(7,() => answer.TrySetResult(false)));
@@ -328,8 +256,7 @@ public partial class Battlefield : VBoxContainer
             var extra = layout.Place(layout.Bounds(confirm ? 6 : 1),new Button { Text = SkipCaption });
             extra.Pressed += () =>
             {
-                if (playingOpening) skipOpening = true;
-                else fastStory = true;
+                skipOpening = true;
                 answer.TrySetResult(true);
             };
             buttons.Add(extra);
@@ -360,7 +287,7 @@ public partial class Battlefield : VBoxContainer
         layout.SetUpWindow(dialog,Theme,title);
         dialog.CloseRequested += () => answer.TrySetResult(false);
         dialog.WindowInput += e => { if (e.IsActionPressed("ui_cancel")) { dialog.SetInputAsHandled(); answer.TrySetResult(false); } };
-        dialog.PopupCentered();
+        dialog.PopupCenteredOnOwner();
         buttons[0].GrabFocus();
         try { return await answer.Task; }
         finally { dialog.Hide(); dialog.QueueFree(); }

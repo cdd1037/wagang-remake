@@ -1,0 +1,217 @@
+using System;
+using Godot;
+
+namespace Wagang.Game;
+
+internal sealed class GameWindow : IDisposable
+{
+    private const string SettingsFile = "user://window.cfg";
+    private static readonly Vector2I MinimumClient = new(640,440);
+    private readonly record struct Placement(Vector2I FramePosition, Vector2I LogicalClientSize);
+    private readonly Window window;
+    private readonly Timer? displayTimer;
+    private readonly bool ownsPlacement;
+    private readonly Placement? savedPlacement;
+    private readonly bool savedMaximized;
+    private Vector2I battleMinimum = MinimumClient;
+    private Placement? normalPlacement;
+    private GameLayout? activeLayout;
+    private Window.ModeEnum battleMode;
+    private readonly StartupWindow startup;
+    private bool updating;
+
+    internal GameWindow(Window window, Node host)
+    {
+        this.window = window;
+        battleMode = window.Mode;
+        startup = new StartupWindow(window);
+        if (DisplayServer.GetName() == "headless") return;
+        ownsPlacement = !window.IsEmbedded() && !Engine.IsEmbeddedInEditor() &&
+            !Array.Exists(System.Environment.GetCommandLineArgs(), arg => arg is "--wid" or "--resolution" or "--position");
+        if (ownsPlacement)
+        {
+            using var config = new ConfigFile();
+            if (config.Load(SettingsFile) == Error.Ok)
+            {
+                savedPlacement = normalPlacement = ReadPlacement(config);
+                savedMaximized = config.GetValue("window","maximized",false).AsBool();
+                if (savedMaximized && battleMode == Window.ModeEnum.Windowed) battleMode = Window.ModeEnum.Maximized;
+            }
+        }
+        window.DpiChanged += RefreshDisplay;
+        window.SizeChanged += RefreshDisplay;
+
+        // Windows has no DPI signal and moving a window may leave its client size unchanged.
+        displayTimer = new Timer { WaitTime = 0.5, Autostart = true };
+        displayTimer.Timeout += RefreshDisplay;
+        host.AddChild(displayTimer);
+    }
+
+    // Hosted windows share the logical layout. Only standalone windows own their desktop placement.
+    internal void Apply(GameLayout layout,bool maximize,Func<Vector2I,Vector2I> initialBattleSize)
+    {
+        if (activeLayout == layout)
+        {
+            if (maximize && !layout.Compact && ownsPlacement && window.Mode == Window.ModeEnum.Windowed)
+                window.Mode = Window.ModeEnum.Maximized;
+            return;
+        }
+
+        bool firstLayout = activeLayout == null;
+        updating = true;
+        try
+        {
+            var center = WindowLayout.Frame(window).GetCenter();
+            if (activeLayout is { Compact:false })
+            {
+                battleMode = window.Mode;
+                if (window.Mode == Window.ModeEnum.Windowed && ownsPlacement) CaptureNormalPlacement();
+            }
+            activeLayout = layout;
+            window.ContentScaleMode = layout.Compact ? Window.ContentScaleModeEnum.CanvasItems : Window.ContentScaleModeEnum.Disabled;
+            window.ContentScaleSize = layout.Canvas;
+            window.ContentScaleFactor = layout.Compact ? 1 : BattleDisplayScale();
+            window.ContentScaleAspect = layout.Compact && ownsPlacement
+                ? Window.ContentScaleAspectEnum.Ignore : Window.ContentScaleAspectEnum.Expand;
+            if (!ownsPlacement)
+            {
+                startup.Reveal(preserveClient:true);
+                return;
+            }
+
+            window.Mode = Window.ModeEnum.Windowed;
+            window.Unresizable = layout.Compact;
+            startup.RestoreDecorations();
+            if (layout.Compact)
+            {
+                if (firstLayout) window.CurrentScreen = SavedScreen();
+                var workArea = WindowLayout.WorkArea(window);
+                window.MinSize = Vector2I.Zero;
+                ResizeCompact(workArea);
+                if (firstLayout && workArea.HasArea()) center = workArea.GetCenter();
+                WindowLayout.PlaceFrame(window,center-window.GetSizeWithDecorations()/2,workArea);
+            }
+            else
+            {
+                RestoreNormalWindow(initialBattleSize);
+                window.ContentScaleFactor = BattleDisplayScale();
+                CaptureNormalPlacement();
+                window.Mode = maximize && battleMode == Window.ModeEnum.Windowed ? Window.ModeEnum.Maximized : battleMode;
+            }
+            startup.Reveal();
+        }
+        finally { updating = false; }
+    }
+
+    private float BattleDisplayScale() => DisplayServer.GetName() == "headless" ? 1 : WindowLayout.MonitorScale(window.CurrentScreen);
+
+    private void RefreshDisplay()
+    {
+        if (activeLayout == null || updating) return;
+        updating = true;
+        try
+        {
+            if (activeLayout is { Compact:false })
+            {
+                if (ownsPlacement && window.Mode != Window.ModeEnum.Minimized) battleMode = window.Mode;
+                float scale = BattleDisplayScale();
+                if (!Mathf.IsEqualApprox(window.ContentScaleFactor,scale)) window.ContentScaleFactor = scale;
+            }
+            if (!ownsPlacement || window.Mode != Window.ModeEnum.Windowed) return;
+            var workArea = WindowLayout.WorkArea(window);
+            if (activeLayout is { Compact:false })
+            {
+                SetBattleMinimum(workArea);
+                CaptureNormalPlacement();
+            }
+            else if (ResizeCompact(workArea))
+                WindowLayout.PlaceFrame(window, window.GetPositionWithDecorations(), workArea);
+        }
+        finally { updating = false; }
+    }
+
+    private bool ResizeCompact(Rect2I workArea)
+    {
+        var canvas = window.ContentScaleSize;
+        var size = WindowLayout.ScaledClientSize(window,canvas,WindowLayout.MonitorScale(window.CurrentScreen),workArea);
+        if (window.Size == size) return false;
+        window.Size = size;
+        return true;
+    }
+
+    public void Dispose()
+    {
+        if (activeLayout is { Compact:false } && ownsPlacement)
+        {
+            if (window.Mode != Window.ModeEnum.Minimized) battleMode = window.Mode;
+            if (window.Mode == Window.ModeEnum.Windowed) CaptureNormalPlacement();
+        }
+        startup.Reveal(preserveClient:true);
+        if (displayTimer == null) return;
+        displayTimer.Stop();
+        window.DpiChanged -= RefreshDisplay;
+        window.SizeChanged -= RefreshDisplay;
+        bool maximized = battleMode == Window.ModeEnum.Maximized;
+        if (normalPlacement is not { } placement || (savedPlacement == placement && savedMaximized == maximized)) return;
+        using var config = new ConfigFile();
+        config.SetValue("window", "maximized", maximized);
+        config.SetValue("window", "position", placement.FramePosition);
+        config.SetValue("window", "size", placement.LogicalClientSize);
+        if (config.Save(SettingsFile) != Error.Ok)
+            GD.PushWarning("无法保存游戏窗口的位置和大小。");
+    }
+
+    private static Placement? ReadPlacement(ConfigFile config)
+    {
+        if (!config.HasSectionKey("window","position")) return null;
+        var size = config.GetValue("window","size",Vector2I.Zero).AsVector2I();
+        return size.X > 0 && size.Y > 0 ? new(config.GetValue("window","position").AsVector2I(),size) : null;
+    }
+
+    private void RestoreNormalWindow(Func<Vector2I,Vector2I> initialBattleSize)
+    {
+        int screen = SavedScreen();
+        if (screen != window.CurrentScreen) window.CurrentScreen = screen;
+        var workArea = WindowLayout.WorkArea(window);
+        float dpi = BattleDisplayScale();
+        var limit = PreferredClientLimit(workArea);
+        var preferred = initialBattleSize((Vector2I)((Vector2)limit/dpi).Floor());
+        battleMinimum = MinimumClient.Min(preferred);
+        SetBattleMinimum(workArea);
+        // Round a fresh grid outward so a fractional DPI cannot clip its last row or column.
+        var size = normalPlacement is { } placement ? WindowLayout.ScaleSize(placement.LogicalClientSize,dpi)
+            : (Vector2I)((Vector2)preferred*dpi).Ceil();
+        size = size.Max(window.MinSize);
+        if (workArea.HasArea()) size = size.Min(WindowLayout.ClientLimit(window, workArea));
+        window.Size = size;
+        if (workArea.HasArea()) WindowLayout.PlaceFrame(window,
+            normalPlacement?.FramePosition ?? workArea.GetCenter()-window.GetSizeWithDecorations()/2, workArea);
+    }
+
+    private int SavedScreen()
+    {
+        if (normalPlacement is { } placement)
+        {
+            int screen = DisplayServer.GetScreenFromRect(new Rect2(placement.FramePosition, Vector2.One));
+            if (screen >= 0) return screen;
+        }
+        return window.CurrentScreen;
+    }
+
+    private Vector2I PreferredClientLimit(Rect2I workArea)
+    {
+        if (!workArea.HasArea()) return window.Size.Max(Vector2I.One);
+        var budget = new Rect2I(workArea.Position,(Vector2I)((Vector2)workArea.Size*0.8f).Floor());
+        return WindowLayout.ClientLimit(window,budget);
+    }
+
+    private void SetBattleMinimum(Rect2I workArea)
+    {
+        var minimum = WindowLayout.ScaleSize(battleMinimum,BattleDisplayScale());
+        if (workArea.HasArea()) minimum = minimum.Min(PreferredClientLimit(workArea));
+        if (window.MinSize != minimum) window.MinSize = minimum;
+    }
+
+    private void CaptureNormalPlacement() => normalPlacement = new(window.GetPositionWithDecorations(),
+        WindowLayout.ScaleSize(window.Size, 1/WindowLayout.MonitorScale(window.CurrentScreen)));
+}

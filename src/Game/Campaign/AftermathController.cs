@@ -9,27 +9,27 @@ using Wagang.Rules;
 
 namespace Wagang.Game;
 
-public partial class Battlefield
+public partial class GameShell
 {
     private AftermathScene? storyScene;
     private bool fastStory;
 
-    private async Task ContinueStory()
+    private enum StoryExit { Continue, Title, Quit }
+
+    private async Task<StoryExit> ContinueStory()
     {
         var battle = game!;
         bool minimap = smallWindow.Visible;
         bool gameOver = false;
-        var horizontal = scroll.HorizontalScrollMode;
-        var vertical = scroll.VerticalScrollMode;
+        var previousView = currentView;
+        Vector2? previousCenter = previousView == GameView.Battle ? viewport.Center : null;
         try
         {
             storyScene = battle.BeginStory(directory);
             smallWindow.Hide();
             officerWindow?.Hide();
-            SetTownChrome(true);
-            scroll.HorizontalScrollMode = scroll.VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever;
-            board.BeginStoryView(directory,storyScene.Progress.View,storyScene.World.Portrait);
-            board.TownAlignment = storyScene.Progress.Alignment;
+            board.BeginStoryView(directory,storyScene.Progress.View,storyScene.World.Portrait,storyScene.Progress.Alignment);
+            ShowView(GameView.Story);
             while (true)
             {
                 int clicked = -1;
@@ -80,12 +80,17 @@ public partial class Battlefield
             storyScene = null;
             fastStory = false;
             board.EndStoryView();
-            scroll.HorizontalScrollMode = horizontal;
-            scroll.VerticalScrollMode = vertical;
-            SetTownChrome(false);
-            if (minimap) OpenMinimap();
+            ShowView(previousView,cameraCenter:previousCenter);
+            if (previousView == GameView.Battle && minimap)
+            {
+                await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+                OpenMinimap();
+            }
         }
-        if (gameOver && await Dialog("游戏结束","再玩一次吗？",confirm:true)) await OpenTitle(directory);
+        if (!gameOver) return StoryExit.Continue;
+        if (await Dialog("游戏结束","再玩一次吗？",confirm:true)) return StoryExit.Title;
+        GetTree().Quit();
+        return StoryExit.Quit;
     }
 
     private const int LeaveTownView = -2, SortieAction = -3, BuyAction = -4, SellAction = -5, EquipAction = -6;
@@ -158,6 +163,12 @@ public partial class Battlefield
                     break;
                 case 0x3a:
                     await board.ShowAlignment(scene.Progress.Alignment,op.Args[1],() => fastStory);
+                    break;
+                case 0x17: case 0x18:
+                    await board.StoryCommand(op,() => fastStory,scene.World.Portrait,scene.Graphic);
+                    string notice = op.Code == 0x17 ? op.Text.Split("\n&",2)[0] : op.Text;
+                    if (!fastStory && notice.Length != 0)
+                        await messages.Talk(notice,true,messageSpeed+1,SkipCaption,isNotice:true,story:true);
                     break;
                 case 0x2c:
                     await board.ShowNarration(op,() => fastStory,messageSpeed,waitForDialogue);
