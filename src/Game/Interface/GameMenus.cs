@@ -76,7 +76,10 @@ public partial class GameShell
         AddChild(smallWindow);
         miniatureFrame = DialogLayout.FrameWindow(smallWindow,miniature,center: false,clipTitle: false);
         smallWindow.CloseRequested += smallWindow.Hide;
-        smallWindow.WindowInput += input => ChangeGameSpeed(input,smallWindow);
+        smallWindow.WindowInput += input =>
+        {
+            if (!HandleAssistanceInput(input,smallWindow)) ChangeGameSpeed(input,smallWindow);
+        };
         board.StrikeVisibilityChanged += miniature.QueueRedraw;
         var timer = new Timer { WaitTime=0.5, Autostart=true };
         timer.Timeout += () =>
@@ -349,10 +352,10 @@ public partial class GameShell
     private bool ChromeEnabled(int id)
     {
         if (storyScene != null)
-            return townInput != null && !townReport && (id == 101 ? game?.CanSaveAt(SavePoint.Town) == true :
+            return townInput != null && !townReport && (id == 101 ? game?.CanSaveAt(SavePoint.Town,ignoreSaveRestrictions) == true :
                 id is 102 or 104 or 105 or 107 or 112 or 40147 or 40150 or 40151 or 40073);
         if (busy) return false;
-        if (id == 101) return game?.CanSaveAt(SavePoint.Battle) == true;
+        if (id == 101) return game?.CanSaveAt(SavePoint.Battle,ignoreSaveRestrictions) == true;
         if (id == 102) return directory.Length != 0 && game?.Selected == null;
         if (id == 40073) return interfaceArt != null;
         if (id is 104 or 112 or PickDirectory) return true;

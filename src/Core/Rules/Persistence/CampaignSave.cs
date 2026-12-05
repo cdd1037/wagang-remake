@@ -17,8 +17,9 @@ internal sealed partial class CampaignSession
     private readonly byte[] originalDigest;
     public int Music { get; private set; } = 255;
     private int SavingPermission => variables.GetValueOrDefault(0x4ce004,1);
-    public bool CanSave => SavingPermission != 0 && (Outcome == BattleOutcome.Victory || (!Stopped && Phase == BattlePhase.Player)) && Input == PlayerInput.SelectUnit
-        && Selected == null && pendingCast == null;
+    public bool CanSave => SavingPermission != 0 && CanSnapshotBattle && Input == PlayerInput.SelectUnit && Selected == null;
+    private bool CanSnapshotBattle => (Outcome == BattleOutcome.Victory || (!Stopped && Phase == BattlePhase.Player)) &&
+        (Input is PlayerInput.SelectUnit or PlayerInput.Move or PlayerInput.PreviewRange) && pendingCast == null;
     // The 0x44E1C0 phase-end hook checks only the low byte of the manual save switch.
     internal bool CanAutosave => !Stopped && CanSave && (byte)SavingPermission != 0;
 
@@ -33,16 +34,16 @@ internal sealed partial class CampaignSession
         return hash.GetHashAndReset();
     }
 
-    public bool CanSaveAt(SavePoint point) => point switch
+    public bool CanSaveAt(SavePoint point,bool ignoreScriptPermission = false) => point switch
     {
-        SavePoint.Battle => CanSave && !InPrologue,
-        SavePoint.Town => SavingPermission != 0 && CanContinueStory,
+        SavePoint.Battle => !InPrologue && (ignoreScriptPermission ? CanSnapshotBattle : CanSave),
+        SavePoint.Town => (ignoreScriptPermission || SavingPermission != 0) && CanContinueStory,
         _ => false
     };
 
-    public void Save(string path,SavePoint point = SavePoint.Battle)
+    public void Save(string path,SavePoint point = SavePoint.Battle,bool ignoreScriptPermission = false)
     {
-        if (!CanSaveAt(point) || point == SavePoint.Town && !BeginStory(Data.Directory).WaitsForInput)
+        if (!CanSaveAt(point,ignoreScriptPermission) || point == SavePoint.Town && !BeginStory(Data.Directory).WaitsForInput)
             throw new InvalidOperationException("当前剧情或战斗阶段无法保存。");
         CampaignSaveFile.Write(path,w => WritePayload(w,point));
     }
@@ -140,7 +141,7 @@ internal sealed partial class CampaignSession
         if (next.Outcome == BattleOutcome.Victory) next.VictoryText = r.ReadString();
         next.Story = StoryCheckpoint.Read(r);
         if (stream.Position != stream.Length) throw new InvalidDataException("战役存档尾部数据无效。");
-        if (!next.CanSaveAt(point) || point == SavePoint.Town && !next.BeginStory(directory).WaitsForInput)
+        if (!next.CanSaveAt(point,ignoreScriptPermission:true) || point == SavePoint.Town && !next.BeginStory(directory).WaitsForInput)
             throw new InvalidDataException("存档中的战役阶段与恢复位置不符。");
         if (next.SavingPermission != 1) next.SetScriptSaving(1); // Native load hook 0x4D0C29.
         // The generator ignores the high bit. Change a low bit after restoring the saved deployment.

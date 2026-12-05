@@ -28,30 +28,69 @@ public partial class GameShell
                 !await Dialog("保存进度",$"覆盖 No.{slot} 的保存进度吗？",true)) return;
             if (writing)
             {
-                game!.Save(path,point);
+                game!.Save(path,point,ignoreSaveRestrictions);
                 await Dialog("保存进度",$"已保存到 {Path.GetFileName(path)}。");
                 return;
             }
             var saved = CampaignSession.LoadSave(directory,path,rerollOnLoad);
             if (!fromTitle && (point == SavePoint.Town || game is { Stopped:false }) &&
                 !await Dialog("读取进度",$"读取「{SaveDescription(saved)}」？当前未保存的进度将被替换。",true)) return;
-            if (point == SavePoint.Town)
-            {
-                pendingTownLoad = saved;
-                townInput!.TrySetResult(LeaveTownView);
-                return;
-            }
-            if (await RestoreCampaign(saved) != StoryExit.Title) return;
-            if (fromTitle)
-            {
-                game = null;
-                ShowView(GameView.Title);
-            }
-            else await OpenTitle(directory);
+            await ApplyCampaignLoad(saved,fromTitle);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
             await Dialog(writing ? "保存失败" : "读取失败",ex.Message);
+        }
+    }
+
+    private async Task ApplyCampaignLoad(LoadedCampaign saved,bool fromTitle)
+    {
+        if (townInput != null)
+        {
+            pendingTownLoad = saved;
+            townInput.TrySetResult(LeaveTownView);
+            return;
+        }
+        if (await RestoreCampaign(saved) != StoryExit.Title) return;
+        if (fromTitle)
+        {
+            game = null;
+            ShowView(GameView.Title);
+        }
+        else await OpenTitle(directory);
+    }
+
+    private static string SlotPath(string folder,int slot) =>
+        ProjectSettings.GlobalizePath($"{folder}/SV{slot:D2}.wgb");
+
+    private void RequestQuickSave(bool writing)
+    {
+        if (townInput != null && !townReport) _ = QuickCampaignSave(writing);
+        else if (!busy && game != null) Run(() => QuickCampaignSave(writing));
+        else ShowAssistanceNotice("请在当前演出或操作结束后再存读档。");
+    }
+
+    private async Task QuickCampaignSave(bool writing,bool fromTitle = false)
+    {
+        string path = SlotPath(SaveFolder,0);
+        try
+        {
+            if (writing)
+            {
+                var point = townInput != null ? SavePoint.Town : SavePoint.Battle;
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                game!.Save(path,point,ignoreSaveRestrictions);
+                ShowAssistanceNotice("已快速存档到手动 0 号档。");
+            }
+            else
+            {
+                if (!File.Exists(path)) { ShowAssistanceNotice("手动 0 号档为空。"); return; }
+                await ApplyCampaignLoad(CampaignSession.LoadSave(directory,path,rerollOnLoad),fromTitle);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            ShowAssistanceNotice($"{(writing ? "快存失败" : "快读失败")}：{ex.Message}");
         }
     }
 
@@ -153,12 +192,11 @@ public partial class GameShell
         }
         void AddSlots(string folder,int slots,bool showEmpty)
         {
-            string directoryPath = ProjectSettings.GlobalizePath(folder);
             string unused = art.Engine.TextAt(0x48b528);
             int count = 0;
             for (int i=0;i<slots;i++)
             {
-                var file = new FileInfo(Path.Combine(directoryPath,$"SV{i:D2}.wgb"));
+                var file = new FileInfo(SlotPath(folder,i));
                 bool exists = file.Exists;
                 if (!showEmpty && !exists) continue;
                 var row = list.CreateItem(root);

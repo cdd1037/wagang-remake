@@ -100,6 +100,18 @@ internal static class ElementStrategyChecks
         battle.World.SetField(0,26,80); // 天闻录
         _ = battle.StartPhaseEffects().ToArray();
         Check(caster.EquipmentExperience(1) == 4,"the armor book grants three at level nine");
+
+        battle.World.SetField(0,22,0);
+        int characterExperience = caster.Experience, characterLevel = caster.Level;
+        battle.combat.SuppressCharacterExperience = true;
+        Check(battle.combat.StrategyAward(0,2,[],false) == (0,1),"assistance suppresses the strategy's displayed character award");
+        battle.combat.AwardStrategyExperience(0,2,[]);
+        battle.combat.AwardDuel(0,100);
+        battle.combat.AwardLevelFruit(0,100);
+        Check(caster.Experience == characterExperience && caster.Level == characterLevel && caster.EquipmentExperience(0) == 1,
+            "assistance blocks character growth without blocking weapon experience");
+        battle.combat.SuppressCharacterExperience = false;
+
         foreach (bool commander in new[] { false,true })
         {
             var opening = battle.Setup with { BossId = commander ? person : 65535 };

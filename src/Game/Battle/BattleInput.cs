@@ -31,6 +31,7 @@ public partial class GameShell
 
     public override void _Input(InputEvent input)
     {
+        if (HandleAssistanceInput(input,GetWindow())) return;
         if (ChangeGameSpeed(input,GetViewport())) return;
         if (messages.HandleKeyboard(input)) return;
         HandleBattleOverlayInput(input);

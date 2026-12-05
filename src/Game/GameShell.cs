@@ -35,6 +35,7 @@ public partial class GameShell : VBoxContainer
 
     public override void _Ready()
     {
+        LoadAssistanceSettings();
         board = GetNode<BattleBoard>("%Board");
         scroll = GetNode<ScrollContainer>("%Viewport");
         var window = GetWindow();

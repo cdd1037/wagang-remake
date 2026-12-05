@@ -16,6 +16,7 @@ public partial class GameShell
         BindInterface(path,options);
         board.Bind(next, MovementSprites.Open(path), path, options.MoveSpeed, options.Sound);
         game = next;
+        next.combat.SuppressCharacterExperience = suppressCharacterExperience;
         board.LevelReport = ShowLevelGain;
         board.EquipmentNotice = text => messages.Talk(text,true,1,SkipCaption,isNotice:true);
         pickingSiege = false;

@@ -78,12 +78,16 @@ internal sealed partial class CombatEngine
     internal void AwardLevelFruit(int pid,int points)
     {
         var u = units[pid];
-        scriptTables.GradeBonus = 5;
-        GrantExperience(u,points);
+        if (!SuppressCharacterExperience)
+        {
+            scriptTables.GradeBonus = 5;
+            GrantExperience(u,points);
+        }
         u.Health = u.MaxHealth;
         u.Magic = u.MaxMagic;
     }
 
+    internal bool SuppressCharacterExperience { get; set; }
     internal Func<int,(bool Member,int AverageLevel)>? PartyGrowthContext { get; set; }
 
     private static int CatchupPenalty(int level,int average,int divisor)
@@ -151,7 +155,7 @@ internal sealed partial class CombatEngine
 
     private void GrantExperience(Combatant u, int points)
     {
-        if (u.Level >= 70) return;
+        if (SuppressCharacterExperience || u.Level >= 70) return;
         int total = u.Experience + points;
         while (total >= 100 && u.Level < 70)
         {
@@ -244,7 +248,7 @@ internal sealed partial class CombatEngine
             weapon = Math.Max(weapon,difference < 0 ? 2 : 3);
         }
         if (!u.Deployment.PlayerControlled && u.Deployment.Side != 0) return default;
-        return (u.Level >= 70 ? 0 : exp*(100+u.Gear.Bonus(8))/100,u.Gear.CombatAward(0,weapon));
+        return (SuppressCharacterExperience || u.Level >= 70 ? 0 : exp*(100+u.Gear.Bonus(8))/100,u.Gear.CombatAward(0,weapon));
     }
 
     public void AwardStrategyExperience(int caster,int side,IReadOnlyList<(int Person,bool Killed,bool Hurt)> results,

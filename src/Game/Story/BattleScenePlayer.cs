@@ -107,7 +107,7 @@ public partial class GameShell
                     int previousLevel = winner.Level;
                     try
                     {
-                        if (!skipIntroduction && step.Value > 0)
+                        if (!skipIntroduction && !suppressCharacterExperience && step.Value > 0)
                             await board.ShowDuelExperience(winner,game.Actor(step.X),step.Value);
                     }
                     finally { game.ApplyStep(step); }

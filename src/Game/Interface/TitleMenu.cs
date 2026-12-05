@@ -10,7 +10,7 @@ namespace Wagang.Game;
 public partial class GameShell
 {
     private const int TitleTrack = 16; // The original title requests CD track 18 (0x4092da).
-    private enum TitleAction { NewGame, LoadGame, Settings, Exit }
+    private enum TitleAction { NewGame, LoadGame, QuickLoad, Settings, Exit }
 
     private async Task OpenTitle(string path,bool rememberDirectory = false)
     {
@@ -56,6 +56,10 @@ public partial class GameShell
                     await ChooseCampaignSave(false,fromTitle:true);
                     if (currentView == GameView.Battle) return;
                     break;
+                case TitleAction.QuickLoad:
+                    await QuickCampaignSave(false,fromTitle:true);
+                    if (currentView == GameView.Battle) return;
+                    break;
                 case TitleAction.Settings:
                     await ShowDisplaySettings();
                     break;
@@ -76,7 +80,11 @@ public partial class GameShell
         layout.Button(1058,() => answer.TrySetResult(TitleAction.Settings),"环境设定");
         layout.Button(1059,() => answer.TrySetResult(TitleAction.Exit),"结束游戏");
         window.CloseRequested += () => answer.TrySetResult(TitleAction.Exit);
-        window.WindowInput += input => ChangeGameSpeed(input,window);
+        window.WindowInput += input =>
+        {
+            if (!HandleAssistanceInput(input,window,() => answer.TrySetResult(TitleAction.QuickLoad)))
+                ChangeGameSpeed(input,window);
+        };
         AddChild(window);
         layout.SetUpWindow(window,Theme,"瓦岗山异闻录");
         window.PopupCenteredOnOwner();
