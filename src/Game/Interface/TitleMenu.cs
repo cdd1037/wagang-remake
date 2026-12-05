@@ -88,7 +88,7 @@ public partial class GameShell
         AddChild(window);
         layout.SetUpWindow(window,Theme,"瓦岗山异闻录");
         window.PopupCenteredOnOwner();
-        start.GrabFocus();
+        start.GrabFocus(hideFocus:true);
         try { return await answer.Task; }
         finally { window.Hide(); window.QueueFree(); }
     }

@@ -46,6 +46,11 @@ public partial class GameShell
         giveButton = Insert("Give","交给",4,() => PickCommand(BattleCommandKind.Handover));
         itemButton = Insert("Item","道具",5,() => PickCommand(BattleCommandKind.Item));
         int[] iconByRow = [0,0,0,1,4,2,3];
+        var normal = CommandButtonStyle(new("efefef"),new("9c9c9c"));
+        var hover = CommandButtonStyle(new("b8d5f3"),new("3e73a9"));
+        var pressed = CommandButtonStyle(new("d5d5d5"),new("676767"));
+        var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = new Color("245b95") };
+        focus.SetBorderWidthAll(1);
         foreach (var button in bar.GetChildren().OfType<Button>().Where(b => b.Visible))
         {
             string caption = button.Text;
@@ -54,12 +59,12 @@ public partial class GameShell
             button.Text = "";
             button.CustomMinimumSize = new Vector2(96,30);
             button.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
-            button.AddThemeStyleboxOverride("normal",CommandButtonStyle(false));
-            button.AddThemeStyleboxOverride("hover",CommandButtonStyle(false));
-            var pressed = CommandButtonStyle(true);
+            button.AddThemeStyleboxOverride("normal",normal);
+            button.AddThemeStyleboxOverride("hover",hover);
             button.AddThemeStyleboxOverride("pressed",pressed);
             button.AddThemeStyleboxOverride("hover_pressed",pressed);
-            button.AddThemeStyleboxOverride("disabled",CommandButtonStyle(false));
+            button.AddThemeStyleboxOverride("disabled",normal);
+            button.AddThemeStyleboxOverride("focus",focus);
             button.Draw += () => DrawCommandContent(button,caption,iconIndex);
             button.GuiInput += ev =>
             {
@@ -77,7 +82,7 @@ public partial class GameShell
             Callable.From(() =>
             {
                 if (commandPanel.Visible)
-                    commandRows.GetChildren().OfType<Button>().FirstOrDefault(b => b.Visible && !b.Disabled)?.GrabFocus();
+                    commandRows.GetChildren().OfType<Button>().FirstOrDefault(b => b.Visible && !b.Disabled)?.GrabFocus(hideFocus:true);
             }).CallDeferred();
         };
     }
@@ -112,13 +117,9 @@ public partial class GameShell
         button.DrawString(commandFont,baseline,caption,HorizontalAlignment.Center,button.Size.X,size,ink);
     }
 
-    private static StyleBoxFlat CommandButtonStyle(bool pressed)
+    private static StyleBoxFlat CommandButtonStyle(Color fill,Color border)
     {
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(pressed ? "d5d5d5" : "efefef"),
-            BorderColor = new Color(pressed ? "676767" : "9c9c9c")
-        };
+        var style = new StyleBoxFlat { BgColor = fill, BorderColor = border };
         style.SetBorderWidthAll(1);
         style.SetContentMargin(Side.Left,4);
         style.SetContentMargin(Side.Right,4);
