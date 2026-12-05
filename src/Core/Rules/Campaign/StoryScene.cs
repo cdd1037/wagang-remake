@@ -65,21 +65,20 @@ internal sealed partial class StoryScene
         if (HasTownActions && sections.Any(s => !s.Conditions.Any(i => i.Code is 7 or 0x2d)))
         {
             bool sortie = false;
-            automaticSection = EexMachine.Select(sections,i => Matches(i,() => 0,-1,ref sortie));
+            automaticSection = EexMachine.Select(sections,i => Matches(i,-1,ref sortie));
         }
     }
 
-    private bool Matches(EexInstruction raw,Func<int> answer,int clicked,ref bool sortie)
+    private bool Matches(EexInstruction raw,int clicked,ref bool sortie)
     {
         var test = raw.Resolve(World.Memory.Variable);
         var a = test.Args;
         switch (test.Code)
         {
             case 2: return true;
-            case 4: return (answer() == 1 ? 1 : 0) == a[0];
             case 5: return a.All(Flags.Contains) && !test.FlagsOff!.Any(Flags.Contains);
             case 7: bool pending = sortie; sortie = false; return pending;
-            case 0x13: return answer() == a[0];
+            case 0x13: return World.Memory.MenuSelection == a[0];
             case 0x2d: return clicked == (a[0] & 0xfff);
             case 0x36: return a[1] == 15 && a[0] is >= 0x57 and <= 0x67
                 ? ScriptWorld.Compare(Items.GetValueOrDefault(a[0]),a[2],a[3]) : World.TestAttribute(a,false);
@@ -103,7 +102,7 @@ internal sealed partial class StoryScene
             if (party == null) yield break;
             World.SetSortie(party);
         }
-        bool Test(EexInstruction op) => Matches(op,answer,clicked,ref sortie);
+        bool Test(EexInstruction op) => Matches(op,clicked,ref sortie);
         var section = automaticSection ?? EexMachine.Select(sections,Test);
         if (section == null)
         {
@@ -112,7 +111,7 @@ internal sealed partial class StoryScene
         }
         Title = section.Title;
         bool advance = sections.Length == 1, exit = false, endFile = false;
-        foreach (var op in EexMachine.Run(section,World.Memory,Test))
+        foreach (var op in EexMachine.Run(section,World.Memory,Test,answer))
         {
             var a = op.Args;
             switch (op.Code)

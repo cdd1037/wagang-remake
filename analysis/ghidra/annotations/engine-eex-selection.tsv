@@ -1,0 +1,13 @@
+program	va	kind	name	comment	source
+wagan.wa	0x4101bd	comment		把本条条件的布尔返回值与当前节的候选值做 AND。即使候选已经因前一条返回 0 而失败，仍会继续执行后续条件，直至读到 END。	analysis/ghidra/EEX.md#事件选节与条件副作用
+wagan.wa	0x4101c5	comment		状态 3 表示条件头结束。只有状态 0、1 参加候选资格运算；其余非 END 状态绕过该运算，仍继续读下一条。	analysis/ghidra/EEX.md#事件选节与条件副作用
+wagan.wa	0x411798	comment		0x04 将确认窗刚返回的低 16 位（同意 1、拒绝 0）与参数比较，仅返回条件真假。这个结果没有写入读取器 +0x2038 的菜单序号。	analysis/ghidra/EEX.md#菜单选择与确认应答
+wagan.wa	0x411f6d	comment		0x12 把多选窗返回的零基索引加一，经 0x4184EB 写到读取器 +0x2038。0x04 确认窗不走本入口。	analysis/ghidra/EEX.md#菜单选择与确认应答
+wagan.wa	0x411fd0	comment		0x13 将指定序号与当前存储的 32 位菜单序号比较。R_06 皇城 0x1572E 读取的是 0x1552F 的「离开／再找一找」结果。	analysis/ghidra/EEX.md#菜单选择与确认应答
+wagan.wa	0x412253	comment		0x44 在战场初始化时清普通旗标 0–255，调用与 0x0B、0x0A 共用的旗标写入器。此循环写的是读取器内嵌 +0x38 数组。	analysis/ghidra/EEX.md#事件选节与条件副作用
+wagan.wa	0x415af2	comment		0x0A 通过 0x4184D1 清读取器内嵌的普通旗标 0–255，保留较高编号的旗标。紧接着的补丁另处理暗杀倒数及章节暂存。	analysis/ghidra/EEX.md#事件选节与条件副作用
+wagan.wa	0x417c11	comment		E 档读取基础旗标数组后，将文件偏移 0x2848 的四字节恢复到读取器 +0x2038 的菜单序号。	analysis/ghidra/EEX.md#菜单选择与确认应答
+wagan.wa	0x417e5e	comment		E 档写入基础旗标数组后，将读取器 +0x2038 的菜单序号写到文件偏移 0x2848。	analysis/ghidra/EEX.md#菜单选择与确认应答
+wagan.wa	0x4184eb	function	WriteScenarioMenuChoice	把参数的四字节菜单序号写入 ECX 读取器 +0x2038，并用 RET 4 返回。唯一直接调用点是 0x12 的 0x411F6D。	analysis/ghidra/EEX.md#菜单选择与确认应答
+wagan.wa	0x418504	function	ReadScenarioMenuChoice	读取 ECX 剧本读取器 +0x2038 的四字节菜单序号。0x13 在 0x411FC9 调用，再与指定序号作相等比较。	analysis/ghidra/EEX.md#菜单选择与确认应答
+wagan.wa	0x494fc8	label	LastScenarioMenuChoice	全局读取器 0x492F90 的 +0x2038。记录 0x12 最近的多选序号，选项从 1 起算。0x13 检查此值，E 档在 0x2848 保存。	analysis/ghidra/EEX.md#菜单选择与确认应答

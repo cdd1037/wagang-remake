@@ -10,7 +10,7 @@ internal sealed record SortiePlan(int Maximum,int[] Forced,int[] Optional)
     internal int[]? Select(int[] optional)
     {
         var party = Forced.Concat(optional).ToArray();
-        return party.Length > 0 && party.Length <= Maximum && party.Distinct().Count() == party.Length &&
+        return party.Length >= Math.Max(1,Maximum*2/3) && party.Length <= Maximum && party.Distinct().Count() == party.Length &&
             optional.All(Optional.Contains) ? party : null;
     }
 }
@@ -44,7 +44,7 @@ internal sealed partial class ScriptWorld
                 if (Field(id,16) == 0 && !forced.Contains(id) && !optional.Contains(id) && !flags.Take(5).Contains(id))
                     optional.Add(id);
             }
-        return new(maximum,forced.ToArray(),optional.ToArray());
+        return new(Math.Min(maximum,forced.Count+optional.Count),forced.ToArray(),optional.ToArray());
     }
 
     internal int[] ReadSortie()

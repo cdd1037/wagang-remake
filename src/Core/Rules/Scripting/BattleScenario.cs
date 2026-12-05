@@ -18,7 +18,7 @@ internal sealed class BattleScenario
 {
     private readonly EexSection[] scripted;
     private readonly Dictionary<EexSection,((int,int) Cell,int Flag)> pickups = new();
-    private readonly HashSet<EexSection> victoryExits = new();
+    private readonly HashSet<EexSection> eliminationSections = new();
     public int PollCount => scripted.Length;
     public EexSection Introduction { get; }
     internal DeploymentScript? Deployment { get; }
@@ -40,9 +40,9 @@ internal sealed class BattleScenario
         foreach (var section in scripted)
         {
             if (TilePickup(section) is {} pickup) pickups.Add(section,pickup);
-            if (section.Body is [.., { Code: 0x0d }, { Code: 0 }] && !section.Body.Any(i => i.Code == 0x0e) &&
-                section.Conditions.Any(i => i.Code == 0x42 || i.Code == 0x41 && i.Args is [5,0,2,0 or 1,..]))
-                victoryExits.Add(section);
+            if (section.Conditions.Any(i => i.Code == 0x42 || i.Code == 0x41 && i.Args is [2 or 5,0,2,0 or 1,..]) &&
+                section.Body.Any(i => i.Code == 0x0d) && !section.Body.Any(i => i.Code == 0x0e))
+                eliminationSections.Add(section);
         }
     }
 
@@ -90,10 +90,33 @@ internal sealed class BattleScenario
             s.Conditions.Any(i => i.Code == 5 && i.Args.Contains(flag)) &&
             s.Conditions.All(i => state.Matches(i)));
 
+    // S_11 can either end the battle or announce a new objective after the same clear.
+    // Follow only leading flag tests and their ELSE blocks, without executing any script.
+    private static bool EndsInSceneChange(EexInstruction[] body,IReadOnlySet<int> flags)
+    {
+        int start = 0, end = body.Length;
+        while (end-start >= 2)
+        {
+            if (body[end-2].Code == 0x0d && body[end-1].Code == 0) return true;
+            var guard = body[start];
+            if (guard.Code != 5 || guard.SkipTo <= start || guard.SkipTo >= end) return false;
+            if (!guard.Args.All(flags.Contains) || guard.FlagsOff!.Any(flags.Contains))
+            {
+                start = guard.SkipTo;
+                guard = body[start];
+                if (guard.Code != 3 || guard.SkipTo <= start || guard.SkipTo >= end) return false;
+            }
+            start++;
+            end = guard.SkipTo;
+        }
+        return false;
+    }
+
     internal EexSection? Check(BattleEventContext state,(int,int)? landing,HashSet<EexSection> unlocked)
     {
         var selected = Check(state);
-        if (selected == null || !victoryExits.Contains(selected) || (landing == null && unlocked.Count == 0))
+        if (selected == null || (landing == null && unlocked.Count == 0) || !eliminationSections.Contains(selected) ||
+            !EndsInSceneChange(selected.Body,state.Flags))
             return selected;
         // Only recheck pure position/flag headers. Other events retain their original priority and side effects.
         return scripted.LastOrDefault(s => (PickupFlag(s,landing).HasValue || unlocked.Contains(s)) &&

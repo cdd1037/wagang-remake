@@ -34,9 +34,22 @@ internal static class ScenarioCorrections
         switch (scenarioNumber)
         {
             case 9: SeparateS04Retreats(scenes[1]); break;
+            case 33: FixS16PerfectVictory(scenes[1]); break;
             case 73 when scenes[0].Length == 1: FixS36JiangSong(scenes[0][0]); break;
             case 89: FixS44Cymbals(scenes[1]); break;
         }
+    }
+
+    private static void FixS16PerfectVictory(EexSection[] events)
+    {
+        var victory = Array.Find(events,s => s.Title == "战斗胜利（完胜）");
+        if (victory == null) return;
+        int index = Array.FindIndex(victory.Conditions,i => i is { Offset: 0x1cc2a, Code: 0x42 });
+        if (index < 0) return;
+
+        // A cleared wave can bring in fresh troops. Count enemies still on the map,
+        // just as the reinforcement sections do, before granting perfect victory.
+        victory.Conditions[index] = new(0x1cc2a,0x41,[5,0,2,0,0,0,0,0]);
     }
 
     private static void SeparateS04Retreats(EexSection[] events)

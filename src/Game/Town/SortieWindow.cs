@@ -85,7 +85,7 @@ public partial class GameShell
         {
             var slots = plan.Forced.Concat(selected).ToArray();
             count.Text = $"出阵武将　{slots.Length} / {plan.Maximum}";
-            confirm.Disabled = plan.Select(selected.ToArray()) == null || slots.Length < plan.Maximum*2/3;
+            confirm.Disabled = plan.Select(selected.ToArray()) == null;
             foreach (var (id,button) in tiles)
                 button.Modulate = slots.Contains(id) ? new Color(0.65f,0.65f,0.65f) : Colors.White;
             foreach (var node in strip.GetChildren()) { strip.RemoveChild(node); node.QueueFree(); }

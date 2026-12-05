@@ -1,0 +1,13 @@
+program	va	kind	name	comment	source
+wagan.wa	0x40fef5	comment		按长度表逐项申请剧本临时缓冲，0x40FF06 把地址存到读取器 +0x1C 指针表。长度表 0x4865F0 的第 5、6 项各四字节。胜败寄存器经各自指针访问。	analysis/ghidra/EEX.md#战场胜败寄存器与剧本整数
+wagan.wa	0x411d03	comment		矩形条件 0x26 接受完整的直接人物号 0–0x3FF 及选择器 0x400–0x402。单格条件 0x25 的直接人物号上限为 0x200。该条件以各坐标低字节调用 0x45B4A5。	analysis/ghidra/EEX.md#战场坐标选择器
+wagan.wa	0x411d83	comment		0x42 丢弃 0x44C658 的返回值，读取读取器 +0x1C 指针表第 5 项，仅四字节值等于 1 时成立。0x77 的扩展整数 EV[5] 位于另一块内存。	analysis/ghidra/EEX.md#战场胜败寄存器与剧本整数
+wagan.wa	0x411dae	comment		0x43 丢弃 0x44C74D 的返回值，读取读取器 +0x1C 指针表第 6 项，仅四字节值等于 1 时成立。S_28 南烽火写的是扩展整数 EV[6]，不经过此指针。	analysis/ghidra/EEX.md#战场胜败寄存器与剧本整数
+wagan.wa	0x417bfd	comment		E 档从 0x848 起读取 2048 项普通旗标到读取器内嵌的 +0x38 数组；0x417E4A 写这个数组。0x05 和 0x0B 访问同一数组，旗标 5、6 有别于读取器 +0x1C 指针表的胜败寄存器。	analysis/ghidra/EEX.md#战场胜败寄存器与剧本整数
+wagan.wa	0x44c821	comment		保护人物退场检查未命中且槽 0 的人物号为 0 时，默认败北改查槽 0–15。状态 1 的隐藏槽与状态 2 的在场槽均能阻止全队败北，当前 HP 不参与。	analysis/ghidra/EEX.md#战场胜败寄存器与剧本整数
+wagan.wa	0x44c8b0	comment		保护人物退场检查未命中且槽 0 的人物号非零时退回全图颜色 0 的在场人数检查。色号 0 人数为零才在 0x44C8D4 置败北寄存器。	analysis/ghidra/EEX.md#战场胜败寄存器与剧本整数
+wagan.wa	0x45aff8	comment		相邻条件的第二参数小于 0x200 时，0x45B0FB 起把双方按人物编号解析为首条非空槽。否则从第一人的八邻采样占位并调用 0x45B371，接受直接高编号人物和 0x400–0x402 选择器。	analysis/ghidra/EEX.md#战场坐标选择器
+wagan.wa	0x45b259	comment		两名低编号人物均存活且占据相邻格后，第三参数非零直接成功。零值才在 0x45B270 和 0x45B284 双向检查敌对攻击范围。发行 58 份战场的 364 处 0x2E 均传 1。	analysis/ghidra/EEX.md#战场坐标选择器
+wagan.wa	0x45b316	comment		相邻条件的互攻模式下，兵种系列 2、4、5 在已读取有效射程后改用射程码 1，即使前一步因怯力返回空射程码 11。发行剧本的 0x2E 不使用互攻模式。	analysis/ghidra/EEX.md#战场坐标选择器
+wagan.wa	0x55b014	label	ExtendedScenarioInteger5	扩展整数 EV[5]，按 0x55B000+4×5 寻址。S_18 等战场的暗杀子块用它当位运算暂存。默认胜利条件读取的是独立的解释器寄存器 5。	analysis/ghidra/EEX.md#战场胜败寄存器与剧本整数
+wagan.wa	0x55b018	label	ExtendedScenarioInteger6	扩展整数 EV[6]，按 0x55B000+4×6 寻址。S_28 在这里记录南烽火点燃或扑灭。默认败北条件读取的是独立的解释器寄存器 6。	analysis/ghidra/EEX.md#战场胜败寄存器与剧本整数

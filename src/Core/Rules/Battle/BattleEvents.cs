@@ -9,25 +9,26 @@ namespace Wagang.Rules;
 internal sealed partial class CampaignSession
 {
     private static readonly EexSection Timeout = new("超时撤退",[],[]);
+    // The original interpreter latches these until the battle is left or loaded.
+    private bool victoryConditionMet;
+    private bool defeatConditionMet;
 
     internal bool ScriptDefeat(int leader)
     {
-        if (World.Memory.Variable(6) != 0) return true;
-        bool defeated = Actors.Any(u => u.Data.Slot <= 35 && u.Data.PersonId == leader && u.Presence == UnitPresence.Retired) ||
+        if (defeatConditionMet) return true;
+        defeatConditionMet = Actors.Any(u => u.Data.Slot <= 35 && u.Data.PersonId == leader && u.Presence == UnitPresence.Retired) ||
             (Actors.Any(u => u.Data.Slot == 0 && u.Data.PersonId == 0)
                 ? !Actors.Any(u => u.Data.Slot < 16 && u.Presence is UnitPresence.Hidden or UnitPresence.OnMap)
                 : !Actors.Any(u => u.Data.Side == 0 && u.Presence == UnitPresence.OnMap));
-        if (defeated) World.Memory.Set(6,1);
-        return defeated;
+        return defeatConditionMet;
     }
 
     internal bool ScriptVictory(IReadOnlyList<EventUnit> units)
     {
-        if (World.Memory.Variable(5) != 0) return true;
-        bool won = !units.Any(u => u.OnMap && u.Side >= 2) ||
+        if (victoryConditionMet) return true;
+        victoryConditionMet = !units.Any(u => u.OnMap && u.Side >= 2) ||
             ScriptActor(Setup.BossId) is { Data.Slot: >= 35, Presence: UnitPresence.Retired };
-        if (won) World.Memory.Set(5,1);
-        return won;
+        return victoryConditionMet;
     }
 
     public EventUnit[] EventUnits() => Actors.Select(a => new EventUnit(a.Data.PersonId,a.Data.BattleId,

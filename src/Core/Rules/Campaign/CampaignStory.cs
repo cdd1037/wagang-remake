@@ -35,6 +35,7 @@ internal sealed partial class CampaignSession
         Story.Recruits.UnionWith(prologue.Recruits);
         Flags.RemoveWhere(flag => flag < 256);
         variables[ScriptWorld.ScenarioCounter] = BattleNumber;
+        victoryConditionMet = defeatConditionMet = false;
         World.Memory.ResetBattleVariables();
         foreach (var actor in Actors.Where(a => a.Data.Side == 0)) RestoreDeployment(actor);
         Outcome = BattleOutcome.InProgress;

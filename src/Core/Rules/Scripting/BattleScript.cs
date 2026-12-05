@@ -27,18 +27,17 @@ internal sealed record BattleEventContext(int Turn, BattlePhase Phase, IReadOnly
         4 => side < 2, 5 => side >= 2, 6 or 0xffff => true, _ => side == selector
     };
 
-    internal bool Matches(EexInstruction test, int choice = 0)
+    internal bool Matches(EexInstruction test)
     {
         test = test.Resolve(Battle.World.Memory.Variable);
         int[] a = test.Args;
         return test.Code switch
         {
             2 => true,
-            4 => (choice == 1 ? 1 : 0) == a[0],
             0x79 => Battle.World.Memory.Compare(a),
             0x6e => Battle.ScriptChance(a[0]),
             5 => a.All(Flags.Contains) && !test.FlagsOff!.Any(Flags.Contains),
-            0x13 => a[0] == choice,
+            0x13 => a[0] == Battle.World.Memory.MenuSelection,
             0x25 => Select(a[0]).Any(u => u.X == a[1] && u.Y == a[2]),
             0x26 => Select(a[0]).Any(u => u.X >= Math.Min(a[1],a[3]) && u.X <= Math.Max(a[1],a[3])
                 && u.Y >= Math.Min(a[2],a[4]) && u.Y <= Math.Max(a[2],a[4])),
@@ -106,7 +105,7 @@ internal static class BattleScript
         bool victory = false, markDefeat = false, endFile = false;
         bool introduction = ReferenceEquals(section,battle.Events.Introduction);
         string defeatReason = "";
-        foreach (var i in EexMachine.Run(section,battle.World.Memory,op => battle.Checkpoint().Matches(op,choice()),battle.World.CanRetrySlotDraw))
+        foreach (var i in EexMachine.Run(section,battle.World.Memory,op => battle.Checkpoint().Matches(op),choice,battle.World.CanRetrySlotDraw))
         {
             var a = i.Args;
             if (duelists.Length == 0 && i.Code is >= 0x5f and <= 0x66) continue;

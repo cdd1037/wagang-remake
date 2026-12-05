@@ -89,7 +89,150 @@ internal static class ScenarioChecks
         CheckScriptCommands(directory);
         CheckCombatMemory(directory);
         CheckLateStory(directory,session);
+        CheckPalaceChoices(directory,session);
+        CheckShortSortie(directory,session);
+        CheckBattleResults(directory);
         Console.WriteLine($"Decoded {files} scenario files, {sections} sections, {jumps} jumps ({cross} across sections).");
+    }
+
+    private static void CheckShortSortie(string directory,CampaignSession session)
+    {
+        var town = new StoryScene(directory,new() { Scene = 2 },[21],[],session,30);
+        _ = town.Play(() => 1,23).ToArray();
+        Check((byte)town.World.Memory.Read(0x4b09ec) == 15,"R_15 asks for up to fifteen officers");
+        int[] available = [0,1,2,3,4,5,8,15];
+        for (int id = 0; id < 32; id++) town.World.SetField(id,16,available.Contains(id) ? 0 : 255);
+        var plan = town.World.SortiePlan();
+        Check(plan.Maximum == 8 && plan.Forced.SequenceEqual([0,8,1,15]) && plan.Optional.Length == 4,
+            "R_15 caps its roster at the eight eligible candidates");
+        Check(plan.Select([]) == null && plan.Select([plan.Optional[0]])!.Length == 5 &&
+            plan.Select(plan.Optional)!.Length == 8,"four cannot confirm, five and eight can");
+        foreach (int id in plan.Optional) town.World.SetField(id,16,255);
+        var forced = town.World.SortiePlan();
+        Check(forced.Maximum == 4 && forced.Select([])!.SequenceEqual(plan.Forced),"forced-only sortie is valid");
+    }
+
+    private static void CheckPalaceChoices(string directory,CampaignSession session)
+    {
+        foreach (var (menu,confirm) in new[] { (1,2),(1,1),(2,0) })
+        {
+            var campaign = new CampaignSession(directory);
+            campaign.ApplyStep(new(SceneOp.Victory));
+            campaign.Story.ScriptNumber = 12;
+            campaign.Story.Scene = 3;
+            var palace = campaign.BeginStory(directory);
+            int answer = 0, prompts = 0;
+            foreach (var op in palace.Play(() => answer,595))
+                if (op.Code == 0x12)
+                {
+                    answer = prompts++ == 0 ? menu : confirm;
+                    Check(answer != 0,"searching the palace bypasses the inn confirmation");
+                }
+            Check(prompts == (menu == 1 ? 2 : 1) && palace.World.Memory.MenuSelection == menu,
+                "R_06 remembers the palace menu after the inn confirmation");
+            Check(palace.Finished && palace.Progress.Scene == (confirm == 1 ? 4 : 3) &&
+                palace.Flags.Contains(190) == (menu == 2) && palace.Flags.Contains(10) == (menu == 2),
+                "only the search choice starts the palace duel");
+            if (confirm == 2)
+            {
+                campaign.FinishStory(palace);
+                string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".wgb");
+                try
+                {
+                    Check(!campaign.CanSaveAt(SavePoint.Town) && campaign.BeginStory(directory).WaitsForInput,
+                        "the R_06 palace returns to town with script saving disabled");
+                    campaign.SetScriptSaving(1); // Isolate serialization from the palace's save prohibition.
+                    campaign.Save(path,SavePoint.Town);
+                    var restored = CampaignSession.FromSave(directory,path).BeginStory(directory);
+                    Check(restored.WaitsForInput && restored.World.Memory.MenuSelection == 1 &&
+                        !restored.Flags.Contains(190),"the R_06 town checkpoint preserves the menu and branch");
+                }
+                finally { File.Delete(path); }
+            }
+        }
+        foreach (int confirm in new[] { 1,2 })
+        {
+            var gate = new StoryScene(directory,new() { Scene = 1 },[974],[],session,108);
+            int answer = 0;
+            foreach (var op in gate.Play(() => answer,983))
+                if (op.Code == 0x12) answer = answer == 0 ? 2 : confirm;
+            Check(gate.Finished && gate.World.Memory.MenuSelection == 2 &&
+                (confirm == 1 ? gate.Progress.NextFile == 116 : gate.Progress.NextFile == null && gate.Progress.Scene == 1),
+                "R_54 support confirmation either transfers or ends the section at the gate");
+        }
+    }
+
+    private static void CheckBattleResults(string directory)
+    {
+        var beacon = new CampaignSession(directory,57,[new(0,30)]);
+        var beaconSections = EexScenario.Load(directory,57).Scenes[1];
+        var light = beaconSections.Single(s => s.Title == "枪兵逃到指定区域");
+        var extinguish = beaconSections.Single(s => s.Title == "我军灭南烽烟");
+        var defeat = beaconSections.Single(s => s.Title == "战斗失败");
+        Play(beacon,light,1);
+        Check(beacon.World.Memory.Variable(6) == 1 && beacon.Flags.Contains(17) &&
+            !defeat.Conditions.All(beacon.Checkpoint().Matches),"S_28 lighting the beacon is not defeat");
+        foreach (var enemy in beacon.Actors.Where(u => u.Data.Side >= 2)) enemy.Presence = UnitPresence.Hidden;
+        beacon.Actor(0).Position = (37,29);
+        Check(extinguish.Conditions.All(beacon.Checkpoint().Matches),"S_28 the firefighting event can still run");
+        Play(beacon,extinguish,1);
+        Check(beacon.World.Memory.Variable(6) == 0 && !beacon.Flags.Contains(1),"extinguishing clears the script integer");
+
+        var archers = new CampaignSession(directory,37,[new(0,30)]);
+        archers.World.Memory.Set(5,4);
+        var victory = EexScenario.Load(directory,37).Scenes[1].Single(s => s.Title == "战斗胜利");
+        Check(!victory.Conditions.All(archers.Checkpoint().Matches) && archers.World.Memory.Variable(5) == 4,
+            "S_18 skill scratch does not activate the victory section that grants 618");
+        foreach (var enemy in archers.Actors.Where(u => u.Data.Side >= 2)) enemy.Presence = UnitPresence.Hidden;
+        Check(victory.Conditions.All(archers.Checkpoint().Matches),"a real clear latches the ordinary S_18 victory");
+        archers.Actors.First(u => u.Data.Side == 2).Presence = UnitPresence.OnMap;
+        Check(victory.Conditions.All(archers.Checkpoint().Matches) && archers.World.Memory.Variable(5) == 4,
+            "ordinary victory stays latched independently of EV[5]");
+
+        var relief = new CampaignSession(directory,33,[new(0,30)]);
+        var sections = EexScenario.Load(directory,33).Scenes[1];
+        var perfect = sections.Single(s => s.Title == "战斗胜利（完胜）");
+        var repel = sections.Single(s => s.Title == "战斗胜利（退四路）");
+        relief.Flags.UnionWith([10,11]);
+        foreach (var enemy in relief.Actors.Where(u => u.Data.Side >= 2)) enemy.Presence = UnitPresence.Hidden;
+        Check(!perfect.Conditions.All(relief.Checkpoint().Matches),"S_16 an earlier clear still needs the relief flag");
+        Check(relief.World.Memory.Variable(5) == 0,"meeting the victory condition leaves the script integer alone");
+        var reinforcements = sections.Single(s => s.Title == "唐璧来援2");
+        Check(reinforcements.Conditions.All(relief.Checkpoint().Matches),"clearing a wave brings Tang Bi onto the field");
+        Play(relief,reinforcements,1);
+        Check(relief.Actor(80).Active && relief.Flags.Contains(13),"Tang Bi arrives before the victory check");
+        // Old version 14 saves may contain either script data or the former latch at these indices.
+        relief.World.Memory.Set(5,1);
+        relief.World.Memory.Set(6,1);
+        string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".wgb");
+        try
+        {
+            relief.Save(path);
+            var loaded = CampaignSession.FromSave(directory,path);
+            Check(!loaded.ScriptDefeat(0) && loaded.World.Memory.Variable(5) == 1 && loaded.World.Memory.Variable(6) == 1,
+                "loading retains both script integers and recomputes victory and defeat");
+            foreach (var battle in new[] { relief,loaded })
+            {
+                Check(!perfect.Conditions.All(battle.Checkpoint().Matches) &&
+                    !repel.Conditions.All(battle.Checkpoint().Matches) && !battle.Flags.Contains(616),
+                    "S_16 cannot end when Tang Bi arrives, including after loading the same position");
+                foreach (var enemy in battle.Actors.Where(u => u.Data.Side >= 2))
+                    enemy.Presence = UnitPresence.Retired;
+                Check(battle.PendingEvent()?.Title == perfect.Title,"clearing the last wave selects perfect victory");
+                Play(battle,perfect,1);
+                Check(battle.Outcome == BattleOutcome.Victory && battle.Flags.Contains(616),"perfect victory commits the reward and flag");
+            }
+            Check(relief.Gold == loaded.Gold && relief.Rewards.OrderBy(p => p.Key).SequenceEqual(loaded.Rewards.OrderBy(p => p.Key)),
+                "the uninterrupted and restored victories pay identical spoils");
+            var routed = CampaignSession.FromSave(directory,path);
+            foreach (int commander in new[] {32,42,44,80}) routed.Actor(commander).Presence = UnitPresence.Retired;
+            routed.Flags.UnionWith([31,32,33,34]);
+            Check(routed.Actors.Any(u => u.Data.Side >= 2 && u.Active) && routed.PendingEvent()?.Title == repel.Title,
+                "four repelled armies can win with troops still on the field");
+            Play(routed,repel,1);
+            Check(routed.Outcome == BattleOutcome.Victory && routed.Flags.Contains(616),"repelling the four armies still finishes the battle");
+        }
+        finally { File.Delete(path); }
     }
 
     private static void CheckLateStory(string directory,CampaignSession battle)

@@ -1,0 +1,7 @@
+program	va	kind	name	comment	source
+wagan.wa	0x4101f5	comment		恢复最后一个合格节保存的游标。0x40FC1A 只恢复读取器 +4 至 +0x17，条件头已写的旗标或整数不会回滚。S_47、S_48 的后置全歼段可覆盖先选中的落点秘藏，进入第三场时拾取旗标仍为零。	analysis/ghidra/ScenarioAudit.md#全歼切场跳过辰屑秘藏
+wagan.wa	0x4d059e	comment		0x77 运算码 0 的加法路径。S_47 秘藏 2、3 分别累加 EV[3009]、EV[3008]，S_48 秘藏 2、3 分别累加 EV[3008]、EV[3007]。拾取旗标由后续 0x0B 写入。	analysis/ghidra/ScenarioAudit.md#全歼切场跳过辰屑秘藏
+wagan.wa	0x55defc	label	HeavenFragmentCount	EV[3007]，辰屑·天。S_48:0x12054 的秘藏 3 在难度变量为 0 时加 9，胜利段 0x1A2C6 另加 2。	analysis/ghidra/ScenarioAudit.md#全歼切场跳过辰屑秘藏
+wagan.wa	0x55df00	label	EarthFragmentCount	EV[3008]，辰屑·地。S_47 秘藏 3 与 S_48 秘藏 2 写入该计数。	analysis/ghidra/ScenarioAudit.md#全歼切场跳过辰屑秘藏
+wagan.wa	0x55df04	label	HumanFragmentCount	EV[3009]，辰屑·人。S_47:0x1083A 的秘藏 2 在难度变量为 0 时加 10。	analysis/ghidra/ScenarioAudit.md#全歼切场跳过辰屑秘藏
+wagan.wa	0x55df08	label	OfferingCount	EV[3010]，祭品。S_47、S_48 的秘藏 1 发此资源，难度变量为 0 时分别加 10、8。	analysis/ghidra/ScenarioAudit.md#全歼切场跳过辰屑秘藏

@@ -112,7 +112,68 @@ internal static class PickupChecks
                 !battle.Rewards.ContainsKey(65),"a qualifying defeat keeps priority over the treasure");
         }
         CheckMaterialPickups(directory);
+        CheckBranchedVictories(directory);
         Console.WriteLine("Passed last-enemy tile pickups, retreat flags and conditional reinforcements.");
+    }
+
+    private static void CheckBranchedVictories(string directory)
+    {
+        foreach (var (chapter,tile,route,claim,material,amount) in new[]
+        {
+            (11,(21,9),22,30,3008,5), (11,(21,9),24,30,3008,5),
+            (40,(24,8),17,38,3007,7), (41,(27,27),0,24,0,1)
+        })
+        {
+            var battle = Stage(directory,chapter*2+1);
+            var hero = battle.Actor(0);
+            hero.Position = tile;
+            if (route != 0) battle.Flags.Add(route);
+            battle.Select(hero);
+            Check(battle.PickDestination(tile) != null,"the actor can stay on the treasure");
+            battle.FinishPlayerAction();
+            int before = chapter == 41 ? battle.Rewards.GetValueOrDefault(97) : battle.World.Memory.Variable(material);
+            using var events = battle.CheckEvents().GetEnumerator();
+            Check(events.MoveNext() && battle.Events.PickupFlag(events.Current,tile) == claim,
+                $"S_{chapter} selects the landing before victory on route {route}");
+            Play(battle,events.Current,1);
+            int after = chapter == 41 ? battle.Rewards.GetValueOrDefault(97) : battle.World.Memory.Variable(material);
+            Check(battle.Flags.Contains(claim) && after-before == amount,"the cache pays exactly once");
+            Check(events.MoveNext(),"victory follows the cache");
+            Check(events.Current.Title == "战斗胜利",$"S_{chapter} next event after the cache: {events.Current.Title}");
+            Play(battle,events.Current,1);
+            Check(!events.MoveNext() && battle.Outcome == BattleOutcome.Victory && battle.Flags.Contains(600+chapter) &&
+                (chapter != 11 || battle.Flags.Contains(764) == (route == 22)),"victory commits the route's own flags");
+        }
+        var ongoing = Stage(directory,23);
+        ongoing.Actor(0).Position = (21,9);
+        var update = ongoing.Events.Check(ongoing.Checkpoint(),(21,9),[])!;
+        Check(update.Title == "战斗胜利","S_11 with neither escape flag keeps its original event priority");
+        Play(ongoing,update,1);
+        Check(!ongoing.Stopped && ongoing.Flags.Contains(23) && !ongoing.Flags.Contains(30),
+            "the objective changes without claiming the tile or ending the battle");
+
+        var field = Stage(directory,83);
+        var attacker = field.Actor(0);
+        attacker.Position = (27,27);
+        var lastEnemy = field.Actor(859);
+        lastEnemy.Presence = UnitPresence.OnMap;
+        lastEnemy.Status = 8;
+        field.WriteLiveField(lastEnemy,33,1);
+        field.Flags.Add(14); // The southern army has already mobilized.
+        field.Select(attacker);
+        field.PickDestination(attacker.Position);
+        field.PickAttack();
+        field.combat.RandomState = 512;
+        Check(lastEnemy.Position == (27,26) && field.Strike(attacker,lastEnemy).Count > 0 && lastEnemy.HP == 0,
+            "S_41 defeats the last enemy from the adjacent treasure tile");
+        field.FinishPlayerAction();
+        foreach (var section in field.CheckEvents())
+        {
+            if (section.Title == "战斗胜利") Check(field.Flags.Contains(24),"the seal is claimed before victory");
+            Play(field,section,1);
+        }
+        Check(field.Outcome == BattleOutcome.Victory && field.Flags.IsSupersetOf([24,641]) &&
+            field.Rewards.GetValueOrDefault(97) == 1,"the S_41 attack earns one seal and the victory flag");
     }
 
     private static void CheckMaterialPickups(string directory)

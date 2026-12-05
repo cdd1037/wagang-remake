@@ -10,6 +10,7 @@ internal sealed class EexMemory(Dictionary<int,int> values, Func<int,byte> readE
     Action<int,int,int> writeExternal)
 {
     internal const int EV = 0x55b000, PT = 0x563000, ByteVars = 0x55a000;
+    private const int MenuSelectionAddress = 0x494fc8;
 
     internal EexMemory() : this(new Dictionary<int,int>(),
         at => throw new InvalidDataException($"部署不能读取外部地址 0x{at:X}。"),
@@ -17,13 +18,16 @@ internal sealed class EexMemory(Dictionary<int,int> values, Func<int,byte> readE
 
     internal void ResetBattleVariables()
     {
-        Set(5,0);
-        Set(6,0);
         Set(10,0);
         Write(0x55e9d4,0);
     }
 
     internal int Variable(int i) => values.GetValueOrDefault(Index(i,4096));
+    internal int MenuSelection
+    {
+        get => values.GetValueOrDefault(MenuSelectionAddress);
+        set => values[MenuSelectionAddress] = value;
+    }
     internal void Set(int i,int value) => values[Index(i,4096)] = value;
     internal int TakeChronicleCategory()
     {
@@ -41,6 +45,7 @@ internal sealed class EexMemory(Dictionary<int,int> values, Func<int,byte> readE
     {
         if (address >= EV && address < EV+4*4096) { key = (address-EV)/4; return true; }
         if (address >= PT && address < PT+4*2048) { key = address & ~3; return true; }
+        if ((uint)(address-MenuSelectionAddress) < 4) { key = MenuSelectionAddress; return true; }
         key = 0;
         return false;
     }
@@ -126,10 +131,11 @@ internal static class EexMachine
 
     // A new enumerator owns its branch history. Resuming after a choice reads the answer and live state.
     internal static IEnumerable<EexInstruction> Run(EexSection section,EexMemory memory,
-        Func<EexInstruction,bool> test,Func<EexInstruction,bool>? canRetry = null)
+        Func<EexInstruction,bool> test,Func<int>? answer = null,Func<EexInstruction,bool>? canRetry = null)
     {
         var last = new List<bool> {true};
         var finishing = new HashSet<int>();
+        int ReadAnswer() => answer?.Invoke() ?? throw new InvalidOperationException("剧本菜单缺少应答。");
         for (int pc = 0; pc < section.Body.Length;)
         {
             var op = section.Body[pc++];
@@ -152,15 +158,21 @@ internal static class EexMachine
                 last.RemoveAt(last.Count-1);
                 continue;
             }
+            if (op.Code == 0x12)
+            {
+                yield return op;
+                memory.MenuSelection = ReadAnswer();
+                if (op.SkipTo < 0) continue;
+            }
             if (op.SkipTo >= 0)
             {
                 bool enter;
                 if (op.Code == 3) enter = !last[^1];
-                else if (op.Code == 0x12) { yield return op; enter = true; }
+                else if (op.Code == 0x12) enter = true;
                 else if (op.Code == 4)
                 {
                     yield return new EexInstruction(op.Offset,0x12,[0,65535],"是\n否");
-                    enter = test(op);
+                    enter = (ReadAnswer() == 1 ? 1 : 0) == op.Args[0];
                 }
                 else enter = op.Code == 2 || (op.Code == 0x79 ? memory.Compare(op.Args) : test(op));
                 if (op.Code != 3) last[^1] = enter;
