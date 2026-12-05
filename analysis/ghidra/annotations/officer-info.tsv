@@ -14,7 +14,10 @@ wagan.wa	0x461ef3	function	FormatEquipmentEffectText	为宝物或辅助类物品
 wagan.wa	0x462005	function	FormatItemPrimaryEffect	格式化物品第一行效果。按类别显示攻击、精神或防御的等级加值，其余走效果名与数值格式化。	wagang-godot/docs/rules.md
 wagan.wa	0x462174	function	FormatItemSecondaryEffect	生成物品详情的第二行效果。宝物可显示特殊效果，普通物品为空。	wagang-godot/docs/rules.md
 wagan.wa	0x4621bb	function	FormatItemEffectSuffix	按效果类型生成固定值、百分数或特殊值的后缀。	wagang-godot/docs/rules.md
+wagan.wa	0x4649af	comment		列表底纹按首个可见行、行高和客户区底部推算绘制范围。逐行按奇偶选底色，经 0x4646AF 绘制花纹和列线，范围覆盖实际策略行以下的空白。	game/wagan.wa#0x4649af
 wagan.wa	0x464e1f	function	SortInfoListByColumn	以 0x1030 向列表请求排序，比较上下文含列类型和「所点列是否与上次相同」标志。重复点同列后将记录列置 -1，再点时恢复首次方向。	wagang-godot/docs/rules.md
+wagan.wa	0x465453	comment		策略名列测量「策略名○」再加 56 像素，MP 列测量「99」再加 21 像素。0x4641C4 按测量值分配可用宽度，首列吸收舍入余数。	game/wagan.wa#0x465453
+wagan.wa	0x4654e1	comment		详情页列表的列类型 0、2 分别填「策略名」和「MP」；列格式分别为左、右对齐。0x4655E5 绘制行时沿用同一对齐设置，策略图标画在名称列左端。	game/wagan.wa#0x4654e1
 wagan.wa	0x4658c0	function	BuildOfficerStrategyList	筛选当前兵种有学习等级且人物等级已达标的策略，以策略编号填充列表。	wagang-godot/docs/rules.md
 wagan.wa	0x46f9ba	function	PositionDetailWindowAtCursor	读取系统鼠标屏幕位置、详情窗口外框及屏幕尺寸，定位物品或策略详情。	wagang-godot/docs/rules.md
 wagan.wa	0x46fa85	function	FillStrategyDetailDialog	填写模板 285 的名称、图标、效果、MP 消耗、可选范围和影响范围，以及 Fhua 的策略说明。	wagang-godot/docs/rules.md

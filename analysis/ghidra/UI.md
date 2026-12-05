@@ -111,6 +111,8 @@
 
 武将情报的装备子页有三个入口。模板 179 的 `OfficerEquipmentPageDialogProc` 分派鼠标消息，`UpdateOfficerEquipmentHover` 切换悬停槽，`PaintOfficerEquipmentHover` 绘制名称。命中框从名称左上角延伸至效果文字右下角，空槽也能命中。窗口仅重绘前后两栏的名称，使用系统选中色和对齐到客户区原点的 48×48 花纹。左右键释放均可查看已装备物品。[装备页标注](annotations/officer-info.tsv)
 
+武将情报策略子页使用模板 200 的列表控件 1313，带外框。`0x4654E1` 将「策略名」左对齐、「MP」右对齐，列宽由 `0x465453` 测量的样本文字按比例分配。`0x4649AF` 将交替底纹和列线画到列表底部，策略数量少时空白区仍有底纹。重制策略页使用共用的报表边框与条纹，空白底纹由绘制回调补齐。[策略页标注](annotations/officer-info.tsv#L17) · [控件模板](annotations/ui-resources.tsv#L151)
+
 单选和复选的标记尺寸、文字预留及普通按钮按下位移可从 `PaintDialogButtonContent`（`0x4719B4`）定位。部队一览使用的列表虚表位于 `0x487700`；`0x465053` 把 WM_SETCURSOR、WM_MOUSEMOVE、左右键松开分别交给虚表 +0x48、+0x4C、+0x50。鼠标移入有效行即可选中，移出清除，松开按当前行执行。工具栏按命令 ID 提供提示文字，见 `0x475116`。[列表与按钮标注](annotations/dialogs.tsv) · [工具栏标注](annotations/toolbar.tsv)
 
 ## 研究与实现入口

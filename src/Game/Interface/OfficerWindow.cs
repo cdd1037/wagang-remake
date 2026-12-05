@@ -151,22 +151,7 @@ internal partial class OfficerWindow : Window
                 Equipment();
                 break;
             case 2:
-                var spells = pageLayout.Place(pageLayout.Bounds(1313),new Tree { Columns = 2, ColumnTitlesVisible = true, HideRoot = true,
-                    SelectMode = Tree.SelectModeEnum.Row });
-                DialogLayout.TrackReportPointer(spells);
-                spells.SetColumnTitle(0,"策略名"); spells.SetColumnTitle(1,"MP");
-                spells.SetColumnExpandRatio(0,3);
-                var root = spells.CreateItem();
-                var learned = battle.LearnedStrategies(officer.ClassId,officer.Level);
-                foreach (var s in learned)
-                {
-                    var row = spells.CreateItem(root);
-                    row.SetText(0,s.Name); row.SetText(1,battle.BaseStrategyCost(s).ToString()); row.SetMetadata(0,s.Id);
-                    int icon = records.StrategyIcon(s.Id);
-                    row.SetIcon(0,Texture("spell",icon,() => OriginalArt.Bitmap(records.StrategyIcons.Read(2,100+2*icon))));
-                }
-                DialogLayout.BindReportRows(spells,(row,_) =>
-                    BattleDetail.Strategy(this,chrome,records,learned.First(s => s.Id == row.GetMetadata(0).AsInt32()),battle));
+                Strategies();
                 break;
             case 3:
                 pageLayout.Picture(1018,chrome.UnitBackdrop);
@@ -185,6 +170,60 @@ internal partial class OfficerWindow : Window
                 pageLayout.Text(1446,records.Text(350+cls),true);
                 break;
         }
+    }
+
+    private void Strategies()
+    {
+        var spells = pageLayout.Place(pageLayout.Bounds(1313),new Tree { Columns = 2, ColumnTitlesVisible = true,
+            HideRoot = true, HideFolding = true, SelectMode = Tree.SelectModeEnum.Row, ScrollHorizontalEnabled = false });
+        DialogLayout.StyleReport(spells);
+        spells.SetColumnTitle(0,"策略名");
+        spells.SetColumnTitle(1,"MP");
+        spells.SetColumnTitleAlignment(0,HorizontalAlignment.Left);
+        spells.SetColumnTitleAlignment(1,HorizontalAlignment.Right);
+
+        // 0x465453 measures sample text and 0x4641C4 allocates the available width proportionally.
+        var font = spells.GetThemeDefaultFont();
+        int fontSize = spells.GetThemeDefaultFontSize();
+        float nameWidth = font.GetStringSize("策略名○",fontSize:fontSize).X+56;
+        float mpWidth = font.GetStringSize("99",fontSize:fontSize).X+21;
+        spells.SetColumnExpand(1,false);
+        spells.SetColumnCustomMinimumWidth(1,Mathf.RoundToInt(spells.Size.X*mpWidth/(mpWidth+nameWidth)));
+
+        var root = spells.CreateItem();
+        var learned = battle.LearnedStrategies(officer.ClassId,officer.Level);
+        const int minimumRowHeight = 17;
+        foreach (var strategy in learned)
+        {
+            var row = spells.CreateItem(root);
+            row.CustomMinimumHeight = minimumRowHeight;
+            row.SetText(0,strategy.Name);
+            row.SetText(1,battle.BaseStrategyCost(strategy).ToString());
+            row.SetTextAlignment(1,HorizontalAlignment.Right);
+            int icon = records.StrategyIcon(strategy.Id);
+            row.SetIcon(0,Texture("spell",icon,() => OriginalArt.Bitmap(records.StrategyIcons.Read(2,100+2*icon))));
+            DialogLayout.StripeRow(spells,row,row.GetIndex());
+        }
+
+        // 0x4649AF continues the bands below the last strategy without adding selectable rows.
+        spells.Draw += () =>
+        {
+            var titleFont = spells.GetThemeFont("title_button_font");
+            int titleSize = spells.GetThemeFontSize("title_button_font_size");
+            float header = titleFont.GetHeight(titleSize)+spells.GetThemeStylebox("title_button_normal").GetMinimumSize().Y;
+            int gap = spells.GetThemeConstant("v_separation");
+            var last = learned.Count == 0 ? null : root.GetChild(learned.Count-1);
+            var rowRect = last == null ? new Rect2(0,header,0,minimumRowHeight) : spells.GetItemAreaRect(last,-1,-1);
+            if (rowRect.Size.Y <= 0) return;
+            float rowHeight = Math.Max(minimumRowHeight,rowRect.Size.Y)+gap;
+            float y = rowRect.Position.Y+(last == null ? 0 : rowHeight);
+            if ((learned.Count & 1) == 0) y += rowHeight;
+            float bottom = spells.Size.Y-1;
+            for (;y<bottom;y+=2*rowHeight)
+                spells.DrawRect(new Rect2(1,y,spells.Size.X-2,Math.Min(rowHeight,bottom-y)),DialogLayout.ReportRowShade);
+        };
+
+        DialogLayout.BindReportRows(spells,(row,_) => BattleDetail.Strategy(this,chrome,records,learned[row.GetIndex()],battle));
     }
 
     private void Equipment()

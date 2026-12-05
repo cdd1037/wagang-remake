@@ -113,29 +113,10 @@ public partial class GameShell
     private void StyleReport(Tree tree,bool trackPointer = true)
     {
         tree.Theme = Theme;
-        if (trackPointer) DialogLayout.TrackReportPointer(tree);
-        else tree.AutoTooltip = false;
-        tree.AddThemeStyleboxOverride("panel",new StyleBoxEmpty());
-        tree.AddThemeConstantOverride("h_separation",3);
-        tree.AddThemeConstantOverride("item_margin",3);
-        tree.AddThemeConstantOverride("v_separation",1);
-        tree.Draw += () =>
-        {
-            float x = -tree.GetScroll().X;
-            for (int i=0;i<tree.Columns;i++)
-            {
-                x += tree.GetColumnWidth(i);
-                tree.DrawLine(new(x-1,0),new(x-1,tree.Size.Y),new Color(0.3f,0.3f,0.3f,0.4f));
-            }
-            tree.DrawRect(new(Vector2.Zero,tree.Size),Colors.DarkGray,false);
-        };
+        DialogLayout.StyleReport(tree,trackPointer);
     }
 
-    private static void StripeRow(Tree tree,TreeItem row,int index)
-    {
-        if ((index & 1) == 0) return;
-        for (int i=0;i<tree.Columns;i++) row.SetCustomBgColor(i,new Color(0,0,0,0.16f));
-    }
+    private static void StripeRow(Tree tree,TreeItem row,int index) => DialogLayout.StripeRow(tree,row,index);
 
     private static string ChromeCaption(int id) => id switch
     {

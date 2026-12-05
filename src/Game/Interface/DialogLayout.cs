@@ -203,6 +203,34 @@ internal partial class DialogLayout : Control
         return ImageTexture.CreateFromImage(mark);
     }
 
+    internal static readonly Color ReportRowShade = new(0,0,0,0.16f);
+
+    internal static void StyleReport(Tree tree,bool trackPointer = true)
+    {
+        if (trackPointer) TrackReportPointer(tree);
+        else tree.AutoTooltip = false;
+        tree.AddThemeStyleboxOverride("panel",new StyleBoxEmpty());
+        tree.AddThemeConstantOverride("h_separation",3);
+        tree.AddThemeConstantOverride("item_margin",3);
+        tree.AddThemeConstantOverride("v_separation",1);
+        tree.Draw += () =>
+        {
+            float x = -tree.GetScroll().X;
+            for (int i=0;i<tree.Columns;i++)
+            {
+                x += tree.GetColumnWidth(i);
+                tree.DrawLine(new(x-1,0),new(x-1,tree.Size.Y),new Color(0.3f,0.3f,0.3f,0.4f));
+            }
+            tree.DrawRect(new(Vector2.Zero,tree.Size),Colors.DarkGray,false);
+        };
+    }
+
+    internal static void StripeRow(Tree tree,TreeItem row,int index)
+    {
+        if ((index & 1) == 0) return;
+        for (int i=0;i<tree.Columns;i++) row.SetCustomBgColor(i,ReportRowShade);
+    }
+
     internal static void TrackReportPointer(Tree list)
     {
         list.AutoTooltip = false;
