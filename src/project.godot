@@ -15,7 +15,6 @@ run/main_scene="res://Game/GameShell.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="wagang-dotnet"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
-; The first matching override wins. Keep the editor splash visible on Windows.
 boot_splash/bg_color.editor_hint=Color(0.14, 0.14, 0.14, 1)
 boot_splash/bg_color.windows=Color(0, 0, 0, 0)
 boot_splash/show_image.editor_hint=true
