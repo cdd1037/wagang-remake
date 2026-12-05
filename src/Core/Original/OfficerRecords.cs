@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Wagang.Rules;
 
 namespace Wagang.Original;
 
@@ -92,17 +93,52 @@ internal sealed class OfficerRecords
 
     public string ItemMagnitude(int id,int? level)
     {
-        int code = data.Items[id][17]-18, value = data.Items[id][21];
-        if (code < 0) return level.HasValue ? $"+{Math.Min(255,value+(level.Value-1)*data.Items[id][23])}" : "—";
-        return code switch
-        {
-            2 or 6 or 7 or 8 or 11 or 12 or 14 or 45 or 46 or >= 52 and <= 56 or 72 or 73 =>
-                value == 255 ? "ALL" : value == 0 ? "--" : $"+{value}",
-            9 or 10 or 13 or 21 or 27 or 34 or 35 or 37 or 70 => $"+{value}%",
-            41 or 43 => $"-{value}%",
-            _ => "--"
-        };
+        var row = data.Items[id];
+        int type = row[17];
+        if (type < 18) return level.HasValue ? $"+{CombatGear.ValueAtLevel(row,level.Value)}" : "—";
+        return EffectMagnitude(type,row[21]);
     }
+
+    // 0x462005 and 0x462174 fill the two effect lines in dialog 167.
+    public string ItemPrimaryEffect(int id,int level)
+    {
+        var row = data.Items[id];
+        int type = row[17];
+        int statName = type switch
+        {
+            < 10 or 24 => 0x486ae0,
+            < 14 or 25 => 0x486af0,
+            < 18 or 26 => 0x486b00,
+            _ => 0
+        };
+        if (statName == 0) return FormatEffect(type,row[21]);
+        int value = type < 18 ? CombatGear.ValueAtLevel(row,level) : row[21];
+        return $"{engine.TextAt(statName)} +{value}";
+    }
+
+    public string ItemSecondaryEffect(int id,int level)
+    {
+        if (!IsTreasure(id)) return "";
+        var row = data.Items[id];
+        return FormatEffect(row[18],CombatGear.SpecialValue(row,level));
+    }
+
+    private string FormatEffect(int type,int value)
+    {
+        string name = ItemEffectName(engine,type);
+        string magnitude = EffectMagnitude(type,value);
+        if (value == 0 || magnitude == "--") return name;
+        return (value & 255) == 255 ? $"{name} ({magnitude})" : $"{name} {magnitude}";
+    }
+
+    private static string EffectMagnitude(int type,int value) => (type-18) switch
+    {
+        2 or 6 or 7 or 8 or 11 or 12 or 14 or 45 or 46 or >= 52 and <= 56 or 72 or 73 =>
+            value == 255 ? "ALL" : value == 0 ? "--" : $"+{value}",
+        9 or 10 or 13 or 21 or 27 or 34 or 35 or 37 or 70 => $"+{value}%",
+        41 or 43 => $"-{value}%",
+        _ => "--"
+    };
     public int Price(int id) => data.Items[id][19] == 255 ? -1 : data.Items[id][19] * 100;
     public int StrategyIcon(int id) => data.Strategies[id][16];
 

@@ -90,10 +90,10 @@ internal sealed class CombatGear
     private int Field(int slot, int offset) => items[ids[slot]][offset];
     private bool IsTreasure(int slot) => (Field(slot,17) & 1) != 0;
 
-    private int SpecialValue(int item,int level)
+    internal static int SpecialValue(ReadOnlySpan<byte> row,int level)
     {
-        int scale = items[item][18] switch { 24 or 25 or 26 => level+1, 85 => level+4, _ => 1 };
-        return items[item][22]*scale;
+        int scale = row[18] switch { 24 or 25 or 26 => level+1, 85 => level+4, _ => 1 };
+        return row[22]*scale;
     }
 
     public int? Effect(int effect)
@@ -101,7 +101,7 @@ internal sealed class CombatGear
         int? value = null;
         for (int slot = 0; slot < 2; slot++)
             if (ids[slot] >= 0 && IsTreasure(slot) && Field(slot,18) == effect)
-                value = SpecialValue(ids[slot],levels[slot]) & 255;
+                value = SpecialValue(items[ids[slot]],levels[slot]) & 255;
         return ids[2] >= 0 && Field(2,17) == effect ? Field(2,21) : value;
     }
 
@@ -121,7 +121,7 @@ internal sealed class CombatGear
             bonus = slot == 2 ? row[21] : ValueAtLevel(row,level);
         int effect = row[18];
         if (slot < 2 && (kind & 1) != 0 && effect >= 18 && BonusStat(effect) == stat)
-            bonus += SpecialValue(item,level);
+            bonus += SpecialValue(row,level);
         return bonus;
     }
 

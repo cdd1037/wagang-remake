@@ -15,14 +15,17 @@ internal static class BattleDetail
         layout.Picture(1045,OriginalArt.Bitmap(records.ItemIcons.Read(2,101+records.ItemIcon(id)*2),keyIndexZero:true));
         layout.Text(1023,records.ItemKind(id));
         layout.Text(1018,price < 0 ? "---" : price.ToString());
-        layout.Text(1025,records.ItemUse(id));
-        layout.Text(1455,records.ItemMagnitude(id,level));
-        if (level.HasValue)
+        layout.Text(1025,records.ItemPrimaryEffect(id,level ?? 1));
+        layout.Text(1455,records.ItemSecondaryEffect(id,level ?? 1));
+        if (level is int rank)
         {
-            layout.Text(1451,"Lv");
-            layout.Text(1452,level.Value.ToString());
+            if (rank != 255)
+            {
+                layout.Text(1451,"Lv");
+                layout.Text(1452,rank.ToString());
+            }
             layout.Text(1453,"Exp");
-            int maximum = 100+(records.IsTreasure(id) ? 50 : 0)+(level == 9 ? 100 : 0);
+            int maximum = 100+(records.IsTreasure(id) ? 50 : 0)+(rank == 9 ? 100 : 0);
             layout.Meter(art,1381,experience,maximum,5);
         }
         layout.Frame(layout.Bounds(1070));

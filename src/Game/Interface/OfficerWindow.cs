@@ -309,14 +309,14 @@ internal partial class OfficerWindow : Window
                     pageLayout.Text(slot == 0 ? 1392 : 1395,level.ToString());
                     pageLayout.Meter(chrome,1422+slot,officer.EquipmentExperience(slot),officer.EquipmentNextLevel(slot),5);
                 }
-                pageLayout.Text(effects[slot],records.ItemMagnitude(id,slot < 2 ? level : null));
+                pageLayout.Text(effects[slot],records.ItemPrimaryEffect(id,level));
             }
-            BindEquipmentRow(title,pageLayout.Bounds(titles[slot]),pageLayout.Bounds(effects[slot]),id,
+            BindEquipmentRow(title,pageLayout.Bounds(titles[slot]),pageLayout.Bounds(effects[slot]),slot,
                 disabledTitle:slot == 2 && officer.Id == 11);
         }
     }
 
-    private void BindEquipmentRow(Label title,DialogRect start,DialogRect end,int id,bool disabledTitle)
+    private void BindEquipmentRow(Label title,DialogRect start,DialogRect end,int slot,bool disabledTitle)
     {
         var highlight = new Control { Visible = false, ShowBehindParent = true, MouseFilter = Control.MouseFilterEnum.Ignore,
             TextureRepeat = CanvasItem.TextureRepeatEnum.Enabled };
@@ -355,12 +355,12 @@ internal partial class OfficerWindow : Window
         };
         hit.GuiInput += input =>
         {
-            if (input is InputEventMouseButton { Pressed:false, ButtonIndex:MouseButton.Left or MouseButton.Right } button
-                && new Rect2(Vector2.Zero,hit.Size).HasPoint(button.Position) && id is >= 0 and < 255)
-            {
-                hit.AcceptEvent();
-                BattleDetail.Item(this,chrome,records,id);
-            }
+            if (input is not InputEventMouseButton { Pressed:false, ButtonIndex:MouseButton.Left or MouseButton.Right } button
+                || !new Rect2(Vector2.Zero,hit.Size).HasPoint(button.Position)) return;
+            var piece = officer.World.WornItem(officer.Id,slot);
+            if (piece.Id is < 0 or >= 255) return;
+            hit.AcceptEvent();
+            BattleDetail.Item(this,chrome,records,piece.Id,slot < 2 ? piece.Level : null,piece.Experience);
         };
     }
 }
