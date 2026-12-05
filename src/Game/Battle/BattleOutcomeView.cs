@@ -22,6 +22,12 @@ public partial class BattleBoard
     private int revealedItems;
     private TaskCompletionSource? rewardWait;
 
+    internal void SetBattleBlackout(bool black)
+    {
+        battleFade = black ? 1 : 0;
+        QueueRedraw();
+    }
+
     internal async Task FadeBattle(bool toBlack)
     {
         try

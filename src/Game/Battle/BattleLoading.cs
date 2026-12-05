@@ -41,9 +41,12 @@ public partial class GameShell
             if (next == null) return;
             next.SystemFile ??= entering ? previous!.SystemFile : OpenSystemRecord();
             BindBattle(path,next,resetSpeakers:!entering);
-            EnterBattleView();
-            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
             if (restored == null || entering) await PlayBattleIntroduction(next);
+            else
+            {
+                EnterBattleView();
+                await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            }
             if (restored == null && !next.Stopped && next.Phase == BattlePhase.Player && !next.Actors.Any(actor => actor.Available))
                 await PlayPhases();
             else FocusAvailableUnit(next);
@@ -89,12 +92,16 @@ public partial class GameShell
 
     private async Task PlayBattleIntroduction(CampaignSession battle)
     {
-        FocusCell(battle.Actor(battle.Setup.FocusId).Position);
         playingIntroduction = true;
         skipIntroduction = OS.GetCmdlineUserArgs().Contains("--skip-opening");
         try
         {
+            board.SetBattleBlackout(!skipIntroduction);
+            EnterBattleView();
+            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            FocusCell(battle.Actor(battle.Setup.FocusId).Position);
             await PlayScene(battle.Events.Introduction);
+            board.SetBattleBlackout(false);
             await StartActionPhase(battle,skipIntroduction);
             await ResolveEvents();
         }

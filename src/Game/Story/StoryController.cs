@@ -32,8 +32,6 @@ public partial class GameShell
             if (exit != StoryExit.Continue || !session.InPrologue) return exit;
             if (session.FinishPrologue())
             {
-                EnterBattleView();
-                await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
                 await PlayBattleIntroduction(session);
                 if (!session.Stopped) FocusAvailableUnit(session);
                 return StoryExit.Continue;

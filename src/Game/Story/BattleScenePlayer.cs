@@ -43,8 +43,14 @@ public partial class GameShell
     private async Task PlayScene(EexSection e)
     {
         int choice = 0;
+        bool enteringBattle = ReferenceEquals(e,game!.Events.Introduction);
         foreach (var step in game!.Scene(e,() => choice))
         {
+            if (enteringBattle && (skipIntroduction || step.Kind is not (SceneOp.BattleMapCard or SceneOp.Delay)))
+            {
+                enteringBattle = false;
+                if (skipIntroduction || step.Kind != SceneOp.FadeFromBlack) board.SetBattleBlackout(false);
+            }
             if (skipIntroduction && step.Kind is not (SceneOp.Move or SceneOp.Music or SceneOp.DuelClose or SceneOp.Choice
                 or SceneOp.CellEffect or SceneOp.Reward or SceneOp.Spoils))
             {

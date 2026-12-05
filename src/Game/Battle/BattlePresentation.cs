@@ -187,6 +187,7 @@ public partial class BattleBoard
 
     internal void FinishIntroduction()
     {
+        SetBattleBlackout(false);
         CloseDuel();
         ClearPresentation();
     }
