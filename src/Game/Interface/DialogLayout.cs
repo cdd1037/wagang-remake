@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using System.Runtime.InteropServices;
 using Godot;
 using Wagang.Original;
 
@@ -12,6 +11,7 @@ internal partial class DialogLayout : Control
 {
     private readonly DialogTemplate template;
     internal static readonly Vector2 Unit = new(7f/4,17f/8);
+    internal static readonly Color DisabledText = new("a0a0a0");
     private static Vector2 Pixels(int x,int y) => (new Vector2(x,y)*Unit).Round();
     internal DialogLayout(DialogTemplate template,bool decorate = true)
     {
@@ -162,16 +162,6 @@ internal partial class DialogLayout : Control
         window.FollowOwnerScale(center: true);
     }
 
-    [DllImport("user32.dll",ExactSpelling = true)]
-    private static extern uint GetSysColor(int index);
-
-    internal static Color SystemColor(int index,Color fallback)
-    {
-        if (!OperatingSystem.IsWindows()) return fallback;
-        uint rgb = GetSysColor(index);
-        return Color.Color8((byte)rgb,(byte)(rgb >> 8),(byte)(rgb >> 16));
-    }
-
     // Template buttons reserve 13 pixels for the mark and start the caption at pixel 18 (0x4719B4).
     private static Texture2D ChoiceMark(bool radio,bool check,bool disabled)
     {
@@ -277,12 +267,14 @@ internal partial class DialogLayout : Control
     {
         var theme = new Theme { DefaultFontSize = 12, DefaultFont = new SystemFont {
             FontNames = ["Microsoft YaHei","微软雅黑","Noto Sans CJK SC"] } };
-        StyleBox surface = new StyleBoxFlat { BgColor = Color.Color8(240,240,240) };
-        var selection = SystemColor(13,Color.Color8(0,120,215));
+        var surfaceColor = new Color("f0f0f0");
+        var selection = new Color("0078d7");
+        var selectedText = Colors.White;
+        StyleBox surface = new StyleBoxFlat { BgColor = surfaceColor };
         theme.SetColor("selection","OfficerEquipment",selection);
-        theme.SetColor("selection_text","OfficerEquipment",SystemColor(14,Colors.White));
-        theme.SetColor("disabled_text","OfficerEquipment",SystemColor(16,Colors.Gray));
-        theme.SetColor("disabled_shadow","OfficerEquipment",SystemColor(20,Colors.White));
+        theme.SetColor("selection_text","OfficerEquipment",selectedText);
+        theme.SetColor("disabled_text","OfficerEquipment",DisabledText);
+        theme.SetColor("disabled_shadow","OfficerEquipment",Colors.White);
         if (graphics.DialogPattern(skin,[(byte)selection.R8,(byte)selection.G8,(byte)selection.B8]) is {} selectedPattern)
         {
             using var image = Image.CreateFromData(48,48,false,Image.Format.Rgb8,selectedPattern);
@@ -305,7 +297,6 @@ internal partial class DialogLayout : Control
         theme.SetColor("default_color","RichTextLabel",Colors.Black);
         theme.SetColor("font_color","Tree",Colors.Black);
         theme.SetColor("title_button_color","Tree",Colors.Black);
-        var selectedText = SystemColor(14,Colors.White);
         var selectedRow = new StyleBoxFlat { BgColor = selection };
         foreach (string key in new[]{"selected","selected_focus","hovered_selected","hovered_selected_focus"})
             theme.SetStylebox(key,"Tree",selectedRow);
@@ -316,11 +307,11 @@ internal partial class DialogLayout : Control
         theme.SetColor("font_selected_color","Tree",selectedText);
         theme.SetColor("font_hovered_selected_color","Tree",selectedText);
 
-        var tip = new StyleBoxFlat { BgColor = SystemColor(24,new Color("ffffe1")),BorderColor = Colors.DimGray,
+        var tip = new StyleBoxFlat { BgColor = new Color("ffffe1"),BorderColor = Colors.DimGray,
             ContentMarginLeft = 5,ContentMarginRight = 5,ContentMarginTop = 2,ContentMarginBottom = 2 };
         tip.SetBorderWidthAll(1);
         theme.SetStylebox("panel","TooltipPanel",tip);
-        theme.SetColor("font_color","TooltipLabel",SystemColor(23,Colors.Black));
+        theme.SetColor("font_color","TooltipLabel",Colors.Black);
         theme.SetColor("font_shadow_color","TooltipLabel",Colors.Transparent);
         theme.SetConstant("outline_size","TooltipLabel",0);
         theme.SetFontSize("font_size","TooltipLabel",12);
@@ -369,12 +360,12 @@ internal partial class DialogLayout : Control
         foreach (string type in new[]{"Button","CheckBox","OptionButton","Tree"})
             theme.SetStylebox("focus",type,focus);
 
-        var menuPanel = new StyleBoxFlat { BgColor = SystemColor(4,Color.Color8(240,240,240)),BorderColor = Colors.Gray,
+        var menuPanel = new StyleBoxFlat { BgColor = surfaceColor,BorderColor = Colors.Gray,
             ContentMarginLeft = 2,ContentMarginRight = 2,ContentMarginTop = 2,ContentMarginBottom = 2 };
         menuPanel.SetBorderWidthAll(1);
         theme.SetStylebox("panel","PopupMenu",menuPanel);
         theme.SetStylebox("hover","PopupMenu",selectedRow);
-        theme.SetColor("font_color","PopupMenu",SystemColor(7,Colors.Black));
+        theme.SetColor("font_color","PopupMenu",Colors.Black);
         theme.SetColor("font_hover_color","PopupMenu",selectedText);
         theme.SetColor("font_disabled_color","PopupMenu",Colors.Gray);
         DialogComboBox.Style(theme,selection,selectedText);

@@ -84,8 +84,7 @@ public partial class GameShell
 
     private void DrawCommandContent(Button button,string caption,int iconIndex)
     {
-        var ink = button.Disabled ? DialogLayout.SystemColor(16,new Color("a0a0a0")) : DialogLayout.SystemColor(8,Colors.Black);
-        var highlight = DialogLayout.SystemColor(20,Colors.White);
+        var ink = button.Disabled ? DialogLayout.DisabledText : Colors.Black;
         var offset = button.GetDrawMode() is BaseButton.DrawMode.Pressed or BaseButton.DrawMode.HoverPressed
             ? Vector2.One : Vector2.Zero;
         var (icon,mask) = commandIcons[iconIndex];
@@ -98,8 +97,8 @@ public partial class GameShell
             var right = offset + new Vector2(button.Size.X-gap-1-texture.GetWidth(),gap);
             if (button.Disabled)
             {
-                button.DrawTexture(texture,left+Vector2.One,highlight);
-                button.DrawTexture(texture,right+Vector2.One,highlight);
+                button.DrawTexture(texture,left+Vector2.One,Colors.White);
+                button.DrawTexture(texture,right+Vector2.One,Colors.White);
             }
             var tint = button.Disabled ? ink : Colors.White;
             button.DrawTexture(texture,left,tint);
@@ -109,7 +108,7 @@ public partial class GameShell
         const int size = 12;
         var baseline = offset + new Vector2(0,MathF.Floor((button.Size.Y-commandFont.GetHeight(size))/2 + commandFont.GetAscent(size)));
         if (button.Disabled || dialogSkin == 1)
-            button.DrawString(commandFont,baseline+Vector2.One,caption,HorizontalAlignment.Center,button.Size.X,size,highlight);
+            button.DrawString(commandFont,baseline+Vector2.One,caption,HorizontalAlignment.Center,button.Size.X,size,Colors.White);
         button.DrawString(commandFont,baseline,caption,HorizontalAlignment.Center,button.Size.X,size,ink);
     }
 

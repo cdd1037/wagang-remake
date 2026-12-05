@@ -18,7 +18,6 @@ internal sealed class GameWindow : IDisposable
     private Placement normalPlacement;
     private GameLayout? activeLayout;
     private Window.ModeEnum battleMode;
-    private readonly StartupWindow startup;
     private bool updating;
     internal float DisplayScale { get; private set; } = 1;
 
@@ -26,7 +25,6 @@ internal sealed class GameWindow : IDisposable
     {
         this.window = window;
         battleMode = window.Mode;
-        startup = new StartupWindow(window);
         if (DisplayServer.GetName() == "headless") return;
         ownsPlacement = !window.IsEmbedded() && !Engine.IsEmbeddedInEditor() &&
             !Array.Exists(System.Environment.GetCommandLineArgs(), arg => arg is "--wid" or "--resolution" or "--position");
@@ -71,16 +69,11 @@ internal sealed class GameWindow : IDisposable
             window.ContentScaleFactor = layout.Compact ? 1 : BattleDisplayScale();
             window.ContentScaleAspect = layout.Compact && ownsPlacement
                 ? Window.ContentScaleAspectEnum.Ignore : Window.ContentScaleAspectEnum.Expand;
-            if (!ownsPlacement)
-            {
-                startup.Reveal(preserveClient:true);
-                return;
-            }
+            if (!ownsPlacement) return;
 
             int battleScreen = layout.Compact || sameLayout ? window.CurrentScreen : SavedScreen();
             window.Mode = Window.ModeEnum.Windowed;
             window.Unresizable = layout.Compact;
-            startup.RestoreDecorations();
             if (layout.Compact)
             {
                 if (firstLayout) window.CurrentScreen = SavedScreen();
@@ -98,7 +91,6 @@ internal sealed class GameWindow : IDisposable
                 if (fitBattleWindow) battleMode = Window.ModeEnum.Windowed;
                 window.Mode = battleMode;
             }
-            startup.Reveal();
         }
         finally
         {
@@ -150,7 +142,6 @@ internal sealed class GameWindow : IDisposable
             if (window.Mode != Window.ModeEnum.Minimized) battleMode = window.Mode;
             if (window.Mode == Window.ModeEnum.Windowed) CaptureNormalPlacement();
         }
-        startup.Reveal(preserveClient:true);
         if (displayTimer == null) return;
         displayTimer.Stop();
         window.DpiChanged -= RefreshDisplay;

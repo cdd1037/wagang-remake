@@ -99,27 +99,13 @@ func run() -> void:
         old_settings.set_value("window", "maximized", true)
         if not expect(old_settings.save("user://window.cfg") == OK, "Expected to write the old window settings fixture"):
             return
-    var check_startup := DisplayServer.get_name() == "Windows"
-    var visible_sizes: Array[Vector2i] = []
-    var capture_size := func():
-        if not root.transparent:
-            visible_sizes.append(root.size)
-    if check_startup:
-        if not expect(root.transparent and root.transparent_bg and root.borderless,
-            "The native root must start transparent and borderless"):
-            return
-        root.size_changed.connect(capture_size)
+    if native and not expect(not root.transparent and not root.transparent_bg and not root.borderless and
+        not root.unfocusable, "The native root must start opaque with a title bar and allow focus"):
+        return
     if not native:
         root.size = Vector2i(960,720) if direct_battle else Vector2i(1440,1080)
     var scene := (load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene).instantiate()
     root.add_child(scene)
-    if check_startup:
-        await frames(5)
-        root.size_changed.disconnect(capture_size)
-        if not expect(not root.transparent and not root.transparent_bg and not root.borderless and
-            not root.unfocusable and visible_sizes.all(func(size): return size == root.size),
-            "The native root must reveal its final client size with its regular title bar"):
-            return
     if not direct_battle:
         await frames(5)
         await check_scene_switch(scene)

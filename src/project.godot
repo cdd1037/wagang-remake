@@ -15,10 +15,8 @@ run/main_scene="res://Game/GameShell.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="wagang-dotnet"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
-boot_splash/bg_color.editor_hint=Color(0.14, 0.14, 0.14, 1)
-boot_splash/bg_color.windows=Color(0, 0, 0, 0)
-boot_splash/show_image.editor_hint=true
-boot_splash/show_image.windows=false
+boot_splash/bg_color=Color(0.13, 0.15, 0.13, 1)
+boot_splash/show_image=false
 
 [display]
 
@@ -26,11 +24,6 @@ window/size/viewport_width=640
 window/size/viewport_height=460
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/size/borderless.windows=true
-window/size/no_focus.windows=true
-window/size/transparent.windows=true
-window/per_pixel_transparency/allowed.editor_hint=false
-window/per_pixel_transparency/allowed.windows=true
 
 [dotnet]
 
@@ -41,5 +34,3 @@ project/solution_directory=".."
 
 renderer/rendering_method="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.13, 0.15, 0.13, 1)
-viewport/transparent_background.editor_hint=false
-viewport/transparent_background.windows=true
