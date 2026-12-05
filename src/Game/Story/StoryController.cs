@@ -187,7 +187,7 @@ public partial class GameShell
                     await board.ShowChapter(op.Args[0],op.Text,() => fastStory);
                     break;
                 case 0x3a:
-                    await board.ShowAlignment(scene.Progress.Alignment,op.Args[1],() => fastStory);
+                    await board.ShowAlignment(scene.Progress.Alignment,op.Args[1]);
                     break;
                 case 0x17: case 0x18:
                     await board.StoryCommand(op,() => fastStory,scene.World.Portrait,scene.Graphic);

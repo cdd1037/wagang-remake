@@ -7,8 +7,8 @@ wagan.wa	0x406abe	comment		覆盖值 1 返回 0x35 + 兵种编号 % 3。管毅�
 wagan.wa	0x40d261	function	ReadTownInteractionWord	从对象 +2 零扩展读取一个 16 位值。0x42C88D 对全局 GS 调用它，剧情帧以零值关闭人物点击处理。	wagang-godot/docs/eex.md
 wagan.wa	0x40d277	function	SetTownInteractionWord	将参数的低 16 位写入 GS+2。结束场景的 0x0D 及紧跟另一条剧情移动的 0x32 均通过 0x42C858 传入零。	analysis/review/round4/scenario/findings.md
 wagan.wa	0x40d28f	function	GetScenarioNumberFromState	读取 GS+7 的无符号字节后除以 2。0x37 的资源类型 1 以此值比较。	analysis/review/round3/vm/findings.md
-wagan.wa	0x40d2a9	function	AnimateStoryResourceMeterIncrease	取增量低八位，限制至不超过 100。五轮先绘旧值加 k×floor(有效增量/5)，每轮三刻度并闪烁上箭头。最后写回精确结果、隐藏箭头并等待一刻度。R_00.wagan 0x496A 的资源 2 增量为 5。	wagang-godot/docs/eex.md
-wagan.wa	0x40d3ae	function	AnimateStoryResourceMeterDecrease	取减量低八位，限制至不超过现值。五轮按整数分步显示减量，每轮三刻度并闪烁下箭头，然后写回最终值并等一刻度。即使有效减量为零，原版仍用下箭头，Godot ResourceMeter.animate 会因新旧相等选择上箭头。	wagang-godot/docs/eex.md
+wagan.wa	0x40d2a9	function	AnimateStoryResourceMeterIncrease	取增量低八位，限制至不超过 100。五轮绘旧值加 k×floor(有效增量/5)，每轮三刻度并闪烁左图标。最后写回精确结果、恢复图标并等待一刻度。R_00.wagan 0x496A 的路线值增量为 5。	analysis/ghidra/UI.md#路线量条的增减动画
+wagan.wa	0x40d3ae	function	AnimateStoryResourceMeterDecrease	取减量低八位，限制至不超过现值。五轮绘旧值减 k×floor(有效减量/5)，每轮三刻度并闪烁右图标，然后写回最终值、恢复图标并等一刻度。有效减量为零时也闪烁右图标。	analysis/ghidra/UI.md#路线量条的增减动画
 wagan.wa	0x4113e6	comment		0x36 属性测试接受属性 0–7，或属性 15 且物品 ID 为 0x57–0x67，其他输入在比较前返回假。本地 117 个剧本解码所得 1,945 次调用均使用属性 7。	analysis/review/round2/events/findings.md
 wagan.wa	0x411985	comment		0x37 比较资源类型 1 时调用 0x40D28F。本地 117 个剧本中类型 0 用 246 次、类型 2 用 6 次，未使用类型 1。	analysis/review/round3/vm/findings.md
 wagan.wa	0x41215c	comment		0x38 写属性 7 后查找单位。HP 小于等于零时即进入 0x4121B0，隐藏单位也会触发 EV[10]。	analysis/review/round2/events/findings.md
@@ -67,7 +67,7 @@ wagan.wa	0x45787c	comment		武将状态动作要求目标单位 state=2；S_11�
 wagan.wa	0x4596d5	comment		战场对白要求说话单位 state=2；已撤退单位跳过对白。	analysis/review/round3/vm/findings.md
 wagan.wa	0x459777	function	ShowBattleDialogueForEitherPerson	按槽序分别查主、备人物，首个匹配槽须处于状态 2 才用其位置居中。若两个候选都不上图，仍用备用人物作对白头像。对已移动且已行动的单位，发言时暂清标志 6，结束再置回，使对白期间正常着色。本地 657 条 op 0x15 两个人物参数逐条相同。	wagang-godot/docs/eex.md
 wagan.wa	0x4598d1	comment		对白收尾经 0x442718 恢复标志 6，同时走该入口的 MOD 路径技能钩子 0x4D90BF。钩子另要求人物号 15 或 16 并匹配当前命令人物及移动路径。发行脚本没有把字面量 15 或 16 传给 op 0x15，动态人物参数仍须按具体场景判断。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x476029	function	SetStoryResourceMeterArrowVisibility	方向参数零选状态窗 +0xB4 的箭头对象，非零选 +0xE0，再调用 0x463183 变更显示状态。资源增减路径分别传 0、1，闪烁期间交替请求显示和隐藏。	wagang-godot/docs/eex.md
+wagan.wa	0x476029	function	SetStoryResourceMeterIconFlash	方向参数零选状态窗 +0xB4 的左图标 350，非零选 +0xE0 的右图标 351。资源增减路径分别传 0、1，调用 0x463183 在正常图标和高亮之间切换。	analysis/ghidra/UI.md#路线量条的增减动画
 wagan.wa	0x477adc	function	FindNonemptyBattleSlotForPerson	由人物查战斗槽，遍历时跳过 state=0，隐藏单位 state=1 可被找到；未找到时返回 0xFF。	analysis/review/round2/events/findings.md
 wagan.wa	0x45b107	comment		两名指定人物相邻的条件先查第一条状态非零的槽，再检查该槽是否在场。S_23 伍云召对宇文成都只靠近友军副本时，我军同人物槽处于在场或退场状态均使条件返回假；把早槽置空后才查到后槽。	docs/reward-events.md#部署与撤退事件
 wagan.wa	0x45783a	comment		动作 0x50 先按槽顺序取首个同人物号，之后才检查状态为 2。首槽存在但隐藏、退场或状态为零时直接退出，后面的同人物号不参与。	docs/reward-events.md#部署与撤退事件

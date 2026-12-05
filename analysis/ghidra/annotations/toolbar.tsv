@@ -30,6 +30,8 @@ wagan.wa	0x475e67	comment		统一显示或隐藏标题、地名、路线量条�
 wagan.wa	0x476063	function	EnsureBattleToolbarWindow	检查 [this+8] 是否已是有效 HWND，有效时直接返回；否则用位图 302 建战场工具栏，设栏高 56，再建常用状态子控件并返回 [this+8]。0x4761E5 调用，0x476173 RET 4。	analysis/review/toolbar/findings.md
 wagan.wa	0x4760ac	comment		创建战场常规栏，使用位图 302 和 24×24 图块，随后设置栏高 56。	analysis/review/toolbar/findings.md
 wagan.wa	0x4764b8	function	SwitchFromBattleToolbar	退出战场工具栏布局，切换到常规布局并设置初始输入状态。	analysis/review/toolbar/findings.md
+wagan.wa	0x47677e	comment		左段长 max(1,2×路线值) 像素。低于 16 选 Kao.wa+0x40 黄色图块，其余选 +0x00 红色图块。加值时左段向右增长。	analysis/ghidra/UI.md#路线量条的增减动画
+wagan.wa	0x4767df	comment		右段从左段终点画到量条右端。低于 85 选 Kao.wa+0xC0 蓝色图块，其余选 +0x40 黄色图块。减值时右段向左增长。	analysis/ghidra/UI.md#路线量条的增减动画
 wagan.wa	0x48e9b0	label	TownToolbarButtons	城镇常规栏的 TBBUTTON 表，含十项（包括两处分隔）。	analysis/review/toolbar/findings.md
 wagan.wa	0x496f38	label	TownToolbarWindowObject	剧情工具栏对象。0x42A2A3 的存档恢复补丁依出征开关 0x55AC02 向 0x419D22 传入有、无出征两种布局；Godot StoryStage 保存并恢复 sortie_enabled。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d0bc9	comment		剧本 0x06 显示分支设置城镇动作栏标志为 1，并调用逐项显示路径。	analysis/review/toolbar/findings.md

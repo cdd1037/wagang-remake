@@ -26,7 +26,8 @@ public partial class BattleBoard
     private readonly Dictionary<int,(Texture2D Texture,Vector2 Position)> portraits = [];
     private string place = "", title = "", caption = "";
     private float fade;
-    private int townAlignment, meterArrow, captionClicks;
+    private int townAlignment, captionClicks;
+    private RouteMeterFlash meterFlash;
     private bool readingCaption, dimNextCaption;
     private float captionShade;
     private Texture2D[] meterTiles = [];
@@ -72,7 +73,7 @@ public partial class BattleBoard
         TownClicked = null;
         townCommands?.Hide();
         townCommands = null;
-        meterArrow = 0;
+        meterFlash = RouteMeterFlash.None;
         dimNextCaption = false;
         captionShade = 0;
         storyGraphics = null;
@@ -211,25 +212,30 @@ public partial class BattleBoard
         finally { readingCaption = false; }
     }
 
-    internal async Task ShowAlignment(int value,int mode,Func<bool> fast)
+    internal async Task ShowAlignment(int value,int mode)
     {
-        int start = townAlignment;
-        if (mode != 0)
-            for (int i=1;i<=5 && !fast();i++)
+        bool animate = mode is 1 or 2;
+        if (animate)
+        {
+            int start = townAlignment, step = (value-start)/5;
+            RouteMeterFlash end = mode == 1 ? RouteMeterFlash.Left : RouteMeterFlash.Right;
+            // 0x40D2A9 / 0x40D3AE start with the old value and apply the remainder on the final frame.
+            for (int i=0;i<5;i++)
             {
-                townAlignment = start+(value-start)*i/5;
-                meterArrow = i%2 == 0 ? 0 : mode == 2 ? -1 : 1;
+                townAlignment = start+i*step;
+                meterFlash = i%2 == 0 ? end : RouteMeterFlash.None;
                 UpdateStoryHeader();
                 await Hold(0.15);
             }
+        }
         townAlignment = value;
-        meterArrow = 0;
+        meterFlash = RouteMeterFlash.None;
         UpdateStoryHeader();
-        QueueRedraw();
+        if (animate) await Hold(0.05);
     }
 
     private void UpdateStoryHeader() =>
-        StoryHeaderChanged?.Invoke(new StoryHeaderContent(title,place,townAlignment,meterArrow,meterTiles));
+        StoryHeaderChanged?.Invoke(new StoryHeaderContent(title,place,townAlignment,meterFlash,meterTiles));
 
     private Texture2D FigureSheet(Figure f,bool back)
     {

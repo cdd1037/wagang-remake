@@ -3,7 +3,9 @@ using Godot;
 
 namespace Wagang.Game;
 
-internal readonly record struct StoryHeaderContent(string Title,string Place,int Alignment,int Arrow,Texture2D[] MeterTiles);
+internal enum RouteMeterFlash { None, Left, Right }
+
+internal readonly record struct StoryHeaderContent(string Title,string Place,int Alignment,RouteMeterFlash Flash,Texture2D[] MeterTiles);
 
 internal partial class StoryHeader : Control
 {
@@ -11,10 +13,14 @@ internal partial class StoryHeader : Control
     private StoryHeaderContent? content;
 
     private BattleChromeArt? art;
+    private Texture2D? leftFlash, rightFlash;
 
     internal void BindArt(BattleChromeArt value)
     {
         art = value;
+        var face = ((StyleBoxFlat)GetParent<Panel>().GetThemeStylebox("panel")).BgColor;
+        leftFlash = FlashIcon(value.RouteLeft,face);
+        rightFlash = FlashIcon(value.RouteRight,face);
         TextureFilter = TextureFilterEnum.Nearest;
         QueueRedraw();
     }
@@ -47,15 +53,15 @@ internal partial class StoryHeader : Control
             DrawRecess(meter.Grow(1));
             return;
         }
-        if (art?.RouteLeft is {} left) DrawTexture(left,new(58,22));
-        if (art?.RouteRight is {} right && 282+right.GetWidth() <= available) DrawTexture(right,new(282,22));
+        if ((info.Flash == RouteMeterFlash.Left ? leftFlash : art?.RouteLeft) is {} left)
+            DrawTexture(left,new(58,22));
+        if ((info.Flash == RouteMeterFlash.Right ? rightFlash : art?.RouteRight) is {} right && 282+right.GetWidth() <= available)
+            DrawTexture(right,new(282,22));
         int fill = 2*Math.Clamp(info.Alignment,0,100);
         if (fill > 0)
             DrawTextureRect(info.MeterTiles[info.Alignment < 16 ? 1 : 0],new Rect2(78,25,fill,8),true);
         if (fill < 200)
             DrawTextureRect(info.MeterTiles[info.Alignment < 85 ? 2 : 1],new Rect2(78+fill,25,200-fill,8),true);
-        if (info.Arrow != 0)
-            DrawString(GetThemeDefaultFont(),new(78+fill-5,24),info.Arrow > 0 ? "▲" : "▼",fontSize:12);
 
         void DrawSlot(Rect2 slot,string? text)
         {
@@ -68,6 +74,22 @@ internal partial class StoryHeader : Control
                 DrawString(GetThemeDefaultFont(),slot.Position+new Vector2(0,14),text,
                     HorizontalAlignment.Center,slot.Size.X,14);
         }
+    }
+
+    private static Texture2D? FlashIcon(Texture2D? texture,Color background)
+    {
+        if (texture == null) return null;
+        using var image = texture.GetImage();
+        // 0x463183 applies DSTINVERT, SRCAND, DSTINVERT, yielding destination | ~source.
+        for (int y=0;y<image.GetHeight();y++)
+        for (int x=0;x<image.GetWidth();x++)
+        {
+            Color source = image.GetPixel(x,y);
+            Color destination = source.A == 0 ? background : source;
+            image.SetPixel(x,y,Color.Color8((byte)(destination.R8 | ~source.R8),
+                (byte)(destination.G8 | ~source.G8),(byte)(destination.B8 | ~source.B8)));
+        }
+        return ImageTexture.CreateFromImage(image);
     }
 
     private void DrawRecess(Rect2 rect)
