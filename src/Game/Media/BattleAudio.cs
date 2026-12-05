@@ -43,7 +43,7 @@ public partial class BattleBoard
             scriptLoop?.Stop();
             soundPlayer.Stop();
         }
-        if (!soundEnabled || mode == 255) return;
+        if (!soundEnabled || SkipPresentation || mode == 255) return;
         if (mode != 0) { PlaySound(number); return; }
         // Loop settings belong to this playback, not to the cached one-shot stream.
         if (Sound(number)?.Duplicate() is not AudioStreamWav wave) return;
@@ -104,7 +104,7 @@ public partial class BattleBoard
 
     internal void PlaySound(int number, bool restart = true)
     {
-        if (!soundEnabled || scriptLoop?.Playing == true || Sound(number) is not {} sound) return;
+        if (!soundEnabled || SkipPresentation || scriptLoop?.Playing == true || Sound(number) is not {} sound) return;
         if (!restart && soundPlayer.Playing && soundPlayer.Stream == sound) return;
         soundPlayer.Stream = sound;
         soundPlayer.Play();

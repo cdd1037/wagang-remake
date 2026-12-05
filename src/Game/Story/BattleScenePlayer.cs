@@ -9,6 +9,9 @@ namespace Wagang.Game;
 
 public partial class GameShell
 {
+    private bool SkipBattleScenePresentation() => skipIntroduction || board.SkipPresentation;
+    private bool SkipScriptDialogue => SkipBattleScenePresentation() || fastStory;
+
     private async Task ResolveEvents(BattleActor? cancelledCommand = null,BattleActor? automaticActor = null)
     {
         foreach (var (section,retiring) in game!.CheckEventsWithRetirements(cancelledCommand,automaticActor))
@@ -26,7 +29,7 @@ public partial class GameShell
     private async Task RetireBattleUnit(SceneStep step)
     {
         var departing = game!.Actor(step.Person);
-        if (!skipIntroduction)
+        if (!SkipBattleScenePresentation())
         {
             if (step.Value != 1 && game.HasRetreatLine(departing))
             {
@@ -46,10 +49,10 @@ public partial class GameShell
         bool enteringBattle = ReferenceEquals(e,game!.Events.Introduction);
         foreach (var step in game!.Scene(e,() => choice))
         {
-            if (enteringBattle && (skipIntroduction || step.Kind is not (SceneOp.BattleMapCard or SceneOp.Delay)))
+            if (enteringBattle && (SkipBattleScenePresentation() || step.Kind is not (SceneOp.BattleMapCard or SceneOp.Delay)))
             {
                 enteringBattle = false;
-                if (skipIntroduction || step.Kind != SceneOp.FadeFromBlack) board.SetBattleBlackout(false);
+                if (SkipBattleScenePresentation() || step.Kind != SceneOp.FadeFromBlack) board.SetBattleBlackout(false);
             }
             if (skipIntroduction && step.Kind is not (SceneOp.Move or SceneOp.Music or SceneOp.DuelClose or SceneOp.Choice
                 or SceneOp.CellEffect or SceneOp.Reward or SceneOp.Spoils))
@@ -66,13 +69,14 @@ public partial class GameShell
                     board.ScriptSound(step.Person,step.Value);
                     break;
                 case SceneOp.Reward:
-                    if (!skipIntroduction && step.Person >= 0)
+                    if (!SkipBattleScenePresentation() && step.Person >= 0)
                     {
                         var recipient = game.Actor(step.Person);
                         FocusCell(recipient.Position);
                         await board.ShowReceivedItem(recipient,step.Value);
                     }
-                    if (!skipIntroduction) await Dialog("获得道具",$"得到了{game.ItemName(step.Value)}！");
+                    if (!SkipBattleScenePresentation())
+                        await Dialog("获得道具",$"得到了{game.ItemName(step.Value)}！",dismissOnFastForward:true);
                     if (game.World.OfferGift(step.Value,step.ItemLevel) is {} incoming) await ShowOverflowShop(game.World,incoming);
                     else if (!skipIntroduction) await ShowStackLimit(game.World,step.Value);
                     game.World.RecordCollection(step.Value);
@@ -110,7 +114,7 @@ public partial class GameShell
                     if (!skipIntroduction) await board.ShowLevelUps(winner,previousLevel,winner.Level);
                     break;
                 case SceneOp.BattleMapCard:
-                    await board.ShowScriptScreen(4,step.Text,() => skipIntroduction);
+                    await board.ShowScriptScreen(4,step.Text,SkipBattleScenePresentation);
                     break;
                 case SceneOp.BattleStart:
                     await board.ShowBattleAnnouncement();
@@ -136,10 +140,10 @@ public partial class GameShell
                     await ShowNotice(step.Text);
                     break;
                 case SceneOp.SoundDelay:
-                    if (board.SoundEffectsEnabled) await ToSignal(GetTree().CreateTimer(step.Value/10.0),SceneTreeTimer.SignalName.Timeout);
+                    if (board.SoundEffectsEnabled) await board.WaitForPresentation(step.Value/10.0);
                     break;
                 case SceneOp.Delay:
-                    if (step.Value > 0) await ToSignal(GetTree().CreateTimer(step.Value/10.0),SceneTreeTimer.SignalName.Timeout);
+                    if (step.Value > 0) await board.WaitForPresentation(step.Value/10.0);
                     break;
                 case SceneOp.Music:
                     game.ApplyStep(step);
@@ -173,7 +177,7 @@ public partial class GameShell
                     var origin = actor.Position;
                     board.EndPose(actor);
                     var path = game.MoveForScene(actor,(step.X,step.Y));
-                    if (!skipIntroduction)
+                    if (!SkipBattleScenePresentation())
                     {
                         FocusCell((step.X,step.Y));
                         await board.Walk(actor,path,origin);
@@ -184,7 +188,7 @@ public partial class GameShell
                     choice = await ScriptChoice(step.Person,step.Text);
                     break;
                 case SceneOp.ResultBonus:
-                    if (game!.ResultBonus() is string bonus) await Dialog("能力提升",bonus);
+                    if (game!.ResultBonus() is string bonus) await Dialog("能力提升",bonus,dismissOnFastForward:true);
                     break;
                 case SceneOp.FlashArea:
                     game!.ApplyStep(step);
@@ -209,7 +213,7 @@ public partial class GameShell
     }
 
     private Task ShowStackLimit(ScriptWorld world,int item) => world.Inventory.Stacks.GetValueOrDefault(item) >= 255
-        ? Dialog("获得道具",$"注意！{game!.ItemName(item)}的数量已达到上限！") : Task.CompletedTask;
+        ? Dialog("获得道具",$"注意！{game!.ItemName(item)}的数量已达到上限！",dismissOnFastForward:true) : Task.CompletedTask;
 
     private async Task<int> ScriptChoice(int person,string text,bool useMinimap = true)
     {
@@ -249,6 +253,7 @@ public partial class GameShell
 
     private Task Speak(int person,string text,bool retreat = false,bool offMap = false)
     {
+        if (SkipScriptDialogue) return Task.CompletedTask;
         var actor = game!.ScriptActor(person);
         if (person >= 0 && storyScene == null && !offMap)
         {
@@ -263,6 +268,7 @@ public partial class GameShell
 
     private Task ShowNotice(string text)
     {
+        if (SkipScriptDialogue) return Task.CompletedTask;
         if (text.StartsWith('|'))
             return storyScene == null ? board.ShowTechniqueBanner(text[1..]) :
                 messages.Talk(text[1..],true,1,SkipCaption,isNotice:true,story:true);
@@ -271,11 +277,12 @@ public partial class GameShell
 
     private async Task ShowScript(string text)
     {
+        if (SkipScriptDialogue) return;
         var parts = text.Replace("\r","").Split('&');
         if (parts[0].Length != 0 || parts.Length == 1) await Speak(-1,parts[0]);
         foreach (var speech in parts.Skip(1))
         {
-            if (skipIntroduction || fastStory) return;
+            if (SkipScriptDialogue) return;
             int line = speech.IndexOf('\n');
             if (line >= 0)
             {

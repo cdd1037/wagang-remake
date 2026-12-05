@@ -136,6 +136,7 @@ public partial class GameShell
     private async Task ShowActionPreview(CampaignSession battle,BattleActor actor,
         IReadOnlyCollection<Cell>? movement = null,BattleActor? target = null,bool moved = false)
     {
+        if (board.SkipPresentation) return;
         var range = battle.AiPreviewRange(actor).ToArray();
         int? facing = target != null && battle.PlannedStrategy == null
             ? BattleActor.Direction(actor.Position,target.Position,actor.Facing) : null;
@@ -163,13 +164,9 @@ public partial class GameShell
 
     private async Task<bool> WaitForActionPreview()
     {
-        var wait = new TaskCompletionSource<bool>();
-        var timer = GetTree().CreateTimer(0.4);
-        void Finish() => wait.TrySetResult(true);
-        timer.Timeout += Finish;
-        actionPreviewWait = wait;
-        try { return await wait.Task; }
-        finally { actionPreviewWait = null; timer.Timeout -= Finish; }
+        actionPreviewWait = new();
+        try { return await board.WaitForPresentation(0.4,actionPreviewWait); }
+        finally { actionPreviewWait = null; }
     }
 
     private async Task ShowTerrain((int X,int Y) cell)
@@ -214,7 +211,7 @@ public partial class GameShell
         }
     }
 
-    public override void _Input(InputEvent input)
+    private void HandleBattleOverlayInput(InputEvent input)
     {
         if (actionPreviewWait != null && input is InputEventMouseButton
             { Pressed:true, ButtonIndex:MouseButton.Left or MouseButton.Right })

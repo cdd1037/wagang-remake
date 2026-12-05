@@ -42,7 +42,7 @@ internal sealed class GameWindow : IDisposable
         window.SizeChanged += RefreshDisplay;
 
         // Windows has no DPI signal and moving a window may leave its client size unchanged.
-        displayTimer = new Timer { WaitTime = 0.5, Autostart = true };
+        displayTimer = new Timer { WaitTime = 0.5, Autostart = true, IgnoreTimeScale = true };
         displayTimer.Timeout += RefreshDisplay;
         host.AddChild(displayTimer);
     }

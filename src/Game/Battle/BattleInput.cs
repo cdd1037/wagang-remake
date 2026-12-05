@@ -8,6 +8,34 @@ namespace Wagang.Game;
 
 public partial class GameShell
 {
+    private bool ChangeGameSpeed(InputEvent input,Viewport receiver)
+    {
+        if (input is not InputEventKey { Pressed:true, Echo:false, CtrlPressed:false, AltPressed:false,
+            ShiftPressed:false, MetaPressed:false } key) return false;
+
+        int speed = key.Keycode switch
+        {
+            Key.Key1 or Key.Kp1 => 1,
+            Key.Key2 or Key.Kp2 => 2,
+            Key.Key3 or Key.Kp3 => 3,
+            Key.Key4 or Key.Kp4 => 4,
+            Key.Z => SuperSpeedOption,
+            _ => -1
+        };
+        if (speed < 0) return false;
+
+        receiver.SetInputAsHandled();
+        SelectGameSpeed(speed);
+        return true;
+    }
+
+    public override void _Input(InputEvent input)
+    {
+        if (ChangeGameSpeed(input,GetViewport())) return;
+        if (messages.HandleKeyboard(input)) return;
+        HandleBattleOverlayInput(input);
+    }
+
     public override void _UnhandledInput(InputEvent input)
     {
         if (input.IsActionPressed("ui_accept") && board.AdvanceNarration())

@@ -353,7 +353,7 @@ public partial class BattleBoard
         techniqueSweep = 0;
         while (techniqueSweep < 1)
         {
-            techniqueSweep = Math.Min(1,techniqueSweep+(float)(GetProcessDeltaTime()*30));
+            techniqueSweep = SkipPresentation ? 1 : Math.Min(1,techniqueSweep+(float)(GetProcessDeltaTime()*30));
             QueueRedraw();
             if (techniqueSweep < 1) await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
         }
@@ -601,10 +601,40 @@ public partial class BattleBoard
         ResetTechniqueShade();
     }
 
-    private async Task Hold(double seconds)
+    private readonly HashSet<TaskCompletionSource<bool>> presentationWaits = [];
+    internal bool SkipPresentation { get; private set; }
+
+    internal void SetSkipPresentation(bool enabled)
+    {
+        if (SkipPresentation == enabled) return;
+        SkipPresentation = enabled;
+        QueueRedraw();
+        if (!enabled) return;
+        ScriptSound(0,255);
+        // Finishing a wait can resume its caller and remove it from the set.
+        foreach (var wait in presentationWaits.ToArray()) wait.TrySetResult(false);
+    }
+
+    internal async Task<bool> WaitForPresentation(double seconds,TaskCompletionSource<bool>? wait = null)
+    {
+        if (SkipPresentation) return false;
+        wait ??= new();
+        var timer = GetTree().CreateTimer(seconds);
+        void OnTimeout() => wait.TrySetResult(true);
+        presentationWaits.Add(wait);
+        timer.Timeout += OnTimeout;
+        try { return await wait.Task; }
+        finally
+        {
+            timer.Timeout -= OnTimeout;
+            presentationWaits.Remove(wait);
+        }
+    }
+
+    private Task Hold(double seconds)
     {
         QueueRedraw();
-        await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+        return WaitForPresentation(seconds);
     }
 
     private void DrawStagePose(BattleActor actor, StagePose pose)
@@ -869,6 +899,7 @@ public partial class BattleBoard
         double remaining = 0;
         async Task Wait(double seconds)
         {
+            if (SkipPresentation) return;
             // Carry frame rounding forward so consecutive 50 ms beats keep their cadence.
             remaining = Math.Max(0,remaining+seconds);
             QueueRedraw();
@@ -876,7 +907,7 @@ public partial class BattleBoard
             {
                 await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
                 remaining -= GetProcessDeltaTime();
-            } while (remaining > 1e-6);
+            } while (remaining > 1e-6 && !SkipPresentation);
         }
         for (int step=0; step<23; step++)
         {
@@ -1222,6 +1253,7 @@ public partial class BattleBoard
 
     internal async Task ScriptCellEffect(int id,(int X,int Y) cell,bool fast)
     {
+        if (SkipPresentation && id < 100) return;
         await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
         if (!CellVisible(cell)) return;
         if (id >= 100 && id != 109)
@@ -1233,15 +1265,16 @@ public partial class BattleBoard
         {
             int loaded = loadedMapEffect;
             loadedMapEffect = -1;
-            if (loaded < 0 || fast) return;
+            if (loaded < 0 || fast || SkipPresentation) return;
             await PlayCellEffect(loaded,[cell]);
             await Hold(0.2);
         }
-        else if (!fast) await PlayCellEffect(id,[cell]);
+        else if (!fast && !SkipPresentation) await PlayCellEffect(id,[cell]);
     }
 
     private async Task PlayCellEffect(int id, IEnumerable<(int X,int Y)> cells, Action? impact = null)
     {
+        if (SkipPresentation) { impact?.Invoke(); return; }
         // ScrollContainer applies a new scroll offset during layout. Test visibility after it moves.
         await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
         var centres = cells.Select(cell => Pixel(cell)+TileSize/2)
@@ -1255,6 +1288,7 @@ public partial class BattleBoard
 
     private async Task PlayEffectFrames(int id,Node parent,Vector2[] centres,Action? impact)
     {
+        if (SkipPresentation) { impact?.Invoke(); return; }
         var animation = effects.Get(id);
         var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Game/Battle/BattleEffect.gdshader") };
         material.SetShaderParameter("palette_lookup",effects.Lookup);
@@ -1263,7 +1297,7 @@ public partial class BattleBoard
         try
         {
             foreach (var sprite in sprites) parent.AddChild(sprite);
-            for (int i=0; i<animation.Frames.Length; i++)
+            for (int i=0; i<animation.Frames.Length && !SkipPresentation; i++)
             {
                 var frame = animation.Frames[i];
                 if (frame.Control == 1) { impact?.Invoke(); impact = null; }

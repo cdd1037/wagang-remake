@@ -15,6 +15,8 @@ public partial class GameShell
     private bool fastStory;
     private LoadedCampaign? pendingTownLoad;
 
+    private bool SkipStoryPresentation() => fastStory || board.SkipPresentation;
+
     private enum StoryExit { Continue, Title, Quit }
 
     private async Task<StoryExit> ContinueStory()
@@ -155,7 +157,7 @@ public partial class GameShell
         async Task Walk()
         {
             if (walks.Count == 0) return;
-            await board.WalkFigures(walks,() => fastStory);
+            await board.WalkFigures(walks,SkipStoryPresentation);
             walks.Clear();
         }
         foreach (var op in scene.Play(() => answer,clicked,clicked == SortieAction,optional))
@@ -170,42 +172,42 @@ public partial class GameShell
                     break;
                 case 0x6a: case 0x0f:
                     gameOver = op.Code == 0x6a;
-                    await board.ShowScriptScreen(op.Code == 0x6a ? 7 : 6,"",() => fastStory);
+                    await board.ShowScriptScreen(op.Code == 0x6a ? 7 : 6,"",SkipStoryPresentation);
                     break;
                 case 0x22:
-                    await board.ShowScriptMovie(directory,op.Args[0],() => fastStory);
+                    await board.ShowScriptMovie(directory,op.Args[0],SkipStoryPresentation);
                     break;
                 case 0x3d:
-                    if (!fastStory)
+                    if (!SkipStoryPresentation())
                     {
-                        await Dialog("获得道具",$"得到了{battle.ItemName(op.Args[0])}！");
+                        await Dialog("获得道具",$"得到了{battle.ItemName(op.Args[0])}！",dismissOnFastForward:true);
                         await ShowStackLimit(scene.World,op.Args[0]);
                     }
                     break;
                 case 0x3b: break;
                 case 0x14:
-                    if (!fastStory) await ShowScript(op.Text);
+                    await ShowScript(op.Text);
                     break;
                 case 0x15: break; // The unit dialogue handler only runs on a battlefield.
                 case 0x16: case 0x69:
-                    if (!fastStory) await ShowNotice(op.Text);
+                    await ShowNotice(op.Text);
                     break;
                 case 0x67:
-                    await board.ShowChapter(op.Args[0],op.Text,() => fastStory);
+                    await board.ShowChapter(op.Args[0],op.Text,SkipStoryPresentation);
                     break;
                 case 0x3a:
                     await board.ShowAlignment(scene.Progress.Alignment,op.Args[1]);
                     break;
                 case 0x17: case 0x18:
-                    await board.StoryCommand(op,() => fastStory,scene.World.Portrait,scene.Graphic);
+                    await board.StoryCommand(op,SkipStoryPresentation,scene.World.Portrait,scene.Graphic);
                     string notice = op.Code == 0x17 ? op.Text.Split("\n&",2)[0] : op.Text;
-                    if (!fastStory && notice.Length != 0)
+                    if (!SkipStoryPresentation() && notice.Length != 0)
                         await messages.Talk(notice,true,messageSpeed+1,SkipCaption,isNotice:true,story:true);
                     break;
                 case 0x2c:
-                    await board.ShowNarration(op,() => fastStory,messageSpeed,waitForDialogue);
+                    await board.ShowNarration(op,SkipStoryPresentation,messageSpeed,waitForDialogue);
                     break;
-                default: await board.StoryCommand(op,() => fastStory,scene.World.Portrait,scene.Graphic); break;
+                default: await board.StoryCommand(op,SkipStoryPresentation,scene.World.Portrait,scene.Graphic); break;
             }
             if (scene.IncomingEquipment is {} piece) await ShowOverflowShop(scene.World,piece);
         }

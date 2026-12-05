@@ -288,7 +288,7 @@ public partial class BattleBoard
         foreach (var (id,p) in portraits)
             DrawTexture(p.Texture,p.Position,new Color(1,1,1,id == fadingPortrait ? portraitAlpha : 1));
         if (captionShade > 0) DrawRect(new Rect2(0,320,640,80),new Color(0,0,0,captionShade));
-        if (caption.Length != 0)
+        if (caption.Length != 0 && !SkipPresentation)
         {
             int y = 328;
             foreach (string line in caption.Split('\n'))

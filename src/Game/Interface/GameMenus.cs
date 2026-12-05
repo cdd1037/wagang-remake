@@ -12,7 +12,13 @@ namespace Wagang.Game;
 public partial class GameShell
 {
     private const string SettingsFile = "user://settings.cfg";
+    private const string MapZoomKey = "map_zoom";
+    private const string GameSpeedKey = "game_speed";
+    private const string SuperSpeedKey = "super_speed";
     private const int PickDirectory = 50001;
+    private const int MapZoomMenuIndex = 0;
+    private const int SuperSpeedOption = 0;
+    private static readonly int[] MapZoomLevels = [100,125,150,200];
     private static readonly (int Id, string Caption)[] Tools =
     [
         (104,"结束游戏"), (101,"保存"), (102,"读取"), (107,"环境设定"), (0,""),
@@ -21,6 +27,8 @@ public partial class GameShell
     ];
     private readonly Dictionary<int,Button> toolButtons = new();
     private readonly List<MenuButton> mainMenus = new();
+    private MenuButton extensionsButton = null!;
+    private PopupMenu speedOptions = null!;
     private static readonly string[] WeatherLabels = ["晴","阴","雨","暴雨","雪"];
     private BattleChromeArt? chromeArt;
     private Window smallWindow = null!;
@@ -68,6 +76,7 @@ public partial class GameShell
         AddChild(smallWindow);
         miniatureFrame = DialogLayout.FrameWindow(smallWindow,miniature,center: false,clipTitle: false);
         smallWindow.CloseRequested += smallWindow.Hide;
+        smallWindow.WindowInput += input => ChangeGameSpeed(input,smallWindow);
         board.StrikeVisibilityChanged += miniature.QueueRedraw;
         var timer = new Timer { WaitTime=0.5, Autostart=true };
         timer.Timeout += () =>
@@ -135,27 +144,112 @@ public partial class GameShell
             menu.AddThemeStyleboxOverride(state,active);
             menu.AddThemeColorOverride("font_"+state+"_color",Colors.Black);
         }
-        var popup=menu.GetPopup();
+        var popup = menu.GetPopup();
+        StyleMenuPopup(popup);
+        GetNode<HBoxContainer>("%Menus").AddChild(menu);
+        mainMenus.Add(menu);
+        popup.VisibilityChanged += RefreshMapInput;
+        return menu;
+    }
+
+    private static void StyleMenuPopup(PopupMenu popup)
+    {
         popup.AddThemeStyleboxOverride("panel",new StyleBoxFlat { BgColor=Color.Color8(240,240,240), BorderColor=Colors.Gray,
             BorderWidthLeft=1, BorderWidthTop=1, BorderWidthBottom=1, BorderWidthRight=1,
             ContentMarginLeft=2,ContentMarginTop=2,ContentMarginBottom=2,ContentMarginRight=2 });
         popup.AddThemeColorOverride("font_color",Colors.Black);
         popup.AddThemeColorOverride("font_disabled_color",Colors.Gray);
         popup.AddThemeFontSizeOverride("font_size",14);
-        GetNode<HBoxContainer>("%Menus").AddChild(menu);
-        return menu;
     }
 
     private void BuildMenu(string title,int[] ids)
     {
-        var menu = CreateMenu(title);
-        var popup = menu.GetPopup();
+        var popup = CreateMenu(title).GetPopup();
         foreach (int id in ids)
             if (id == 0) popup.AddSeparator();
             else popup.AddItem(ChromeCaption(id),id);
         popup.IdPressed += id => InvokeChrome((int)id);
-        mainMenus.Add(menu);
-        popup.VisibilityChanged += RefreshMapInput;
+    }
+
+    private void InitExtensionsMenu()
+    {
+        extensionsButton = CreateMenu("拓展配置");
+        var menu = extensionsButton.GetPopup();
+        menu.WindowInput += input => ChangeGameSpeed(input,menu);
+
+        using var settings = ReadSettings();
+        var zoomOptions = AddExtensionSubmenu(menu,"地图缩放倍率");
+        foreach (int percent in MapZoomLevels) zoomOptions.AddRadioCheckItem($"{percent}%",percent);
+        void ApplyZoom(int percent)
+        {
+            CheckMenuSelection(zoomOptions,percent);
+            viewport.SetZoom(percent/100f);
+        }
+        int savedZoom = settings.GetValue("display",MapZoomKey,MapZoomLevels[0]).AsInt32();
+        ApplyZoom(MapZoomLevels.Contains(savedZoom) ? savedZoom : MapZoomLevels[0]);
+        zoomOptions.IdPressed += id =>
+        {
+            ApplyZoom((int)id);
+            SaveExtensionSettings("无法保存地图倍率。",(MapZoomKey,(int)id));
+        };
+
+        speedOptions = AddExtensionSubmenu(menu,"游戏速度");
+        for (int speed=1;speed<=4;speed++) speedOptions.AddRadioCheckItem($"{speed}×",speed);
+        speedOptions.AddRadioCheckItem("超级加速 (Z)",SuperSpeedOption);
+        int savedSpeed = Math.Clamp(settings.GetValue("display",GameSpeedKey,1).AsInt32(),1,4);
+        bool savedSuperSpeed = settings.GetValue("display",SuperSpeedKey,false).AsBool();
+        ApplyGameSpeed(savedSpeed,savedSuperSpeed);
+        speedOptions.IdPressed += id => SelectGameSpeed((int)id);
+    }
+
+    private void SelectGameSpeed(int option)
+    {
+        int speed = option == SuperSpeedOption ? (int)Engine.TimeScale : option;
+        bool superSpeed = option == SuperSpeedOption && !board.SkipPresentation;
+        SaveExtensionSettings("无法保存游戏速度。",(GameSpeedKey,speed),(SuperSpeedKey,superSpeed));
+        ApplyGameSpeed(speed,superSpeed);
+        if (superSpeed) messages.SkipPresentation();
+    }
+
+    private static ConfigFile ReadSettings()
+    {
+        var config = new ConfigFile();
+        config.Load(SettingsFile);
+        return config;
+    }
+
+    private static void SaveExtensionSettings(string warning,params (string Key, Variant Value)[] values)
+    {
+        using var config = ReadSettings();
+        foreach (var (key,value) in values) config.SetValue("display",key,value);
+        if (config.Save(SettingsFile) != Error.Ok) GD.PushWarning(warning);
+    }
+
+    private void ApplyGameSpeed(int speed,bool superSpeed)
+    {
+        Engine.TimeScale = speed;
+        CheckMenuSelection(speedOptions,superSpeed ? SuperSpeedOption : speed);
+        board.SetSkipPresentation(superSpeed);
+    }
+
+    private PopupMenu AddExtensionSubmenu(PopupMenu menu,string title)
+    {
+        var popup = new PopupMenu();
+        StyleMenuPopup(popup);
+        menu.AddSubmenuNodeItem(title,popup);
+        popup.WindowInput += input => ChangeGameSpeed(input,popup);
+        return popup;
+    }
+
+    private static void CheckMenuSelection(PopupMenu popup,long id)
+    {
+        for (int i=0;i<popup.ItemCount;i++) popup.SetItemChecked(i,popup.GetItemId(i) == id);
+    }
+
+    private void UpdateExtensionAvailability()
+    {
+        extensionsButton.Disabled = currentView == GameView.Title;
+        extensionsButton.GetPopup().SetItemDisabled(MapZoomMenuIndex,currentView != GameView.Battle || busy);
     }
 
     private InterfaceArt? interfaceArt;
@@ -268,7 +362,7 @@ public partial class GameShell
 
     private void RefreshChrome()
     {
-        zoomMenu.Disabled = busy;
+        UpdateExtensionAvailability();
         foreach (var (id,button) in toolButtons)
         {
             button.Disabled=!ChromeEnabled(id);
@@ -276,8 +370,9 @@ public partial class GameShell
         }
         foreach (var menu in mainMenus)
         {
-            menu.Disabled=storyScene != null ? townInput == null || townReport : busy || game is { Selected:not null };
+            if (menu == extensionsButton) continue;
             var popup=menu.GetPopup();
+            menu.Disabled=storyScene != null ? townInput == null || townReport : busy || game is { Selected:not null };
             for (int i=0;i<popup.ItemCount;i++)
             {
                 if (popup.IsItemSeparator(i)) continue;

@@ -55,7 +55,7 @@ public partial class GameShell
             battle.World.ResetPhaseActionFlags();
             miniature.QueueRedraw();
         }
-        if (skipBanner) ResetActions();
+        if (skipBanner || board.SkipPresentation) ResetActions();
         else await board.ShowPhaseBanner(battle.Phase,ResetActions);
     }
 
@@ -64,6 +64,7 @@ public partial class GameShell
         officerWindow?.Hide();
         do
         {
+            if (board.SkipPresentation) await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
             if (game!.Phase == BattlePhase.Player)
             {
                 try { autosave.SavePlayerPhase(game,ProjectSettings.GlobalizePath(AutosaveFolder)); }
@@ -119,6 +120,7 @@ public partial class GameShell
                 }
                 await ResolveEvents(automaticActor:actor);
                 if (game.Stopped) return;
+                if (board.SkipPresentation) await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
             }
         } while (!game!.Stopped);
         if (!game!.Stopped) FocusAvailableUnit(game);
@@ -177,6 +179,7 @@ public partial class GameShell
 
     private async Task ShowLevelGain(BattleActor actor,int level)
     {
+        if (board.SkipPresentation) return;
         string report = $"{actor.Data.Name}升为{level}级。";
         if (levelDetail && actor.LevelChanges(level) is {} gains)
         {
@@ -184,7 +187,7 @@ public partial class GameShell
             report += "\n";
             for (int i=0;i<names.Length;i++)
                 report += $"\n{names[i]}{(gains[i] < 0 ? "减少" : "增加")}了 {Math.Abs(gains[i])}。";
-            await Dialog("等级上升",report);
+            await Dialog("等级上升",report,dismissOnFastForward:true);
         }
         else await messages.Talk(report,true,1,SkipCaption,isNotice:true);
         foreach (var spell in game!.LearnedStrategies(actor.Data.ClassId,level))

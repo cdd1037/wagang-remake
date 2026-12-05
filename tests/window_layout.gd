@@ -32,6 +32,15 @@ func header_rects(scene: Node) -> Array[Rect2]:
         rects.append(stretch * control.get_global_rect())
     return rects
 
+func battle_zoom_menu(scene: Node) -> PopupMenu:
+    for menu in scene.get_node("%Menus").get_children():
+        if menu is MenuButton and menu.text == "拓展配置":
+            var popup: PopupMenu = menu.get_popup()
+            for index in popup.item_count:
+                if popup.get_item_text(index) == "地图缩放倍率":
+                    return popup.get_node_or_null(NodePath(popup.get_item_submenu(index))) as PopupMenu
+    return null
+
 func window_frame(window: Window) -> Rect2i:
     return Rect2i(window.get_position_with_decorations(), window.get_size_with_decorations())
 
@@ -139,10 +148,7 @@ func run() -> void:
         "Resizing should expose more map around the same center at the same scale"):
         return
 
-    var zoom: PopupMenu
-    for menu in scene.get_node("%Menus").get_children():
-        if menu is MenuButton and menu.text == "地图倍率":
-            zoom = menu.get_popup()
+    var zoom := battle_zoom_menu(scene)
     if not expect(zoom != null,"Expected a battle map zoom menu"):
         return
     var header := header_rects(scene)
@@ -316,10 +322,10 @@ func check_auto_fit_battle() -> void:
     if not check_map_fit(scene) or not await pick_first_save_slot(scene, "保存", "OK"):
         return
 
-    for menu in scene.get_node("%Menus").get_children():
-        if menu is MenuButton and menu.text == "地图倍率":
-            menu.get_popup().id_pressed.emit(200)
-            break
+    var zoom := battle_zoom_menu(scene)
+    if not expect(zoom != null, "Expected a battle map zoom menu"):
+        return
+    zoom.id_pressed.emit(200)
     root.mode = Window.MODE_MAXIMIZED
     await frames(5)
     var image: TextureRect = scene.get_node("%MapImage")

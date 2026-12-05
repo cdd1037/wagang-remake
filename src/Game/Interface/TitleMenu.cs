@@ -76,6 +76,7 @@ public partial class GameShell
         layout.Button(1058,() => answer.TrySetResult(TitleAction.Settings),"环境设定");
         layout.Button(1059,() => answer.TrySetResult(TitleAction.Exit),"结束游戏");
         window.CloseRequested += () => answer.TrySetResult(TitleAction.Exit);
+        window.WindowInput += input => ChangeGameSpeed(input,window);
         AddChild(window);
         layout.SetUpWindow(window,Theme,"瓦岗山异闻录");
         window.PopupCenteredOnOwner();

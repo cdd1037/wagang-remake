@@ -49,7 +49,8 @@ public partial class GameShell : VBoxContainer
         InitForecast();
         InitCommandButtons();
         InitViewLayout();
-        messages = new ScriptMessageView { Field = board.MessageField, SpeakerPosition = board.SpeakerPosition, MapScale = () => board.Scale.X, Skip = () =>
+        messages = new ScriptMessageView { Field = board.MessageField, SpeakerPosition = board.SpeakerPosition, MapScale = () => board.Scale.X,
+            FastForwarding = () => board.SkipPresentation, Skip = () =>
         {
             if (playingIntroduction) skipIntroduction = true;
             if (storyScene != null) fastStory = true;
@@ -166,6 +167,7 @@ public partial class GameShell : VBoxContainer
 
     public override void _ExitTree()
     {
+        Engine.TimeScale = 1;
         var window = GetWindow();
         viewport?.Dispose();
         windowSizing?.Dispose();
@@ -262,8 +264,10 @@ public partial class GameShell : VBoxContainer
 
     private void BringCellIntoView(Cell cell) => viewport.BringCellIntoView(cell);
 
-    private async Task<bool> Dialog(string title,string message,bool confirm = false)
+    private async Task<bool> Dialog(string title,string message,bool confirm = false,bool dismissOnFastForward = false)
     {
+        bool skippable = dismissOnFastForward && !confirm;
+        if (skippable && board.SkipPresentation) return true;
         // Before an original directory is available an error must still be readable.
         if (interfaceArt == null)
         {
@@ -315,7 +319,15 @@ public partial class GameShell : VBoxContainer
         AddChild(dialog);
         layout.SetUpWindow(dialog,Theme,title);
         dialog.CloseRequested += () => answer.TrySetResult(false);
-        dialog.WindowInput += e => { if (e.IsActionPressed("ui_cancel")) { dialog.SetInputAsHandled(); answer.TrySetResult(false); } };
+        dialog.WindowInput += e =>
+        {
+            if (ChangeGameSpeed(e,dialog))
+            {
+                if (skippable && board.SkipPresentation) answer.TrySetResult(true);
+                return;
+            }
+            if (e.IsActionPressed("ui_cancel")) { dialog.SetInputAsHandled(); answer.TrySetResult(false); }
+        };
         dialog.PopupCenteredOnOwner();
         buttons[0].GrabFocus();
         try { return await answer.Task; }

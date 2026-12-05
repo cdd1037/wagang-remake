@@ -204,7 +204,13 @@ public partial class BattleBoard
             player.Play();
             if (!player.IsPlaying()) throw new IOException("无法播放 OGV 影片。");
             screenPicture = player.GetVideoTexture();
-            while (player.IsPlaying() && !skip()) await Hold(0.05);
+            while (player.IsPlaying() && !skip())
+            {
+                // Keep the same playback rate as the native movie player.
+                player.SpeedScale = (float)(1 / Engine.TimeScale);
+                QueueRedraw();
+                await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            }
         }
         finally
         {

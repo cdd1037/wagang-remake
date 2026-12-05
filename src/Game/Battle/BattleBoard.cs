@@ -135,7 +135,7 @@ public partial class BattleBoard : Control
                 QueueRedraw();
             }
         }
-        UpdateEdgeScroll(delta);
+        UpdateEdgeScroll(delta / Engine.TimeScale);
         var cell = acceptsMapInput && GetWindow().HasFocus() && GetViewport().GuiGetHoveredControl() == this
             && TryCell(GetLocalMousePosition(), out var position) && InVisibleMap(GetGlobalMousePosition())
             ? position
@@ -353,12 +353,12 @@ public partial class BattleBoard : Control
     internal async Task Walk(BattleActor actor, IReadOnlyList<(int X, int Y)> path, (int X, int Y) origin,
         bool followPath = false)
     {
-        if (session is not {} bound || path.Count == 0) return;
+        if (session is not {} bound || path.Count == 0 || SkipPresentation) return;
         // 0x44239C uses the mounted-family table (distinct from the footstep sound table).
         bool mounted = effects.Engine.ByteAt(0x43ffc4 + actor.Data.Family) == 0;
         int stride = moveSpeed switch { 0 => Tile, 1 => mounted ? 24 : 12, _ => mounted ? 12 : 6 };
-        const ulong tickUsec = 50_000;
-        ulong deadline = Time.GetTicksUsec();
+        const double tickSeconds = 0.05;
+        double remaining = 0;
         var from = origin;
         foreach (var next in path)
         {
@@ -371,22 +371,22 @@ public partial class BattleBoard : Control
             Vector2 direction = (Pixel(next) - start) / Tile;
             // The native walk commits the next logical cell after drawing this entire step.
             byte terrain = bound.Map.TerrainAt(from.X,from.Y);
-            for (int pixels = stride; pixels <= Tile; pixels += stride)
+            for (int pixels = stride; pixels <= Tile && !SkipPresentation; pixels += stride)
             {
                 int frame = (pixels - 1) / (Tile / 2);
                 animated = new ActorPose(actor.Data.BattleId, start + direction * pixels, facing, frame, terrain);
                 QueueRedraw();
-                // Keep one clock across cells so display-frame rounding cannot accumulate in the audio cadence.
-                ulong now = Time.GetTicksUsec();
-                if (now > deadline + tickUsec) deadline = now;
-                deadline += tickUsec;
-                while (Time.GetTicksUsec() < deadline)
+                // Carry frame rounding across cells to preserve the footstep cadence.
+                remaining += tickSeconds;
+                while (remaining > 1e-6 && !SkipPresentation)
                 {
                     await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
                     if (bound != session) return;
+                    remaining -= Math.Min(GetProcessDeltaTime(),tickSeconds * Engine.TimeScale);
                 }
             }
 
+            if (SkipPresentation) break;
             PlayFootstep(actor.Data.Family, bound.Map.TerrainAt(next.X, next.Y));
             from = next;
         }
@@ -521,8 +521,7 @@ public partial class BattleBoard : Control
         for (int i = 0; i < 6; i++)
         {
             goalVisible = (i & 1) == 0;
-            QueueRedraw();
-            await ToSignal(GetTree().CreateTimer(0.5), SceneTreeTimer.SignalName.Timeout);
+            await Hold(0.5);
         }
     }
 
@@ -530,7 +529,7 @@ public partial class BattleBoard : Control
     {
         QueueRedraw();
         PlaySound(15);
-        if (wait) await ToSignal(GetTree().CreateTimer(0.2), SceneTreeTimer.SignalName.Timeout);
+        if (wait) await WaitForPresentation(0.2);
     }
 
     private static Vector2 Pixel((int X, int Y) cell) => new(cell.X * Tile, cell.Y * Tile);

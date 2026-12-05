@@ -35,6 +35,7 @@ internal partial class ScriptMessageView : Control
         ? 1 + (int)(elapsed / 0.3) % 2 : 0;
     internal Func<float> MapScale { get; set; } = null!;
     internal Func<Rect2> Field { get; set; } = null!;
+    internal Func<bool> FastForwarding { private get; set; } = null!;
     internal Action? Skip { get; set; }
     private int Rows => Named ? 3 : 4;
     private bool Choosing => options.Length != 0;
@@ -59,6 +60,7 @@ internal partial class ScriptMessageView : Control
         options = [];
         if (Named) left = (story ? storySpeakers : battleSpeakers).Place(person);
         else if (!isNotice) storySpeakers.Place(-1);
+        if (FastForwarding()) return Task.FromResult(0);
         lines.Clear();
         foreach (string paragraph in body.Replace("\r","").TrimEnd('\n').Split('\n'))
         {
@@ -92,7 +94,22 @@ internal partial class ScriptMessageView : Control
         choiceTime = 0;
         face = portrait;
         skipCaption = "";
+        if (FastForwarding()) RevealChoices();
         return Open();
+    }
+
+    internal void SkipPresentation()
+    {
+        if (pending == null) return;
+        if (Choosing) RevealChoices();
+        else Finish(0);
+    }
+
+    private void RevealChoices()
+    {
+        choiceRows = options.Length;
+        choiceTime = choiceRows * ChoiceRowDelay;
+        canvas.QueueRedraw();
     }
 
     private Task<int> Open()
@@ -286,13 +303,13 @@ internal partial class ScriptMessageView : Control
         else if (left || input is InputEventMouseButton { Pressed:true,ButtonIndex:MouseButton.Right }) Advance();
     }
 
-    public override void _Input(InputEvent input)
+    internal bool HandleKeyboard(InputEvent input)
     {
-        if (pending == null || input is not (InputEventKey or InputEventJoypadButton)) return;
+        if (pending == null || input is not (InputEventKey or InputEventJoypadButton)) return false;
         GetViewport().SetInputAsHandled();
         if (Choosing)
         {
-            if (choiceTime < options.Length*ChoiceRowDelay) return;
+            if (choiceTime < options.Length*ChoiceRowDelay) return true;
             if (input.IsActionPressed("ui_up")) selected = (Math.Max(selected,0)+options.Length-1)%options.Length;
             if (input.IsActionPressed("ui_down")) selected = (selected+1)%options.Length;
             if (input.IsActionPressed("ui_accept")) Finish(Math.Max(0,selected)+1);
@@ -304,5 +321,6 @@ internal partial class ScriptMessageView : Control
             Finish(0);
         }
         else if (input.IsActionPressed("ui_accept") || input.IsActionPressed("ui_cancel")) Advance();
+        return true;
     }
 }

@@ -20,7 +20,7 @@ public partial class BattleBoard
     private float wipe, battleFade;
     private bool showFee, showLoot;
     private int revealedItems;
-    private TaskCompletionSource? rewardWait;
+    private TaskCompletionSource<bool>? rewardWait;
 
     internal void SetBattleBlackout(bool black)
     {
@@ -302,7 +302,7 @@ public partial class BattleBoard
         if (input is InputEventMouseButton { Pressed:true, ButtonIndex:MouseButton.Left or MouseButton.Right }
             || input.IsActionPressed("ui_accept") || input.IsActionPressed("ui_cancel"))
         {
-            rewardWait.TrySetResult();
+            rewardWait.TrySetResult(false);
             return true;
         }
         return false;
@@ -310,13 +310,9 @@ public partial class BattleBoard
 
     private async Task WaitRewardPage(double seconds = 3)
     {
-        var wait = new TaskCompletionSource();
-        var timer = GetTree().CreateTimer(seconds);
-        void Finish() => wait.TrySetResult();
-        timer.Timeout += Finish;
-        rewardWait = wait;
-        try { await wait.Task; }
-        finally { rewardWait = null; timer.Timeout -= Finish; }
+        rewardWait = new();
+        try { await WaitForPresentation(seconds,rewardWait); }
+        finally { rewardWait = null; }
     }
 
     internal async Task ShowSpoils(BattleSpoils award)
