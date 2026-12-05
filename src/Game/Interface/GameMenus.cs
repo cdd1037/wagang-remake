@@ -155,6 +155,7 @@ public partial class GameShell
             else popup.AddItem(ChromeCaption(id),id);
         popup.IdPressed += id => InvokeChrome((int)id);
         mainMenus.Add(menu);
+        popup.VisibilityChanged += RefreshMapInput;
     }
 
     private InterfaceArt? interfaceArt;

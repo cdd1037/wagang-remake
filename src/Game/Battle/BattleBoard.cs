@@ -136,7 +136,8 @@ public partial class BattleBoard : Control
             }
         }
         UpdateEdgeScroll(delta);
-        var cell = acceptsMapInput && GetWindow().HasFocus() && TryCell(GetLocalMousePosition(), out var position) && InVisibleMap(GetGlobalMousePosition())
+        var cell = acceptsMapInput && GetWindow().HasFocus() && GetViewport().GuiGetHoveredControl() == this
+            && TryCell(GetLocalMousePosition(), out var position) && InVisibleMap(GetGlobalMousePosition())
             ? position
             : (-1, -1);
         SetHoveredCell(cell);

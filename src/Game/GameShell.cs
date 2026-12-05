@@ -222,11 +222,17 @@ public partial class GameShell : VBoxContainer
 
     private string PhaseName() => game?.Phase switch { BattlePhase.Friend => "友军", BattlePhase.Enemy => "敌军", _ => "我军" };
 
+    private void RefreshMapInput()
+    {
+        // The native player input loop (0x44E1F4) resumes only after the entire action or script returns.
+        board.SetMapInputEnabled(!busy && game is { Stopped:false, Phase:BattlePhase.Player }
+            && !mainMenus.Any(menu => menu.GetPopup().Visible));
+    }
+
     private void Refresh()
     {
         if (board == null) return;
-        // The native player input loop (0x44E1F4) resumes only after the entire action or script returns.
-        board.SetMapInputEnabled(!busy && game is { Stopped:false, Phase:BattlePhase.Player });
+        RefreshMapInput();
         board.QueueRedraw();
         GetNode<Button>("%ChooseDirectory").Disabled = busy;
         GetNode<Button>("%Goal").Disabled = busy || game == null;
