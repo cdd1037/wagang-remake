@@ -46,10 +46,13 @@ internal static class AttackTechniqueChecks
         battle.World.SetField(4,5,1);
         battle.World.SetField(defender,5,9999);
         int mp = target.MP;
+        target.Facing = 2;
         var glare = Attack(4)[0];
         Check(glare.Technique == AttackTechnique.Glare && glare.Damage == 0 && mp > 0 && glare.MagicLoss == mp &&
             target.MP == 0 && (glare.StatusAfter & 4) != 0 && battle.combat.Reading(4).WeaponExperience >= 2,
             "a blocked glare drains MP and qualifies for weapon effects and damage experience");
+        Check(!glare.TurnsDefender && glare.Facing is { DefenderBefore:2, ReactionDirection:3 },
+            "an MP-only reaction uses the attack direction without turning the target");
 
         battle.World.Memory.Write(0x409191,1,1);
         battle.World.SetField(defender,21,3);

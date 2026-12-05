@@ -84,12 +84,15 @@ wagan.wa	0x404620	comment		0x4044E9 的攻击演出步循环回边。递增 [EBP
 wagan.wa	0x40465d	comment		按补丁的步序选择动作分支，再跳至对应绘制代码。这使演出可以切换攻击帧、音效和受击反应。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x4048df	comment		动作 10 请求 SE(37−兵种值)，播放参数为 1。0x4400A2 返回原表字节或越界默认值 0。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x404e59	comment		动作 4 对仍有兵力的主目标同时检查 HP 和 MP 损失，任一非零都走受击亮化与 SE35 或 SE36。两项均为零改用 SE30 或 SE31。此前若发现主目标兵力已为零，走 0x404E48 请求 SE7。	docs/presentation-and-campaign.md#物攻动作表与主副目标反馈
+wagan.wa	0x404ee2	comment		动作 4 在主目标当前 HP 大于零且本击 HP、MP 损失均为零时，先画朝向攻方的后仰格挡帧，再把面向攻方的方向写入守方部署记录 +0x0F、同步镜像，随后请求 SE30 或 SE31。普通表和人物专用表在从零起算的第 12 步执行。	docs/presentation-and-campaign.md#物攻中的转身时点
+wagan.wa	0x405130	comment		动作 5 在相同条件下重画后仰格挡帧并再次写守方朝向。第 14 步回格心，第 21 步从部署记录绘制站姿，沿用已写入的朝向。HP 损失、纯 MP 损失和已归零的主目标均绕过此处。	docs/presentation-and-campaign.md#物攻中的转身时点
 wagan.wa	0x4052e0	comment		主目标动作 6 读取相同受击帧，绘制回到单位格中心。动作 4、5 使用上下文中的像素偏移，动作 7 也在格中心绘制，动作 8 重画站姿。普通步表中四处分别在 12/13、14、16、21 步出现。	docs/presentation-and-campaign.md#地图物攻的格挡动作
 wagan.wa	0x4054c8	comment		动作 7 在主目标格显示一个数值。ctx+0x84 非零优先显示 HP 量并按致命标志选色；否则仅当 +0x254 非零时显示 MP 量。两次调用 0x44FAF1 的分支互斥，随后仍处理追加目标。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x40554a	comment		动作 8 在原兵力减本击伤害低于最大兵力整除 5 时提前置单位动作位 0x20，使随后的地图重画可选低兵力姿态，并覆盖第 16 步画出的数字。真正 HP 写回在变化框之后。	docs/presentation-and-campaign.md#受击姿势与伤害数字
 wagan.wa	0x4056e7	comment		每一步的公共收尾：以 1 个 50 毫秒计时单位设共享截止点再等待。步号 22 及动作号 9 都直接到这里；各绘制分支内部可另行等待。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x405702	label	BattleStrikeAnimationCases	战场普通攻击动画各动作分支的地址表，用与步序关联的动作号索引。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x40572e	label	StandardMapStrikeSteps	普通攻击 22 字节步表，字节是动作分派号。动作 4 在步号 12，动作 7 在 16，动作 8 在 21；步号 22 仅等待。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x40579f	comment		攻击起手先暂时让主目标面向攻方，用 0x403D85 取受击或格挡帧及后仰偏移。0x4057CE 在滚屏、致命台词和第一帧之前恢复旧朝向，0x4057E2 同步镜像。正式转向由动画动作 4、5 的双零损失分支另行写入。	docs/presentation-and-campaign.md#物攻中的转身时点
 wagan.wa	0x4065a0	function	CopyBattleCellCoordinates	复制输入坐标的 X、Y 两字节到 this 并返回 this。0x45621B 用它写入所选地形变更槽的前两字节。	wagang-godot/docs/rules.md
 wagan.wa	0x406b16	comment		0x47EF5F 窗口过程分流续段，沿用 ESI 中的消息号和原栈帧。先检查自定义消息 0x464，再按消息号回到原分派。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x406b2c	comment		窗口过程的自定义消息 0x464 分支。弹出文件损坏提示，调用 0x42B5F0 进入关闭流程，并跳回窗口过程尾部。	game/wagan.wa

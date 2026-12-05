@@ -35,8 +35,6 @@ internal sealed partial class CampaignSession
                 else hits[^1] = hits[^1] with { Growth = (hits[^1].Growth ?? []).Concat(growth).ToArray() };
                 continue;
             }
-            actor.Face(actor.Position,victim.Position);
-            victim.Face(victim.Position,actor.Position);
             hits.AddRange(combat.UnansweredBlow(id,victim.Data.BattleId,Terrain(actor.Position),Terrain(victim.Position)));
         }
         // 0x4D8632 adds fear and seal within four cells. The original's 15-slot buffer can overflow.

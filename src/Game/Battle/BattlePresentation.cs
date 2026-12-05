@@ -16,7 +16,9 @@ public partial class BattleBoard
     private readonly Dictionary<BattleActor,CombatReading> strikeReadings = [];
     private readonly Dictionary<BattleActor,int> strikeStatuses = [];
     private readonly Dictionary<BattleActor,(int X,int Y)> strikePositions = [];
+    private readonly Dictionary<BattleActor,int> strikeFacings = [];
     internal (int X,int Y) PresentedPosition(BattleActor unit) => strikePositions.GetValueOrDefault(unit,unit.Position);
+    private int PresentedFacing(BattleActor unit) => strikeFacings.GetValueOrDefault(unit,unit.Facing);
     private readonly Dictionary<BattleActor,(int Value,int Ink,int Edge)> damageNumbers = [];
     private readonly Dictionary<BattleActor, (string Text, Color Color)> captions = [];
     private int loadedMapEffect = -1;
@@ -676,6 +678,23 @@ public partial class BattleBoard
 
     private static readonly string[] AxeLines = ["劈脑袋！","掏耳朵！","小鬼剔牙！"];
 
+    internal void BeginStrikeFacings(IEnumerable<CombatHit> hits)
+    {
+        foreach (var hit in hits)
+        {
+            if (hit.Facing is not {} facing) continue;
+            strikeFacings.TryAdd(session!.Actor(hit.Attacker),facing.AttackerBefore);
+            strikeFacings.TryAdd(session.Actor(hit.Defender),facing.DefenderBefore);
+        }
+        QueueRedraw();
+    }
+
+    internal void EndStrikeFacings()
+    {
+        strikeFacings.Clear();
+        QueueRedraw();
+    }
+
     internal async Task ShowStrikes(IReadOnlyList<CombatHit> hits, Action<BattleActor> focus,
         SpecialAttack? special,Func<CombatHit,Task> beforeStrike,Func<BattleActor,string,Task> speak,HammerBarrage? barrage = null)
     {
@@ -732,19 +751,23 @@ public partial class BattleBoard
                 int end=start+1;
                 while (end<hits.Count && hits[end].Secondary) end++;
                 var main = hits[start];
+                var attacker = session.Actor(main.Attacker);
+                var defender = session.Actor(main.Defender);
+                if (main.Facing is {} facing)
+                {
+                    strikeFacings[attacker] = facing.AttackDirection;
+                    strikeFacings[defender] = facing.DefenderBefore;
+                }
                 if (main.Technique is {} technique)
                 {
-                    focus(session.Actor(main.Attacker));
+                    focus(attacker);
                     await ShowTechniqueBanner(technique.Name());
                 }
-                focus(session.Actor(main.Defender));
+                focus(defender);
                 if (special != null && special.Move != SpecialMove.Intimidate)
                     await SweepTechniqueShade(true);
                 if (special?.Move == SpecialMove.ThreeAxes)
-                {
-                    var attacker = session.Actor(main.Attacker);
                     await speak(attacker,AxeLines[blow++]);
-                }
                 await beforeStrike(main);
                 await StrikeSteps(hits,start,end,special?.Move == SpecialMove.ThreeHammers);
                 staged.Clear();
@@ -754,7 +777,6 @@ public partial class BattleBoard
                     var hit = hits[i];
                     var unit = session.Actor(hit.Defender);
                     if (hit.MovementLowered) await ShowSpecialBuffs([new(unit,5,false)],focus);
-                    var attacker = session.Actor(hit.Attacker);
                     var before = hit.ArmorBefore with { HP = hit.Before.HP, MP = hit.Before.MP };
                     if (!CellVisible(PresentedPosition(unit))) focus(unit);
                     var spent = before with { HP = hit.RemainingHP, MP = before.MP-hit.MagicLoss };
@@ -816,7 +838,12 @@ public partial class BattleBoard
         exposedStrikeUnits.Remove(step.Unit);
         if (strikeStatuses.ContainsKey(step.Unit)) strikeStatuses[step.Unit] &= ~step.ClearedStatus;
         await Walk(step.Unit,step.Path,step.From);
-        if (step.Path.Count > 0) strikePositions[step.Unit] = step.Path[^1];
+        if (step.Path.Count > 0)
+        {
+            strikePositions[step.Unit] = step.Path[^1];
+            var previous = step.Path.Count > 1 ? step.Path[^2] : step.From;
+            strikeFacings[step.Unit] = BattleActor.Direction(previous,step.Path[^1],PresentedFacing(step.Unit));
+        }
         QueueRedraw();
     }
 
@@ -830,14 +857,26 @@ public partial class BattleBoard
             exposedStrikeUnits.Add(attacker);
             exposedStrikeUnits.Add(defender);
         }
-        int facing = Direction(PresentedPosition(attacker),PresentedPosition(defender),attacker.Facing);
-        int guard = Direction(PresentedPosition(defender),PresentedPosition(attacker),defender.Facing);
+        int facing = PresentedFacing(attacker);
+        int guard = main.Facing?.ReactionDirection ?? PresentedFacing(defender);
         int table = main.Attacker is 0 or 204 ? 0x42bef2 : threeHammers ? 0x42bf08 : 0x40572e;
         int family = attacker.Data.Family;
         int swing = (uint)family < 27 ? effects.Engine.ByteAt(0x4400df+family) : 0;
         bool hurt = main.Damage > 0;
         bool loss = hurt || main.MagicLoss > 0;
-        Stand(defender,guard);
+        Stand(defender,PresentedFacing(defender));
+        double remaining = 0;
+        async Task Wait(double seconds)
+        {
+            // Carry frame rounding forward so consecutive 50 ms beats keep their cadence.
+            remaining = Math.Max(0,remaining+seconds);
+            QueueRedraw();
+            do
+            {
+                await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+                remaining -= GetProcessDeltaTime();
+            } while (remaining > 1e-6);
+        }
         for (int step=0; step<23; step++)
         {
             int action = step<22 ? effects.Engine.ByteAt(table+step) : 9;
@@ -845,7 +884,7 @@ public partial class BattleBoard
             {
                 case 0: case 8:
                     Stand(attacker,facing);
-                    Stand(defender,guard);
+                    Stand(defender,PresentedFacing(defender));
                     if (action == 8)
                     {
                         for (int i=start; i<end; i++)
@@ -856,17 +895,19 @@ public partial class BattleBoard
                             if (hit.RemainingHP < hit.Before.MaxHP/5)
                                 staged[unit] = new(UnitSheet.Move,9,false);
                             else if (i != start) staged.Remove(unit);
-                            if (i != start) await Hold(0.1);
+                            if (i != start) await Wait(0.1);
                         }
                     }
                     break;
                 case 1: case 3:
+                    Stand(defender,PresentedFacing(defender));
                     AttackPose(attacker,facing,action == 1 ? 0 : 1);
                     break;
                 case 10:
                     PlaySound(37-swing);
                     break;
                 case 2:
+                    Stand(defender,PresentedFacing(defender));
                     int frame = swing == 0 ? 1 : 0;
                     AttackPose(attacker,facing,frame);
                     if (main.Critical)
@@ -875,11 +916,11 @@ public partial class BattleBoard
                         for (int tick=0; tick<6; tick++)
                         {
                             AttackPose(attacker,facing,frame,1+tick/2);
-                            await Hold(0.05);
+                            await Wait(0.05);
                         }
                         AttackPose(attacker,facing,frame);
                     }
-                    if (swing == 0) await Hold(0.4);
+                    if (swing == 0) await Wait(0.4);
                     break;
                 case 4: case 5: case 6: case 7:
                     AttackPose(attacker,facing,action == 4 ? 2 : 3);
@@ -887,6 +928,7 @@ public partial class BattleBoard
                     int tone = recoil && loss ? action == 5 && main.Critical ? -1 : 12 : 0;
                     if (main.Before.HP > 0)
                         React(defender,guard,hurt,tone,recoil ? hurt && !main.Critical ? 4 : 8 : 0);
+                    if (recoil && main.TurnsDefender) strikeFacings[defender] = guard;
                     if (action == 4)
                     {
                         PlaySound(main.Before.HP == 0 ? 7 : (loss ? 35 : 30)+(main.Critical ? 1 : 0));
@@ -899,13 +941,13 @@ public partial class BattleBoard
                         {
                             var hit = hits[i];
                             var target = session.Actor(hit.Defender);
-                            if (i != start) await Hold(0.05);
+                            if (i != start) await Wait(0.05);
                             if (hit.Before.HP == 0) continue;
                             if (i != start)
                             {
                                 if (techniqueMasked) exposedStrikeUnits.Add(target);
-                                React(target,Direction(PresentedPosition(target),PresentedPosition(attacker),target.Facing),hit.Damage>0);
-                                await Hold(0.05);
+                                React(target,PresentedFacing(target),hit.Damage>0);
+                                await Wait(0.05);
                             }
                             int amount = hit.Damage > 0 ? hit.Damage : hit.MagicLoss;
                             if (amount > 0)
@@ -916,7 +958,7 @@ public partial class BattleBoard
                     }
                     break;
             }
-            await Hold(0.05);
+            await Wait(0.05);
         }
     }
 

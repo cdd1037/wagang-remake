@@ -243,7 +243,8 @@ internal sealed partial class CombatEngine
         int countedSlot = previous == 0 ? defender.Deployment.Slot : previous <= secondary.Count
             ? units[secondary[previous-1].PersonId].Deployment.Slot : 255;
         bool glare = technique == AttackTechnique.Glare;
-        hits.Add(ApplyHit(attacker, defender, terrainA, terrainD, counterDepth, null,countedSlot,out bool critical,special,secondSwing,glare:glare,thunderOpening:thunderOpening));
+        var main = ApplyHit(attacker,defender,terrainA,terrainD,counterDepth,null,countedSlot,out bool critical,special,secondSwing,glare:glare,thunderOpening:thunderOpening);
+        hits.Add(main with { Facing = World?.ApplyStrikeFacing(main) });
         countedSlot = defender.Deployment.Slot;
         foreach (var candidate in secondary)
         {

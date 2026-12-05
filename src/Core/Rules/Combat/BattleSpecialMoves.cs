@@ -66,7 +66,11 @@ internal sealed partial class CampaignSession
             Change(actor,1,true,result.Before);
         }
         var direction = (X:target.Position.X-actor.Position.X,Y:target.Position.Y-actor.Position.Y);
-        if (move == SpecialMove.ReturningSpear && commandPath.Count > 0) LureTarget(actor,target,result);
+        if (move == SpecialMove.ReturningSpear)
+        {
+            target.Face(target.Position,actor.Position);
+            if (commandPath.Count > 0) LureTarget(actor,target,result);
+        }
         var victims = move switch
         {
             SpecialMove.Intimidate => NearbySpecialTargets(actor),
@@ -85,8 +89,6 @@ internal sealed partial class CampaignSession
                 }
                 return;
             }
-            actor.Face(actor.Position,victim.Position);
-            victim.Face(victim.Position,actor.Position);
             var hits = combat.SpecialBlow(person,victim.Data.BattleId,Terrain(actor.Position),Terrain(victim.Position),move);
             result.Hits.AddRange(hits);
             RememberAttack(hits);

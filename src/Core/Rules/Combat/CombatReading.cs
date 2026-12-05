@@ -10,10 +10,14 @@ internal readonly record struct CombatReading(int HP,int MaxHP,int MP,int MaxMP,
 internal readonly record struct GrowthChange(int Person,CombatReading Before,CombatReading After,
     int WeaponGain = 0,int ArmorGain = 0);
 
+internal readonly record struct StrikeFacing(int AttackerBefore,int AttackDirection,int DefenderBefore,int ReactionDirection);
+
 internal readonly record struct CombatHit(int Attacker,int Defender,CombatReading Before,int RemainingHP,
     bool Critical,int StatusBefore,bool Secondary = false,IReadOnlyList<GrowthChange>? Growth = null,int StatusAfter = 0)
 {
     public int Damage => Before.HP-RemainingHP;
+    public bool TurnsDefender => !Secondary && Before.HP > 0 && Damage == 0 && MagicLoss == 0;
+    public StrikeFacing? Facing { get; init; }
     public int MagicLoss { get; init; }
     public int SilentMagicLoss { get; init; }
     public int ArmorGain { get; init; }

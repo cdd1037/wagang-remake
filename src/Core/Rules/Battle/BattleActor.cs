@@ -42,10 +42,12 @@ internal sealed class BattleActor(DeployedUnit data, CombatEngine combat)
     public bool Available => Active && Data.Slot < 35 && AiMode == 7 && !Acted && (Status & (8 | 0x40)) == 0;
     public AiUnit Ai => new(Data.BattleId, Data.Side, Position, AiMode, Status, HP, MaxHP, Data.Family,Data.ClassId,Data.PersonId);
 
-    internal void Face(Cell from, Cell to)
+    internal void Face(Cell from, Cell to) => Facing = Direction(from,to,Facing);
+
+    internal static int Direction(Cell from,Cell to,int fallback)
     {
         int x = to.X - from.X, y = to.Y - from.Y;
-        if (x == 0 && y == 0) return;
-        Facing = Math.Abs(x) >= Math.Abs(y) ? (x > 0 ? 1 : 3) : (y > 0 ? 2 : 0);
+        if (x == 0 && y == 0) return fallback;
+        return Math.Abs(x) >= Math.Abs(y) ? (x > 0 ? 1 : 3) : (y > 0 ? 2 : 0);
     }
 }

@@ -337,7 +337,7 @@ public partial class GameShell
             return true;
         }
         if (result.Special is {} special)
-            await PresentStrikes(special.Hits,special);
+            await PresentStrikes([new(special.Hits)],special);
         else if (result.Cast is {} cast)
         {
             await PresentCast(actor,target!,cast);

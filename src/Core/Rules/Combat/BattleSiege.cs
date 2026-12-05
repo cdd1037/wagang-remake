@@ -53,8 +53,6 @@ internal sealed partial class CampaignSession
             Terrain(target.Position),dx,dy,hits);
         if (hits.Count > 0)
         {
-            target.Face(target.Position,leader.Position);
-            leader.Face(leader.Position,target.Position);
             RememberAttack(hits);
             RecordCombatResult(leader,before);
             return hits;
@@ -65,7 +63,6 @@ internal sealed partial class CampaignSession
             // 0x4D6DFD marks every participant in the precomputed list, even after a lethal earlier blow.
             if (attacker != leader)
                 WriteLiveField(attacker,31,LiveField(attacker,31).GetValueOrDefault() | 6);
-            attacker.Face(attacker.Position,target.Position);
             bool helper = attacker != leader;
             var blows = combat.UnansweredBlow(attacker.Data.BattleId,target.Data.BattleId,Terrain(attacker.Position),
                 Terrain(target.Position),helper);

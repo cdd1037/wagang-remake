@@ -346,7 +346,7 @@ public partial class BattleBoard : Control
             if (bound != session)
                 return;
 
-            int facing = Direction(from, next, actor.Facing);
+            int facing = BattleActor.Direction(from,next,actor.Facing);
             Vector2 start = Pixel(from);
             Vector2 direction = (Pixel(next) - start) / Tile;
             // The native walk commits the next logical cell after drawing this entire step.
@@ -419,7 +419,7 @@ public partial class BattleBoard : Control
         }
         var pose = animated is { } walking && walking.PersonId == actor.Data.BattleId
             ? walking
-            : new ActorPose(actor.Data.BattleId, Pixel(PresentedPosition(actor)), actor.Facing, -1,
+            : new ActorPose(actor.Data.BattleId, Pixel(PresentedPosition(actor)), PresentedFacing(actor), -1,
                 session!.Map.TerrainAt(PresentedPosition(actor).X,PresentedPosition(actor).Y));
         int phase = (int)(idleBeat & 7);
         bool idle = pose.Step < 0;
@@ -491,17 +491,6 @@ public partial class BattleBoard : Control
         if (edgeElapsed < 0.18) return;
         edgeElapsed = 0;
         Camera.ScrollOffset += direction*Tile;
-    }
-
-    private static int Direction((int X, int Y) from, (int X, int Y) to, int fallback)
-    {
-        int x = to.X - from.X;
-        int y = to.Y - from.Y;
-        if (x == 0 && y == 0)
-            return fallback;
-        if (Math.Abs(x) >= Math.Abs(y))
-            return x > 0 ? 1 : 3;
-        return y > 0 ? 2 : 0;
     }
 
     internal async Task FlashGoal()

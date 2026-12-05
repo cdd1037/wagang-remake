@@ -90,13 +90,12 @@ internal sealed partial class CampaignSession
         bool guided = false;
         while (attacker.Active && (attacker.Status & 8) == 0 && CanAttack(attacker,defender))
         {
-            attacker.Face(attacker.Position,defender.Position);
-            defender.Face(defender.Position,attacker.Position);
             int person = attacker.Data.BattleId, target = defender.Data.BattleId;
             if (attacker == Selected) World.Tables.SecondStrike = false; // player command, including guided follow-ups
             var technique = combat.RollCommandTechnique(person,target);
             if (technique == AttackTechnique.HammerBarrage)
             {
+                attacker.Face(attacker.Position,defender.Position);
                 rounds.Add(HammerAttack(attacker,defender));
                 strikes = null;
             }

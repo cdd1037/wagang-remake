@@ -51,6 +51,7 @@ internal sealed partial class CombatEngine
         if (!scriptTables.SecondStrike && (technique == null || initiative.ThunderPhase == 1) &&
             CanPreempt(defender,source,-dx,-dy,initiative,out var banner))
         {
+            World?.FaceBeforePreemption(person,target);
             Exchange(defender,source,terrainD,terrainA,-dx,-dy,hits,true,banner,initiative);
             return hits;
         }
@@ -84,6 +85,7 @@ internal sealed partial class CombatEngine
     {
         var initiative = new Initiative();
         if (!CanPreempt(units[target],units[leader],-dx,-dy,initiative,out var banner)) return false;
+        World?.FaceBeforePreemption(leader,target);
         if (banner.HasValue)
             Exchange(units[target],units[leader],terrainD,terrainA,-dx,-dy,hits,true,banner,initiative);
         return true;

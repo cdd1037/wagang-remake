@@ -121,17 +121,11 @@ public partial class GameShell
         if (siege)
         {
             var hits = game!.Siege(source,target);
-            if (hits.Count > 0)
-            {
-                board.PlaySound(5);
-                if (hits[0].Attacker == source.Data.BattleId)
-                    await messages.Talk("围攻",true,1,SkipCaption,isNotice:true);
-            }
-            await PresentStrikes(hits);
+            await PresentStrikes([new(hits)],showSiege: hits.Count > 0 && hits[0].Attacker == source.Data.BattleId,
+                siegeSound: hits.Count > 0);
             return;
         }
-        foreach (var round in game!.ResolveAttack(source,target))
-            await PresentStrikes(round.Hits,barrage:round.Barrage);
+        await PresentStrikes(game!.ResolveAttack(source,target));
     }
 
     private async Task PresentCast(BattleActor caster, BattleActor target, StrategyCast cast)
@@ -155,13 +149,22 @@ public partial class GameShell
         await board.ShowGrowthReports(caster,beforeAward,caster.Reading);
     }
 
-    private Task PresentStrikes(IReadOnlyList<CombatHit> hits, SpecialAttack? special = null,HammerBarrage? barrage = null)
+    private async Task PresentStrikes(IReadOnlyList<AttackRound> rounds,SpecialAttack? special = null,
+        bool showSiege = false,bool siegeSound = false)
     {
-        return board.ShowStrikes(hits,actor => FocusCell(board.PresentedPosition(actor)),special,async hit =>
+        board.BeginStrikeFacings(rounds.SelectMany(round => round.Hits));
+        try
         {
-            if (hit.CriticalText is int text)
-                await Speak(game!.Actor(hit.Attacker).Data.PersonId,OfficerData.Text(text).Replace("\\n","\n"));
-        },(actor,line) => Speak(actor.Data.PersonId,line),barrage);
+            if (siegeSound) board.PlaySound(5);
+            if (showSiege) await messages.Talk("围攻",true,1,SkipCaption,isNotice:true);
+            foreach (var round in rounds)
+                await board.ShowStrikes(round.Hits,actor => FocusCell(board.PresentedPosition(actor)),special,async hit =>
+                {
+                    if (hit.CriticalText is int text)
+                        await Speak(game!.Actor(hit.Attacker).Data.PersonId,OfficerData.Text(text).Replace("\\n","\n"));
+                },(actor,line) => Speak(actor.Data.PersonId,line),round.Barrage);
+        }
+        finally { board.EndStrikeFacings(); }
     }
 
     private async Task ShowLevelGain(BattleActor actor,int level)

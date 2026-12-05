@@ -187,20 +187,28 @@ internal static class CombatChecks
         helper.Position = (7,7);
         helper.Status = 0;
         battle.World.SetField(35,17,0); // Keep this equipment check independent of 玄术骑 confusion.
+        enemy.Facing = 2;
         var hits = battle.Siege(hero,enemy).Where(h => !h.Secondary).ToArray();
         var counters = hits.Where(h => h.Attacker == 210).ToArray();
         Check(counters.Length == 2 && counters.All(h => h.Defender == 0 && h.Critical && h.Damage == 0) &&
             hits[^1].Attacker == 0 && hits[^2].Attacker == 210 && hits.Any(h => h.Attacker == 35),
             "the siege leader answers once after both protected counter swings");
+        Check(hits[0].Damage > 0 && hits[0].Facing is { DefenderBefore:2, ReactionDirection:3 } &&
+            counters[0].Facing is { AttackerBefore:2, AttackDirection:3 } && enemy.Facing == 3,
+            "a defender that took damage faces its attacker when its counter begins");
 
         battle.World.SetField(0,20,30);
         battle.World.SetField(210,26,59);
         battle.combat.AddStat(210,3,1000); // Without the hammer the hero has only a 1% follow-up chance.
         enemy.Status = 8; // Both swings land.
+        enemy.Facing = 2;
         battle.combat.RandomState = 42;
         var swings = battle.Strike(hero,enemy).Where(h => h.Attacker == 0 && !h.Secondary).ToArray();
         Check(swings.Length == 2 && !swings[0].Critical && swings[0].Damage > 0 && swings[1].Damage == 0,
             "小乖 lets an ordinary first hit through and cancels the follow-up");
+        Check(!swings[0].TurnsDefender && swings[1].TurnsDefender &&
+            swings.All(h => h.Facing is { DefenderBefore:2, ReactionDirection:3 }) && enemy.Facing == 3,
+            "the damaging swing preserves facing and the completely guarded follow-up turns the defender");
         Check(battle.combat.SpecialBlow(0,210,0,0)[0].Damage > 0,"小乖 lets 苍龙过阵枪's forced critical through");
     }
 
@@ -256,6 +264,7 @@ internal static class CombatChecks
             battle.combat.RestoreHealth(enemy.Data.PersonId);
             enemy.Status = 8;
         }
+        north.Facing = 2;
         Check(!battle.combat.CanReach(0,2,0) && battle.combat.CanReach(0,5,0),"upgraded spy range");
         byte terrain = battle.Terrain(hero.Position);
         int preview = battle.combat.PreviewDamage(0,north.Data.PersonId,terrain,battle.Terrain(north.Position));
@@ -266,6 +275,7 @@ internal static class CombatChecks
         int expected = preview/2;
         if (first[1].Critical) expected = expected*3/2;
         Check(expected > 20 && Math.Abs(first[1].Damage-expected) <= 6,"area 2 secondary damage is halved before variation");
+        Check(first[1].Facing == null && north.Facing == 2,"a secondary target keeps its own facing");
 
         battle.World.SetField(0,26,255);
         battle.World.SetField(0,17,49); // 箭车 normally extends five cells beyond the target.
