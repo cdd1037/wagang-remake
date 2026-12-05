@@ -59,7 +59,7 @@ internal sealed partial class ScriptWorld
         this.battle = battle;
         this.values = values;
         native = engine;
-        sprites = File.ReadAllBytes(Path.Combine(battle.Data.Directory,"person.wa"));
+        sprites = File.ReadAllBytes(OriginalFiles.Resolve(battle.Data.Directory,"person.wa"));
         Tables = tables;
         speakers = [];
         for (int i = 0; i < battle.Data.People.Count; i++)

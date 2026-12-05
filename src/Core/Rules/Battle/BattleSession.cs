@@ -63,7 +63,7 @@ internal sealed partial class BattleSession
         strategies = BattleStrategy.Load(Data.Strategies);
         currentWeatherLevel = Opening.WeatherLevel;
         Map = BattleMap.Load(directory, Opening.MapId);
-        var engine = new NativeResources(System.IO.Path.Combine(directory,"wagan.wa"));
+        var engine = new NativeResources(OriginalFiles.Resolve(directory,"wagan.wa"));
         // 0x4359F5 reads the low byte of each coordinate. Area 3 visits all twelve pairs.
         for (int i = 0; i < strategyAreaOffsets.Length; i++)
             strategyAreaOffsets[i] = (engine.ByteAt(0x48df68+8*i),engine.ByteAt(0x48df6c+8*i));

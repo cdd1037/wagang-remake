@@ -134,7 +134,7 @@ public partial class Battlefield : VBoxContainer
             board.BindMusic(path,options.Music,next.Music);
             BindCommandArt(path);
             BindChrome(path,next,options);
-            var marks = new NativeResources(Path.Combine(path,"mark.wa"));
+            var marks = new NativeResources(OriginalFiles.Resolve(path,"mark.wa"));
             messages.BindPortraitArt(marks,chromeArt!,resetSpeakers:!entering);
             if (save)
             {

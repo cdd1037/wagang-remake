@@ -67,9 +67,13 @@ public partial class BattleBoard
     internal void BindMusic(string directory, bool enabled, int openingTrack)
     {
         MusicEnabled = enabled;
-        string list = Path.Combine(directory,"mp3list.txt");
-        tracks = enabled && AudioServer.GetDriverName() != "Dummy" && File.Exists(list) ? File.ReadAllLines(list,OriginalText.Gbk)
-            .Select(line => line.Trim()).Where(line => line.Length > 0).ToArray() : [];
+        tracks = [];
+        if (enabled && AudioServer.GetDriverName() != "Dummy")
+        {
+            string list = OriginalFiles.Resolve(directory,"mp3list.txt");
+            if (File.Exists(list))
+                tracks = File.ReadAllLines(list,OriginalText.Gbk).Select(line => line.Trim()).Where(line => line.Length > 0).ToArray();
+        }
         PlayMusic(openingTrack,restart:true);
     }
 
@@ -80,7 +84,7 @@ public partial class BattleBoard
         musicPlayer.Stop();
         musicPlayer.Stream = null;
         if (id is 255 or 0xffff || (uint)id >= tracks.Length) return;
-        string path = Path.Combine(soundDirectory,tracks[id].Replace('\\',Path.DirectorySeparatorChar));
+        string path = OriginalFiles.Resolve(soundDirectory,tracks[id].Replace('\\',Path.DirectorySeparatorChar));
         if (!File.Exists(path) || AudioStreamMP3.LoadFromFile(path) is not {} song) return;
         song.Loop = true;
         musicPlayer.Stream = song;
@@ -92,7 +96,7 @@ public partial class BattleBoard
         if (sounds.TryGetValue(number,out var cached)) return cached;
         string name = number >= 200 ? $"Se_e_{number-200:D2}.wav" :
             number >= 100 ? $"Se_m_{number-100:D2}.wav" : $"Se{number:D2}.wav";
-        string path = Path.Combine(soundDirectory,name);
+        string path = OriginalFiles.Resolve(soundDirectory,name);
         if (!File.Exists(path) || AudioStreamWav.LoadFromFile(path) is not {} sound) return null;
         sounds.Add(number,sound);
         return sound;

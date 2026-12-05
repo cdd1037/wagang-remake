@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
+using Wagang.Original;
 using Wagang.Rules;
 
 namespace Wagang.Game;
@@ -730,7 +731,7 @@ public partial class Battlefield
         var art=chromeArt!;
         var tabs=new TabContainer();
         var families = game!.Data.Families;
-        var terrainImages=new Wagang.Original.NativeResources(Path.Combine(directory,"Mapatr.dll"));
+        var terrainImages=new NativeResources(OriginalFiles.Resolve(directory,"Mapatr.dll"));
         int[] ids = [0,5,15,10];
         var elements = ids.Select(id => OriginalArt.Bitmap(OfficerData.StrategyIcons.Read(2,100+2*game!.strategies[id].Icon),keyIndexZero:true)).ToArray();
         foreach(bool costs in new[]{ false,true })

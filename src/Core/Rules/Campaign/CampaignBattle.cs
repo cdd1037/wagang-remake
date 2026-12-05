@@ -17,7 +17,7 @@ internal sealed partial class BattleSession
     private OpeningEvents? CampaignEvents(string directory,int number)
     {
         if (number <= 1 || number >= 200 || (number & 1) == 0) return null;
-        var file = new FileInfo(Path.Combine(directory,EexScenario.FileName(number)));
+        var file = new FileInfo(OriginalFiles.Resolve(directory,EexScenario.FileName(number)));
         if (!file.Exists) return null;
         if (nextBattleFile is {} cached && cached.Path == file.FullName &&
             cached.Modified == file.LastWriteTimeUtc && cached.Size == file.Length) return cached.Events;

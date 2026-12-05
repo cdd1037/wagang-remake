@@ -145,10 +145,9 @@ public partial class BattleBoard
         bool Skip() => fast() || screenClicks != before;
         try
         {
-            string original = Path.Combine(directory,name);
-            string ogv = Path.ChangeExtension(original,".ogv");
+            string ogv = OriginalFiles.Resolve(directory,Path.ChangeExtension(name,".ogv"));
             if (File.Exists(ogv)) await PlayOggMovie(ogv,Skip);
-            else if (OperatingSystem.IsWindowsVersionAtLeast(6,1)) await PlayWindowsMovie(original,Skip);
+            else if (OperatingSystem.IsWindowsVersionAtLeast(6,1)) await PlayWindowsMovie(OriginalFiles.Resolve(directory,name),Skip);
             else throw new PlatformNotSupportedException("此平台需要同名 OGV 影片。");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or COMException or

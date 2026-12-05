@@ -23,11 +23,11 @@ internal sealed class MovementSprites
 
     public static MovementSprites Open(string directory)
     {
-        byte[] palette = StoredArchive.ReadEntry(Path.Combine(directory, "Fei.WA"), 0, 768);
+        byte[] palette = StoredArchive.ReadEntry(OriginalFiles.Resolve(directory, "Fei.WA"), 0, 768);
         if (palette.Length != 768)
             throw new InvalidDataException("Fei.WA 首战色表应包含 256 项。");
 
-        byte[] data = File.ReadAllBytes(Path.Combine(directory, "face.wa"));
+        byte[] data = File.ReadAllBytes(OriginalFiles.Resolve(directory, "face.wa"));
         if (data.Length < 0x4c8) throw new InvalidDataException("face.wa 的文件头不完整。");
         if (!data.AsSpan(0,4).SequenceEqual("PK\x03\x04"u8))
             for (int i = 0; i < 200; i++)

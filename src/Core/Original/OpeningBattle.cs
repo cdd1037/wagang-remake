@@ -65,7 +65,7 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
         int scenarioNumber = 1)
     {
         int[] Args(int op) => intro.Body.First(i => i.Code == op).Args;
-        byte[] overrides = File.ReadAllBytes(Path.Combine(data.Directory, "person.wa"));
+        byte[] overrides = File.ReadAllBytes(OriginalFiles.Resolve(data.Directory, "person.wa"));
 
         int[] settings = Args(0x45);
         int levelOffset = settings[3] == 65535 ? 0 : settings[3] <= 50 ? settings[3] : 50-settings[3];
@@ -175,7 +175,7 @@ internal sealed record OpeningBattle(IReadOnlyList<OpeningUnit> Units, int TurnL
 
     private static BinaryReader OpenScript(string directory, string name)
     {
-        var reader = new BinaryReader(File.OpenRead(Path.Combine(directory, name)));
+        var reader = new BinaryReader(File.OpenRead(OriginalFiles.Resolve(directory, name)));
         if (reader.ReadBytes(4).AsSpan().SequenceEqual("EEX\0"u8))
             return reader;
         reader.Dispose();

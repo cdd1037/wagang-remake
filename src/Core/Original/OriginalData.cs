@@ -53,5 +53,5 @@ internal sealed class OriginalData
         }
     }
 
-    private FileStream OpenArchive() => File.OpenRead(Path.Combine(Directory, "data.wa"));
+    private FileStream OpenArchive() => File.OpenRead(OriginalFiles.Resolve(Directory, "data.wa"));
 }

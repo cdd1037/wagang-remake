@@ -1,7 +1,6 @@
 using Godot;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Wagang.Original;
@@ -115,9 +114,9 @@ public partial class Battlefield
 
     private void BindCommandArt(string path)
     {
-        var icons = new NativeResources(Path.Combine(path,"CmdIcon.dll"));
-        itemIcons = new NativeResources(Path.Combine(path,"ItemIcon.dll"));
-        spellIcons = new NativeResources(Path.Combine(path,"MgcIcon.dll"));
+        var icons = new NativeResources(OriginalFiles.Resolve(path,"Cmdicon.dll"));
+        itemIcons = new NativeResources(OriginalFiles.Resolve(path,"Itemicon.dll"));
+        spellIcons = new NativeResources(OriginalFiles.Resolve(path,"Mgcicon.dll"));
         var atlas = Enumerable.Range(100,5).Select(id => OriginalArt.Bitmap(icons.Read(2,id),keyIndexZero:true)).ToArray();
         int[] indices = [0,0,0,1,4,2,3];
         for (int i=0;i<indices.Length;i++)

@@ -68,9 +68,9 @@ internal sealed class BattleChromeArt
     {
         this.directory = directory;
         int map = battle.Opening.MapId;
-        palette = StoredArchive.ReadEntry(Path.Combine(directory,"Fei.WA"),map,768);
+        palette = StoredArchive.ReadEntry(OriginalFiles.Resolve(directory,"Fei.WA"),map,768);
         if (palette.Length != 768) throw new InvalidDataException("战场色表尺寸有误。");
-        Engine = new NativeResources(Path.Combine(directory, "wagan.wa"));
+        Engine = new NativeResources(OriginalFiles.Resolve(directory, "wagan.wa"));
         // The main and SmallMap window classes both register RT_GROUP_ICON 137.
         var iconGroup = Engine.Read(14,137);
         if (iconGroup is { Length: >= 20 })
@@ -81,7 +81,7 @@ internal sealed class BattleChromeArt
         DialogueDigits = ReadDialogueDigits(Engine);
         Toolbar = OriginalArt.Bitmap(Engine.Read(2,302));
         TownToolbar = OriginalArt.Bitmap(Engine.Read(2,106));
-        byte[] kao = File.ReadAllBytes(Path.Combine(directory,"Kao.wa"));
+        byte[] kao = File.ReadAllBytes(OriginalFiles.Resolve(directory,"Kao.wa"));
         if (kao.Length < 0x1b550 + 144) throw new InvalidDataException("战场状态栏底纹不完整。");
         LeftDialogueTail = BattleBoard.AtlasTile(kao,palette,0x198c0,16);
         RightDialogueTail = BattleBoard.AtlasTile(kao,palette,0x199c0,16);
@@ -107,7 +107,7 @@ internal sealed class BattleChromeArt
         TitleBand = Indexed(kao.AsSpan(0x1b4c0,144),8,18);
         ProgressBand = Indexed(kao.AsSpan(0x1b550,144),8,18);
         int width = battle.Map.Columns * 6, height = battle.Map.Rows * 6;
-        byte[] small = StoredArchive.ReadEntry(Path.Combine(directory,"Xixi.wa"),map,width*height+2);
+        byte[] small = StoredArchive.ReadEntry(OriginalFiles.Resolve(directory,"Xixi.wa"),map,width*height+2);
         // The shipped map zero is missing its final index.
         if (map == 0 && small.Length == width*height-1) Array.Resize(ref small,width*height);
         if (small.Length < width*height) throw new InvalidDataException("战场缩小图数据不完整。");
@@ -175,7 +175,7 @@ internal sealed class BattleChromeArt
     {
         if (weather[kind] == null)
         {
-            using var stream = File.OpenRead(Path.Combine(directory,"Xthree.wa"));
+            using var stream = File.OpenRead(OriginalFiles.Resolve(directory,"Xthree.wa"));
             var indices = StoredArchive.ReadEntry(stream,"Xthree.wa",kind,216*200,true);
             if (indices.Length != 216*200) throw new InvalidDataException("天气面板图像尺寸有误。");
             var sheet = Indexed(indices,216,200);

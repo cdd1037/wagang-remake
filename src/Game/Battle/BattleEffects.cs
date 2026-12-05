@@ -13,13 +13,13 @@ internal sealed class BattleEffects(string directory, byte[] palette)
     internal sealed record Animation(double Delay, int Sound, Frame[] Frames);
     private readonly Dictionary<int, Animation> animations = [];
     private readonly Dictionary<int, Texture2D> items = [];
-    public readonly NativeResources Engine = new(Path.Combine(directory, "wagan.wa"));
+    public readonly NativeResources Engine = new(OriginalFiles.Resolve(directory, "wagan.wa"));
     private readonly byte[] lookupRgb = MakeLookup(palette);
     public Texture2D Lookup => field ??= LookupTexture(lookupRgb);
 
     private byte[] Entry(string name, int id, int limit)
     {
-        using var file = File.OpenRead(Path.Combine(directory, name));
+        using var file = File.OpenRead(OriginalFiles.Resolve(directory, name));
         return StoredArchive.ReadEntry(file, name, id, limit, true);
     }
 
@@ -55,7 +55,7 @@ internal sealed class BattleEffects(string directory, byte[] palette)
     {
         if (animations.TryGetValue(id, out var cached)) return cached;
         string name = id >= 100 ? $"Mcall{id-100:D2}.wa" : $"Xben[{id}]";
-        byte[] raw = id >= 100 ? File.ReadAllBytes(Path.Combine(directory,name)) : Entry("Xben.wa",id,4*1024*1024);
+        byte[] raw = id >= 100 ? File.ReadAllBytes(OriginalFiles.Resolve(directory,name)) : Entry("Xben.wa",id,4*1024*1024);
         int Word(int at) => BinaryPrimitives.ReadInt32LittleEndian(raw.AsSpan(at));
         if (raw.Length < 20) throw new InvalidDataException("Xben 演出头不完整。");
         int width = Word(8), height = Word(12), delay = Word(4);

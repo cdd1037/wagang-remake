@@ -66,8 +66,8 @@ public partial class BattleBoard : Control
     internal void Bind(BattleSession session, MovementSprites sprites, string directory, int moveSpeed, bool soundEnabled)
     {
         byte[] palette = StoredArchive.ReadEntry(
-            Path.Combine(directory, "Fei.WA"), 0, 256 * 3);
-        byte[] atlas = File.ReadAllBytes(Path.Combine(directory, "Kao.wa"));
+            OriginalFiles.Resolve(directory, "Fei.WA"), 0, 256 * 3);
+        byte[] atlas = File.ReadAllBytes(OriginalFiles.Resolve(directory, "Kao.wa"));
         if (palette.Length != 256 * 3 || atlas.Length < 0x1a4c0 + 16 * 16)
             throw new InvalidDataException("首战光标图块或色表不完整。");
 

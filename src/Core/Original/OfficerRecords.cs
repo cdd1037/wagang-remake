@@ -15,11 +15,11 @@ internal sealed class OfficerRecords
     {
         this.data = data;
         directory = data.Directory;
-        descriptions = File.ReadAllBytes(Path.Combine(directory, "Fhua.wa"));
+        descriptions = File.ReadAllBytes(OriginalFiles.Resolve(directory, "Fhua.wa"));
         this.engine = engine;
-        Faces = new NativeResources(Path.Combine(directory, "sge.wa"));
-        ItemIcons = new NativeResources(Path.Combine(directory, "Itemicon.dll"));
-        StrategyIcons = new NativeResources(Path.Combine(directory, "Mgcicon.dll"));
+        Faces = new NativeResources(OriginalFiles.Resolve(directory, "sge.wa"));
+        ItemIcons = new NativeResources(OriginalFiles.Resolve(directory, "Itemicon.dll"));
+        StrategyIcons = new NativeResources(OriginalFiles.Resolve(directory, "Mgcicon.dll"));
     }
 
     private static string Decode(ReadOnlySpan<byte> chars)
@@ -30,7 +30,7 @@ internal sealed class OfficerRecords
     public string Text(int id) => Decode(descriptions.AsSpan(id * 200, 200));
     public static string BattleName(string directory,int map)
     {
-        using var file = File.OpenRead(Path.Combine(directory,"Fhua.wa"));
+        using var file = File.OpenRead(OriginalFiles.Resolve(directory,"Fhua.wa"));
         file.Position = (250L+map)*200;
         Span<byte> record = stackalloc byte[200];
         file.ReadExactly(record);
@@ -108,7 +108,7 @@ internal sealed class OfficerRecords
 
     public byte[] Indexed(string file, int id, int limit)
     {
-        using var stream = File.OpenRead(Path.Combine(directory, file));
+        using var stream = File.OpenRead(OriginalFiles.Resolve(directory, file));
         return StoredArchive.ReadEntry(stream, file, id, limit, true);
     }
 
@@ -117,7 +117,7 @@ internal sealed class OfficerRecords
     public byte[]? DialogPattern(int skin,ReadOnlySpan<byte> channels)
     {
         if (skin >= 4) return null;
-        byte[] pixels = Indexed("Ghai.wa", 8 + skin, 48 * 48);
+        byte[] pixels = Indexed("GHAI.WA", 8 + skin, 48 * 48);
         byte[] palette = Indexed("DeDe.WA", 0, 768);
         int Sum(int i) => palette[3*i] + palette[3*i+1] + palette[3*i+2];
         int reference = Sum(22);

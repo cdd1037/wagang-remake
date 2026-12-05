@@ -17,7 +17,7 @@ internal sealed record EexScenario(int Number,byte[] Digest,EexSection[][] Scene
         Func<int,int,string,int?>? routine = null)
     {
         string file = FileName(number);
-        byte[] data = File.ReadAllBytes(Path.Combine(directory,file));
+        byte[] data = File.ReadAllBytes(OriginalFiles.Resolve(directory,file));
         byte[] digest = SHA256.HashData(data);
         if (cached != null && cached.Number == number && digest.AsSpan().SequenceEqual(cached.Digest)) return cached;
         using var reader = new BinaryReader(new MemoryStream(data,false));

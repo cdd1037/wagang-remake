@@ -24,7 +24,7 @@ internal sealed class BattleMap
 
     public static BattleMap Load(string directory, int number)
     {
-        byte[] terrain = StoredArchive.ReadEntry(Path.Combine(directory, "Yun.wa"), number, 2 + 85 * 85);
+        byte[] terrain = StoredArchive.ReadEntry(OriginalFiles.Resolve(directory, "Yun.wa"), number, 2 + 85 * 85);
         if (terrain.Length < 2 || terrain[0] % 3 != 0 || terrain[1] % 3 != 0)
             throw new InvalidDataException("Yun.wa 地图尺寸无效。");
         int columns = terrain[0] / 3;
@@ -32,12 +32,12 @@ internal sealed class BattleMap
         if (columns == 0 || rows == 0 || terrain.Length < 2 + columns * rows)
             throw new InvalidDataException("Yun.wa 地形数据不完整。");
 
-        byte[] palette = StoredArchive.ReadEntry(Path.Combine(directory, "Fei.WA"), number, 768);
+        byte[] palette = StoredArchive.ReadEntry(OriginalFiles.Resolve(directory, "Fei.WA"), number, 768);
         if (palette.Length != 768)
             throw new InvalidDataException("Fei.WA 色表应包含 256 项。");
 
         string name = $"HM{number:D2}.wa";
-        using var image = File.OpenRead(Path.Combine(directory, name));
+        using var image = File.OpenRead(OriginalFiles.Resolve(directory, name));
         int pixelCount = columns * rows * TileSize * TileSize;
         // The local HM00 ends two pixels early. Other HM files can have two trailing bytes.
         bool shortFirstMap = number == 0 && image.Length == pixelCount - 2;
@@ -59,7 +59,7 @@ internal sealed class BattleMap
 
     internal byte[] RenderPatch(string directory,int patch)
     {
-        using var file = File.OpenRead(Path.Combine(directory,"Nima.wa"));
+        using var file = File.OpenRead(OriginalFiles.Resolve(directory,"Nima.wa"));
         var indices = StoredArchive.ReadEntry(file,"Nima.wa",2*patch-8,9*TileSize*TileSize+2,true);
         if (indices.Length < 9*TileSize*TileSize) throw new InvalidDataException("战场地形图块不完整。");
         return RenderTiles(indices,3,3);

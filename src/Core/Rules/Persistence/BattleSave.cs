@@ -23,7 +23,7 @@ internal sealed partial class BattleSession
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         foreach (string name in new[] {"R_00.wagan",Wagang.Original.EexScenario.FileName(battleNumber),"data.wa","person.wa","Yun.wa"})
         {
-            using var file = File.OpenRead(Path.Combine(directory, name));
+            using var file = File.OpenRead(OriginalFiles.Resolve(directory, name));
             hash.AppendData(SHA256.HashData(file));
         }
         return hash.GetHashAndReset();

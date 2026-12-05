@@ -8,7 +8,7 @@ internal sealed class StoryGraphics(string directory)
 {
     private byte[] Entry(string name,int id,int limit,int offset = 0)
     {
-        using var file = File.OpenRead(Path.Combine(directory,name));
+        using var file = File.OpenRead(OriginalFiles.Resolve(directory,name));
         return StoredArchive.ReadEntry(file,name,id,limit,true,offset);
     }
 
