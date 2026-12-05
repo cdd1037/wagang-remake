@@ -1,4 +1,51 @@
 program	va	kind	name	comment	source
+wagan.wa	0x451dab	function	DisableBattleMapDitherMask	只把地图视图 +0x6D 写为 0xFF，使 0x45263A 的后续绘制不再叠加 0x96F 棋盘格。这里不重画。0x4D65AB 调用本函数后，0x4D65EA 才逐列刷新正常画面。	docs/presentation-and-campaign.md#踏破连营的麻痹收尾
+wagan.wa	0x45461c	function	ClearBattleHoverMarker	取地图视图 +0x54、+0x55 的旧指向格后将两者置 0xFF。按 +0x61 选择重绘旧格、3×3 或 5×5 区域，最后刷新地形信息栏。这里不改技名遮罩 +0x6D。	docs/presentation-and-campaign.md#踏破连营的麻痹收尾
+wagan.wa	0x4d4c28	comment		踏破连营已于 0x4D4C17 执行击打，再以掩码 0x02 查伍云召的麻痹。非零跳 0x4D4D53，略过落脚搜索、三项增益和 0x4D4D4E 的遮罩清除与逐列复画。地形或占位受阻则仍执行 0x4D4D4E。	docs/presentation-and-campaign.md#踏破连营的麻痹收尾
+wagan.wa	0x4d4daa	comment		踏破连营的共栈收尾。只清 0x55AC64 的贯穿攻击标志，再跳回 0x4D4D55，由原栈帧 LEAVE/RET。此处不清地图视图的棋盘格遮罩。	docs/presentation-and-campaign.md#踏破连营的麻痹收尾
+wagan.wa	0x4d3189	comment		含踏破连营在内的绝招分派共用收尾。以掩码 0x06 调 0x442718，处理路径技能后置移动和行动位。出手后麻痹分支仍到达此处。	docs/presentation-and-campaign.md#踏破连营的麻痹收尾
+wagan.wa	0x44e247	comment		战斗继续、计时到期且本轮未滚屏时，从输入循环发起全视区重绘。绘制会读取地图视图 +0x6D 并在未禁用时再次叠棋盘格。常规定时重绘与清除绝招压暗是两个操作。	docs/presentation-and-campaign.md#踏破连营的麻痹收尾
+wagan.wa	0x4d4d4e	comment		踏破连营推进并依次播放移动、防御、爆发上升后恢复全图。地形或占位阻挡也回到此处恢复。出手后若命中麻痹检查，0x4D4C28 跳过本处直接收尾。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x40652f	comment		普通连击第二击沿用同一主副槽表。抽屉枪若首击击破主目标，0x406181 仍可经 0x4D88DF 消费强制连击标志，计算并播放目标已为零兵力的第二击。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x43e6d0	comment		有演出标志的能力变化先居中，再比较能力旧值与写入值。回旋杀手锏即使主目标和贯穿目标的攻防均为零，仍按顺序请求四次居中；等值分支跳过 Xben。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4d7385	comment		鬼门刀在普通攻击演出返回后先以目标居中，有下降则播放移动 Xben 0x2F 并写移动阶段 0，再从 0x4D739D 附加怯力。移动原已为 0 时仍居中。后续从 0x4058D1 进入该目标的普通结果处理。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4d7909	comment		凤舞九天标志为 1 时依次调用逐列棋盘格压暗、0x5557A6 技名和逐列恢复，返回 0x43338B 后再开始普通攻击。隔离执行的 640、768 像素视口依次处理 13、16 列，字高取 48、64 像素。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x423b11	comment		战备先经通用入口播放 Xben29，这一段返回后才于 0x423B19 应用逐目标结果。发行 Xben29 为 14 帧，每帧 100 毫秒，请求 SE127。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4227e7	comment		战备的逐目标结果码 B8 分支。清除目标移动位 4、行动位 2 后，安排 Xben44 并重画，在 0x422D51 等八拍。隔离执行中成功以行动位 0 播 44，失败码 0 以原标志播 45。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x44a0f0	comment		天气等级已写回且显示天气不同，先停掉天气栏计时器 999。显示编号相同在 0x44A0DF 直接越过这一套转场。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x44a175	comment		冻结天气栏当前画面后播放 Xben[52+显示编号]。播放完成于 0x44A194 加载新天气 Xthree，0x44A1AC 以 500 毫秒重新启动 999 号计时器。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x43ea1d	comment		异常修改掩码带 0x80 时使用 Xben44。阵营阶段自然恢复逐项调用 0x45AA5C，执行此片时仍保留正在解除的一项。0x45ABE9 在返回后才清该位。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x41ce32	comment		手动兵力药先经 0x41C762 播举物和目标图标，再经 0x450984 显示兵力量条；回到此处才提交兵力。隔离执行使用馒头时量条仍读 HP 100，随后写为 170。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x41cf58	comment		手动策略值药先播放举物和目标图标，再显示策略值量条，随后在此处写回。隔离执行使用补气酒时量条仍读 MP 10，随后写为 40。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x41d036	comment		活血解毒膏用物效果类型 66。先由 0x41C762 播举物和 Xben44，返回后才在此处以掩码 0x12 清中毒和麻痹。隔离执行由 0x13 变为 0x01。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x459432	comment		剧本 0x55 的返场路径在初始化与找空格后，仍用调用参数中的原定坐标居中。S_03:0x7863 要求盛彦师回 (12,3)，该格也可被收秘藏的武将占据。重制取实际落格居中。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x454f10	function	ScrollBattleViewToRevealUnit	按槽位坐标从当前镜头起点逐轴滚动。参数零时只移到单位格进入视区，静默退场从 0x441778 以此模式调用。S_06 武魁与四名随从依次离场是发行实例。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4220da	comment		主 Xben 逐帧回调处理这个零结果时绘制目标站姿，绕开非零数值显示。炎雷主 Xben[0] 回调后，失败片仍由 0x4224A8 的逐目标收尾分支单独处理。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4228a6	comment		效果码 0x70 且本次伤害小于当前 HP 时，先以选择码 0x21 写中毒，再安排目标的 Xben[0x31] 与重画。零伤害也播放；伤害到达当前 HP 时跳过状态和该附片。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x422d51	comment		逐目标结果的八拍等待调用。受控执行中，零伤害的炎雷失败片或成功中毒片播放并重画后会等八拍；有实际伤害的毒烟目标继而走扣兵量条。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x45829b	comment		动作 6 的单挥结束，直接去共用后等待并保留最后攻击姿态。S_00:0x1E72 以正兵力苏烈调用，前后等待参数均为 1。重制在后等待前恢复了站姿。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x45889c	comment		动作 8 的两组踏步结束，直接去共用后等待并保留最后姿态。S_00:0x2169 以正兵力管毅调用，前后等待参数均为 1。重制在后等待前恢复了站姿。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4d9525	comment		锻造成功改变装备经验后，对路径上的受益者调用动作 1，前等待参数 0xFF、后等待参数零。通用动作入口先等八拍再显示姿势并请求 SE8。回到锻造后立刻请求 SE30，失败时两次表现均跳过。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4215d5	comment		按首目标位置调用一次 MCALL 播放。流动画返回后有 4 个 50 毫秒刻度的等待，再继续局部效果分派。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x42162f	comment		炼狱、海啸、龙挂、地裂的分支依次见 0x42162F、0x421635、0x42163B、0x421641。大动画后分别选择 Xben 1、3、5、7 在目标格上续播。大动画未打开时仍可进入局部效果派发。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4216bc	comment		装入续播的 Xben，再于 0x4216C4 取完整目标槽表。炼狱 Xben[1] 首帧请求 SE101，记录索引 2 的控制码 1 触发逐目标重画。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x421765	comment		策略结果重绘后的停留按 min(5+5×目标表条目数,20) 个 50 毫秒刻度。计数不查各项是否命中。隔离核实空表、1、2、3、5 项分别请求 250、500、750、1000、1000 毫秒。	docs/presentation-and-campaign.md#普通策略的逐目标反馈
+wagan.wa	0x4223b0	comment		主 Xben 重画目标时，已知数值等于零直接跳过数字。满兵力情况下医疗仍可走主特效，其后逐目标应用入口也跳过零量的回复量条。	docs/presentation-and-campaign.md#普通策略的逐目标反馈
+wagan.wa	0x4225b9	comment		逐目标防御上升结果 0xA1。调用 0x420CB2 写好防御阶段，再在 0x4229EA 装入该目标的 Xben 0x23。受控防御阶段为 3 时，装入附片时已写为 6。	docs/presentation-and-campaign.md#普通策略的逐目标反馈
+wagan.wa	0x4227c3	comment		棒喝和超脱的成功结果 0xBF，调用 0x420E25 清目标状态位 0x7E，再装入该目标的 Xben 0x2C。失败分支调用 Xben 0x2D 并保留状态。	docs/presentation-and-campaign.md#普通策略的逐目标反馈
+wagan.wa	0x457865	comment		剧本动作只检查找到人物槽且在场状态为 2，不读取 HP。S_30 左天成三次变身都由 HP 为零触发，并在恢复 HP 前调用动作 9。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4588a1	comment		剧本动作 9 分支，读取 ~zl1g.dat 并调用 SE08。交替显示两套姿势共六帧，每帧 8 个计时拍。S_30 参数 [1,1] 还让通用入口和清理前各等 8 拍。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4d8ffb	comment		横扫千军在角色转向后，经 0x4D900A 先执行动作 5，播放 SE8 和攻击姿势。再通过 0x4D901F 等头像对白返回，接着压暗地图并显示技名。之后逐敌击打、位移，恢复亮度后进入公共收尾。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4d32e8	comment		回马枪退步后用战场模态对白，返回才让敌人追来。回击后先恢复亮度，再表现敌方机动降低。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x433575	comment		盖马三锤多次抽中同一目标时，零兵力尚未退场也继续走普通击打演出，随后才提交该击伤害。重制对已倒下目标只补武器经验，不生成此击的可播放结果。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4d4fd1	comment		云袖、仙乐、神将、雄师的目标演出入口先读取首目标槽。有目标时无条件调用 0x45503F 将镜头居中，再回到 0x4D486D 播放目标特效。重制仅在首目标出屏时主动移镜头。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x421f04	function	RedrawXbenStrategyTargets	0x401E5C 在 Xben 特定记录标志下调用。遍历策略上下文 +0x0D 的目标槽，读 ~kvr.db 兵模帧；单位同时已移且已行动时压暗索引图，再按目标坐标交给 0x45137C 绘制。	game/wagan.wa
+wagan.wa	0x45137c	function	CompositeBattleUnitSprite	战场兵模共用合成。按部队动作、朝向和绘制标志组合索引色兵模与遮罩，再交 0x451913 裁剪绘制。副目标反应、移动、用道具、施策和返场都会调用。	game/wagan.wa
+wagan.wa	0x452898	function	MarkBattleHighlightPatternCells	以地图视区对象 +0x1B86 为中心，按模式选格形状，逐格通过 0x453840 写标记；越界格由该助手跳过。由目标预览等路径经 0x4539DC 调用，负责绘制准备。	game/wagan.wa
+wagan.wa	0x4539dc	function	PrepareBattleHighlightOverlay	记录高亮显示模式和中心格，清零 0x4AF4A8 所指的 0x640 字节格掩码。模式 FF 只清除，否则调用 0x452898 按形状参数标记格子。	game/wagan.wa
+wagan.wa	0x43419f	function	PlayEmbeddedTerrainTutorial	硬编码人物 0x9D 的地形讲解，包括转向、提示、镜头格和 0x45576D 地形弹窗。当前工程没有函数入口引用，本地 PE 未找到相对调用或地址常量；发行版可达性未确认。	analysis/ghidra/Coverage.md
+wagan.wa	0x4141b6	comment		格子中心通过可见区检查后分派 0x6B。编号 109 交 0x421879 播放已经预装的 MCALL，其他不小于 100 的编号经 0x4217FF 取余后只预装。S_41、S_44 血手飞钹的受测分支只发 104；S_45 妖风1 的 105、109 分别请求预装与播放。	docs/presentation-and-campaign.md#玄女神刀与血手飞钹
+wagan.wa	0x4335eb	comment		剧本提示正文以竖线开头时调用 0x4D64EA 压暗，跳过竖线传技名至 0x4D6366，之后 0x4D6576 恢复亮度。发行 S_41 的玄女神刀和血手飞钹各自经实测进入这一序列。	docs/presentation-and-campaign.md#玄女神刀与血手飞钹
 wagan.wa	0x401000	function	BindMemoryAnimationData	将内存中的动画 20 字节头复制到对象，并依序为记录、像素图、透明度图和调色板建立指针表。+0x294 是已绑定的字节数，非零时拒绝再次绑定。头第 3 字节是调色板块数，每块 0x300 字节。本地 58 个 Xben 条目该字节均为零。	wagang-godot/docs/gfx.md#71-koeianim-animation-format-mcall00-08wa-raw-files-xbenwa-ls12-entries
 wagan.wa	0x401386	function	AllocateXbenTrackedBuffer	最多跟踪 0x75 个堆缓冲。调用 0x480FF0 暂时清除分配失败处理器，分配后恢复。仅分配成功才在 +0x319 增加计数并返回指针，指针数组位于 +0xDFC。	wagang-godot/docs/mod_patches.md#b1--attack-sequence-and-damage-0x4010000x406fff
 wagan.wa	0x401425	function	FreeXbenTrackedBuffer	只释放跟踪表中匹配的非空指针。计数减一，并将原末项移入移除位置，清零原末项。成功返回 1。	wagang-godot/docs/mod_patches.md#b1--attack-sequence-and-damage-0x4010000x406fff
@@ -24,12 +71,16 @@ wagan.wa	0x4036a0	function	ExchangeAnimationStreamState	把传入的双字作为
 wagan.wa	0x403b8f	function	LoadDirectionalAttackFrames	取得单位图集号和朝向，从攻击档读取一组四张 64×64 帧。向右的动作由向左素材镜像得到。	wagang-godot/docs/gfx.md
 wagan.wa	0x403ce1	comment		向右攻击时，将向左动作的四帧作为 64×256 图像逐行镜像。	wagang-godot/docs/gfx.md
 wagan.wa	0x403d75	label	AttackSpriteFrameJumpTable	0x403B8F 攻击图像载入器的四项 DWORD 跳表，分派指令 0x403C73 以前已将朝向限制在 0–3。表项依次指向 0x403C7A、0x403CB3、0x403D21、0x403CEB，分别从缓冲区 0xA900、0xE900（镜像）、0x6900、0xE900（原向）装入攻击帧。该地址在 0x403D74 的 RET 后，是指针表首项而不是函数头；Godot gfx_units.py 提取时镜像左向帧产生右向帧。	wagang-godot/docs/gfx.md
+wagan.wa	0x403ea0	comment		仅 HP 损失决定是否用格挡帧，纯 MP 损失也走这里。上、右、下、左四向的绘制偏移分别为 (0,+8)、(-8,0)、(0,-8)、(+8,0)。从 ~kvr.db 读取 48×48 帧，上取 1，下取 0，左右用帧 2 并为右向镜像。	docs/presentation-and-campaign.md#地图物攻的格挡动作
 wagan.wa	0x403f56	comment		为向右的防御姿势镜像 48×48 的向左帧。	wagang-godot/docs/gfx.md
-wagan.wa	0x404186	function	AnimateSecondaryStrikeTargets	从目标编号表第 1 项开始遍历，遇 0xFF 结束，再把 ctx+1 恢复为首目标。由动作 7、8 传入当前步号。仅步号 16、21 分别执行追加受击和收尾绘制，每个追加目标有独立等待；尽命三锤表的动作 7 在步号 17，不会进入步号 16 分支。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x404186	function	AnimateSecondaryStrikeTargets	从目标编号表第 1 项开始遍历，遇 0xFF 结束，再把 ctx+1 恢复为首目标。由动作 7、8 传入当前步号。仅步号 16、21 分别执行追加受击和收尾绘制，每个追加目标有独立等待。尽命三锤的动作 7 在步号 17，隔离执行中跳过副目标受击数字与音效。	docs/presentation-and-campaign.md#物攻动作表与主副目标反馈
+wagan.wa	0x404382	comment		副目标兵力仍为正且 HP 损失为零时另查 MP 损失。有 MP 损失时先调用 0x44FAF1 绘制该数值，再请求 SE35 或 SE36。两项均为零时只请求 SE30 或 SE31。兵力为零在 0x4042BA 已分流。	docs/presentation-and-campaign.md#物攻动作表与主副目标反馈
 wagan.wa	0x4044e9	function	AnimateBattleMapStrike	战场普通攻击共 23 步。步号 0～21 查步表，22 只等待。攻击者的格子左上角按每格 48 像素、战场顶部 +56 计算；0x4054A8 绘制 64×64 攻击帧时 X、Y 各减 8，使其与格子中心对齐。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x404620	comment		0x4044E9 的攻击演出步循环回边。递增 [EBP−0x1010] 后分派步骤 0–21；步骤 22 只推进一帧，0x4056FD 用原栈帧退栈。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x40465d	comment		按补丁的步序选择动作分支，再跳至对应绘制代码。这使演出可以切换攻击帧、音效和受击反应。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x4048df	comment		动作 10 请求 SE(37−兵种值)，播放参数为 1。0x4400A2 返回原表字节或越界默认值 0。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x404e59	comment		动作 4 对仍有兵力的主目标同时检查 HP 和 MP 损失，任一非零都走受击亮化与 SE35 或 SE36。两项均为零改用 SE30 或 SE31。此前若发现主目标兵力已为零，走 0x404E48 请求 SE7。	docs/presentation-and-campaign.md#物攻动作表与主副目标反馈
+wagan.wa	0x4052e0	comment		主目标动作 6 读取相同受击帧，绘制回到单位格中心。动作 4、5 使用上下文中的像素偏移，动作 7 也在格中心绘制，动作 8 重画站姿。普通步表中四处分别在 12/13、14、16、21 步出现。	docs/presentation-and-campaign.md#地图物攻的格挡动作
 wagan.wa	0x4054c8	comment		动作 7 在主目标格显示一个数值。ctx+0x84 非零优先显示 HP 量并按致命标志选色；否则仅当 +0x254 非零时显示 MP 量。两次调用 0x44FAF1 的分支互斥，随后仍处理追加目标。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x4056e7	comment		每一步的公共收尾：以 1 个 50 毫秒计时单位设共享截止点再等待。步号 22 及动作号 9 都直接到这里；各绘制分支内部可另行等待。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x405702	label	BattleStrikeAnimationCases	战场普通攻击动画各动作分支的地址表，用与步序关联的动作号索引。	wagang-godot/docs/engine_notes.md
@@ -86,6 +137,8 @@ wagan.wa	0x4217be	label	StrategyHandlerCaseIndices	0x421622 所读的 65 字节�
 wagan.wa	0x4217ff	function	OpenMcallStrategyAnimation	取传入编号低八位，再对 100 取余，格式化 MCALL%02u.WA；用缓冲上限 0x44C00 调用全局播放器的 0x402F7F。	wagang-godot/docs/gfx.md
 wagan.wa	0x421879	function	PlayOpenedMcallAtScreenPoint	将调用者提供的屏幕像素坐标交给全局 MCALL 播放器 0x492788，播放返回后再等待 4 个计时单位。	wagang-godot/docs/gfx.md
 wagan.wa	0x4218d6	function	PresentBattleStrategyCast	显示施法者动作和策略名。通常按首目标移动视点并使施法者转向首目标；玄武、白虎固定向下，结果码高两位均置位时跳过首目标滚屏。	wagang-godot/docs/gfx.md
+wagan.wa	0x4219f7	comment		普通策略在 SE08 后先按首目标居中，随后在 0x421A3D 改转向、0x421C11 合成施法姿势。首效果码高两位均为 1 时跳过居中，仍执行转向与后续技名演出。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x421c5b	comment		SE39 与技名弹层处于同一等待窗。补等用从 SE39 前基准起算的剩余时间，隔离执行给定已过 3 个计时单位时再等 17 个。	docs/presentation-and-campaign.md#战斗与角色技能演出
 wagan.wa	0x421ce5	function	PlayEightFormationsResultEffects	八阵按表 0x486708 的顺序分八批绘制。每批扫描至目标列表遇到 0xFF，只把本次结果码相符且屏幕坐标通过校验的目标加入播放。	wagang-godot/docs/gfx.md
 wagan.wa	0x4251e1	function	InitBattleStrategyPresentationContext	保存策略号与施法者槽位，装入经补丁修正的射程与影响范围，目标槽列表初始化为 0xFF，伤害、结果与经验字段清零。	wagang-godot/docs/gfx.md
 wagan.wa	0x425af0	function	HasAllBattleActionFlags	仅当单位 +0x0D 字节包含参数低字节全部置位时返回 1。策略特效绘制在 0x4221BD、0x4221E9 分别测试掩码 2、4。	wagang-godot/docs/gfx.md
@@ -141,14 +194,15 @@ wagan.wa	0x44a2fc	function	DrawWeatherPanelFrame	面板启用时在表面 4 绘�
 wagan.wa	0x44c1cb	function	LoadBattleTerrainGrid	取战场对象首字节为 Yun.wa 条目号，头两字节分别除以 3 得到宽高。参数为 0 才写入 0x4B422C 并从头后两字节复制宽×高个地形编号；非零也返回宽高，供预览使用。	wagang-godot/docs/gfx.md
 wagan.wa	0x44c262	comment		仅参数为 0 时在这里按 16 位一次写入宽、高，低字节位于 0x4B422C，高字节位于 0x4B422D。	wagang-godot/docs/gfx.md
 wagan.wa	0x44c2cd	comment		从 0x4561DE 跳入，共享调用者栈帧。保存补丁号低字节，再从剧本可写字段 0x44C2DE 取地形字节入 BL，跳回 0x4561E3。	wagang-godot/docs/rules.md
-wagan.wa	0x44c2de	label	ScriptTerrainForOverlayPatch	脚本通过 PT 写入，0x44C2D3 取低字节；补丁 1、2 用它替换第三个地形参数。首战 S_00@0x3C25 写 EV[8]，紧接着在 (6,16) 施加补丁 2。	wagang-godot/docs/rules.md
+wagan.wa	0x44c2de	label	ScriptTerrainForOverlayPatch	脚本通过 PT 写入，0x44C2D3 取低字节；补丁 1、2 用它替换第三个地形参数。S_00.wagan:0x3C25 写 EV[8] 后标记 (6,16)；S_13.wagan:0xD541 写 (16,12) 读得的原地形，0xD55B 应用天眼开标记。	docs/reward-events.md#天眼开显秘改写原地形
 wagan.wa	0x44c2e3	function	RequestBattleMapImage	取对象首字节作为地图号，以十位、个位替换 HM00.WA 的两个数字，取得底图缓冲并向后台读取器提交文件名及目的地。	wagang-godot/docs/gfx.md
 wagan.wa	0x44d13c	comment		开战时取战场对象首字节作为地图号，以种类 1 请求对应的 Fei 调色板。	wagang-godot/docs/gfx.md
 wagan.wa	0x44faf1	function	DrawBattleUnitAmount	按单位所在地图格减相机偏移定位数值。数量为零或格子起点在视区外即返回；否则加战场顶部 56 像素偏移，用两项传入颜色和 %u 绘制数量。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x451cea	function	BuildBattleMapDitherMask	保存传入色号到地图对象 +0x6D，以 48×48 像素生成棋盘格遮罩，一半索引为零，另一半使用传入色号（传零时改用 0x1F）。招式提示经 0x4D652C 请求色号 0x2D；Godot 在相应提示中使用半透明黑色层。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x456140	function	ApplyBattleTerrainPatch	按顺序查找原地形为 0xFF 的空槽或坐标已匹配的槽，以先遇到者为准。250 项都不匹配即退出。记录并修改逻辑地形与地图画面，具体地形按补丁编号选择。	wagang-godot/docs/gfx.md
 wagan.wa	0x45618e	comment		至多扫描 250 项。先遇到旧地形为 0xFF 即选该项，否则检查 X、Y 是否匹配；满表又无同坐标时，在写地形或发出演出前返回。重制追加到动态数组。	wagang-godot/docs/rules.md
-wagan.wa	0x4561e3	comment		从 0x44C2CD 回到 0x456140 的原栈帧。补丁 0 强制地形 0x1A（火），1、2 使用 BL，其余保留传入地形。重制 _change_terrain 对所有补丁都使用传入值。	wagang-godot/docs/rules.md
+wagan.wa	0x4561e3	comment		从 0x44C2CD 回到 0x456140 的原栈帧。补丁 0 强制地形 0x1A（火），1、2 使用 BL，其余保留传入地形。S_13.wagan 据此保留被天眼开标记格的原地形；重制直接使用指令传入的零。	docs/reward-events.md#天眼开显秘改写原地形
+wagan.wa	0x4564cc	comment		向地图缓冲的 0x1F40+y×宽+x 叠加层写入补丁号。S_13.wagan 的显秘使用补丁 2，逻辑地形低字节已按脚本缓冲写回，叠加标记只影响显示。	docs/reward-events.md#天眼开显秘改写原地形
 wagan.wa	0x456270	comment		末参数低字节为 1 就跳过补丁编号写入，保留槽内先前值。地形与新旧地形记录仍更新；补丁小于 4 仍绘制标记，较大补丁在 0x45666B 跳过格图复制。	wagang-godot/docs/rules.md
 wagan.wa	0x4567c1	function	RevertFirstMatchingTerrainPatch	按槽号扫描 250 项，匹配 X、Y 和补丁号；从首个匹配槽恢复记录的旧地形，清除相应标记或刷新局部地图，然后将五个字段全部填回 0xFF。	wagang-godot/docs/rules.md
 wagan.wa	0x456de6	function	ReplayRecordedBattleTerrainPatches	顺序遍历 250 个记录槽，对参与重绘的槽以记录的补丁号画标记或 Nima 格图；补丁号 0xFF 跳过画图。0x4570D7 从记录 +2 恢复逻辑地形。	wagang-godot/docs/rules.md
@@ -218,5 +272,9 @@ wagan.wa	0x4d7d7c	function	WriteBattleTerrainCellByte	对地图缓冲 +0x640 加
 wagan.wa	0x4d7dc5	function	SetTerrainThenRevertMatchingPatch	scroll 非零时先将给定地形写入格子，随后总是调用 0x4567C1 查找并撤销首个匹配记录。未找到时前置写入仍保留。	wagang-godot/docs/rules.md
 wagan.wa	0x4d9d80	comment		头像绘制续段，从已选句柄地址取位图，向 BeginPaint 返回的 DC 在 (0,0) 绘制 120×120，然后回 0x47F086 完成绘制消息。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4dd000	function	PrepareMovieFilename	按 0x555060 + 8×编号取文件名，用 CreateFileA 以写权限打开已有文件，然后请求写入一个字节 0x30 并关闭句柄。没有检查原字节或写入结果；始终返回名称指针。	wagang-godot/docs/gfx.md
-wagan.wa	0x4e0a00	comment		仅由 0x41F60C 的输入分支跳入。编号小于 4 时将调用方局部请求值置 1，较大编号直接跳回，不写该值。0x41F603 在无输入时将其清零；首次轮询即有输入时，此栈槽此前没有显式初始化。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4e0a00	comment		仅由 0x41F60C 的输入分支跳入。编号小于 4 时将请求槽置 1，较大编号沿用该槽。前置立即重画曾用同一栈位压入 HWND，也可能以 RGBQUAD 第 252 项覆写。0x41F603 在首个无输入轮将请求清零。隔离执行确认首轮有输入、旧值非零、影片允许跳过时，编号 4 也能退出。	docs/presentation-and-campaign.md#原版影片跳过
+wagan.wa	0x41f613	comment		影片循环先读跳过请求，再检查调用方允许跳过参数。编号 1 即使已有请求也忽略。较大编号的请求槽为零时继续播放，首轮非零可直接到 0x41F625 结束。	docs/presentation-and-campaign.md#原版影片跳过
+wagan.wa	0x47c9d1	comment		立即提交的 RGBQUAD 构建循环。剧本影片前置绘制走这一层时，第 252 个四字节项与随后播放循环的请求槽同址，可覆盖 0x4D41C2 先前压入的 HWND。	docs/presentation-and-campaign.md#原版影片跳过
+wagan.wa	0x42c600	function	DrainPresentationClickActions	重复轮询左右键动作。每次有已受理动作则泵一条窗口消息，再轮询。第一次没有动作时退出。剧本影片外层在刚进入时调用。	docs/presentation-and-campaign.md#原版影片跳过
+wagan.wa	0x42c615	function	WaitForFreshPresentationClick	先清现有点击，再逐条泵消息等待下一次左键或右键动作。结束前再次清积压动作，保留本次轮询的类别返回值。	docs/presentation-and-campaign.md#原版影片跳过
 wagan.wa	0x555060	label	MovieFilenameSlots	128 个文件名，每项 8 字节。编号 0～3 为 LOG.avi、OPE.avi、END.wmv、PRE.wmv，4～43 为 001～040.wmv，44～127 为 041～124.avi。文件名表与本地实际提供的影片数量不同。	wagang-godot/docs/gfx.md

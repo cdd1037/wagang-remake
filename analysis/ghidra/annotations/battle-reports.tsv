@@ -1,4 +1,10 @@
 program	va	kind	name	comment	source
+wagan.wa	0x416a05	comment		战果的酬金为队伍均级低字节乘 100，加剧本基础酬金与固定 700。	game/wagan.wa
+wagan.wa	0x416b1c	comment		战果演出返回后才真正入账。先加酬金并执行金钱上限，再取人物 0 的等级处理各物品。	game/wagan.wa
+wagan.wa	0x416b49	comment		按原槽位次序处理三项奖励。空项 0xFF 只跳过本项，后面的奖励照常处理。	game/wagan.wa
+wagan.wa	0x416b99	comment		只有武器或护具且未指定等级时才自动计算。宝物等级是人物 0 等级整除七再加一，最高十级。	game/wagan.wa
+wagan.wa	0x416bfb	comment		普通武具在人物 0 达到 48 级时自动三级。此前使用 (人物等级 mod 18) 整除六再加一。	game/wagan.wa
+wagan.wa	0x416c30	comment		逐项通过 0x45991B 入库，关闭展示人物和领取提示。满仓处理仍按每件物品进行。	game/wagan.wa
 wagan.wa	0x405a71	comment		0x405889 的目标变化框参数续段。0x4D5681 已压入一项并把目标下标置于 EAX；此处取上下文 +0x430、+0x254、+0x84 的对应项，最后 0x405AB8 调 0x450984。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x44049e	function	ShowHoveredUnitSummary	普通悬停入口。以模式 0、来源槽和动作号均为 0xFF 调 0x4404BD。选人时进入此入口，选目标时越界或阵营不符的在场单位也回到简报。	analysis/ghidra/UI.md
 wagan.wa	0x4404bd	function	BuildBattleActionForecast	按攻击、敌方策略、友方策略或物品计算预测；攻击预览使用纸面伤害，实际出手时才进行命中判定。 模式 0 为普通部队简报，1 为物攻，2/3 为敌方/友方策略，4 为道具。0x44FC4B 定位。顶行姓名 (+8,+4)、兵种与等级 (+80,+4)，HP/MP 图标在 (+16,+24/48)。	wagang-godot/docs/rules.md
@@ -19,6 +25,10 @@ wagan.wa	0x44a1d4	function	GetDisplayedBattleWeather	用战场对象 +0x11 的�
 wagan.wa	0x44a1f9	function	FindLevelForWeatherStrategy	晴、阴从等级 0 起找第一个匹配项，无匹配返回 6；雨类从 5 向 0 找第一个雨、暴雨或雪，无匹配返回 0。本地五行天气表均含晴、阴和至少一种降水。	wagang-godot/docs/rules.md
 wagan.wa	0x44a3f6	function	EnableBattleWeatherFrames	置战场对象 +0x14 为 1、帧索引 +0x18 为 0，并隐藏句柄 0x4B5FDC 指向的窗口。	wagang-godot/docs/rules.md
 wagan.wa	0x44a421	function	DisableBattleWeatherFrames	清零战场对象 +0x14；绘制入口 0x44A2FC 在此标志为 0 时跳过画帧与帧号递增。	wagang-godot/docs/rules.md
+wagan.wa	0x44d54e	comment		新战场把剧本暂存的 0x496E21 复制到运行态 +0x11 气候行，随后 0x44D55D 把 0x496E22 复制到 +4 天气等级。0x56 和 0x57 各自可直接写运行态的这两个字段。	analysis/ghidra/EEX.md
+wagan.wa	0x496e21	label	InitialBattleClimate	剧本 0x45 的第九个参数存于此处，0xFFFF 归为 0。0x44D548 读回后用于初始化天气表行。	analysis/ghidra/EEX.md
+wagan.wa	0x496e22	label	InitialBattleWeatherLevel	剧本 0x45 的第十个参数存于此处，0xFFFF 归为 1。0x44D557 读回后用于初始化当前天气等级。	analysis/ghidra/EEX.md
+wagan.wa	0x4b3d19	label	CurrentBattleClimate	战场对象 0x4B3D08 的 +0x11。0x56 经 0x418D40 写此字段，显示天气和天气策略均以它为气候表行，再用 +4 的天气等级取列。	analysis/ghidra/EEX.md
 wagan.wa	0x44a436	function	DrawMinimapUnitMarkers	遍历 115 槽，只绘制状态 2。阵营 0/1/其余的色号为 0x2A/0xAD/0xAC。仅阵营 0 且单位 +0x0D 同时含 0x02 和 0x04 两个标志时，再用 0x2E 绘制中心。	wagang-godot/game/src/battle/minimap.gd
 wagan.wa	0x44a6db	function	DrawMinimapViewportFrame	将战场当前可见范围换算为缩小图上的视野框，每格 6 像素。	wagang-godot/game/src/battle/minimap.gd
 wagan.wa	0x44a842	function	SetBattleMinimapFrameRect	把四个端点复制到战场对象 +0x50C..+0x518，左上、右下均按缩小图像素计。拖动成功释放时采用预览框。	wagang-godot/docs/rules.md
@@ -53,6 +63,7 @@ wagan.wa	0x455db9	function	SetBattleViewHorizontalPixelOffset	将参数原值写
 wagan.wa	0x455de0	function	SetBattleViewVerticalPixelOffset	将参数原值写入战场视图 +8。缩小图拖动释放时传入由预览框上端换算出的地图像素。	wagang-godot/docs/rules.md
 wagan.wa	0x455ffd	function	SetBattleSceneExitState	仅战斗模式将传入状态低字节写入 0x4B3D08+1 并返回 1，非战斗返回 -1。S_00.wagan 0xC812 的指令 0x49 置 2，紧邻 0xC814 的指令 0x0E 置 3，后者走失败/Game Over 路径。Godot 各用独立脚本处理器。	wagang-godot/docs/eex.md
 wagan.wa	0x45a0ce	function	FlashBattleGoalArea	四个坐标分别限在地图内，反向矩形直接返回。每轴含 1～3 格取起点，含 4 格以上取向上取整的中点。镜头定位后按视区坐标重绘，0x28 整格交错点阵亮十拍、清除十拍，共三次。	wagang-godot/docs/rules.md
+wagan.wa	0x45a215	comment		Y 起点大于终点时在镜头与闪区绘制前返回。S_44 第六回合血手飞钹 0x13675 传 (14,16)–(22,14) 走此路，随后五条 0x4D 也在区域遍历前退出。S_41 正序范围对照确实请求居中。	docs/presentation-and-campaign.md#玄女神刀与血手飞钹
 wagan.wa	0x4603c1	function	BattleMinimapWindowProc	SmallMap 窗口过程，分派窗口关闭、绘制及鼠标等消息。	wagang-godot/game/src/battle/minimap.gd
 wagan.wa	0x460cb1	function	BeginMinimapFrameDrag	按下左键先重建矩形并存下客户区坐标，仅在原视野框闭区间内才 SetCapture、记下抓取点并置拖动标志。	wagang-godot/docs/rules.md
 wagan.wa	0x460d59	function	ResetMinimapFrameDrag	将指针位置和抓取点归零，由战场视野框重建原始矩形与预览矩形，计算缩小图边界和视野框跨距，并清除拖动标志。	wagang-godot/docs/rules.md

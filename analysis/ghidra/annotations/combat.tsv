@@ -1,6 +1,9 @@
 program	va	kind	name	comment	source
+wagan.wa	0x405b7d	comment		单击逐目标写入 HP 和 MP 后就结算该目标的护具经验。跨门槛时 0x408395 和 0x409620 当场写回等级，先于贯石、笼屉及本击之后的连击判定。重制在整组击打算完后才发这笔经验。	docs/battle-rules.md#首击后的护具升级
 wagan.wa	0x405744	function	PresentPhysicalStrike	将首目标槽（上下文 +0x10）复制到当前目标 +1，准备出手演出。上下文 +0x604 非零时通过 0x40582C 判断致命台词；台词处理后于 0x405880 调用攻击动画。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x40582c	comment		致命出手时以 25 为参数跳到 0x4D3481。普通攻击按抽签结果决定是否发言，绝招按攻击者人物号决定。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x40582c	comment		致命时用常规战斗随机数投 25% 语音机会，随后才进入物理演出。绝招也消耗此抽数，只是跳过对抽样结果的使用。重制用独立随机源播放台词，后续异常与连击抽样可能错位。	docs/battle-rules.md#致命台词与后续抽数
+wagan.wa	0x40c096	comment		没有专属致命台词的人物，用 0x47FB13 在同一常规战斗随机数序列抽 0 至 2 的通用台词。随后才回击打演出，并继续计入伤害和附加效果。	docs/battle-rules.md#致命台词与后续抽数
+wagan.wa	0x40644b	comment		普通反击直接以掩码 8 排除混乱。此前 0x406424 已取得单位的有效射程，怯力使它变为 11；随后 0x40649A 扫描该空射程，返回 0xFF，无法选中原攻击者。隔离执行确认怯力分支无反击调用。	docs/battle-rules.md#怯力反击与血战续轮
 wagan.wa	0x405889	function	ApplyPhysicalStrikeEffects	逐目标处理附带效果，由 0x405AB8 显示数值变化，然后依次写 HP、MP 和防具经验。正伤害且目标 HP 归零时写 EV[10]=1；存活时从 0x405BB0 跳到 0x4D681C，处理贯石与自动使用馒头。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4058ab	comment		0x405889 的共栈循环递增处。下标以字节递增，0x4058C1 从战斗对象 +0x10 连续取目标槽并以 FF 终止；0x4058E3 将本项槽写回 +1。普通附加状态要求本项 HP 或 MP 伤害非零，然后 0x4D724C 检查当前目标的化解攻击效果 57。0x4D568D 张善相的条件中毒仍可由旁路到达。Godot strikes 按同顺序遍历、也将该人物特例放在普通命中状态判断外。	wagang-godot/docs/rules.md
 wagan.wa	0x40591a	comment		0x405889 的共栈效果 35 检查。0x4D724C 确认目标没有效果 57 后，0x4D725C 压入 0x23，当前块取攻击方人物指针，转入 0x4D62C1 查询装备效果并抽 60%。未装备或抽签失败都走 0x40593E。data.wa 的折铁挝金刀 33 特效字节为 35，R_31.wagan:0x06D061 可获；Godot _on_hit_effects 同样只在装备有效时投 60%。	wagang-godot/docs/rules.md
@@ -9,7 +12,7 @@ wagan.wa	0x405a46	comment		0x409174 预压效果 0x26 后回到这里。攻击�
 wagan.wa	0x405ab8	comment		调用 0x450984 显示受击目标的变化框。随后 0x405AFD 写 HP、0x405B3F 写 MP、0x405B7D 增加防具经验。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x405ae4	comment		跳到 0x4D7E61 取上下文 +0x84 的本目标伤害；仅索引 0 加入吸血累计值 [0x4ABFB2]，随后返回 0x405AE9 扣血。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x405ae9	comment		0x405889 的扣血续段。0x405AD3 先取现有 HP，0x4D7E61 准备本目标伤害；返回此处作 EAX−EDX，并在 0x405AFD 用 0x43F6CD 写回。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x405bb0	comment		伤害大于零且结算后 HP 非零时跳到 0x4D681C。处理谢映登贯石后，按 HP 加 100 是否不超过 MaxHP 决定进入自动馒头分支。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x405bb0	comment		在正伤害且受击后仍有兵力时转入贯石、笼屉。贯石额外扣除的 MP 不在早先 0x405AB8 的受击量条参数里，伤害提交后才静默写回。之后按缺血至少 100 检查自动馒头。	docs/presentation-and-campaign.md#战斗与角色技能演出
 wagan.wa	0x405bc1	comment		当前击打栈帧中的自动馒头分支。检查目标装备效果 62；我方颜色需物品 87 库存正数，调用 0x41DC43 消耗一个。其余颜色传免费标志 1。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x405c6c	function	FinalizePhysicalAttack	结算攻击方的物理攻击结果。常规攻击在挥击循环之后、反击检查之前从 0x40654E 调用。处理吸血、显示变化框、写 HP、结算人物经验和武器经验，最后清 [0x4ABFB2] 和旧移动计数。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x405c7a	comment		0x4D7E5C 跳回攻击收尾栈帧，先调用 0x450984 显示攻击方变化框。0x405C98 按需写 HP，0x405CBA 结算人物经验，0x405CCD 增加武器经验。	wagang-godot/docs/mod_patches.md
@@ -19,6 +22,7 @@ wagan.wa	0x405d0a	comment		连击率取防守方组阵反应。用攻击上下�
 wagan.wa	0x405d69	function	GetCriticalStrikeChance	上游释义：以双方士气计算致命概率，通常低于对方时为 1，同等士气为 2，达到三倍时为 100；效果 41 可令其必定触发。 本地已核到的范围：可直接定位到0x405D78 的 CALL 0x43f67f，随后是0x405D93 的 JMP 0x4d1d30。	wagang-godot/docs/rules.md
 wagan.wa	0x405d9b	comment		0x405D69 暴击率函数的共栈回接点。已取双方胆魄并经过并蒂计数、轩辕神枪标志消费和 EV[3210] 写入；这里检查攻击方会心攻击（效果 41），随后 0x4DC7FD 优先返回 100，再判断并蒂条件，否则回 0x405DB0 的胆魄分段。data.wa 十三节钢鞭 75 即效果 41，R_44.wagan:0x004A37 可获。即使会心效果保证 100，也会先执行前述记录。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x405e03	function	RollPhysicalStrikeTargets	上游释义：逐目标计算一次挥击的伤害。主目标抽一次致命，次要目标沿用该结果；各目标分别判断命中。 本地已核到的范围：从该入口的控制流可追到0x407BB3、0x43BC4B、0x407A09。	wagang-godot/docs/rules.md
+wagan.wa	0x405e52	comment		目标表以 0xFF 终止。普通连击的 0x40652F 复用 0x4064FE 建表结果，首击倒下且仍在场的副目标也会走次击，伤害封零后仍通过 0x406160 计算护具经验，再经 0x405B7D 写入。	docs/battle-rules.md#贯穿连击与零兵力副目标的护具经验
 wagan.wa	0x405e3d	comment		0x405E03 的逐目标计算循环回边。仅在下一轮递增目标下标低字节；首轮从 0x405E3B 跳过递增，遇 +0x10 数组的 FF 时走本函数尾声。	wagang-godot/docs/rules.md
 wagan.wa	0x405e78	comment		每个物理目标先以反击全局 0x492E04 生成 mode 0 或 1。主目标直接计算伤害。次目标仅在指定面积码下加 2；普通线形面积码 10 保留初始模式，反击时仍按反击倍率计算。	wagang-godot/docs/rules.md
 wagan.wa	0x405ea5	comment		0x405E03 的共栈 mode 汇合点之一。普通次目标分支选中折半时执行两次 INC，未折半直接 0x405EA7，宇文成都分支也可自己加 2 后直达该出口。0x405EB4 以 real=1 调伤害计算并记录至 +0x84+4×目标序号；只有首项且目标 HP>0 进入暴击概率链，其余 0x433418 读取已记暴击标志。Godot strikes 用相同的 mode 和主目标暴击共享条件。	wagang-godot/docs/rules.md
@@ -35,6 +39,7 @@ wagan.wa	0x406431	comment		将原攻击者的单位槽写入射程检查所用�
 wagan.wa	0x4064b9	comment		反击资格检查通过后自增 [0x492E04]，按目标→原攻击者的顺序更新朝向，经 0x4D7A11 返回 0x4064DC，交换两槽递归调用 0x4064F1。上层的攻方收尾已完成。	wagang-godot/docs/rules.md
 wagan.wa	0x4064f1	function	ResolvePhysicalAttack	组织一次普通攻击的目标准备、挥击结算、可选第二击和反击。 0x4061FC 准备目标列表，击打流程调用 0x405E03 和 0x433373，最后进入 0x40639A 检查反击。	wagang-godot/docs/rules.md
 wagan.wa	0x406527	comment		普通攻击每击先清伤害文字标志，再在 0x405E03 重算目标数组的击打结果，随后调 0x433373 实际演出和写回。CL=0 是提前结束，CL 非零时 EAX 决定是否递增 +0x608 再击；上界为两击。	wagang-godot/docs/rules.md
+wagan.wa	0x406543	comment		这里直接按连击判定值回到下一击，未加入主目标存活条件。发行效果 84 在主动轮和反击轮均可使归零主目标继续留在第二击目标表，第二击仍伤害存活的贯穿目标并结算护具经验。普通反击随后另查主目标 HP。	docs/battle-rules.md#首击击倒主目标后仍可连击
 wagan.wa	0x40654b	comment		常规逐击循环退出后，先调用 0x405C6C 处理攻方吸血及经验，再调用 0x40639A 检查原首目标反击。第二击在反击之前。0x433373 的盖马三锤替代分支返回 CL=0，直接退出此层，绕过这两个调用。	wagang-godot/docs/rules.md
 wagan.wa	0x406630	function	GetBattleEnemyCommanderPersonId	零扩展读取战场对象 +0x3D06 的人物号。对象 0x492F90 的该字段为 0x496C96。狂澜在 0x43BA31 调用后与目标人物号比较；0x4038D0、0x421093 和 0x438BCE 也读取同一字段。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x407600	comment		0x40619D 跳入第二击判定栈帧。当 [0x55AC54]=2 且 ctx+0x608 的有符号挥击字节小于 1，直接令本段连击成功并走 0x4061E8 清致命标志。其余情况虽比较反击深度，仍无条件跳到 0x4061AF 继续常规判定。	wagang-godot/docs/mod_patches.md
@@ -70,6 +75,7 @@ wagan.wa	0x4224c8	comment		整轮演出结束后调用 0x425452 按地图行、�
 wagan.wa	0x422511	comment		0x4224A8 的目标循环递增段。首次扫描跳到 0x42251A，后续由 0x422DBE 回到此处递增目标索引。读到 0xFF 时结束扫描。	wagang-godot/docs/rules.md
 wagan.wa	0x42285d	comment		中毒结果（外层码 0x70）先比较预存伤害与目标现有 HP。伤害小于 HP 时，此处以内部参数 0x1F 调 0x420E25，写单位 +0x1E 的 0x10 位，然后才显示本项目标变化并写 HP。致死分支跳过状态写入。	wagang-godot/docs/rules.md
 wagan.wa	0x422bc4	comment		读取该目标效果和预存结果后进入本项数值结算。0x422BF5 先显示变化框，再于 0x422C2A/0x422C5C 分别调用 HP/MP 写回函数；正 HP 伤害使兵力成为零时在 0x422C87 写击破事件 EV[10]。	wagang-godot/docs/rules.md
+wagan.wa	0x422d98	comment		按当前结果索引从 +0x2D8 取护具经验，交 0x4082D6 发给当前结算目标的护具槽 1。烈魔回环在整轮应用之后，升级后的精神加成可被下一轮 0x43C09B 读取。	docs/battle-rules.md#烈魔两轮之间的防具升级
 wagan.wa	0x422dc8	label	StrategyResultCaseTargets	按映射后的分支号跳转到对应的策略效果处理代码。 0x42258E 以四字节表项间接跳转；分支索引由 0x422588 取得。	wagang-godot/docs/rules.md
 wagan.wa	0x422e14	label	StrategyResultCaseIndices	策略结算效果码至处理分支的索引表，配合 0x422DC8 使用。 0x422588 以效果码取出单字节，0x42258E 按该字节索引地址表。	wagang-godot/docs/rules.md
 wagan.wa	0x422fb7	comment		暗算（20）回收最终结果表首项 +0x84，以施法者缺少的 HP 为上限。多个目标不求和，0x425452 可能把波及单位排到首位；烈魔重复处理后读取最后一轮留下的值。	wagang-godot/docs/rules.md
@@ -79,7 +85,8 @@ wagan.wa	0x423120	comment		0x423109 已将人物原经验加 +0x2D0 交给 0x408
 wagan.wa	0x42313e	function	ResolveDamageStrategy	上游释义：元素攻击、暗算及暗鬼等共用此路径。暗鬼针对 MP，暗杀另走延迟减兵标记。 本地已核到的范围：从该入口的控制流可追到0x45533D、0x420422、0x528270。	wagang-godot/docs/rules.md
 wagan.wa	0x423165	comment		普通伤害策略调用通用选号器时压模式 2、ctx+0x2C9 射程码及策略号；返回合法敌槽后再单验地形可用性。data.wa e5 的焦热与浊流均用射程 13（曼哈顿 1–4）、作用范围 0，区别落点射程和命中后作用范围。	wagang-godot/docs/rules.md
 wagan.wa	0x4231b8	comment		普通伤害策略在确认目标且通过 0x420422 初次可用性检查后，只在此调用 0x528270 构造目标表。其基础路径 0x425349 追加波及单位并做地形筛选。烈魔回点 0x4231BD 正在此调用之后。	wagang-godot/docs/rules.md
-wagan.wa	0x423239	comment		普通伤害每个槽在 0x43BFAA 内对符合类型的非预览调用抽策略命中，返回值写 +0x84+4×下标；一般伤害为零则清对应效果码。此处预存目标结果，整轮结束才依次调用 0x4214BF 和 0x4224A8。	wagang-godot/docs/rules.md
+wagan.wa	0x423239	comment		普通伤害每个槽在 0x43BFAA 内对符合类型的非预览调用抽策略命中，返回值写 +0x84+4×下标；一般伤害为零则清对应效果码，暗杀命中例外。此处预存目标结果，整轮结束才依次调用 0x4214BF 和 0x4224A8。	twagang-godot/docs/rules.md
+wagan.wa	0x423253	comment		消费本目标的暗杀命中位。为 1 则在 0x423279 立即清零，并在 0x423297 把上下文 +0x254 的效果码 0x40 保留到本目标 +0x255+下标。未命中且伤害为零时，0x42326F 写效果码 0。两支均继续计算经验候选值。	docs/battle-rules.md
 wagan.wa	0x42333a	comment		每个目标的伤害算完后，0x42333D 播整轮演出、0x423345 应用结果，随后检查烈魔。即使各项全为零仍走完成出口，焦热（本地 data.wa 基础 6 MP）合法施放而全部落空照常付费。烈魔两轮各演出并写回，共用一次费用收尾。	wagang-godot/docs/rules.md
 wagan.wa	0x42335b	function	ResolveBuffStrategy	上游释义：处理能力提升或下降策略，按传入模式准备强化或弱化效果码。 本地已核到的范围：从该入口的控制流可追到0x420422、0x425349、0x43B4B0。	wagang-godot/docs/rules.md
 wagan.wa	0x42338d	comment		能力变化把处理器入参是否非零转换为模式 3 或 2，强化选与施法者同组的单位，弱化选异组。异常共用相同规律（0x42357B），因此施加和解除异常复用同一选号器。	wagang-godot/docs/rules.md
@@ -209,7 +216,10 @@ wagan.wa	0x4db078	function	GetCalibratedBattleAttackOrSpirit	查人物的能力�
 wagan.wa	0x4db0cd	label	BattleAttackSpiritGetterDispatch	两个双字指针为 0x43F4FE 与 0x43F5E3，返回受强化的攻击或精神。0x4DB078 在人物无装备效果 54 时分派指定项，有效果 54 就比较两项取较大值。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4dc761	function	MatchDynamicSkillHolder	独立子程序，把人物记录头字减 0x1000 得编号，技能索引按无符号限制在 0–29，与 0x55EE08+4×索引的动态持有者双字比较。CalcDamage 尾部传 10 查舍命，R_02.wagan:0x011E6D 的 op 0x77 设 EV[3980]=13（王伯当）。Godot Skills.holds 的动态索引 10 对应。	wagang-godot/game/src/core/skills.gd
 wagan.wa	0x4dc97d	function	IsPackedPositionWithinAxisDistance	独立子程序，由两组打包的 x、y 字节分别求差，差值均不大于第三参数低字节才返回 1。在正常地图坐标下，距离 1 包含斜邻以及同格。0x4DC93E 以 1 检查轩辕神枪的距离；Godot _xuanyuan 同样检查两轴。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x4dca54	comment		0x43B4B0 的共栈命中判定尾部，经 0x4DC924 到达。每次命中判定都清 0x4DCA4F，再借 CPU 标志检查防方记录原始人物号是否 0。邻距 ≤1、刚判未命中、EV[3184] 低字节非零、成功投 EV[2700]（阶段 ≥3 翻倍）、人物表原点 +0x2E 装备号 23 时才缓存攻方并置 1；0x4D1E34 在后续暴击处理令状态并 0x02。原版挂载于物理和策略共用命中判定，Godot 仅在物理首目标暴击处理中查此效果。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dca54	comment		0x43B4B0 的共栈命中判定尾部。清 0x4DCA4F，再检查防方为管毅、邻距不超过一格、刚判未命中、EV[3184] 低字节非零。投 EV[2700] 成功且人物表 +0x2E 装备号为 23，才暂存攻方并置位。R_16.wagan:0xBDD25 给 EV[2700] 赋 40；阶段至少 3 时翻倍。普通攻击暴击率路径 0x4D1E34 消费该状态。	docs/battle-rules.md#轩辕神枪的未命中麻痹
+wagan.wa	0x4dc968	comment		物理或策略命中尾段在轩辕神枪条件成立时会额外调用 0x47FB32 抽一次。枪装备检查位于抽样成功后；若未装备枪，符合此前条件的攻击仍会消耗随机数。	docs/battle-rules.md#轩辕神枪的未命中麻痹
+wagan.wa	0x43bff6	comment		普通伤害策略落空时直接经 0x43C356 返回零。该次命中尾段可因轩辕神枪写暂存标志并额外抽数，但施策及结果写回路径均不经过暴击率消费点。下一次真实命中检查到达尾段时先清旧标志。	docs/battle-rules.md#轩辕神枪的未命中麻痹
+wagan.wa	0x55da30	label	XuanyuanSpearParalysisBaseChance	EV[2700]。R_16.wagan 的徐茂功宿力初始化分支在 0xBDD25 把它置 40。0x4DC957 读取双字，0x4DC965 在阶段至少 3 时翻倍。	docs/battle-rules.md#轩辕神枪的未命中麻痹
 wagan.wa	0x4dcd04	comment		0x43BC4B 的共栈收尾，舍命未触发时按攻方原始人物号 19 决定智将。0x4E2171 经 0x4DB078 取精神（能力校准 54 可改为攻击与精神中较高值）后加 floor(精神×15／100)，再按目标当前 HP 封顶；命中失败也会对初始零伤害走这一步。R_06.wagan:0x0D95A6 设置 EV[3983]=19，但此伤害块直接比人物号，不读该变量。Godot damage_post 的 zhijiang 亦为固定人物 19。	wagang-godot/docs/rules.md
 wagan.wa	0x4e2171	function	GetCombatSpiritWithCalibration	独立包装函数，ECX 为战斗单位，压统计索引 1 调 0x4DB078，通常读带能力状态的精神，效果 54 能力校准时取攻击和精神中较大值。策略命中双方、策略伤害双方、两档治疗及智将共用。data.wa 阵谱 55 为效果 54，R_22.wagan:0x04F995 可获。包装本身 ret 4，列出的调用点并无专门栈实参，故返回时栈指针额外前移 4 字节；Godot BUnit.spirit 复现值而无需复刻原生栈偏移。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x55a500	label	GrudgePerUnitSlot	按单位槽保存的单字节怀恨计数，受到命中时递增，随阵营阶段或战斗初始化清理。 0x4D0D08 饱和递增，0x4D0D26 按给定区间写零。	wagang-godot/docs/rules.md

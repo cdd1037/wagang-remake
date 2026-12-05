@@ -100,5 +100,6 @@ wagan.wa	0x4e0021	comment		装备页绘制借用 0x477697 的栈帧。普通装�
 wagan.wa	0x528000	function	FillOfficerBaseStatsAndSkillTitle	先调用 0x4783C1 填基本能力，再读取人物号。无符号编号小于 210 时由 0x4DC572 选择 Fhua[450+技能码] 或 Fhua[598]，其余传空串；最终经 SetDlgItemTextA 写入控件 1445。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x555470	label	ClassGrowthGradeLetters	兵种页的成长等级显示顺序为 E、D、C、B、A、S、X，每项为一个字符和终止符。	wagang-godot/docs/rules.md
 wagan.wa	0x5559a0	label	DynamicOfficerSkillCaptionNames	动态技能标题槽表，每条标题占 32 字节，与当前持有者列表按相同索引配对。	wagang-godot/docs/rules.md
+wagan.wa	0x4d54dd	comment		按人物号匹配 EV[3970+i]，写说明码 0x27+i，从 0x5559A0+32×i 取标题。槽 3 是侯君集「天眼开」，Fhua[492] 说明其识破战场秘藏。R_13.wagan 在 0x49E3E 置持有者，0x49E58 置旗标 276；实效由战场剧本调用地形叠加。	docs/battle-rules.md#武将异术
 wagan.wa	0x55eff0	label	ChronicleShowNumberPrefixes	历史情报格式化字节。0x4D15D6 为零时剥去正文起首 ASCII 数字，非零时直接格式化并保留编号。当前未确认发行版有直接写入。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x55eff4	label	ChronicleShowInSequence	历史情报窗口的「按顺序显示」设置。0x4D19CE 将低字节恢复到控件，0x4D1B21 写回；0x4D145F 非零时跳过按当前分类筛选的检查。	wagang-godot/docs/mod_patches.md

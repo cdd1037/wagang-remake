@@ -6,8 +6,8 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
-
 
 ROOT = Path(__file__).resolve().parent
 WORKSPACE = ROOT.parents[1]
@@ -111,8 +111,13 @@ def main():
             present = set(run("inventory", ["-noanalysis"], "project"))
             for name, (digest, count, bookmark_count, ref_count) in programs.items():
                 print(f"Applying annotations and bookmarks to {name}...", flush=True)
-                flags = (["-process", name, "-noanalysis"] if name in present else
-                         ["-import", str(WORKSPACE / "game" / name)])
+                source = WORKSPACE / "game" / name
+                flags = ["-process", name, "-noanalysis"] if name in present else ["-import", str(source)]
+                if name == "mp3serv.dat" and name not in present:
+                    recovered = WORK / "mp3serv"
+                    subprocess.run([sys.executable, str(ROOT / "scripts" / "recover_mp3_service.py"),
+                                    str(source), str(recovered)], check=True)
+                    flags += ["-preScript", "WagangLoadMp3Service.java", str(recovered)]
                 rows = run("apply", flags, name)
                 if rows != [f"apply\t{name}\t{digest}\t{count}\t{bookmark_count}\t{ref_count}"]:
                     raise RuntimeError(f"Incomplete import for {name}: {rows}")

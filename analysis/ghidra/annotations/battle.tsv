@@ -1,4 +1,5 @@
 program	va	kind	name	comment	source
+wagan.wa	0x44ca9d	comment		0x41 的统计范围模式低字节不等于 1 时，从此逐个扫描槽 0–114，不读取矩形坐标。仅统计状态 2；筛选值 5 接受颜色 2 和 3。S_22.wagan 的全歼胜利用此分支。	docs/reward-events.md#第二十三战的秘藏被胜利切场跳过
 wagan.wa	0x4011cd	comment		0x4D4E1C 将左上起点压到非负后回到 NOP，再设定行起点及原坐标加一的右下界。读取 0x4CFBEC 决定是否排除施放者；当前发行 PE 只找到对此地址的读取，Godot 固定排除施放者。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4121b0	function	FlagAndRetreatBattleUnit	致命 HP 写入路径先置 EV[10]=1，再同步调用 0x441744 处理撤退。后续剧本指令在该流程返回后才执行。	analysis/review/round3/vm/findings.md
 wagan.wa	0x4121ca	function	SetScriptUnitHpAndResolveDeath	经 0x43F6CD 写战场单位当前 HP，再检查写回值，HP 不大于零便转 0x4121B0 走击退处理。0x45ACC2 的剧本单位变更扣血路径调用。S_00 文件 0x2754 给人物 234 扣 50 HP。	wagang-godot/docs/rules.md
@@ -49,9 +50,10 @@ wagan.wa	0x454003	function	UpdateHoveredBattleCell	从客户区鼠标像素计�
 wagan.wa	0x454709	function	UpdateBattleHoverAndScroll	玩家回合更新悬停格与卷图。靠近地图边界 48 像素可滚动；角落可同时沿两轴移动。	game/wagan.wa#0x454709
 wagan.wa	0x454b7e	function	SetBattleCameraCell	按格坐标更新地图镜头。窗口尺寸调整与边缘滚动使用模式 0，偏移按每格 48 像素换算。	game/wagan.wa#0x454b7e
 wagan.wa	0x45533d	function	SelectBattleAttackTarget	从移动后的落点分别生成显示范围和合法单位，普通攻击使用模式 1。0x455527 等输入，坐标低字节 FF 时保存目标 FF 并跳到 0x4556A7 清范围、预览和模式，取消播放 SE1。合法敌人返回槽号，误点提示后从 0x4556A2 回选敌。调用方用返回值决定重开命令窗还是进入攻击。	game/wagan.wa#0x45533d
-wagan.wa	0x4570ee	function	RevealHiddenBattleUnitByPerson	只将状态 1 且存在对应部署记录的部队放回地图。按部署坐标搜索可落位格，镜头移动到实际落点，播放入场并保留当前 HP。	wagang-godot/docs/eex.md
+wagan.wa	0x4570ee	function	RevealHiddenBattleUnitByPerson	只将状态 1 且存在对应部署记录的部队放回地图。发行 S_00 尚师徒援军的普通显现分支于 0x457334 调 0x442B03，从部署坐标经 0x43F040 找空格。镜头移动到实际落点，播放入场并保留当前 HP。	docs/reward-events.md#首战尚师徒援军的落点
 wagan.wa	0x4573c1	function	CheckBattleUnitWipeIn	当前可执行文件中条件恒假：人物号需同时不小于 0x400 且不大于 0xA9，另一支把零扩展的方向字节与 -1 比较。隐藏登场与撤退重返的擦入分支都不触发。	wagang-godot/docs/eex.md
 wagan.wa	0x457428	function	TurnBattleUnitForPresentation	按指定方向或朝另一在场部队转身。方向不变时返回，变化时按参数滚屏、等待，并保留已行动单位的灰显。指定另一部队且第四参数置位时，转向后取反方向。	wagang-godot/docs/eex.md
+wagan.wa	0x45761f	comment		按人物选择朝向对象时仅检查其在场状态为 2。S_24 李密与 S_45 罗成在退场前已归零兵力，原版仍能向该格转身并请求 SE6。S_45 的等待参数使前后各等待 8 拍。	docs/presentation-and-campaign.md#战斗与角色技能演出
 wagan.wa	0x45778f	function	PlayBattleUnitPresentationAction	按人物号找到首个对应单位，要求状态 2，居中显示并分派动作 0–12。动作 0、11 跳过可选的前后等待。	wagang-godot/docs/eex.md
 wagan.wa	0x459417	comment		0x4591A1 的实际重返分支刚完成 0x44274C 单位初始化，此处为跳过增加出阵数的返回地址，随后请求 SE 15 并将镜头移到指令坐标。	wagang-godot/docs/eex.md
 wagan.wa	0x45a46e	function	MigrateBattleUnitSideAndSlot	对比人物旧阵营，按旧槽分类和新阵营搜索空位。换槽时复用 0x45B700 拷贝，再清理旧槽；我军上图槽设置 AI 7。正常版二进制未找到直接相对调用或绝对地址引用，未确认此方法在发行剧本中的可达性。	wagang-godot/docs/rules.md

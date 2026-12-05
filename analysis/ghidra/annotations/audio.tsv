@@ -22,6 +22,8 @@ wagan.wa	0x44644e	comment		单挑命中的 SE36。相邻两帧各请求一次，
 wagan.wa	0x4566ec	comment		应用城门补丁的有声支路。静音参数为 0 且邻门判定结果为 0 时请求 SE18，参数 0 保留仍在播放的同号 WAV。原版横向探测以地形号 0x11 作列号，读取目标行的第 16、18 列。纵向用实坐标。Godot 两向都用实坐标。1.5 秒等待检查 GS 音效开关，未检查 WAV 是否实际起播。 发行 S_06.wagan 的 0x172E 载入 Yun.wa[6]，金甲移动关门节的 0x4B49 先把 (32,4) 置 0x11，紧接 0x4B6B 布设 (33,4)。相关格的初始底图值为 (16,4)=0x0C、(18,4)=0x0F、(33,3)=8、(33,5)=0x10、(34,4)=0x0F；本剧本的地形指令只改两格门。因此在该节正常执行且音效开启时，第二步原版仍请求 SE18 并等 1.5 秒，同声仍在播时不重启。重制看见前一指令刚设的左邻门，只等 2.5 秒。	wagang-godot/docs/rules.md
 wagan.wa	0x456c7e	comment		撤销城门补丁的有声支路。邻门判定通过才请求 SE18，参数 0 保留同号 WAV，并在开启音效时等 1.5 秒；另一支路在刷新后仅等 2.5 秒，没有额外播放请求。Godot 保留该情景分支，但经通用音效池请求。	wagang-godot/docs/rules.md
 wagan.wa	0x474458	function	PlayCdTrack	若该曲已在播放则保留当前进度，切换到另一曲时先停止旧曲，再调用 CDAudioPlayTrack。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x474491	comment		若播放器记录曲号等于本次请求，直接返回成功。发行 Koeicda.dll 的 CDAudioIsPlaying 恒返回 1，同曲去重实际依赖记录曲号。当前 .NET 的 PlayMusic 会先停止再加载。	src/Game/Media/BattleAudio.cs
+wagan.wa	0x413e64	comment		模式 2 的剧本换景分支。R_06 的 0x65A9 请求室内图 11，前后 0x6026、0x65BF 均请求曲 15。按发行参数执行时，曲号记录跨换景保留，第二次没有经 Koeicda.dll 投递播放消息。	docs/presentation-and-campaign.md#原版音频和窗口恢复
 wagan.wa	0x4744d4	function	StopCdTrack	调用 CDAudioStop，并把 CD 播放器记录的曲号清零。这一步不写存档的 GS+4。	analysis/review/README.md#其他音效与背景音乐
 wagan.wa	0x4745b1	function	RequestBgmTrack	低字节为 0xFF 时直接返回。其余曲号即使关闭背景音乐也写入 GS+4，开关允许时才请求 CD 播放。	analysis/review/README.md#其他音效与背景音乐
 wagan.wa	0x4745fe	function	RequestLoopingBgm	带固定播放参数 1 请求背景音乐。剧本 0x24 及普通读档恢复均调用这里。	wagang-godot/docs/engine_notes.md
@@ -29,6 +31,9 @@ wagan.wa	0x474652	function	StopWaveAndClearState	sndPlaySoundA(NULL,0) 停止当
 wagan.wa	0x47467a	function	RequestWaveOnce	第二参数非零时强制重新起播，零时同编号使用 SND_NOSTOP。循环锁和音效开关在公共播放函数中检查。	analysis/review/README.md#其他音效与背景音乐
 wagan.wa	0x4746ad	function	RequestWaveIfIdle	提示音使用 SND_NOSTOP，即使编号不同，也会让当前 WAV 播完。武将情报翻页在 0x479110 调用。	analysis/review/README.md#其他音效与背景音乐
 wagan.wa	0x4746ca	function	StartLockedWaveLoop	以模式 0 请求循环，在底层成功启动后置循环锁。剧本模式 0 的调用方会先停旧声并清锁。	analysis/review/README.md#其他音效与背景音乐
+wagan.wa	0x47471e	function	SuspendLockedWaveForMinimize	窗口最小化时调用。仅在播放器 +4 循环锁非零时调用 sndPlaySoundA(NULL,0)，保留记录音效编号和循环锁。	docs/presentation-and-campaign.md#原版音频和窗口恢复
+wagan.wa	0x47bd26	function	PauseMediaForMinimize	主窗口 0x474F7B 在 SC_MINIMIZE 调用。暂停影片和 CD 背景乐，停止锁定的循环 WAV，再缓存战场视口卷动坐标。	docs/presentation-and-campaign.md#原版音频和窗口恢复
+wagan.wa	0x47bd9d	function	ResumeMediaAfterWindowRestore	主窗口 0x474FC0 在 SC_RESTORE 调用。恢复战场卷动坐标，记录曲号非零时恢复 MP3，并处理影片恢复。没有调用循环 WAV 恢复助手。	docs/presentation-and-campaign.md#原版音频和窗口恢复
 wagan.wa	0x474777	function	PlayWaveByMode	共用 WAV 入口。GS 音效标志 0x1000 开启且播放器 +4 的锁为零时，非负音效编号按 0–99、100–136、200–208 选资源。模式 1 可让忙声道继续，0xFFFF 强制重播，0 启动循环，其余进入按成功次数计数的分支。	analysis/review/README.md#其他音效与背景音乐
 wagan.wa	0x47479d	comment		播放器 +4 非零时拒绝新的播放请求。R_52 的 SE208 若成功启动并保持循环，随后的 SE34 会在这里被拒绝。	analysis/review/README.md#其他音效与背景音乐
 wagan.wa	0x47492c	comment		内部模式 1 遇到同编号或调用方要求保留忙声道时，以 SND_NOSTOP 请求。此分支丢弃 sndPlaySoundA 的返回值并直接返回 1，因此调用方收到 1 也可能没有起播。	analysis/review/README.md#战场移动音效

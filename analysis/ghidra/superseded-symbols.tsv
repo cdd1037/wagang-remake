@@ -16,3 +16,4 @@ wagan.wa	0x45f201	DrawSortieCandidateGrid
 wagan.wa	0x45f427	DrawSortieSelectedStrip
 wagan.wa	0x4d5fbc	TerrainOverviewRowIds
 wagan.wa	0x4d995d	ApplyAdjacentFormationBonus
+wagan.wa	0x569fe7	SubstituteDefeatReportLatch

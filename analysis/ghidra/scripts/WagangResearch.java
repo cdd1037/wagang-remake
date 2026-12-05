@@ -14,9 +14,11 @@ import ghidra.program.model.symbol.Symbol;
 import ghidra.program.model.symbol.SymbolType;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 
 public class WagangResearch extends GhidraScript {
@@ -49,6 +51,15 @@ public class WagangResearch extends GhidraScript {
         String digest = currentProgram.getExecutableSHA256();
         if (!programs.contains(program + "\t" + digest.toLowerCase(java.util.Locale.ROOT))) {
             throw new IllegalStateException("Unexpected executable: " + program + " " + digest);
+        }
+        if (program.equals("mp3serv.dat")) {
+            byte[] recovered = new byte[0x10660];
+            int read = currentProgram.getMemory().getBytes(toAddr(0x401000L), recovered);
+            String imageDigest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(recovered));
+            if (read != recovered.length
+                    || !imageDigest.equals("5698ad097835b23d290652760f986096198591c0de7b94336b3e7de32174ced1")) {
+                throw new IllegalStateException("MP3 service recovered image is missing or changed");
+            }
         }
         var seen = new HashSet<Address>();
         var oldNames = new HashMap<Address, String>();

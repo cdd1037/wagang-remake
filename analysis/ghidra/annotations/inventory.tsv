@@ -1,4 +1,5 @@
 program	va	kind	name	comment	source
+wagan.wa	0x416c55	comment		当前战果物品发放及满仓处理返回后，按物品记录 +0x18 判断是否登记宝物。此处分流不检查实际入库结果。	game/wagan.wa
 wagan.wa	0x406906	function	GetClassFamilyFromClassId	按兵种编号低字节求系列。0–38 除以 3，39–52 减 26，大于 52 返回 27。物品详情的系列循环调用此入口。	wagang-godot/docs/rules.md
 wagan.wa	0x40790d	comment		CanPersonEquipItem 的入口补丁跳往 0x4D9A91。该分支在通用资格判断前按人物号检查樊虎的辅助装备限制。	wagang-godot/docs/rules.md
 wagan.wa	0x407914	comment		0x407907 装备资格函数的共栈续段。0x4D9AA7 返回时 EAX 为原物品参数；低字节 FF 直接允许，其余按物品分类继续，类别 3 拒绝。樊虎的辅助装备拦截在来路单独返回。	wagang-godot/docs/rules.md
@@ -10,6 +11,7 @@ wagan.wa	0x407d78	function	WritePersonEquipmentSlot	角色装备槽从 +0x2E 开
 wagan.wa	0x407dc4	function	ClearPersonEquipmentSlot	调用 0x407D78，将指定槽的编号、等级和经验同时设为 0xFF。离队在返仓前对三槽逐一调用。	analysis/review/round2/inventory/findings.md
 wagan.wa	0x407dec	function	EquipPersonFromScriptCode	按目标槽把剧本装备码换算为物品编号，经物品类别与兵种可用性检查后写槽。我军成功装备带图鉴标记的物品时还登记图鉴。	analysis/review/round3/equipment/findings.md
 wagan.wa	0x407fa6	comment		成功写装备后检查角色是否属于我军及物品 +0x18 标记，两项均满足才调用 0x41A1B0，把图鉴的物品编号加 3 对应字节写为 1。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x407fd9	comment		装备成功后的宝物登记调用。R_00.wagan:0x2216 给已在队的管毅装编号 23 的轩辕神枪，经此登记图鉴字节 26。随后剧本 0x2230 单独置灵物旗标 1322。	docs/presentation-and-campaign.md#序章抉择和授枪
 wagan.wa	0x407fe7	function	EquipDefaultItemForSlot	按兵种和等级为指定槽配默认装备。模式 0 普通入队时武器、防具各调一次，传入的等级调整参数为 1。	analysis/review/issue-3/armor/findings.md
 wagan.wa	0x409520	function	ReadItemSpecialEffectId	取物品记录 +0x14 的字节并以 AL 返回。装备效果判断读取此字段，0xFF 表示没有对应的特殊效果。	wagang-godot/docs/rules.md
 wagan.wa	0x409600	function	ReadItemCollectionFlag	将物品 +0x18 的标志字节零扩展返回。0x3D 取得物品后检查它，非零就向图鉴文件的物品编号加 3 处写 1。	wagang-godot/docs/eex.md
@@ -52,11 +54,14 @@ wagan.wa	0x4110ca	comment		合法堆叠物编号 0x57 至 0x67 以编号减 0x57
 wagan.wa	0x412dd6	function	ScriptOp48SetDeploymentEquipment	剧本 0x48 把三槽装备码及等级存入部署记录，等战斗生成单位时再按槽解释。	analysis/review/round3/equipment/findings.md
 wagan.wa	0x4143c2	function	ScriptOp3DGiveItem	读四个参数，按场景处理获得物品。战场奖励用角色选择器确定演出对象；物品仍按类型及等级规则入库。	analysis/review/round3/equipment/findings.md
 wagan.wa	0x4144a3	comment		0x3D 将演出标志 0xFFFF 改为 0。Godot 的 arg16 将之转为 -1，非零检查会请求人物演出。本地 117 份剧本该参数均为显式 0 或 1。	wagang-godot/docs/eex.md
+wagan.wa	0x4145c7	comment		城镇的 0x3D 先显示取得物品提示，再在其返回后区分消耗品和装备。R_44 道士返赠补气酒时，提示内库存仍为 0，0x4145E5 才调用堆叠物品入库。	docs/presentation-and-campaign.md#城镇赠礼提示与入库
 wagan.wa	0x4148fe	function	ScriptOp3BChangeParty	0x3B 入队和离队处理器。战斗中走早退判断；城镇路径经 0x4D5000 分派普通入队、模式 1 和离队。	analysis/review/round2/inventory/findings.md
 wagan.wa	0x416319	function	ScriptOp3ESetEquipment	剧情直接配装。城镇与战场各自解释卸装码；城镇辅助槽有实参时，以武器码控制是否卸下。	analysis/review/round3/equipment/findings.md
 wagan.wa	0x41656d	comment		辅助码为 0 时跳过该槽；非零时用武器码判断是否卸装。R_44 的武器码 7、辅助码 1 进入类别校验，不会直接清空辅助槽。	analysis/review/round3/equipment/findings.md
 wagan.wa	0x41a190	function	IsPersonInPlayerArmy	按人物编号检查角色记录的成员标志 +0x2A 是否为 0。离队返仓和直接装备后的图鉴登记均调用。	analysis/review/round3/equipment/findings.md
 wagan.wa	0x41a1b0	function	WriteNiuniuByte	按偏移写 SAVEDATA 下的 Niuniu.wa 单字节。宝物图鉴调用时取偏移物品编号加 3，值为 1。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x41a1f2	comment		写 Niuniu.wa 时无法打开便创建 0x6C 字节的零块，在偏移低字节对应位置填入值，再写整个块。已有文件在 0x41A242 定位写一字节。R_00.wagan:0x005E 调特殊功能 5 走此类系统记录写入。	game/wagan.wa
+wagan.wa	0x4169ca	comment		战果指令 0x59 的发行实现把 0x40B922 的地址装入 ECX 后测试非零，未调用模式检查。137 条实际调用均在 S 剧本，末参数归一化后均为 0。	game/wagan.wa
 wagan.wa	0x41c592	comment		灵宝万能丹类型 0x43 的目标检查分支。0x41C72A 类型表第三个治病项跳到这里；mode=1 仅用 0x02 检查单位 +0x1E，只有中毒 0x10 时悬停结果为零。mode=0 直接成功。发行 data.wa e1 解包偏移 0x92E 为 ID 94 灵宝万能丹，R_12.wagan 0x04E842 的 op 0x3D 授予该道具。	wagang-godot/docs/CONTENT_TABLES.md
 wagan.wa	0x41d03d	comment		ID 94 灵宝万能丹实际使用分支传 0x7E 至 0x418DA0，清除 +0x1E 的全部六个异常位。即使无麻痹，原版也可点选范围内同侧目标，故中毒独有时亦能用药；无异常亦可消耗。Godot item_usable_on 使用同一个复合 mask 作点击条件，无异常不能确认。	wagang-godot/docs/CONTENT_TABLES.md
 wagan.wa	0x4429f9	function	ApplyBattleEquipmentCode	处理战场每槽装备码。码 0 按兵种生成默认装备，码 1 卸下当前槽，其余交给物品换算和资格校验。	analysis/review/round3/equipment/findings.md
