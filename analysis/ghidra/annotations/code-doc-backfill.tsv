@@ -1,0 +1,77 @@
+program	va	kind	name	comment	source
+wagan.wa	0x405f73	comment		逐目标按攻击上下文 +0x608 的装备效果号检查防护。共享致命状态已置位的目标也会回到这一步。	src/Core/Rules/Combat/CombatEngine.cs
+wagan.wa	0x406950	comment		兵种基础兵模号表从此开始逐项写入栈上缓冲。所得兵模号另由 0x43FC48 按阵营选择实际档案条目。	src/Core/Original/BattleSetup.cs
+wagan.wa	0x406e5c	comment		能力果加值支路从能力字段起取四字节，随后只把计算结果的低字节写回所选属性。	src/Core/Rules/Scripting/ScriptWorld.cs
+wagan.wa	0x40709a	function	ReadRawPersonAbility	按 0 至 4 从人物记录 +0x21 至 +0x25 取攻击、防御、精神、反应、士气的原始属性。第二参数为零时无符号右移一位。	src/Core/Rules/Battle/BattleAi.cs
+wagan.wa	0x41d46e	comment		战场使用仙人果时置成长档奖励计数为 5。人物升级的前五项增长分别消耗一个计数并提高一档。	src/Core/Rules/Combat/CombatGrowth.cs
+wagan.wa	0x41de30	function	ReadRawPersonAttack	将属性索引 0 传给 0x40709A。保留全值或半值参数。	src/Core/Rules/Scripting/ScriptWorld.cs
+wagan.wa	0x41de70	function	ReadRawPersonDefense	将属性索引 1 传给 0x40709A。保留全值或半值参数。	src/Core/Rules/Scripting/ScriptWorld.cs
+wagan.wa	0x41deb0	function	ReadRawPersonSpirit	将属性索引 2 传给 0x40709A。保留全值或半值参数。	src/Core/Rules/Scripting/ScriptWorld.cs
+wagan.wa	0x41def0	function	ReadRawPersonMorale	将属性索引 4 传给 0x40709A。异常恢复传零，按原始士气的一半计算。	src/Core/Rules/Battle/BattleAi.cs
+wagan.wa	0x41df30	function	ReadRawPersonAgility	将属性索引 3 传给 0x40709A。保留全值或半值参数。	src/Core/Rules/Scripting/ScriptWorld.cs
+wagan.wa	0x41f603	comment		影片播放轮询首轮无输入时在此清零跳过请求槽。编号较大的影片在输入分支中不会重新把它置位。	docs/presentation-and-campaign.md#原版影片跳过
+wagan.wa	0x421a3d	comment		以首个策略目标的地图格计算施法者转向。首目标是自己时保留原朝向；横纵距离相等时选择左右。	docs/presentation-and-campaign.md#施策朝向与阶段灰显
+wagan.wa	0x42289d	comment		毒烟结果分支将已保存的伤害与目标当前兵力比较。伤害足以击破时跳过此处追加的状态动画。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4231bd	comment		伤害策略从目标表第零项重新结算。烈魔的第二轮跳回本处，沿用排过序的目标表，仍计算其中已经归零的槽。	src/Core/Rules/Combat/BattleStrategies.cs
+wagan.wa	0x4235db	comment		异常策略从目标表第零项开始计算。烈魔回跳时对整张排过序的目标表重新抽数。	src/Core/Rules/Combat/BattleStrategies.cs
+wagan.wa	0x4242f9	comment		飓风没有命中任何站位时，把施法者槽写入首目标来计算人物经验，并跳过武器经验。	src/Core/Rules/Combat/CombatGrowth.cs
+wagan.wa	0x42fb10	function	FindClosestIndexedPaletteColor	在色表索引 10 至 245 中查色。候选主色通道须相同，最大分量差和分量差之和均不得扩大。两项相等时使用后出现的索引。	src/Game/Battle/BattleEffects.cs
+wagan.wa	0x430a07	function	EraseSpritePixelsByMask	逐像素比较遮罩与透明色，遮罩非透明时将兵模对应像素写成透明色。需要镜像的兵模在调用前已翻转。	src/Core/Original/MovementSprites.cs
+wagan.wa	0x433418	comment		物理攻击共有致命标志 +0x604 非零时跳到倍率分支，零时进入逐目标装备防护检查。此处沿用伤害计算栈帧。	src/Core/Rules/Combat/CombatEngine.cs
+wagan.wa	0x43b7b9	comment		目标人物为 137 时策略命中率直接返回 0，对应杜伏威的金刚。	src/Core/Rules/Combat/BattleStrategies.cs
+wagan.wa	0x43bae4	comment		策略命中率跳入 0x4D4ABC。此处的装备判定对象随调用方式切换，预报使用施法者，实际抽签使用目标。	src/Core/Rules/Combat/BattleStrategies.cs
+wagan.wa	0x43c07e	comment		成功设置暗杀倒数与施术者槽后异或一次性命中位，伤害仍为零。0x423253 读取该位以区别命中与落空。	docs/battle-rules.md#策略
+wagan.wa	0x43c283	comment		人物 22 施放编号 20 至 37 的策略时将当前伤害提高一半，对应徐茂功的秘计。	src/Core/Rules/Combat/BattleStrategies.cs
+wagan.wa	0x43c77c	comment		异常恢复的普通路径传零给原始士气访问器，实际返回值为无符号士气除二。	src/Core/Rules/Battle/BattleAi.cs
+wagan.wa	0x43c798	comment		能力变化衰退沿用同一半值士气基数，随后继续执行自己的区间修正。	src/Core/Rules/Combat/CombatGrowth.cs
+wagan.wa	0x43e0de	comment		打开武将命令窗前，按此前统计出的可用策略数设置策略按钮。	src/Game/Battle/BattleCommandsView.cs
+wagan.wa	0x43e0f5	comment		打开武将命令窗前检查十七个消耗品堆叠。库存存在非零项目时允许进入用物列表。	src/Game/Battle/BattleCommandsView.cs
+wagan.wa	0x43eb1f	function	DrawBattleUnitWithStatusEmblem	从选中的 48×48 帧拷贝兵模，应用行动灰显及中毒色，然后合成到地图。最后按异常位和暗杀倒数选择附在兵模上的标记。	src/Game/Battle/BattleBoard.cs
+wagan.wa	0x43eccd	comment		状态图标选择从麻痹开始，再检查穷计、混乱、怯力、迷失，随后判暗杀倒数。持续中毒在前面的兵模着色处理。	src/Game/Battle/BattleBoard.cs
+wagan.wa	0x44239c	comment		单格行走使用这里的步幅及动画分段参数，再按骑乘兵种表选择。脚步音效走独立的兵种或角色类型检查。	src/Game/Battle/BattleBoard.cs
+wagan.wa	0x44af88	comment		阶段横幅收尾以 0x06 为掩码遍历战场全部 115 槽，同时清除移动和行动位。	docs/battle-rules.md#战备与行动重排
+wagan.wa	0x44e1c0	comment		我军阶段结束的自动存档入口，仅检查存盘许可的低字节。非零调用五槽轮换，归零直接退出输入。	src/Core/Rules/Persistence/CampaignSave.cs
+wagan.wa	0x44e230	comment		待机输入轮询以四个十分之一秒刻度重设计时，并推进战场兵模的八相位计数。	src/Game/Battle/BattleBoard.cs
+wagan.wa	0x44eae7	comment		自动行动逐槽已单独排除移动位，此处再检查行动位 0x02，置位则跳过。	docs/battle-rules.md#战备与行动重排
+wagan.wa	0x451ecd	function	IsPixelCellInBattleCursorShape	将地图像素坐标除以 48 后与当前光标格比较。形状 1 为五格十字，2 为九宫格，3 为九宫格加正向两格的四个端点，其余只检查中心。	src/Game/Battle/BattleBoard.cs
+wagan.wa	0x457532	comment		剧本要求转身且进入带演出分支时，先请求 SE06，再写目标朝向。	src/Game/Battle/BattlePresentation.cs
+wagan.wa	0x457699	comment		剧本转身的另一演出分支也先请求 SE06，再根据已算好的转向路径更新方向。	src/Game/Battle/BattlePresentation.cs
+wagan.wa	0x471411	function	DrawControlTextWithNinePointFont	按设备垂直 DPI 建立 9 点字型，沿用调用者的文字对齐和色彩，随后测量并返回文字宽度。	src/Game/Battle/BattleCommandsView.cs
+wagan.wa	0x47631d	function	DrawBattleTurnProgress	用回合和上限低字节填写回合数标题。填充宽度取 MulDiv(回合,128,上限)，结果绘入战场工具栏的进度子窗。	src/Game/Interface/GameMenus.cs
+wagan.wa	0x48b518	label	SaveSlotIndexWidthSample	存读档窗口以样例「No.99」计算编号列宽，再加 12 像素。	src/Game/Interface/SaveMenu.cs
+wagan.wa	0x48b520	label	SaveSlotLevelWidthSample	存读档窗口以样例「Lv.99」计算等级列宽，再加 12 像素。	src/Game/Interface/SaveMenu.cs
+wagan.wa	0x48e154	label	PlayerPhaseBannerText	GBK「我军阶段」，由战场阶段横幅取用。	src/Game/Battle/BattlePresentation.cs
+wagan.wa	0x48e160	label	EnemyPhaseBannerText	GBK「敌军阶段」，由战场阶段横幅取用。	src/Game/Battle/BattlePresentation.cs
+wagan.wa	0x48e16c	label	FinalTurnBannerText	达到回合上限时的横幅「最终回合」。	src/Game/Battle/BattlePresentation.cs
+wagan.wa	0x48e178	label	BattleTurnBannerFormat	阶段横幅的「第%2u回合」格式串。	src/Game/Battle/BattlePresentation.cs
+wagan.wa	0x48e184	label	BattleLootHeadingText	GBK「战利品」，用于作战结束后的物品列表。	src/Game/Battle/BattleOutcomeView.cs
+wagan.wa	0x48e19c	label	BattleCompletedHeadingText	GBK「作战结束」，用于显示战果。	src/Game/Battle/BattleOutcomeView.cs
+wagan.wa	0x48e1bc	label	BattleRewardGoldFormat	战果的「酬金   %5u」格式串。	src/Game/Battle/BattleOutcomeView.cs
+wagan.wa	0x48e1c8	label	BattleStartHeadingText	GBK「开始作战」，由剧本 0x5A 的战场演出使用。	src/Game/Battle/BattlePresentation.cs
+wagan.wa	0x48e1d4	label	VictoryConditionsHeadingText	GBK「胜利条件」，由剧本及战场菜单的胜利条件演出使用。	src/Game/Battle/BattlePresentation.cs
+wagan.wa	0x48e1e0	label	BattleTurnLimitHeadingFormat	胜利条件演出的「限制回合数%3u」格式串。	src/Game/Battle/BattlePresentation.cs
+wagan.wa	0x4aeb44	label	SceneAndBattleMapBufferDataPointer	地图缓冲描述符 +0x0C 的数据指针。战场地形的首字节位于指向缓冲的 +0x640。	src/Core/Rules/Scripting/ScriptWorld.cs
+wagan.wa	0x4b0776	label	StoryChapterIndex	主游戏状态 +6 的章节字节。0x67 存入章节参数低字节减一的饱和值，而篇名卡选择使用原实参。资源指令 0x3A 的类型 1 也写入此处。	wagang-godot/docs/eex.md
+wagan.wa	0x4b0777	label	ScenarioFileCounter	主游戏状态 +7 的剧本序号字节。0x418D60 写入，剧本号加一后交外层选择下一文件。	src/Core/Rules/Scripting/ScriptWorld.cs
+wagan.wa	0x4b077c	label	PartyGoldAmount	主游戏状态 +0x0C 的四字节现金。商店、剧本条件、战果和存档共用。	src/Core/Rules/Scripting/ScriptWorld.cs
+wagan.wa	0x4b0781	label	StoryPortraitFlags	主游戏状态 +0x11 的剧情头像标志。剧本 0x20 更新低位和相关高位，人物头像计算读取。	src/Core/Rules/Scripting/ScriptWorld.cs
+wagan.wa	0x4b422d	label	BattleMapGridRows	地图尺寸表第二个字节，单位为 48 像素格。邻格、地形和战场范围遍历用它检查 Y 边界。	src/Core/Rules/Scripting/ScriptWorld.cs
+wagan.wa	0x4b5df4	label	RecordedCombatActorPersonId	战斗脚本临时对象 +4 的已记录战斗人物号。奖励选择器 0x403 通过 0x4560F0 检查该人物仍在场且兵力非零。	src/Core/Rules/Scripting/ScriptWorld.cs
+wagan.wa	0x4d01f5	comment		B 档读入扩展区之后只测试读回字节数是否为零。短读非零会沿成功出口关闭文件，保留缓冲未覆盖部分。	docs/presentation-and-campaign.md#原版槽位的文件与读档随机数
+wagan.wa	0x4d2a39	comment		樊虎接回辅助装备时调用仓库插入例程。满仓返回 0 仍继续清交出者辅助槽，并设置已移动及已行动位。	src/Core/Rules/Battle/BattleHandover.cs
+wagan.wa	0x4d3aa3	comment		苍龙过阵枪先调用战斗结算，再处理后续能力阶段变化。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4d3abb	comment		苍龙过阵枪在本击结算后提升出手者的攻击阶段，随后对目标执行攻击阶段清零。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4d6dfd	comment		围攻收尾以掩码 0x06 给预先列入名单的协攻者设移动及行动位。守方已被前一次出手击破也继续置位。	src/Core/Rules/Combat/BattleSiege.cs
+wagan.wa	0x4db93e	comment		谢映登达贯石门槛时读取人物 +0x20 的基础 MP 字节。装备指定的两件 MP 辅助时分别加 15 或 30，再计算攻击贡献。	src/Core/Rules/Campaign/OfficerReading.cs
+wagan.wa	0x555700	label	OfficerSkillSanbanfuCaption	武将情报内「【招】三板斧」的 GBK 标题。	src/Core/Rules/Campaign/OfficerReading.cs
+wagan.wa	0x555791	label	OfficerSkillNoneCaption	武将情报的默认技能标题「无」。	src/Core/Rules/Campaign/OfficerReading.cs
+wagan.wa	0x555840	label	OfficerSkillGuanshiCaption	武将情报内「【术】贯石」的 GBK 标题，谢映登分支选用。	src/Core/Rules/Campaign/OfficerReading.cs
+wagan.wa	0x555860	label	OfficerSkillBoruoCaption	武将情报内「【术】波若」的 GBK 标题。	src/Core/Rules/Campaign/OfficerReading.cs
+wagan.wa	0x555870	label	OfficerSkillMogongCaption	武将情报内「【术】魔功」的 GBK 标题。	src/Core/Rules/Campaign/OfficerReading.cs
+wagan.wa	0x5558c0	label	OfficerSkillTianmoCaption	武将情报内「【术】天魔」的 GBK 标题。	src/Core/Rules/Campaign/OfficerReading.cs
+wagan.wa	0x555900	label	OfficerSkillDuanzaoCaption	武将情报内「【术】锻造」的 GBK 标题。	src/Core/Rules/Campaign/OfficerReading.cs
+wagan.wa	0x555970	label	OfficerSkillFlyingGeneralCaption	武将情报内「【术】飞将军」的 GBK 标题，张公瑾满足兵种条件时选用。	src/Core/Rules/Campaign/OfficerReading.cs
+wagan.wa	0x55ee00	label	BingdiHitCountersAtPhaseStart	EV[3968]。异常恢复钩子将当前并蒂命中计数复制到这里，攻击加成用其中管毅的计数字节。	src/Core/Rules/Campaign/OfficerTalents.cs
+wagan.wa	0x55ee02	label	BingdiHeroHitCounterAtPhaseStart	EV[3968] 的第三字节，保存阶段快照中管毅的受击计数。0x4DBD2C 读取该值，并蒂持有者每计一次增加 8% 攻击。	src/Core/Rules/Campaign/OfficerTalents.cs
+wagan.wa	0x55ee04	label	BingdiHolderHitCounter	EV[3969] 的低字节。计算致命率时若当前防守者是并蒂持有者且两人满足距离条件，则加一。	src/Core/Rules/Campaign/OfficerTalents.cs
+wagan.wa	0x55ee06	label	BingdiHeroHitCounter	EV[3969] 的第三字节。同一分支若当前防守者是管毅，则改为增加此字节。阶段复制后的对应字节供并蒂攻击加成读取。	src/Core/Rules/Campaign/OfficerTalents.cs

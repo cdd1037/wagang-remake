@@ -1,0 +1,32 @@
+program	va	kind	name	comment	source
+wagan.wa	0x401c88	function	AppendVisibleBattleSlotsToXben	遍历输入数或 0xFF 终止的部署槽表，转换为格中心像素。仅登记 0≤x<视区宽、56≤y<56+视区高的中心；保留槽表顺序，总登记上限 116。返回实际追加数，原目标表不变。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x401e3c	function	AppendSingleVisibleBattleSlotToXben	将一个部署槽包装成一项列表交给 0x401C88。八阵图逐目标片、道具和状态演出可复用限屏登记。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x403360	function	GetBattleUnitCellPointer	返回部署记录 +6 的两字节格坐标地址，移动、受击、选取目标和策略排序均可读取。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x4036f9	function	RestoreBattlePresentationTerrainTile	按视区内格坐标加滚屏格偏移，读取原始 48×48 地图格底图并重贴。在施法者合成姿势前使用。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x406670	function	SetBattleUnitFacingByte	写部署记录 +0x0F 的朝向；施法演出以值 2 固定玄武、白虎朝下。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x406730	function	AdvanceBattleIdleAnimationTick	将画面状态对象 +5 循环加一并取低三位，供选人、选目标和地形模态等待中的定时重画。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x421999	comment		施法姿势前的居中门槛检查上下文 +0x254 的本轮通用结果类别，不读 StrategyEffectIds 或 +0x255 起的逐目标结果。八阵图用 FF，天气策略用 C0，因此跳过此处居中。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x421693	comment		存在有效 Xben 时，按当前轮首目标调用 0x45503F 居中，接着装载并从 0x4216CF 按视区登记目标。居中独立于 0x421999 的施法姿势前门槛。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x4216db	comment		实际登记数为零时跳过主 Xben 播放，仍重置播放器、重画全部结果表单位并按表项数计时。画面筛选不删除结算目标。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x425bc2	function	PumpAndRefreshMainWindowPointer	泵一条窗口消息，并为主窗口刷新客户区指针坐标。战场及剧情框架共用。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x425c0d	function	PollMainWindowMouseAction	以主窗口 HWND 调用 0x4263C5，保留原始鼠标动作码。0x42C56B 进一步把点击归并为左右两类。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x425c26	function	GetPointerClientX	读取指针对象 +0x18 的客户区 X。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x425c37	function	GetPointerClientY	读取指针对象 +0x1C 的客户区 Y。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x426317	function	IsPointerLeftButtonDown	指针对象 +0x28 为 1 时匹配左键按下。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x426334	function	IsPointerLeftButtonUp	指针对象 +0x28 为 3 时匹配左键释放。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x426351	function	IsPointerRightButtonDown	指针对象 +0x30 为 2 时匹配右键按下。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x42636e	function	IsPointerRightButtonUp	指针对象 +0x30 为 4 时匹配右键释放。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x42638b	function	IsPointerLeftButtonDoubleClick	指针对象 +0x28 为 5 时匹配左键双击。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x4263a8	function	IsPointerRightButtonDoubleClick	指针对象 +0x30 为 6 时匹配右键双击。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x44fa1f	function	MapBattleCellToViewportTile	从地图格坐标各减去对应滚屏像素整除 48 的商，返回视区内两字节格坐标。调用者另作可见性判断。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x44fa7e	function	MapBattleCellToClientTopLeft	地图格坐标各减去对应滚屏格偏移后乘 48，Y 再加 56，返回客户区内的格左上像素。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x451913	function	BlitSpriteClippedToSceneViewport	按场景模式设地图绘制区顶部 40 或 56 像素，再以所传绘制模式贴图。用于兵模、地形及结果面板。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x453e32	function	DismissBattleFieldOverlay	当 +0x50 非零时清显示位，按 +0x44..+0x47 保存的矩形重画地图并撤去覆盖层。与清指向格标记是两个操作。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x453e81	function	SetBattleFieldOverlayVisible	写地图视图 +0x50。简报、变化框和地形弹窗用其登记遮挡，撤框时清零。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x453e97	function	GetBattleFieldOverlayVisible	读地图视图 +0x50，供撤框、选人循环及改变窗口大小时检查。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x453ea8	function	RefreshBattleViewPointer	泵窗口消息后取主窗口指针客户区 X/Y，复制到地图视图 +0x1B70/+0x1B74，供指向格和滚屏处理。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x4544d3	function	MarkBattleHoverCell	地图格换算为视区格，验证可见后更新 +0x54/+0x55，再按 +0x61 重画 1、3 或 5 格方区。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x455719	function	RememberBattleViewScrollPosition	把当前滚屏像素坐标 +4/+8 复制到 +0x48/+0x4C。战斗初始和玩家输入返回时调用。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x455cb2	function	WaitForBattleTerrainPopupClick	地形弹窗等待左右键点击。每四个十分之一秒切换指针号 10/11、采样指针、推进待机绘制相位并重画。结束清覆盖层标记并恢复指针号 0。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x455e44	function	GetBattleViewPixelWidth	读取地图视图 +0x14 的视区宽；供特效裁剪、面板定位及窗口尺寸处理。	analysis/ghidra/PresentationAudit.md
+wagan.wa	0x455e6b	function	GetBattleViewPixelHeight	读取地图视图 +0x18 的视区高；供特效裁剪、面板定位及窗口尺寸处理。	analysis/ghidra/PresentationAudit.md

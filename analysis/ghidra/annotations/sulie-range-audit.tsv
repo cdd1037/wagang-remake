@@ -1,0 +1,4 @@
+program	va	kind	name	comment	source
+wagan.wa	0x43a642	comment		把当前候选落点传给策略评分。S_50 的苏烈走守备分支时该落点为原位 (30,17)，烈焰仍从策略表取原始射程码 12。	analysis/ghidra/SulieRangeAudit.md
+wagan.wa	0x43b327	comment		AI 代码 2 的守备分支。以本格为搜索起点、移动预算 0、标志 4 调 0x438308 做落点评分，随后把本格写回所选落点。S_50 苏烈开场走此分支。	analysis/ghidra/SulieRangeAudit.md
+wagan.wa	0x43b3b5	comment		把已经选定的目标槽和策略号交给施策入口。苏烈射程钩子在施策上下文初始化中把非全图码改为 13，先前的 AI 候选搜索保留策略表原值。	analysis/ghidra/SulieRangeAudit.md

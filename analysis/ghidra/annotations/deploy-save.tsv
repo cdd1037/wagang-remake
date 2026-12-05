@@ -108,7 +108,7 @@ wagan.wa	0x433070	function	FadeOutStoryPortrait	剧情指令 0x2b 将指定头�
 wagan.wa	0x4331be	function	ShowStoryPortrait	寻找空头像槽，写入人物与 (x,y+40)。按显示设置决定直接绘制或调用 0x432ED9 执行淡入；剧本 0x29 在调用前排除人物编号 ≥0x400。	wagang-godot/game/src/story/story_stage.gd
 wagan.wa	0x43327a	function	ResetStoryPortraitAndCaptionState	清除剧情头像及旁白位置、底带的绘制状态，下一次旁白重新压暗底带。	wagang-godot/game/src/story/story_stage.gd
 wagan.wa	0x433310	function	EnterStoryPortraitScene	进入模式 1 时重置头像及旁白状态，并重绘场景视图。	wagang-godot/game/src/story/story_stage.gd
-wagan.wa	0x43f040	function	FindFreeDeploymentCell	先检查指定格，再依北、东、南、西取第一个未占用且基础兵种地形允许的邻格。未找到时扫描全图，取曼哈顿距离最小的可用格。更新用严格小于，等距时保留先扫描到的格。S_27 的妖风经 0x55 重返战场时复用此入口。	docs/battle-rules.md#武将异术
+wagan.wa	0x43f040	function	FindFreeDeploymentCell	围绕当前中心检查本格及北、东、南、西邻格。未命中时外层挪动中心再查，内部格最多查原格、北、东北、东四个中心。全部失败后扫描全图，按距原请求格的曼哈顿距离选最近格，等距保留先扫描者。	docs/battle-rules.md#剧本移动的占位避让
 wagan.wa	0x43f139	comment		依序取四邻格。S_00 尚师徒援军先要求 (16,0)，该格被管毅占用时北侧出界，下一候选 (17,0) 可入场。它占位后，随后显现的尚师徒从 (17,0) 让到 (18,0)。	docs/reward-events.md#部署与撤退事件
 wagan.wa	0x43f11f	comment		指定格无法使用后的四邻遍历，0x4359F5 按表顺序返回北、东、南、西。0x435884 排除已占用格，0x443070 查基础兵种地形移动消耗。S_27.wagan:0x15D82 指定 (7,12)，若该格和北邻均被占用，则先试东邻。	docs/battle-rules.md#武将异术
 wagan.wa	0x44201b	function	AnimateSingleBattleWalkStep	按移动速度设置和兵种族确定一格的动画步长，单格宽度 48，行进中途切换步态。	wagang-godot/game/src/core/settings.gd
@@ -192,3 +192,27 @@ wagan.wa	0x555000	label	SaveUnavailableMessage	此地址兼作 .rdata2 段首及
 wagan.wa	0x55bfe4	label	StoryImageBankEventValue	EV[1017] 的起始地址。原版选剧情图只比较低字节是否等于 1；重制读取整 dword。本地可见的直接赋常数均为 0 或 1。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x55e9d4	label	StoryDeploymentRecordingEnabled	EV[3701] 兼作故事模式布阵记录开关。剧本 op 0x4B 于 0x415EB2 检查整双字；非零则把位置写入 0x55E9D8 起每项 3 字节的表。Godot script_host.gd 保留此门控。	wagang-godot/docs/eex.md
 wagan.wa	0x55e9d8	label	SortiePreviewPositions	城镇执行 0x4b 写入的预览位置表。最多 15 条，每条三个字节，依次为 x、y 与标记图组。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x410470	function	PackSavedScenarioReaderCursor	将剧本读取器 +4、+8、+0x10、+0x14、+0x24 的低字依次写到 E 档末尾，共 10 字节。+8 是剧本字节游标；输出指针为空时返回 0x400。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x410506	function	RestoreSavedScenarioReaderCursor	将五个小端字读回剧本读取器。+0x10 写 16 位，其余四项由有符号字扩展为 32 位；不会检查读取是否凑足 10 字节。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x417a54	function	ReadScenarioSlotCompanion	读取 E 档的 115 条部署记录、胜利条件文字、双方目标登记与普通旗标表。再读菜单序号等两个双字，最后从暂存的五个字恢复游标字段。逐项读取的字节数没有用于判定读档成功。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x417c84	function	WriteScenarioSlotCompanion	0x41B431 写 E 档。每个部署项写 15 字节，随后写条件区、胜负目标、读取器 +0x38 的 2048 项普通旗标、菜单序号等两个双字和 10 字节游标。发行样本共 0x285A 字节。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x41927d	function	WriteOriginalGameFileSequentially	从文件现有游标写入指定字节数。D 主档主体与 E 档的各字段都走此包装。	game/wagan.wa#0x41927d
+wagan.wa	0x41929a	function	WriteOriginalGameFileAtOffset	先从文件起点定位，再写入指定字节数。战中 S 档从偏移 0 写，非战斗分支将条件文字从偏移 5 写入。	game/wagan.wa#0x41929a
+wagan.wa	0x41b04f	comment		调用 E 档读取后直接置恢复标记。缺 E 的隔离执行仍返回成功，SV05 保留了读取器 +0x38 数组的旧基础整数。R_44 城镇定点档则丢失保存的场景 1 和旗标 53，B 中的 EV[3210] 仍恢复。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x41b0dd	comment		S 档打开失败时先走 0x41B0CF 的创建路径。此处照常调用战术快照读取，随后 0x41B0EA 置续跑标志。隔离执行删去 S 档后，第一次读档仍报成功。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x41c370	function	GetScenarioVictoryConditionsBuffer	返回剧本读取器 +0x3D10 的胜利条件文字起点。战场菜单用同一地址显示，E 档保存整块，S 档开头保存 30 字节摘要。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x442bf6	function	PackSavedBattleUnitSlot	将一个 0x24 字节战场槽压为 0x1A 字节磁盘记录。人物号、兵力和策略值取三个运行时 dword 的低 16 位，另存坐标和状态相关字节。返回下一记录位置。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x442e26	function	RestoreSavedBattleUnitSlot	将 S 档中的 0x1A 字节恢复到对应的 0x24 字节槽。三个 16 位字段与末尾的单字节字段零扩展到 dword，其余按单字节写回；返回下一记录位置。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x44c188	function	ReloadBattleTerrainAndReplayPatches	装载基础地形，将地图缓冲偏移 0x1F40 的 0x640 字节层清成 FF，再顺序重放记录的地形补丁。新战场和战中档恢复共用。	game/wagan.wa#0x44c188
+wagan.wa	0x44f153	function	PackSavedBattleRuntime	从 S 档偏移 0x23 起写入战场运行态，前 16 字节含地图号、回合与天气等；其后逐项写入 250 个五字节地形补丁。返回 +0x515 的首个单位记录。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x44f384	function	RestoreSavedBattleRuntime	从 S 档 0x23 起还原 16 字节战场字段和 250 个五字节补丁记录，再交回单位记录起点。后续 0x44C188 用这些记录重放地形修改。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x44f5be	function	WriteTacticalSlotSnapshot	写战中 S 档。依次输出 0x23 字节摘要、运行态和补丁、115 条 26 字节单位记录、0x640 字节地图缓冲层。发行样本总长 0x1703。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x44f6e6	function	ReadTacticalSlotSnapshot	从 S 档请求 0x5000 字节覆盖暂存区，直接还原战场运行态、115 个槽和坐标占位层 +0xC80。此处不以版本或读取字节数拒绝空档，暂存区此前存有 D 档开头。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x44f7d0	function	MatchesScriptedVictoryTarget	将剧本读取器 +0x3D04 的主将登记交给 0x44F7F0。仅当登记开启并等于传入人物号时为真。	game/wagan.wa#0x44f7d0
+wagan.wa	0x44f7f0	function	MatchesEnabledScenarioTarget	当记录首字的位 0 为一，且次字等于传入人物号时返回 1；胜利主将和败北保护人物共用此比较。	game/wagan.wa#0x44f7f0
+wagan.wa	0x44f860	function	MatchesScriptedDefeatTarget	将剧本读取器 +0x3D08 的保护人物登记交给 0x44F7F0。退场扫描匹配登记后在 0x44F880 置读取器临时寄存器 6。	analysis/ghidra/EEX.md#战场胜败寄存器与剧本整数
+wagan.wa	0x40cb81	function	ResetPersistentGameStateForNewGame	标题新游戏分支调用。初始化游戏状态，清理 200 个仓库槽和 17 个消耗品计数，重设场景及队伍相关字段。	game/wagan.wa#0x40cb81
+wagan.wa	0x40b913	function	GetCurrentSceneMode	读取 CurrentSceneMode 字节。菜单读档在打开列表前保存原来的模式，成功后用旧模式选择退出城镇或战场路径。	game/wagan.wa#0x40b913
+wagan.wa	0x40be20	function	SetBattleLoopState	写战斗运行态 +1 的状态字节。原位读档成功时写 5，通知旧战斗循环返回场景分派器；普通结束回合和重置战斗也使用该写入口。	game/wagan.wa#0x40be20
+wagan.wa	0x41c390	function	IsSaveSlotPickerBlocked	查询场景宿主对象 +0x78 的字节。两个存读档列表入口都先询问此值，非零时直接取消。场景分派清零该字节。	game/wagan.wa#0x41c390
+wagan.wa	0x42c430	function	ClearSaveSlotPickerBlock	场景分派每次进入模式前将对象 +0x78 清零。存档和读档列表共用此门槛。	game/wagan.wa#0x42c430

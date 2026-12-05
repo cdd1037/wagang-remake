@@ -1,0 +1,5 @@
+program	va	kind	name	comment	source
+wagan.wa	0x4184d1	function	WriteScenarioFlag	按旗标号向解释器对象 +0x38 的四字节数组写入传入值。0x0B 调用前将值规范为布尔值。S_23:0x21DB2 写 51，已有 50、52 时后续写 53，可开启裴元庆单挑写 838 的分支。	analysis/ghidra/RecruitmentAudit.md
+wagan.wa	0x415bc2	comment		配置出战名单的五个固定栏。R_23:0x76F6D 写 `[1,22,23,7,17]`；紧随的 0x76FB3 在 829 置位时将同一栏的伍天锡替换为伍云召。	analysis/ghidra/RecruitmentAudit.md
+wagan.wa	0x4d5012	comment		普通入队分派。R_22:0x657A0、0x66211 在 828、829 均置时先后传入 (7,0,0)、(5,0,0)。	analysis/ghidra/RecruitmentAudit.md
+wagan.wa	0x44964c	comment		右侧单挑记录使用跳过空槽的 0x477ADC。S_23:0x2187C 在我军同名槽 4 状态为 0 的受控组绑定友军槽 33；此前 0x50 动作仍先命中槽 4 并略过。	analysis/ghidra/RecruitmentAudit.md

@@ -1,5 +1,5 @@
 program	va	kind	name	comment	source
-wagan.wa	0x416c55	comment		当前战果物品发放及满仓处理返回后，按物品记录 +0x18 判断是否登记宝物。此处分流不检查实际入库结果。	game/wagan.wa
+wagan.wa	0x416c55	comment		当前战果物品发放及满仓处理返回后，按物品记录 +0x18 判断是否登记宝物。直接出售和关窗放弃来物同样走此判断。	docs/reward-events.md#战果入库与满仓成交
 wagan.wa	0x406906	function	GetClassFamilyFromClassId	按兵种编号低字节求系列。0–38 除以 3，39–52 减 26，大于 52 返回 27。物品详情的系列循环调用此入口。	wagang-godot/docs/rules.md
 wagan.wa	0x40790d	comment		CanPersonEquipItem 的入口补丁跳往 0x4D9A91。该分支在通用资格判断前按人物号检查樊虎的辅助装备限制。	wagang-godot/docs/rules.md
 wagan.wa	0x407914	comment		0x407907 装备资格函数的共栈续段。0x4D9AA7 返回时 EAX 为原物品参数；低字节 FF 直接允许，其余按物品分类继续，类别 3 拒绝。樊虎的辅助装备拦截在来路单独返回。	wagang-godot/docs/rules.md
@@ -89,3 +89,10 @@ wagan.wa	0x4d9303	comment		宝物乘算补丁。0x1A 直接回乘等级加一的
 wagan.wa	0x4da200	comment		详情窗口内嵌补丁。物品低字节为 0x4C 且当前系列为 8、9、18、24 时，将限制值改为当前系列，再跳回 0x40CB16。	wagang-godot/docs/rules.md
 wagan.wa	0x4da23b	comment		装备资格内嵌补丁。0x4C 孙子兵法允许系列 8、9、18、24 直接跳到成功分支，其余情况比较物品原始限制与人物系列。	wagang-godot/docs/rules.md
 wagan.wa	0x4dca83	comment		0x4224A8 策略伤害结算共栈块。到达前要求实际 HP 伤害 >0、对象存活、效果 62 笼屉及玩家色 0；此处从目标单位读取伤后 HP，加 100 后与该人物最大 HP 作无符号比较。等于上限也进入库存检查及扣一个馒头 0x57 的路径，低于 100 点缺口就跳过。非玩家色已经在 0x422D27 选择免费使用，不走此门槛；data.wa 笼屉 ID 81 类型为 62。Godot _strategy_bun／eat_bun 同样区分。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x40beb8	function	GetItemDisplayName	编号小于 104 时返回物品记录开头的名称指针，否则返回零。收物提示和堆叠达到上限的提示均调用。	game/wagan.wa#0x40beb8
+wagan.wa	0x40dfb0	function	WritePersonPartyMembershipByte	写人物记录 +0x2A，零表示在队，FF 表示离队。普通入队、离队以及部分战场部署路径会写该字节。	game/wagan.wa#0x40dfb0
+wagan.wa	0x40e1a0	function	WritePartyGoldWithUpperCap	写全局游戏状态 +0x0C 的现金双字。按无符号比较，值达到一千万即写 9,999,999。脚本现金、战果和买卖共用。	game/wagan.wa#0x40e1a0
+wagan.wa	0x40e1d0	function	ReadPartyGold	从全局游戏状态 +0x0C 读取现金双字，供战果、剧本条件和商店计算。	game/wagan.wa#0x40e1d0
+wagan.wa	0x414667	comment		0x3D 入库后检查堆叠上限。R_44 返赠补气酒的隔离执行中，253→254 只显示收物，254→255 与 255→255 都追加已达上限提示，三次均返回成功。	docs/reward-events.md#消耗品达到上限时的赠礼
+wagan.wa	0x48cc50	label	ConsumableStackAtCapMessage	GBK 提示「注意！%s的数量已达到上限！」。0x41467C 在剧本给物的入库后检查中引用此文本。	docs/reward-events.md#消耗品达到上限时的赠礼
+wagan.wa	0x55ee80	label	JoinModeOneLevelCatchupEnabled	扩展 EV[4000]，发行映像初值 0。非零时入队模式 1 才会用已有队员均级补等级；为零时保持等级和装备，仅改入队字节。发行剧本未找到直接赋值。	game/wagan.wa#0x433450

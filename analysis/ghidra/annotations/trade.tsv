@@ -61,7 +61,7 @@ wagan.wa	0x46dd57	function	OpenMerchantQuantityDialog	保存物品、数量上�
 wagan.wa	0x46dfa0	function	InitializeMerchantQuantityControls	设数量控件上限与初值 min(1,上限)，焦点交给输入框，按买卖方向设置控件 1436 的提示和确定键标题。买进时库存达 99 会禁用数量输入及其标签。	wagang-godot/game/src/ui/merchant_box.gd
 wagan.wa	0x46e0be	comment		买进数量框读取堆叠数，库存 ≥99 时显示已有足量提示，禁用输入、数量归零。上游数量上限以字节保存 99−库存，实际数量框再次检查；0x4689C8 仅在数量为正时成交。	wagang-godot/docs/rules.md
 wagan.wa	0x46e1ac	function	UpdateMerchantQuantityAndQuote	更新输入数值和商人报价，依据数量和买卖方向显示单价询问或总价确认。	wagang-godot/game/src/ui/merchant_box.gd
-wagan.wa	0x46f034	function	OpenWarehouseOverflowSellDialog	将来物置为索引 200 的额外行，武器及护具保留等级与经验，其余类别的这两字节置 0xFF，再打开资源 329。成交与腾出仓位由卖出窗口处理。	wagang-godot/game/src/ui/shop_window.gd
+wagan.wa	0x46f034	function	OpenWarehouseOverflowSellDialog	将来物置为索引 200 的额外行，武器及护具保留等级与经验，其余类别的这两字节置 0xFF，再打开资源 329。0x46F0AC 接收 0x405 完成成交后续和关闭。	docs/reward-events.md#战果入库与满仓成交
 wagan.wa	0x4790ae	function	GetClampedChapterShopIndex	取得章节派生的商店索引，超过记录范围时取 57，供商品列表选择 58 条记录之一。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x486e40	label	MerchantBonusFruitMessageFormat	GBK 模板「商人好像对Lv.%2d的\n%s非常中意，所以\n又给了我们一个%s。」。0x46B23F 在出售装备赠果时传入等级、装备名及果实名，之后才更新存量。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x487250	label	ShopPortraitDialogVtable	0x472EE2 安装虚表。第 4 项 0x46D749 经 0x4092A4 从 sge.wa 资源 301+face 载入大头像；本地资源 301 为 120×120、24 位。	wagang-godot/docs/mod_patches.md

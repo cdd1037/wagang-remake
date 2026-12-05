@@ -1,12 +1,15 @@
 // Apply or verify the local Wagang research notes in a Ghidra program.
 //@category Wagang
 
+import ghidra.app.cmd.function.CreateFunctionCmd;
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Bookmark;
 import ghidra.program.model.listing.BookmarkType;
 import ghidra.program.model.listing.CommentType;
 import ghidra.program.model.listing.Function;
+import ghidra.program.model.pcode.HighFunction;
+import ghidra.program.model.pcode.JumpTable;
 import ghidra.program.model.symbol.Reference;
 import ghidra.program.model.symbol.RefType;
 import ghidra.program.model.symbol.SourceType;
@@ -71,8 +74,9 @@ public class WagangResearch extends GhidraScript {
                 throw new IllegalStateException("Duplicate old research name at " + fields[1]);
             }
         }
-        int bookmarkCount, uiReferenceCount;
+        int bookmarkCount, uiReferenceCount, jumpCount;
         try (var paths = Files.list(root.resolve("annotations"))) {
+            jumpCount = processJumpTables(root.resolve("jump-tables.tsv"), program, apply);
             for (Path file : paths.filter(p -> p.toString().endsWith(".tsv")).sorted().toList()) {
                 List<String> rows = Files.readAllLines(file);
                 for (String row : rows.subList(1, rows.size())) {
@@ -99,9 +103,84 @@ public class WagangResearch extends GhidraScript {
             }
             Files.write(root.resolve(".work/wagan-function-starts.txt"), entries);
         }
-        String summary = mode + "\t" + program + "\t" + digest + "\t" + seen.size() + "\t" + bookmarkCount + "\t" + uiReferenceCount;
+        String summary = String.join("\t", mode, program, digest, Integer.toString(seen.size()),
+            Integer.toString(bookmarkCount), Integer.toString(uiReferenceCount), Integer.toString(jumpCount));
         Files.writeString(report, summary + "\n");
         println(summary);
+    }
+
+    private int processJumpTables(Path table, String program, boolean apply) throws Exception {
+        var memory = currentProgram.getMemory();
+        var refs = currentProgram.getReferenceManager();
+        var symbols = currentProgram.getSymbolTable();
+        var seen = new HashSet<Address>();
+        int count = 0;
+        try (var lines = Files.newBufferedReader(table)) {
+            if (!"program\tfunction\tjump\ttable\tentries".equals(lines.readLine())) {
+                throw new IllegalArgumentException("Invalid jump table header");
+            }
+            for (String row; (row = lines.readLine()) != null;) {
+                String[] fields = row.split("\t", -1);
+                if (fields.length != 5) throw new IllegalArgumentException("Invalid jump table: " + row);
+                if (!fields[0].equals(program)) continue;
+                Address entry = toAddr(Long.decode(fields[1]));
+                Address jump = toAddr(Long.decode(fields[2]));
+                Address pointers = toAddr(Long.decode(fields[3]));
+                int entries = Integer.parseInt(fields[4]);
+                Function function = getFunctionAt(entry);
+                if (function == null || entries < 1 || !seen.add(jump)) {
+                    throw new IllegalArgumentException("Invalid function or jump table: " + row);
+                }
+                if (apply && getInstructionAt(jump) == null) disassemble(jump);
+                var instruction = getInstructionAt(jump);
+                if (instruction == null || !instruction.getFlowType().isComputed()
+                        || !instruction.getFlowType().isJump()) {
+                    throw new IllegalStateException("Missing computed jump at " + jump);
+                }
+                var destinations = new ArrayList<Address>();
+                boolean addFlow = false;
+                for (int i = 0; i < entries; i++) {
+                    Address target = toAddr(Integer.toUnsignedLong(memory.getInt(pointers.add(4L * i))));
+                    if (apply && getInstructionAt(target) == null) disassemble(target);
+                    if (getInstructionAt(target) == null) {
+                        throw new IllegalStateException("Could not disassemble jump target at " + target);
+                    }
+                    Reference ref = refs.getReference(jump, target, 0);
+                    if (ref == null && apply) {
+                        ref = refs.addMemoryReference(jump, target, RefType.COMPUTED_JUMP, SourceType.USER_DEFINED, 0);
+                        addFlow = true;
+                    }
+                    if (ref == null || !RefType.COMPUTED_JUMP.equals(ref.getReferenceType())) {
+                        throw new IllegalStateException("Missing or conflicting jump reference " + jump + " → " + target);
+                    }
+                    destinations.add(target);
+                }
+                if (apply && (addFlow || !function.getBody().contains(jump)
+                        || destinations.stream().anyMatch(target -> !function.getBody().contains(target)))) {
+                    CreateFunctionCmd.fixupFunctionBody(currentProgram, getInstructionAt(entry), monitor);
+                }
+                if (!function.getBody().contains(jump)
+                        || destinations.stream().anyMatch(target -> !function.getBody().contains(target))) {
+                    throw new IllegalStateException("Incomplete switch body at " + jump);
+                }
+                var overrides = HighFunction.findOverrideSpace(function);
+                var space = overrides == null ? null : HighFunction.findNamespace(symbols, overrides, "jmp_" + jump);
+                if (space == null && apply) {
+                    new JumpTable(jump, destinations, true, 0).writeOverride(function);
+                    space = HighFunction.findNamespace(symbols, HighFunction.findOverrideSpace(function), "jmp_" + jump);
+                }
+                if (space == null || symbols.getSymbol("switch", jump, space) == null) {
+                    throw new IllegalStateException("Missing switch override at " + jump);
+                }
+                for (int i = 0; i < destinations.size(); i++) {
+                    if (symbols.getSymbol("case_" + i, destinations.get(i), space) == null) {
+                        throw new IllegalStateException("Incorrect switch case " + i + " at " + jump);
+                    }
+                }
+                count += entries;
+            }
+        }
+        return count;
     }
 
     // Resource IDs in PUSH instructions and template tables aren't PE pointers.

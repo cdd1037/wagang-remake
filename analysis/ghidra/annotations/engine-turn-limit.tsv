@@ -1,0 +1,15 @@
+program	va	kind	name	comment	source
+wagan.wa	0x4170dd	comment		0x5D 在非战场中、模式 FFFF 或 2 时返回 0。参数读错返回 5。其余未定义模式只刷新回合栏并返回 1。	docs/reward-events.md#回合上限与超时退场
+wagan.wa	0x417103	comment		0x5D 模式 0 比较显示回合号与参数低字节。新上限严格大于当前显示回合时才写入，否则返回 0。	docs/reward-events.md#回合上限与超时退场
+wagan.wa	0x41710c	comment		0x5D 模式 0 将新上限的低字节写入运行态 +3。S_12 的鲁明月逃脱事件用它将上限从 9 改为 25。	docs/reward-events.md#回合上限与超时退场
+wagan.wa	0x41712a	comment		0x5D 模式 1 把增量的低字节加到当前上限字节并直接写回，高位进位丢弃。发行档的六次追加均为 5。	docs/reward-events.md#回合上限与超时退场
+wagan.wa	0x417135	comment		成功设置上限后刷新回合栏。写入仅改变回合上限，超时检查由下一次回合循环入口执行。	docs/reward-events.md#回合上限与超时退场
+wagan.wa	0x44eedc	comment		回合流程返回后递增战场 +2 的零基回合号。正常继续的回合已经历我军、友军和敌军阶段。下一步先检查已有战斗结果，再看是否超时。	docs/reward-events.md#回合上限与超时退场
+wagan.wa	0x44ef6a	comment		超时路径按槽 0–34 遍历人物号 0，逐个调用普通退场，随后将已找到标志置 1。即使该匹配槽已经退场或隐藏，仍会置此标志。	docs/reward-events.md#回合上限与超时退场
+wagan.wa	0x44ef9b	comment		只有槽 0–34 完全没有人物号 0 且槽 0 的在场状态为 2 时，超时路径才改用槽 0 的武将。	docs/reward-events.md#回合上限与超时退场
+wagan.wa	0x44efa3	comment		超时提示及退场完毕后直接写战斗结果 3。这里走公共界面收尾，绕过只为结果 2 开放的剧本和过关存档循环。	docs/reward-events.md#回合上限与超时退场
+wagan.wa	0x44ec40	comment		回合收尾仅在结果为 2 时继续轮询战后剧本。超时和剧本判败的结果 3 均跳过该分支。	docs/reward-events.md#回合上限与超时退场
+wagan.wa	0x42c347	comment		场景分派遇战斗结果 3 时置返回位 0x20，标题主循环据此走游戏结束界面。	docs/presentation-and-campaign.md#败北后返回标题
+wagan.wa	0x4b3d0a	label	BattleRuntimeTurnIndex	战场运行态 +2 的零基回合号，剧本 0x3F 和回合栏读取时加一。随 S 档 +0x25 保存。	docs/reward-events.md#回合上限与超时退场
+wagan.wa	0x4b3d0b	label	BattleRuntimeTurnLimit	战场运行态 +3 的单字节回合上限，新战从 0x45 初始化，可被 0x5D 改写。随 S 档 +0x26 保存。	docs/reward-events.md#回合上限与超时退场
+wagan.wa	0x48e220	label	BattleTimeoutRetreatMessage	GBK「因为战斗时间过长，撤退。」由 0x44EF0E 在扫描撤退武将前显示。	docs/reward-events.md#回合上限与超时退场

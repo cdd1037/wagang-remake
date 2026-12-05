@@ -10,7 +10,14 @@ wagan.wa	0x44049e	function	ShowHoveredUnitSummary	普通悬停入口。以模式
 wagan.wa	0x4404bd	function	BuildBattleActionForecast	按攻击、敌方策略、友方策略或物品计算预测；攻击预览使用纸面伤害，实际出手时才进行命中判定。 模式 0 为普通部队简报，1 为物攻，2/3 为敌方/友方策略，4 为道具。0x44FC4B 定位。顶行姓名 (+8,+4)、兵种与等级 (+80,+4)，HP/MP 图标在 (+16,+24/48)。	wagang-godot/docs/rules.md
 wagan.wa	0x4409cf	comment		0x448B3B 的共享栈帧续段。从单位 +0x14 取 MP，画 Kao+0x3C0 羽毛。正常简报按军色 0 显示 Exp，经验 255 写 MAX；其他按槽号 <35 分友军与敌军。地形名取当前格，百分比取 0x43F84D。	analysis/ghidra/UI.md
 wagan.wa	0x440e89	function	DrawBattleForecastText	按指令类型绘制损伤、命中率、效果或物品说明，替换预测栏的常规文字。 物攻底行 Y+75。损伤标签、数值、命中标签、百分比各从 X+16、56、104、144 起笔。标签色分别 0x24 和 0x43，数字 0x12。	wagang-godot/docs/rules.md
-wagan.wa	0x441488	function	ShowAiBattleActionPreview	镜头移至行动单位。普通物攻和施术均先画射程，再高亮所选目标并调用 0x4404BD 显示预测。每段重绘后检查输入，可提前结束，否则等待 4 个刻度。真正执行物攻和施术在返回之后，分别在 0x43AC3F 和 0x43B3C3。Godot 的 AI 直接执行动作。	wagang-godot/docs/rules.md
+wagan.wa	0x43aa14	comment		有实际走格路径且行动位 0x80 未置位才在走前以模式 0 调预览。剧本强制移动走 0x43A9FE，只聚焦起点。	analysis/ghidra/PresentationAudit.md#友军与敌军的行动预览
+wagan.wa	0x43ac2a	comment		移动后的有效射程内找到合法物攻目标并转向后，以模式 1 预览。原地有合法目标也进入这里。返回后交给 0x4D6B80 执行攻击。	analysis/ghidra/PresentationAudit.md#友军与敌军的行动预览
+wagan.wa	0x44eb1f	comment		友军和敌军的顺序循环都在此调 0x43AD1C 执行一个自动行动，三个预览分支没有阵营开关。	analysis/ghidra/PresentationAudit.md#友军与敌军的行动预览
+wagan.wa	0x441488	function	ShowAiBattleActionPreview	先聚焦并标记行动者，移动位 0x04 未置位时显示简报。模式 0 先画起点，再同时画移动范围和起点的有效普攻射程。模式 1、2 先画最终站位的普攻或施策射程，再清掉范围、高亮选定目标格并显示预测。返回后才走格或出手。	analysis/ghidra/PresentationAudit.md#友军与敌军的行动预览
+wagan.wa	0x44150f	comment		移动预览第二段启用地图视图 +0x68 开关，从同一个起点叠加移动代价格和有效普攻射程；射程码 FF 时只保留移动覆盖。	analysis/ghidra/PresentationAudit.md#友军与敌军的行动预览
+wagan.wa	0x441649	comment		策略预览用记录 +0x0C 的射程码生成格掩码。下一段在 0x441673 将掩码换成选定目标单格，再用策略预测模式绘制面板。	analysis/ghidra/PresentationAudit.md#友军与敌军的行动预览
+wagan.wa	0x4416c8	comment		每段重绘后先轮询左右键，无点击则可跳过地等待 4 个十分之一秒。0x4416D5 起统一清行动者格标记、预测窗和范围覆盖，随后由调用方继续行动。	analysis/ghidra/PresentationAudit.md#友军与敌军的行动预览
+wagan.wa	0x4523d7	comment		地图视图 +0x68 启用自动移动覆盖时，读取地图缓冲 +0x12C0 的移动代价表，非 FF 格用色号 90 画点阵；射程掩码随后另画图框。	analysis/ghidra/PresentationAudit.md#友军与敌军的行动预览
 wagan.wa	0x449bac	function	IsForecastHpDamageStrategy	判断指定策略是否在敌方目标预览中显示兵力损伤。	wagang-godot/docs/rules.md
 wagan.wa	0x449c36	function	IsForecastMpDrainStrategy	判断是否为在敌方预测中处理策略值变化的暗鬼。	wagang-godot/docs/rules.md
 wagan.wa	0x449c55	function	IsForecastHpHealingStrategy	检查是否属于在友方预测中恢复兵力的策略 39 至 43。	wagang-godot/docs/rules.md

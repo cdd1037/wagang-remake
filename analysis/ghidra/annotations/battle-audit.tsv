@@ -1,0 +1,35 @@
+program	va	kind	name	comment	source
+wagan.wa	0x403a7f	comment		物理武器经验计算的共栈收尾，恢复 0x40397D 的 EBP 后 RET 4。非我军的早退与 0x4E00A5 的九级经验覆盖续段均跳到这里。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x403b89	comment		物理防具经验计算的共栈收尾，恢复 0x403A85 的 EBP 后 RET 4。非我军目标早退与 0x4E01A5 的九级经验覆盖段共用。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x405834	comment		0x405744 的共栈回接点；0x4D3481 的概率检查返回真才生成致命台词、重绘攻击者并弹出对话，随后两条路都进入地图打击演出。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x405db0	comment		0x405D69 致命率的共栈普通计算。攻方士气 a 小于守方 b 取 1，分段 b≤a＜2b 取 2+floor(18×(a−b)/b)，2b≤a＜3b 取 20+floor(80×(a−2b)/b)，a≥3b 取 100。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x4064dc	comment		0x40639A 反击共栈收尾。0x4D7A11 处理双雷引技名后跳回；上下文 +1 的守方槽成为这次出手者，EAX 低字节的原攻击者槽成为目标，再调用 0x4064F1。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x406610	function	ReadPersonClassIdByte	读取人物记录 +0x2B 的兵种编号。寻路、AI 负伤例外、射程以及人物技能共用。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x41df70	function	ReadBattleUnitPersonClassId	先由战场对象 ECX 查人物记录，再调 0x406610 取兵种。AI 排序在施法类检查之后用它区分系列 9。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x41dfd0	function	ReadBattleUnitSpiritBuffByte	读取单位 +0x1A 的精神阶段；0x420BBD 对施法类单位的攻击／精神复用策略取此项。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x41dff0	function	ReadBattleUnitAgilityBuffByte	读取单位 +0x1B 的反应阶段；0x420BBD 对策略 23、24、49、50 取此项。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x41e010	function	ReadBattleUnitMoraleBuffByte	读取单位 +0x1C 的士气阶段；0x420BBD 对策略 25、26、51、52 取此项。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x41e030	function	ReadBattleUnitAilmentsByte	读取单位 +0x1E 的异常位字节；阶段恢复及 AI 的状态策略评分共用。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x420d9a	comment		0x420CB2 的共栈攻击／精神上升分派，沿用 0x4D8978 的施法系列判断。施法类提高精神（索引 2），其他提高攻击（索引 0）；随后统一刷新武将资料。兵种 24–26 和 50 在 0x4D89B0 同时提高两项。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x425ab0	function	ReadRecordByteAtOffset0B	通用字节读取。战斗单位记录 +0x0B 为本阶段 AI 顺序，FF 表示未分配；运行时策略记录 +0x0B 为目标阵营限制，0 对侧、1 同侧，二者共用入口。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x425ac1	function	ReadBattleUnitAiModeByte	读取单位记录 +0x0E 的 AI 模式；选敌、落点评分、跟随目标与非玩家阶段调度共用。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x425b30	function	ReadBattleUnitMovementBuffByte	读取单位 +0x1D 的机动阶段；0x420BBD 对策略 48 取此项。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x425b50	function	ReadRecordByteAtOffset0D	通用字节读取。战斗单位 +0x0D 是行动标志；运行时策略记录 +0x0D 是波及形状码，0x439522 据此决定是否枚举副目标。原始射程另在策略记录 +0x0C。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x42d2ff	comment		普通射程的共栈回退：无效果 42 的显式射程覆盖后，检查效果 21；兵种 15 有效果时取 7，16 或 17 取 8。其余在 0x42D330 回兵种表。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x435182	function	IsHealingTerrainCode	检查地形码 0x12–0x16，含首尾。战场格版本 0x4351C0 先查地形再调用；供 AI 排序和回复地形评分。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x43a29c	comment		把 0x43F8BE 的有效射程保存给 0x43A373。健康 AI 的敌方攻击落点表先填 FF；怯力射程 11 不枚举任何格。隔离执行，目标 (8,5) 时正常射程 0 标四个正邻格，怯力时仍全 FF。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x43b490	function	CopyBattleUnitAiGoalCell	从单位记录 +9 复制打包目标格到调用者提供的两字节缓冲区，并返回该缓冲区。追击的目标若本身也是模式 0 或 4，其目标格会写到跟随者选点避让地址 0x4B2C38。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x43bb1c	comment		0x43B73F 命中率的共栈返回段。在既有命中率上饱和减去目标效果 55 的低字节，然后无符号封顶 100；效果 54 的抵扣已在此前完成。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x43e273	function	QueryBattleCommandAttackAvailability	0x43DEA0 用单位槽、有效射程和模式 0 调用。手控代码 7 或 0x4B4230 位 4 生效时按当前格实际搜索，返回 1／0；其余直接回当前 AI 所选槽字节，和 0x45533D 的分流相同。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x43e440	function	SetBattleAttackCommandAvailability	写命令窗对象 +0x34 的攻击可用值；攻击查询返回低字节非零时 0x43DEB8 传入 1。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x43f8d6	comment		0x43F8BE 的共栈装备射程分流。人物未通过绝招或特殊射程分支时先查效果 42 并读取其值；无效果时到 0x42D2FF 查效果 21 或兵种射程。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x44f980	function	WriteBattleUnitAiOrderByte	写单位 +0x0B。0x44DA7A 先给相应阵营的单位槽统一写 FF，再在六轮优先级扫描中给每个符合且尚无顺序的槽写序号。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x4d6891	comment		沿用 0x405889 的击打栈帧。0x4DA0F0 在贯石静默扣 MP 后到此；存活目标伤后 HP+100 ≤ MaxHP 才进入笼屉查询，否则清行动位 0x20 后继续下一目标。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x4d7266	function	TestStrikeTargetAttackEffectImmunity	以 EAX 中的攻击上下文 +1 取目标槽，找人物并查询装备效果 57。0x4D724C 查当前项的物攻附效，0x4D72E0 在切换目标槽之前查询上一项目标的龙吟／鬼门刀免疫。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x4d74a2	comment		0x4D74E4 的共栈抢攻成功段。只有射程搜索返回原攻方槽才到此；先令原攻方朝向守方，再由 0x4D7599 令抢攻者朝向对手。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x4d75bc	comment		0x4D7808 的共栈初始化。保存攻击上下文，清抢攻技名和抽屉枪续击标志，再跳入 0x4D7813。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x4d76c7	comment		0x4D76D0 攻方特技判定的共用成功出口。命中的各分支先写各自标志，再跳到这里返回 EAX=1 并恢复判定函数栈帧。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x4d78de	comment		0x4D78E2 技名演出的共用栈帧出口；显示后恢复地图，再由各分支跳到这里返回。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x4d7e50	comment		0x405C6C 物攻汇总结算的共栈收尾。依次压入攻击上下文 +0x42C 的武器经验、+0x428 的人物经验，跳回 0x405C7A 继续结算。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x4d823d	comment		0x4D7808 攻击技包装的共栈分流。攻方特技未触发，或双雷引状态非零时，才经 0x4D785D 尝试守方抢攻；其余直接到 0x4D7891 保持正常攻守顺序。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x4d838f	comment		0x405E03 的怒目共栈续段。由当前上下文 +1 的目标槽读其剩余 MP，写当项目标的 MP 伤害，再走普通 HP 封顶和经验候选汇总。该分支跳过效果 64 的普通 HP 转 MP 分支。	analysis/ghidra/BattleAudit.md

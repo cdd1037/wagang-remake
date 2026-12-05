@@ -1,0 +1,4 @@
+program	va	kind	name	comment	source
+wagan.wa	0x41b49c	comment		模式 2 与模式 4 同样从 S+5 写 30 字节；城镇槽在 0x41B074 清战场续跑标志后不打开 S。已隔离执行模式 2 写入和读回。	analysis/ghidra/TownSaveAudit.md#隔离执行结果
+wagan.wa	0x42a23e	comment		活动人物槽的 0x1000 类别用 D 档记录的编号及 X/Y/Z 请求重新放置。在 R_44 定点槽请求了 0x100B、(42,76)，接着以参数 1 请求扫描地图演员及标记。	analysis/ghidra/TownSaveAudit.md#隔离执行结果
+wagan.wa	0x4d0c30	comment		模式 2 读档也在打开 B 之前强制开放存档许可，0x4CE004 不在 B 档覆盖地址范围。城镇交互 GS+2 另由 D 恢复。	analysis/ghidra/TownSaveAudit.md#原版恢复顺序

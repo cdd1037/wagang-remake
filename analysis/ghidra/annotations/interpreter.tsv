@@ -1,6 +1,7 @@
 program	va	kind	name	comment	source
-wagan.wa	0x4101d8	comment		每个条件均成立的事件节在此用正文游标覆盖同一候选记录，扫描完再恢复最后一次记录。S_22.wagan 中后置的全歼胜利节可能抢在同轮落点拾取前，随后切场跳过墨阳剑和旗标 23。	docs/reward-events.md#击破退场与切场
+wagan.wa	0x4101d8	comment		每个条件均成立的事件节在此覆盖同一候选游标，扫描完恢复最后一次记录。S_22 的全歼段可能跳过同轮墨阳剑和旗标 23。S_47、S_48 的隔离选节已复现后置全歼段覆盖同轮材料秘藏，切场时拾取旗标仍未置位。	docs/reward-events.md#击破退场与切场
 wagan.wa	0x410763	comment		普通指令返回后检查本段结束状态，未结束便继续读取。0x0E 返回普通成功；0x0D 从 0x410733 置延迟切场标记后也回到此处。发行战场可在两种指令后写尾部旗标或整型变量。	docs/reward-events.md#胜负条件与跨关旗标
+wagan.wa	0x4184b2	function	ReadScenarioFlag	按索引读取剧本对象 +0x38 的四字节旗标槽，非零返回真。0x05 的正向与负向旗标组共用此入口。已隔离核对 S_24 的 27、R_25 的 63 和 840，以及 R_22 的 704/758/713 和 763/802 两组入队条件。	analysis/ghidra/ScenarioAudit.md#太极旌到魏征转职
 wagan.wa	0x403340	function	ArmEngineTickTimer	将调用方的计时器指针和拍数传给 0x42C45F。战场攻击和单挑直接传拍数，剧本延时经 0x42C4CB 先翻倍。	wagang-godot/docs/duel.md
 wagan.wa	0x40fba9	function	SeekScenarioSectionHeader	从当前场景头开始，读取节数，对之前每节取长度并跳过，兼容 +0x34 非零时的附加字。传入第 0 节时停在节数之后。	wagang-godot/docs/eex.md
 wagan.wa	0x40fc1a	function	RestoreScenarioReaderPosition	将传入位置记录的五个 dword 复制到读取器 +4 至 +0x17。0x4100A1 扫完所有条件后恢复最后一次满足条件的位置。	wagang-godot/docs/eex.md
@@ -8,14 +9,14 @@ wagan.wa	0x40fc3b	function	AdvanceScenarioReadCursor	将相同的字节增量加
 wagan.wa	0x40fc66	function	CaptureScenarioReaderPosition	将读取器 +4 至 +0x17 的五个 dword 原样复制到目标位置记录，包含场景号、偏移、指针、挂起号所在字段及深度。	wagang-godot/docs/eex.md
 wagan.wa	0x40fe1f	function	AllocateScenarioScratchBlocks	释放既有各块及旧表，按传入块数建立指针数组（+0x18 为数量，+0x1C 为指针），再按给定长度逐项分配。长度本身没有编码块的用途。	wagang-godot/docs/eex.md
 wagan.wa	0x40ff90	function	FillScenarioScratchBlocksWithFF	检查现有表及项数与参数相符，再按每项长度把缓冲区逐字节置为 0xFF。八块标准配置由 0x417980 传入。	wagang-godot/docs/eex.md
-wagan.wa	0x4100a1	function	SelectScenarioSection	有挂起号时调用虚表 +0x0C，固定返回 0 后清挂起号并准许继续，不重新选节。普通选节逐节执行条件至 END，即使已遇假仍执行余下条件；只保留最后一个合格节的位置。当前 .NET EexMachine.Select 同样完整执行条件头。	src/Core/Rules/Scripting/EexMachine.cs
+wagan.wa	0x4100a1	function	SelectScenarioSection	有挂起号时只查虚表 +0x0C 就绪钩子。返回零后清挂起号、保留原游标，继续既有正文。空闲时从当前场景头扫描，每节执行完整条件头，选最后一个合格节，已执行的条件副作用保留。	analysis/ghidra/EEX.md#事件选节与条件副作用
 wagan.wa	0x41023c	function	ResetScenarioReaderPosition	虚表槽 0。清零场景号 +4 和偏移 +8，将 +0x10 的字和 +0x14 的双字置为全 1，返回 1。0x418104 开始的换文件路径在装入新文件后调用。	wagang-godot/docs/eex.md
 wagan.wa	0x410273	function	LoadEexReaderBuffer	装入 EEX 文件缓冲区，处理头部版本和附加字段，再初始化场景读取状态。	wagang-godot/docs/eex.md
 wagan.wa	0x4102dc	comment		主版本 >1 已先退出。此处只在主版本等于 1 时检查次版本 ≤2。通过版本检查后，次版本为 0 选固定 0x10 字节头，其余进入 TLV 处理。	wagang-godot/docs/eex.md
 wagan.wa	0x4103d6	comment		类型 1 的值在已有 DDE 会话时传给 DdeClientTransaction（0x47C74E 跳入导入表），长度包含结尾 NUL。无论是否存在会话，均置读取器 +0x34 为 1。全部 117 份本地文件均未含该类型。	wagang-godot/docs/eex.md
 wagan.wa	0x4105a8	function	RunScenarioBlock	执行剧本块。处理函数返回 2 时将先前预读的指令号和当前深度写入 +0x10、+0x14，读指针已越过指令。重入时逐层重建至保存深度，局部 IF 结果重置为真，延后切场、结束文件标志重置为零。	wagang-godot/docs/eex.md
 wagan.wa	0x410746	comment		状态 8（剧本中止）立即返回块结果 5；嵌套 IF 子块的结果 5 经 0x4106DB→0x4106EC 分派至 0x41071D，继续向外返回 5。未经过 0x41076D 的 END 切场分支。R_17.wagan 0x1ECB 位于多层 IF，继承已设置的旗标 180 并留在同一场景，下一次由选节器重选。	wagang-godot/docs/eex.md
-wagan.wa	0x41076d	comment		块遇 END 时先处理本层切场请求，仍有下一场景则返回 3；没有切场才检查 0x11 的结束文件标志。S_09.wagan:0x12B7D 与 0x1393D 的相邻指令会进入场景 2。当前 .NET 这两条战斗胜利路径也执行场景 2。	src/Core/Rules/Scripting/BattleScript.cs
+wagan.wa	0x41076d	comment		块遇 END 先看本层切场请求和顶层单节隐式推进，再看结束文件。S_09 两条胜利、S_54–S_57 支援胜利和 S_56 提前撤回共七处同时请求，均先到第三场。支援关到第三场最终 END 才把序号 107 递增为 108。	analysis/ghidra/ScenarioAudit.md#同时请求推进场景和切换文件
 wagan.wa	0x4107c0	comment		0x0D 后遇 END，场景号加一仍小于总数时返回 3，剧本保持活跃。用 S_24 的 0x77F3、S_35 的 0x47CD、S_44 的 0x5317 隔离执行均进场景 1，原版战斗结果保持 0；.NET 战前段误作过关。	docs/reward-events.md#胜负条件与跨关旗标
 wagan.wa	0x47908c	comment		0x0A 在清 256 个普通旗标后到此处。清除 0x569F00 的 115 个暗杀倒数字节，保留 0x569F73 的施术者槽。0x4790A2 清 0x55AC06 的字，回 0x415B01 把 0x55E9D4 设为 1。	game/wagan.wa
 wagan.wa	0x41084e	function	RunOrSkipScenarioChild	新块读取 u16 长度，在假条件时跳过。恢复已有深度时不读长度，直接进入块执行器。顶层在首次进入时置 +0x2C，仅在块返回值不为 2 时清零。读取器不活动时直接返回 4。	wagang-godot/docs/eex.md
@@ -74,3 +75,14 @@ wagan.wa	0x4d0f9b	function	CountNullTerminatedAnsiBytes	独立字节计数函数
 wagan.wa	0x4d6768	function	SubtractScriptDwordSaturatingInPlace	剧本 op 0x77 的减法子程序，从目标指针读取无符号双字并调用 0x47FA9E，结果写回原地址，低于零饱和为零。S_17.wagan:0x00AFD8 的 [2,7,1,0,6] 从 EV[7] 减 6。Godot op_int_var_op 的 op 1 先读后比较减、随后写双字，逻辑一致。	wagang-godot/docs/eex.md
 wagan.wa	0x55b000	label	ExtendedScenarioIntegerVariables	4096 项双字 EV 数组。0x4D04CF 计算目的槽，0x4D0560 取源槽和值；R_00 文件 0x68 的 op 0x77 取 EV[3970] 地址时乘 4。op 0x79 另经 0x4D51EB 对种类 5 只加字节下标；发行剧本无这种比较，Godot 两种指令均乘 4。	wagang-godot/docs/eex.md
 wagan.wa	0x563000	label	ExtendedScenarioPointerVariables	2048 项双字 PT 数组。0x4D0497 解引用目的指针，0x4D04B4 写指针槽，0x4D51A6 读指针值。R_11 文件 0x39C90 先把 0x55AC04 写入 PT[0]，下一条经该指针写 1。Godot Mem.pt 与 set_pt 对应。	wagang-godot/docs/eex.md
+wagan.wa	0x4d06ed	comment		0x78 的记录来源分派。按 EAX 选择人物或剧情图形、剧本字节变量、战场槽三条路径。交叉引用取自 0x4D0683，分支共用函数栈帧。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛
+wagan.wa	0x4d06f4	label	ScriptTransferResolvePersonField	ECX 低字节为 2 时从按人物索引的剧情兵模表取目标。其余以人物记录基址加解码所得偏移。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛
+wagan.wa	0x4d071d	label	ScriptTransferResolveByteVariable	字段 27 走这里。人物号位置的参数改作字节索引，以 0x55A000 为基址。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛
+wagan.wa	0x4d072d	label	ScriptTransferResolveBattleField	按人物号查第一个匹配的战场槽，找不到立即返回。找到时以槽号乘 0x24 加数组基址，再加解码偏移。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛
+wagan.wa	0x4d076d	comment		读取方向按宽度码 0、1、2 选择零扩展字节、零扩展 16 位字或完整双字，写入 EV。此指令从 DS 段前缀开始。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛
+wagan.wa	0x4d077b	comment		写入方向按宽度码 0、1、2 把 EV 的低字节、低 16 位或完整双字写入目标记录。此指令从 DS 段前缀开始。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛
+wagan.wa	0x4d07d0	function	DecodeScriptDataTransferField	按字段号进入 42 项的指令跳表，分别在 EAX、ECX、EDX 返回记录来源、字段偏移、宽度码。0x4D06C7 消费三者。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛
+wagan.wa	0x4d07d9	comment		按字段索引跳入 0x4D0A97 的 42 项表。每项装载所属记录、偏移和宽度，再共用解码函数的栈帧恢复和返回指令。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛
+wagan.wa	0x4d0858	label	ScriptTransferDecodeBaseHealth	字段 7 取人物记录 +0x1C 的基础兵力双字。S_15 核辐射只改这个字段，随后由刷新段另写战场兵力。S_17 以这里的值算撤退门槛，S_52 用它恢复李建成。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
+wagan.wa	0x4d09d6	label	ScriptTransferDecodeBattleHealth	字段 33 取战场单位 +0x10 的完整双字。S_17 用它比较当前兵力，S_52:0x128BB 用它把 EV[0] 回写为李建成的当前兵力。反向写回后指令包装另检查是否需要退场。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛
+wagan.wa	0x4d09ea	label	ScriptTransferDecodeBattleMagic	字段 34 取战场单位 +0x14 的一个字节。读出时零扩展，写回只覆盖低字节。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛

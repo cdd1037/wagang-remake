@@ -16,7 +16,7 @@ wagan.wa	0x42363d	comment		毒烟、瘴雾、陷阱、濠壑对当前目标判�
 wagan.wa	0x4236b6	comment		无论该目标的异常状态是否命中，接着计算伤害。伤害函数独立判定命中，结果记录在 ctx+0x84+4*i。	analysis/review/round4/skills/findings.md
 wagan.wa	0x427025	comment		阶段入口在兵种系为 16 时跳入，先重新初始化策略上下文，再经 0x4D3F88 将周围同组单位的士气档设为 6。发行只有兵种 42 雄师属该系，S_05 文件 0x49B 的敌方设定含原始兵种为雄师的左天成。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x42b989	comment		标题初始化调用 0x47EC82 请求 640×440 客户区并居中，随后 0x47B4F7 切换到固定尺寸。	game/wagan.wa#0x42b989
-wagan.wa	0x435884	function	FindBattleUnitAtCell	按地图格查单位。玩家回合点击与剧本区域逐格处理均使用这个入口。	game/wagan.wa#0x435884
+wagan.wa	0x435884	function	FindBattleUnitAtCell	用地图宽度按行寻址占位图 +0xC80。坐标越界或格值大于等于 115 时返回 FF，否则直接返回槽号。此入口不检查兵力和在场状态。玩家点击、区域条件和战斗波及共用。	analysis/ghidra/BattleAudit.md#波及目标表零兵力占位与突进边界
 wagan.wa	0x43b470	function	GetBattleClassFamilyByUnitPersonId	由单位头部四字节人物号定位人物记录，再经 0x4077D0 取兵种族。战场步骑和施法兵种的判定均调用此入口。	wagang-godot/docs/rules.md
 wagan.wa	0x43bae9	comment		杜如晦邻接加成处理后检查目标装备效果 54。命中效果时取低字节数值，以 0x47FA9E 饱和相减，随后检查金刚和效果 55。发行道具 55 阵谱的效果 54 数值为 20，S_10 文件 0x5AD6 可取得。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x43d662	comment		选择移动落点时，按单位当前位置与武器射程生成攻击提示；可以覆盖同一格上的移动点阵。	game/wagan.wa#0x43d662
@@ -33,7 +33,7 @@ wagan.wa	0x441be8	comment		0x4419B6 模式 1 的内部调用请求 SE 17，随�
 wagan.wa	0x442ae4	function	ClearBattleUnitOccupancy	从单位 +6 取格坐标，调用 0x435900 在该格的占用网格写 0xFF。此包装只清占用；退场调用者另外处理状态。发行 S_00 文件 0x2B6D 在单挑后对人物 133 调用 op 0x53 退场。	wagang-godot/docs/rules.md
 wagan.wa	0x443120	function	WriteBattleUnitPresenceState	将参数低字节写入单位 +0x0C。在场单位撤退时 0x441874 压入 3 后调用，战场清退和击破奖励均只筛选状态 2，因此退场后不会再被这两处扫描选中。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x44c8e6	function	CountBattleUnitsByColour	矩形模式逐格读取占用槽，其余遍历 0–114 槽。只计状态 2，未查 HP。颜色筛选 0–3 为单色，4 为 0/1，5 为 2/3，6 为全部。S_00 文件 0x3945 使用模式 1 统计格 (6,16) 的任意颜色单位。	wagang-godot/docs/eex.md
-wagan.wa	0x44d092	comment		战场存档恢复也按 624×384 初始化地图视区。0x44D2D2 设置普通战场窗口，0x44D2E1 检查环境选项 0x4000，置位时 0x44D2EA 调用 0x47BC6B 最大化。	game/wagan.wa#0x44d092
+wagan.wa	0x44d092	function	RestoreBattleSceneFromSnapshot	战场读档重建时清控制状态、阶段号和运行态 +0x500，保留 S 档直接恢复的占位层。按地图号恢复地形和补丁，遍历非空槽重建兵模。视区为 624×384，0x44D2E1 检查选项 0x4000 决定是否最大化。最后按部队位置定位并请求存档曲号。	docs/presentation-and-campaign.md#战场读档的状态边界
 wagan.wa	0x44d2cd	comment		此调用点传入 (0,56,624,384)，对应 13 列、8 行初始视野；0x44D427 的另一条战场初始化路径也使用这组尺寸。随后窗口调整可改变可见格数。	game/wagan.wa#0x44d2cd
 wagan.wa	0x44d862	comment		新战场初始化 624×384 视区后设置普通战场窗口。0x44D871 检查环境选项 0x4000，置位时 0x44D87A 调用 0x47BC6B 最大化。	game/wagan.wa#0x44d862
 wagan.wa	0x44dff6	comment		0x44DF61 的毒伤除法续接点，沿用原栈帧及最大 HP，ECX 由 0x4E0077 设置。商最低取 1，若达到当前 HP 则改为当前 HP 减 1，再显示变化框。	wagang-godot/docs/rules.md
@@ -60,8 +60,8 @@ wagan.wa	0x45761f	comment		按人物选择朝向对象时仅检查其在场状�
 wagan.wa	0x45778f	function	PlayBattleUnitPresentationAction	按人物号找到首个对应单位，要求状态 2，居中显示并分派动作 0–12。动作 0、11 跳过可选的前后等待。	wagang-godot/docs/eex.md
 wagan.wa	0x459417	comment		0x4591A1 的实际重返分支刚完成 0x44274C 单位初始化，此处为跳过增加出阵数的返回地址，随后请求 SE 15 并将镜头移到指令坐标。	wagang-godot/docs/eex.md
 wagan.wa	0x45a46e	function	MigrateBattleUnitSideAndSlot	对比人物旧阵营，按旧槽分类和新阵营搜索空位。换槽时复用 0x45B700 拷贝，再清理旧槽；我军上图槽设置 AI 7。正常版二进制未找到直接相对调用或绝对地址引用，未确认此方法在发行剧本中的可达性。	wagang-godot/docs/rules.md
-wagan.wa	0x45a7b7	function	RemoveBattleUnitByPerson	按人物号查找战场单位，临时置行动位 0x80，把静默和动画参数转交 0x441744，返回后清位。	wagang-godot/docs/eex.md
-wagan.wa	0x45a80f	function	RemoveBattleUnitsInRect	裁剪右下端点后按 y、x 顺序逐格查找状态 2 部队，按阵营过滤后逐一调用 0x45A7B7。保留原端点顺序。	wagang-godot/docs/eex.md
+wagan.wa	0x45a7b7	function	RemoveBattleUnitByPerson	按人物号取首个状态非零槽，临时置行动位 0x80，把静默与动画参数转交 0x441744。返回后清位，首槽不在场也不会继续取下一个同名槽。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x45a80f	function	RemoveBattleUnitsInRect	裁剪右下端点后按 Y、X 逐格查状态 2 的占用者，保留端点顺序。颜色匹配后取人物号交 0x45A7B7，因此实际退场槽由第二次查找决定。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
 wagan.wa	0x45ade5	function	ApplyBattleUnitOpInRect	战场 0x4D 区域模式按给定端点逐格遍历。S_44 的倒序减益区域跳过状态写入。	analysis/review/round3/battle/findings.md
 wagan.wa	0x45ae1a	comment		当前 y 超过结束 y 时直接跳出。S_44「血手飞钹」的 70 条区域指令传入 y1=16、y2=14，本地剧本和上游输入一致。	analysis/review/round3/battle/findings.md
 wagan.wa	0x45b700	function	CopyBattleUnitToAllegianceSlot	由 0x45A5F3 换阵营路径调用，复制人物号、坐标、状态、HP/MP、颜色等字段，保留目标槽号并重算 AI 码。目标槽小于 35 且人物 +0x2A 成员字节为 0 时用 7，否则用 3。尚未确认发行剧本能触发该换槽入口。	wagang-godot/docs/rules.md

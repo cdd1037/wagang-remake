@@ -20,3 +20,5 @@ wg.exe	0x402934	comment		首次启动返回前把 PROCESS_INFORMATION 的 hProce
 wg.exe	0x403940	function	ExtractZipEntriesToDirectory	遍历已打开 ZIP 的文件条目，逐一调用 0x403CE0 输出到指定目录；启动器传入临时目录。	wagang-godot/docs/gfx.md#1.1
 wg.exe	0x4039C0	function	OpenLauncherZipArchive	打开传入路径，将 ZIP 句柄保存到对象偏移 +4；启动器对 de1.dat 调用这里。	wagang-godot/docs/gfx.md#1.1
 wg.exe	0x4112BC	label	GameEngineCommandLine	ANSI 字符串 WaGan.wa，两条 CreateProcessA 路径共用。	game/wg.exe
+wg.exe	0x4021f0	function	CreateLauncherMessageWindow	注册游戏启动器窗口类，创建零尺寸窗口并建立 LauncherWindowProc 的上下文。引擎向此窗口发游戏结束后再玩的消息。	game/wg.exe#0x4021f0
+wg.exe	0x4111ec	label	LauncherMessageWindowClassName	启动器注册并创建消息接收窗口时使用的类名。剧情再玩请求由该窗口的 0x564 分支接收。	game/wg.exe#0x4021f0

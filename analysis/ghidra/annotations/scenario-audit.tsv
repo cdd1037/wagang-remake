@@ -1,0 +1,22 @@
+program	va	kind	name	comment	source
+wagan.wa	0x40fb50	function	ReadScenarioBodyFileOffset	从文件缓冲 +0x20 取场景表基址 +0x30，再按当前场景号 +4 乘 4 取该场景的文件绝对偏移。	src/Core/Original/EexSection.cs
+wagan.wa	0x40fb78	function	SeekScenarioBodyStart	调用 0x40FB50 得到场景正文的文件偏移，将 +8 的场景内偏移置零，再把文件缓冲基址与该偏移相加写至 +0x0C。0x4100A1 每轮开始选节时调用。	src/Core/Original/EexSection.cs
+wagan.wa	0x40fc87	function	CountScenarioFileScenes	把场景表首项（第一幕的文件偏移）减去场景表起始偏移后除以 4。0x4105A8 用所得场景数判断推进后是否还在同一文件。	src/Core/Original/EexSection.cs
+wagan.wa	0x40fcb1	function	ReadScenarioByteAndAdvance	读 +0x0C 指向的字节，同时将 +8 的场景内偏移和读指针各加一。	src/Core/Original/EexSection.cs
+wagan.wa	0x40fce2	function	ReadScenarioWordAndAdvance	连续调用 0x40FCB1 两次，第一次读出低字节。0x4109EF 从此读取指令号；选节、子块长度与窄参数也使用该入口。	src/Core/Original/EexSection.cs
+wagan.wa	0x40fd1a	function	ReadScenarioDwordAndAdvance	连续调用 0x40FCE2 两次，按小端顺序拼成四字节值。	src/Core/Original/EexSection.cs
+wagan.wa	0x41004d	function	ReadScenarioRegisterBytes	取解释器 +0x1C 的临时寄存器指针表，经索引处指针将指定字节数复制给调用者。0x411D63、0x411D8E 各读四字节，要求胜败寄存器等于 1；0x77 寻址的扩展 EV 数组独立存放。	analysis/ghidra/EEX.md#战场胜败寄存器与剧本整数
+wagan.wa	0x418df0	function	SetScriptBattleTurnLimitByte	把剧本 0x45 的第三参数低字节写到读取器 +0x3D0E。建场时再由 0x44F900 取出。	src/Core/Original/BattleSetup.cs
+wagan.wa	0x418e50	function	ReadStoryActorFlagsWord	读取剧情演员槽 +0x28 的状态字。0x4182A4 遍历 128 槽，仅位 0x8000 已置的槽参与等待。	src/Game/Story/StoryController.cs
+wagan.wa	0x418e70	function	ReadStoryActorActionStateWord	读取剧情演员槽 +0x30 的动作状态字。0x4182A4 检查活动槽为 0、1 或 2 时继续等候。	src/Game/Story/StoryController.cs
+wagan.wa	0x44268c	function	WriteScriptMoveDestinationCell	检测目标格是否可站。即使检测失败，格子在地图范围内仍写 +9/+0x0A 的坐标，并将 +8 置 FF。0x45B6D0 从剧本移动入口转送两个坐标字节。	src/Core/Rules/Battle/BattleEvents.cs
+wagan.wa	0x44f900	function	ReadScriptBattleTurnLimitByte	读取解释器 +0x3D0E，由战场初始化复制到运行对象 +3 的回合上限。	src/Core/Original/BattleSetup.cs
+wagan.wa	0x455fdf	function	ResetBattleRoutePositionScratch	将两个双字都写为 0x0000FFFF。新战场初始化通过此入口清除 BattleRoutePositionScratch。	game/wagan.wa#0x44d427
+wagan.wa	0x45b6d0	function	WriteScriptMoveDestinationFromCell	从格坐标结构中取 X、Y 两个字节传给 0x44268C 写目标坐标。	src/Core/Rules/Battle/BattleEvents.cs
+wagan.wa	0x45b850	function	WriteBattleUnitAttackBuff	写战场单位 +0x18 的攻击增减益档，由 0x45AA5C 的类别 0 分派。S_02:0x4A7C 把人物 77 的该档置 0。	game/wagan.wa#0x45aa5c
+wagan.wa	0x45b870	function	WriteBattleUnitDefenseBuff	写战场单位 +0x19 的防御增减益档，由 0x45AA5C 的类别 1 分派。S_02:0x4A38 把人物 77 的该档置 0。	game/wagan.wa#0x45aa5c
+wagan.wa	0x45b890	function	WriteBattleUnitSpiritBuff	写战场单位 +0x1A 的精神增减益档，由 0x45AA5C 的类别 2 分派。	game/wagan.wa#0x45aa5c
+wagan.wa	0x45b8b0	function	WriteBattleUnitAgilityBuff	写战场单位 +0x1B 的反应增减益档，由 0x45AA5C 的类别 3 分派。	game/wagan.wa#0x45aa5c
+wagan.wa	0x45b8d0	function	WriteBattleUnitMoraleBuff	写战场单位 +0x1C 的士气增减益档，由 0x45AA5C 的类别 4 分派。	game/wagan.wa#0x45aa5c
+wagan.wa	0x45b8f0	function	WriteBattleUnitMovementBuff	写战场单位 +0x1D 的移动增减益档，由 0x45AA5C 的类别 5 分派。	game/wagan.wa#0x45aa5c
+wagan.wa	0x47fab5	function	AddBytesAndCapAtLimit	将两个无符号字节提升后相加，再取结果与第三个字节中较小者。胜利收尾 0x44EBFD 用 1、255 累加上场胜场。	docs/presentation-and-campaign.md#原版槽位的文件与读档随机数

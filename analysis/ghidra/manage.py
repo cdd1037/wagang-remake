@@ -64,7 +64,13 @@ def validate_inputs():
         if name not in programs or pair[1] not in addresses[name] or pair in references[name]:
             raise ValueError(f"Invalid or duplicate UI reference: {row}")
         references[name].add(pair)
-    return {name: (digest, len(addresses[name]), len(bookmarks[name]), len(references[name]))
+    jumps = {name: {} for name in programs}
+    for row in read_table(ROOT / "jump-tables.tsv", "program function jump table entries"):
+        name, jump, count = row["program"], int(row["jump"], 16), int(row["entries"])
+        if name not in programs or jump in jumps[name] or count < 1:
+            raise ValueError(f"Invalid or duplicate jump table: {row}")
+        jumps[name][jump] = count
+    return {name: (digest, len(addresses[name]), len(bookmarks[name]), len(references[name]), sum(jumps[name].values()))
             for name, digest in programs.items()}
 
 
@@ -109,7 +115,7 @@ def main():
 
         if args.action == "sync":
             present = set(run("inventory", ["-noanalysis"], "project"))
-            for name, (digest, count, bookmark_count, ref_count) in programs.items():
+            for name, (digest, count, bookmark_count, ref_count, jump_count) in programs.items():
                 print(f"Applying annotations and bookmarks to {name}...", flush=True)
                 source = WORKSPACE / "game" / name
                 flags = ["-process", name, "-noanalysis"] if name in present else ["-import", str(source)]
@@ -119,15 +125,15 @@ def main():
                                     str(source), str(recovered)], check=True)
                     flags += ["-preScript", "WagangLoadMp3Service.java", str(recovered)]
                 rows = run("apply", flags, name)
-                if rows != [f"apply\t{name}\t{digest}\t{count}\t{bookmark_count}\t{ref_count}"]:
+                if rows != [f"apply\t{name}\t{digest}\t{count}\t{bookmark_count}\t{ref_count}\t{jump_count}"]:
                     raise RuntimeError(f"Incomplete import for {name}: {rows}")
-                print(f"{name}: applied {count} annotations, {bookmark_count} upstream bookmarks and {ref_count} UI references", flush=True)
+                print(f"{name}: applied {count} annotations, {bookmark_count} upstream bookmarks, {ref_count} UI references and {jump_count} switch cases", flush=True)
             return
-        for name, (digest, count, bookmark_count, ref_count) in programs.items():
+        for name, (digest, count, bookmark_count, ref_count, jump_count) in programs.items():
             rows = run("verify", ["-process", name, "-readOnly", "-noanalysis"], name)
-            if rows != [f"verify\t{name}\t{digest}\t{count}\t{bookmark_count}\t{ref_count}"]:
+            if rows != [f"verify\t{name}\t{digest}\t{count}\t{bookmark_count}\t{ref_count}\t{jump_count}"]:
                 raise RuntimeError(f"Incomplete verification for {name}: {rows}")
-            print(f"{name}: verified {count} annotations, {bookmark_count} upstream bookmarks and {ref_count} UI references in saved database",
+            print(f"{name}: verified {count} annotations, {bookmark_count} upstream bookmarks, {ref_count} UI references and {jump_count} switch cases in saved database",
                   flush=True)
 
 

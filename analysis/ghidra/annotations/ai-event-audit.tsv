@@ -1,0 +1,5 @@
+program	va	kind	name	comment	source
+wagan.wa	0x40e090	function	GetMappedBufferBaseAddress	无额外偏移的映射缓冲读取包装，固定传 (0,0,4) 调用 0x47FA40。0x43A2C3 用它取得攻击落点表基址，随后按地图宽高乘积填 FF。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x43b39b	comment		策略号为 FF 时转到 0x43AAFB，从实际落点重新搜索有效物攻射程。怯力数值 11 仍产生空候选，即使守军原格被接敌也不会发起普通攻击。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x43b3df	comment		先检查强制剧本行动位 0x80，普通行动仅在移动位 0x04 已置位时通过 0x43B403 再置 0x02。被动迎敌怯力空射程走原地无事分支时，两位都不由这个尾段写入；非玩家阶段的 0x44E851 只在行动位 0x02 存在时执行行动轮询。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x442abb	function	SetBattleUnitOccupantAndRedraw	从单位 +4 取得槽号，从 +6 取得格坐标，经 0x435900 写入格占用，再调用 0x43FCC9 重绘单位。0x43A956 完成路径移动后调用此入口；0x45B371 的剧本单格条件通过 0x435884 读取占用槽。	analysis/ghidra/BattleAudit.md

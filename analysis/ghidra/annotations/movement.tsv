@@ -3,7 +3,7 @@ wagan.wa	0x437941	comment		射程码 11 直接落在这个收尾分支。常用�
 wagan.wa	0x439522	function	GetAiStrategyAreaTargetMode	策略范围码为零时返回 0。有范围且策略号在 39–57 时返回 2 查行动者同侧，其余返回 1 查对侧，供 AI 评分时构造附加目标。	game/wagan.wa
 wagan.wa	0x4402fc	function	IsOrthogonallyAdjacentToAiTargetSlot	目标槽 FF 立即失败。遍历行动者的四个合法正邻格，比较占位槽号。0x43B362 调用外层 0x440252 后未使用返回值，因此人物目标相邻本身不会停止 AI 行动。	game/wagan.wa
 wagan.wa	0x43a9a3	comment		未在场、未选出落点或落点等于起点时直接返回，不置移动位 0x04。随后既无攻击又无策略的原地 AI 不会获得用来轮询行动落点的行动位 0x02。	docs/reward-events.md#ai-改令与行动落点
-wagan.wa	0x44eb39	comment		AI 行动返回后按行动位 0x02 决定是否通过 0x45B5FE 登记人物坐标并轮询。随后会清理归零单位，若仍在战斗且行动位有效才再轮询。原地无事的单位绕过两次轮询。	docs/reward-events.md#ai-改令与行动落点
+wagan.wa	0x44eb39	comment		AI 行动返回后按行动位 0x02 决定是否通过 0x45B5FE 登记人物坐标并轮询。无论行动位是否设置，0x44EB67 都清退零兵力单位；状态仍为零且再次读到行动位才轮询。原地无事只绕过两次轮询。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界
 wagan.wa	0x407d4d	comment		沿用 0x43F84D 的局部量。装备效果 86 时按有符号字节比较地形效果，低于 10 则提至 10，再回 0x43F8AD 把剩余的 FF 转为零。发行 e4 全部 810 项效果在 8～12 之间；移动消耗列单独使用 FF 表示禁行。	wagang-godot/docs/rules.md
 wagan.wa	0x4351c0	function	IsHealingTerrainCell	按地图格查询回复地形，用于 AI 排序时优先安排驻守城池、关隘、鹿砦、村庄或兵营的单位。 0x4351C7 查地形，0x4351D0 调用 0x435182 检查编号是否在 0x12–0x16。	wagang-godot/docs/rules.md
 wagan.wa	0x4351da	function	GetDirectionBetweenBattleSlots	按两个单位槽的格坐标求朝向。同槽或单个槽为 0xFF 时沿用相应单位朝向。第三参数为零时，纵向位移的绝对值严格更大才选上下，斜线等距选左右。后两参数分别控制是否写入起点和目标单位的相向朝向。	wagang-godot/docs/rules.md
@@ -13,7 +13,7 @@ wagan.wa	0x435991	function	GetBattleCellTerrain	坐标两个字节分别按无�
 wagan.wa	0x4359f5	function	GetNeighborBattleCell	将方向对应的偏移加到输入格，并按战场宽高检查边界。越界时返回坐标的 X 字节为 0xFF。 按方向号×8 从 0x48DF68、0x48DF6C 取偏移；任一结果达到对应宽高就把返回坐标 X 置为 0xFF。	wagang-godot/docs/rules.md
 wagan.wa	0x435aad	function	BuildBattleAreaTargetsAroundUnit	输出以 0xFF 终止的目标槽列表。模式 0 只写给定主目标槽；模式 1 经 0x43652E 以主目标坐标为中心、取行动者对侧；其他模式取同侧，并把末两项过滤参数改为 0xFF。AI 物攻评分 0x438C78 使用模式 1。	wagang-godot/docs/rules.md
 wagan.wa	0x435b3e	function	BuildBattleAreaTargetsAroundCell	与 0x435AAD 类似，但首项直接传入打包的中心格坐标。模式 0 查占用，仅空格时写行动者槽，再写 0xFF；模式 1/其他分别向 0x435D6C 传对侧/同侧。AI 评分 0x43930B 仅在施法射程码为 0xFF 时调用，本地 68 条策略无此射程码。	wagang-godot/docs/rules.md
-wagan.wa	0x435d6c	function	CollectBattleAreaTargets	上游释义：从受击格按区域码搜集附加目标，依据阵营参数过滤。直线贯穿的方向取自出手者与目标格的位置关系。 本地已核到的范围：从该入口的控制流可追到0x4359F5、0x435884、0x4D3197。	wagang-godot/docs/rules.md
+wagan.wa	0x435d6c	function	CollectBattleAreaTargets	按区域码和槽组构建以 FF 终止的附加目标列表。直线方向由中心和出手格决定。4、5、6 固定检查 1、5、2 格，12 在首个未接受的格结束。8、9 按行列遍历正方形，10 用方向选择两侧，11 查出手者八邻。	analysis/ghidra/BattleAudit.md#波及目标表零兵力占位与突进边界
 wagan.wa	0x436388	label	BattleAreaCodeBranches	区域形状分派表。代码 4、5、6 共用直线分支，由后续逻辑确定延伸距离。 0x435D9B 以四字节入口分派，各分支地址可在原表直接读取。	wagang-godot/docs/rules.md
 wagan.wa	0x43652e	function	CollectBattleAreaAtUnitSlot	根据首个栈参数的低字节定位单位槽，用其坐标替代首参数，再把区域码、输出指针、阵营码及两个过滤参数转交 0x435D6C。中心取首参数槽，阵营比较仍以 ECX 指定的行动单位为准。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x436586	function	SearchBattleRange	上游释义：按射程码遍历格子，收集满足条件的单位。选定目标在列表中时优先返回它，否则取最后一次找到的单位。 本地已核到的范围：从该入口的控制流可追到0x437A04、0x437BFA、0x437C7A。	wagang-godot/docs/rules.md
@@ -56,10 +56,10 @@ wagan.wa	0x43a956	function	MoveAiUnitAlongSelectedPath	根据选定落点和代�
 wagan.wa	0x43aafb	function	ExecuteAiPhysicalAttack	上游释义：移动完成后按新位置重查射程，优先使用仍在射程内的既定目标，并处理引导攻击的后续一次攻击。 本地已核到的范围：从该入口的控制流可追到0x43F8BE、0x436586、0x407BB3。	wagang-godot/docs/rules.md
 wagan.wa	0x43ac44	comment		AI 物攻后仅在原目标 HP 等于 0 且行动者具有装备效果 46「引导攻击」时再找目标。0x43ACB9 以行动者当前格和当前攻击射程搜索，找到目标后转身并追加一次攻击。	wagang-godot/docs/rules.md
 wagan.wa	0x43ad1c	function	RunBattleUnitAiAction	上游释义：单位行动入口。按状态与 AI 代码准备目标、搜索落点、移动，再决定执行普通攻击或策略。 本地已核到的范围：从该入口的控制流可追到0x4D67B8、0x43F74F。	wagang-godot/docs/rules.md
-wagan.wa	0x43adff	comment		0x43AD1C 的 AI 共栈续点。混乱或迷失检查均未命中时，0x43EEC2 跳回这里，给 0x43A28A 传入 0xFF，再查退却标志。	wagang-godot/docs/rules.md
+wagan.wa	0x43adff	function	ContinueAiTurnByMode	0x43AD1C 的 AI 共栈续点。混乱或迷失检查均未命中时，0x43EEC2 跳回这里，经 0x43A28A 准备落点，再按模式选位置、移动和行动。模式 3 在 0x43B2CA 查可达攻击格，空表直接用原坐标并绕过落点评分。S_50 苏烈开场走模式 2，零移动预算评分原位。	analysis/ghidra/SulieRangeAudit.md
 wagan.wa	0x43afd4	comment		AI 代码 0、4 的指定目标分支，从单位索引或目标坐标确定趋近位置。这段在单个单位的行动函数内部。 目标槽字段 +8 等于 0xFF 时走坐标分支，所属 AI 代码为 0 或 4。	wagang-godot/docs/rules.md
 wagan.wa	0x43ee5e	comment		沿用玩家移动选择的栈帧。先查混乱 0x08，置菜单处理码 5；再查迷失 0x40，置 7。两者并存时优先混乱，两者都无时返回 0x43D5D0 继续普通选择。	wagang-godot/docs/rules.md
-wagan.wa	0x43ee9d	comment		沿用 AI 行动栈帧，混乱 0x08 或迷失 0x40 任一置位即跳到 0x43B408 的返回尾；两者都无时从 0x43ADFF 继续。	wagang-godot/docs/rules.md
+wagan.wa	0x43ee9d	comment		沿用 AI 行动栈帧。混乱 0x08 或迷失 0x40 任一置位即跳到 0x43B408 的返回尾，含 0x32 与普通 0x6D 的剧本移动。两者都无时从 0x43ADFF 继续。	docs/battle-rules.md#剧本移动的占位避让
 wagan.wa	0x43f4ac	label	UnitFamilyMovementCategories	27 项兵种族移动分类字节表，同时用于移动音效（0x43F442）和物理攻击对目标族的效果 45／88 分派（0x43BE8E）。S_11 将索引 26 百姓族的值从 2 减到 0，稍后加回。同族共享；没有地形优先音效时，默认脚步声从 SE 23 变成 SE 24。	wagang-godot/docs/rules.md
 wagan.wa	0x43f74f	function	GetBattleUnitMovePoints	计算单位移动力。麻痹时返回零，移动修正等级至少 4 加 2、至多 2 减 2，结果受上下限约束。 麻痹位检查参数为 2；+0x1D 的等级至少 4 时加 2，至多 2 时减 2。	wagang-godot/docs/rules.md
 wagan.wa	0x43f7cf	function	GetTerrainMoveCostForUnit	上游释义：先查兵种系的地形消耗表，可通行地形再按人物、装备及条件修正；0xFF 为不可通行。 本地已核到的范围：从该入口的控制流可追到0x443070、0x407A09。	wagang-godot/docs/rules.md
@@ -80,7 +80,7 @@ wagan.wa	0x45b2a8	function	IsBattleUnitInHostileAttackRange	按攻击者当前�
 wagan.wa	0x45b371	function	TestBattleUnitAtCell	检查战场格的占用单位是否存活且匹配人物或选择器。坐标取低字节并检查战场宽高，0x435884 读取占用槽，要求状态 2、HP 大于 0；0x400 匹配任意，0x401 匹配槽 0 至 34，0x402 匹配槽 35 起，其余与人物号比较。	wagang-godot/docs/rules.md
 wagan.wa	0x45b4a5	function	TestBattleUnitInRectangle	战斗中按 y 后 x 逐格扫描给定矩形的低字节坐标，包含两端，端点倒置时没有格子通过。0x45B533 查占用槽，0x45B569 和 0x45B57B 分别检查状态 2 和 HP 大于 0，再以人物号或 0x400 至 0x402 选择器匹配。	wagang-godot/docs/rules.md
 wagan.wa	0x48df48	label	BattleDiagonalRangeOffsets	四组有符号坐标偏移量，依次对应右上、右下、左下、左上。 每组两个小端 32 位整数，分别为 (+1,-1)、(+1,+1)、(-1,+1)、(-1,-1)。	wagang-godot/docs/rules.md
-wagan.wa	0x48df68	label	BattleNeighborDirectionOffsets	方向表的前四组偏移量依次为上、右、下、左。移动扩展使用这四个方向。 前四组小端 32 位偏移为 (0,-1)、(+1,0)、(0,+1)、(-1,0)，移动使用这四组。	wagang-godot/docs/rules.md
+wagan.wa	0x48df68	label	BattleNeighborDirectionOffsets	八组邻格坐标，每项两个双字，运行时取低字节。前四组北、东、南、西用于移动扩展，后四组为东北、东南、西南、西北。第八项之后是 0x48DFA8 的提示文字。	analysis/ghidra/BattleAudit.md#波及目标表零兵力占位与突进边界
 wagan.wa	0x48e380	label	BattleAiModeToCode	剧本配置的七种模式依次映射到单位 AI 代码 3、1、2、0、0、4、4。 按四字节步长存放 3、1、2、0、0、4、4；0x459DFF 读取各项低字节。	wagang-godot/docs/rules.md
 wagan.wa	0x4b2c20	label	AiSelectedDestination	AI 当前最佳落点坐标；每当候选分数严格超过已有最高分时更新。 0x438415 用 0xFF 初始化 X，0x43A97F 读取已选 X，0x43A992 传该坐标地址。	wagang-godot/docs/rules.md
 wagan.wa	0x4b2c28	label	AiSelectedTargetUnit	选中的目标单位索引。枚举射程时若发现该单位，优先将它作为结果。 0x43A78F、0x43A7A4 分别在两种评分胜出时写入，0x4379AE 的范围搜索回读。	wagang-godot/docs/rules.md

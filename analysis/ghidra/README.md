@@ -25,7 +25,11 @@
 
 每条标注由程序名和虚拟地址定位，附中文结论和来源。来源路径以含 `game/`、`analysis/` 和 `wagang-godot/` 的工作区为起点。剧本文件偏移只出现在结论和证据中。数据库中的中文说明显示在 Listing 视图的对应地址上。
 
-[逐函数覆盖清单](Coverage.md) 提供五个程序的 Ghidra 函数导出、交叉引用和待验证的入口范围。
+[逐函数覆盖清单](Coverage.md) 提供五个程序的 Ghidra 函数导出、交叉引用与按玩法影响排序的待验证路径。定点证据见[剧本、部署与战果](ScenarioAudit.md)、[战斗与 AI](BattleAudit.md)、[演出与输入](PresentationAudit.md)和[城镇档恢复](TownSaveAudit.md)。
+
+发行关卡的专项对照见 [伍氏入队与单挑](RecruitmentAudit.md)、[两次妖风的抽签与事件轮询](RandomTargetAudit.md)和[苏烈的守备选策](SulieRangeAudit.md)。
+
+[标注补录表](annotations/code-doc-backfill.tsv) 收录重制代码或研究文档已说明的原版字段、访问器、界面文字和关键指令地址。
 
 | 研究主题 | 可从哪里入手 |
 | --- | --- |
@@ -101,6 +105,6 @@ python -B manage.py sync
 python -B manage.py sync --program wagan.wa
 ```
 
-第一条用于重建或同步整个工程。日常更新标注时，用第二条的 `--program` 指定有变更的程序。首次建立工程并导入 `mp3serv.dat` 时，先用 `python -m pip install pefile unicorn` 为当前 Python 安装映像还原依赖。若 Ghidra 的无界面启动器不在 PATH，可用 `--headless "C:\path\to\ghidra\support\analyzeHeadless.bat"` 指定。日志、临时文件和分析缓存位于本目录的 `.work/`。可运行 `python -B upstream_index.py` 从本地参考仓库的固定版本重建来源书签。
+第一条用于重建或同步整个工程。日常更新标注时，用第二条的 `--program` 指定有变更的程序。同步还会按[跳表入口](jump-tables.tsv)从程序映像读出目标地址，恢复跳转引用与反编译分支。首次建立工程并导入 `mp3serv.dat` 时，先用 `python -m pip install pefile unicorn` 为当前 Python 安装映像还原依赖。若 Ghidra 的无界面启动器不在 PATH，可用 `--headless "C:\path\to\ghidra\support\analyzeHeadless.bat"` 指定。日志、临时文件和分析缓存位于本目录的 `.work/`。可运行 `python -B upstream_index.py` 从本地参考仓库的固定版本重建来源书签。
 
 工作区的 Git 仓库保存本目录的标注和重建脚本。Ghidra 实际使用的数据库位于 `project/Wagang.rep/`，与 `Wagang.gpr` 一起保留在本机。后续要通过 Git 带走的手工命名和研究结论，也应更新到对应 TSV。

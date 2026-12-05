@@ -1,5 +1,5 @@
 program	va	kind	name	comment	source
-wagan.wa	0x405b7d	comment		单击逐目标写入 HP 和 MP 后就结算该目标的护具经验。跨门槛时 0x408395 和 0x409620 当场写回等级，先于贯石、笼屉及本击之后的连击判定。重制在整组击打算完后才发这笔经验。	docs/battle-rules.md#首击后的护具升级
+wagan.wa	0x405b7d	comment		单击逐目标写入 HP 和 MP 后就发放 +0x430[i] 的护具经验。跨门槛时 0x408395 和 0x409620 当场写回等级，先于贯石、笼屉及本击之后的连击判定。当前重制也在进入下一击前发放护具经验。	docs/battle-rules.md#首击后的护具升级
 wagan.wa	0x405744	function	PresentPhysicalStrike	将首目标槽（上下文 +0x10）复制到当前目标 +1，准备出手演出。上下文 +0x604 非零时通过 0x40582C 判断致命台词；台词处理后于 0x405880 调用攻击动画。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x40582c	comment		致命时用常规战斗随机数投 25% 语音机会，随后才进入物理演出。绝招也消耗此抽数，只是跳过对抽样结果的使用。重制用独立随机源播放台词，后续异常与连击抽样可能错位。	docs/battle-rules.md#致命台词与后续抽数
 wagan.wa	0x40c096	comment		没有专属致命台词的人物，用 0x47FB13 在同一常规战斗随机数序列抽 0 至 2 的通用台词。随后才回击打演出，并继续计入伤害和附加效果。	docs/battle-rules.md#致命台词与后续抽数
@@ -189,7 +189,7 @@ wagan.wa	0x4d7590	comment		0x4D88CA 的预先攻击失败出口，跳 0x4D75B0 �
 wagan.wa	0x4d7881	comment		攻击技包装的抢攻成功分支，将原攻守槽对调送 0x4064F1，然后直接到包装收尾；因此发动方可先成为被攻击方，再由该次普通攻击流程判断反击。没有抢攻时 0x4D7891 用原攻守顺序进入普通攻击。	wagang-godot/docs/rules.md
 wagan.wa	0x4d7e01	comment		沿用 0x405C6C 的攻击收尾栈帧。效果 81 令攻击者的预定 HP 取 min(HP+([0x4ABFB2]>>1),MaxHP)，把差值交给变化框与后续 HP 写回。经 0x4D7FC5 和 0x4D7E50 回到 0x405C7A。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d820e	comment		0x4D76D0 绝招触发器的共栈双雷引分支，攻方人物号为定彦平 101 或东方伯 136 才按其士气相对防方投骰；成功把 0x55AC54 写成 1 并返回真，2 由后续攻击阶段推进。S_17.wagan:0x005B 与 S_31.wagan:0x046D 的敌阵首项分别部署这两人。Godot _trigger／strikes 也区分两步。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x4d8352	function	FindOpposingSlotAtCell	先由 0x435884 取格上单位槽。阵营参数为 0 时只收槽 ≥35，为非零时只收槽 <35；其余置 FF。盖马三锤调用者的阵营参数取攻方颜色 <2／≥2，所以这里可返回槽 15–34 的友军。data.wa 人物 34 是李元霸，技能旗在 0x4D76D0 链设置，Godot _gaima 同时使用攻方颜色与目标槽分组。	wagang-godot/docs/rules.md
+wagan.wa	0x4d8352	function	FindOpposingSlotAtCell	先由 0x435884 取格上单位槽。阵营参数为 0 时只收槽 ≥35，为非零时只收槽 <35，其余返回 FF。盖马三锤的取敌入口 0x4D840D 按攻方槽号与 35 比较来传参，命中后扫描四格状态的 0x4D8658 则按攻方颜色与 2 比较。这里不读取目标兵力或在场状态。	analysis/ghidra/BattleAudit.md#盖马三锤的邻格取敌
 wagan.wa	0x4d8879	function	FindOpposingSlotAtCellPreservingEdx	盖马三锤状态扫描使用的独立包装。转发坐标指针与阵营参数给 0x4D8352，恢复调用者的 EDX 偏移计数；包装以普通 RET 返回。0x4D8632 的四象限循环按 |dx|+|dy|≤4 枚举，同轴或中心会重复；空格或阵营不对返回 FF。Godot _gaima 沿用坐标顺序和重复，并在收满 15 项后停止追加。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d8895	comment		0x4D74E4 的共栈先手反击人物分支，先手攻击效果 60 已在来路检查。定彦平 101、东方伯 136、姜松 14 取 0x4D75D2 的士气比例抽签；失败直接清 0x55AC68 并返回失败，即使双雷引旗=1也不转入后备。其他人物才检查双雷引旗。姜松由本分支掷中才在 0x4D754A 置强制二击，范围不符再清；原版三个人名与 data.wa 一致，Godot _siege_break 分支顺序一致。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d88df	comment		0x406181 共栈路径仅在普通二击掷骰失败后进入。强制字节恰为 1 则保持预设成功，否则置失败；两种情况都清字节并回 0x4061E8 清暴击标志。自然抽中或双雷引强制早返回会绕过清强制字节，与 Godot _double_check 一致。	wagang-godot/docs/mod_patches.md

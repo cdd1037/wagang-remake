@@ -1,0 +1,12 @@
+program	va	kind	name	comment	source
+wagan.wa	0x410733	comment		处理器返回 7 后在本层栈帧登记推进场景。当前位置仍会读取后续正文，直到当前块 END。	analysis/ghidra/ScenarioAudit.md#同时请求推进场景和切换文件
+wagan.wa	0x410750	comment		处理器返回 9 后在本层栈帧登记文件结束。此处不装载下一文件，也不会清掉已经登记的推进请求。	analysis/ghidra/ScenarioAudit.md#同时请求推进场景和切换文件
+wagan.wa	0x410786	comment		当前块 END 优先处理场景推进，包括顶层单节场景的隐式推进。场景索引和读偏移分别写入读取器 +4 与 +8。	analysis/ghidra/ScenarioAudit.md#同时请求推进场景和切换文件
+wagan.wa	0x4107b2	comment		推进后若已越过最后场景，清读取器 +0x28 的文件活动位并返回 4；若仍有场景则从 0x4107C0 返回 3。	analysis/ghidra/ScenarioAudit.md#同时请求推进场景和切换文件
+wagan.wa	0x4107e8	comment		没有推进场景且仍在原场景范围内时才检查待结束文件标志。0x11 单独执行可由这里结束文件。	analysis/ghidra/ScenarioAudit.md#同时请求推进场景和切换文件
+wagan.wa	0x4157a8	comment		0x49 在战斗模式写战斗结果 2，但以普通成功返回解释器。支援关同一正文继续写跨关旗标，再执行 0x11 与 0x0D。	analysis/ghidra/ScenarioAudit.md#同时请求推进场景和切换文件
+wagan.wa	0x415cb1	comment		0x11 立即将参数低字节写入 GS+7。S_54 至 S_57 使用 107，装载须等实际文件结束后才加一至 108。	analysis/ghidra/ScenarioAudit.md#同时请求推进场景和切换文件
+wagan.wa	0x4180f7	comment		首路正文返回 4 才递增 GS+7，随后 0x4180FF 装载编号文件。支援战的第二场返回 3，保留 107，等第三场属性回收结束才加载 R_54。	analysis/ghidra/ScenarioAudit.md#同时请求推进场景和切换文件
+wagan.wa	0x418144	comment		第二路继续执行分支同样只在块结果为 4 时递增编号并重装，与首条换文件路径一致。	analysis/ghidra/ScenarioAudit.md#同时请求推进场景和切换文件
+wagan.wa	0x44ec65	comment		胜利收尾先反复轮询当前文件的剩余剧本，接着才更新在场胜利次数并询问保存。支援战第三场的属性回收发生在询问保存之前。	analysis/ghidra/ScenarioAudit.md#同时请求推进场景和切换文件
+wagan.wa	0x55e524	label	EvQinQiongBattleAttackBonus	EV[3401]。S_54 至 S_57 的战前段保存秦琼战时攻击加成，第三场重新计算同类增量并从人物记录的攻击字段扣除。城镇宿痕分支也读取此值。	analysis/ghidra/ScenarioAudit.md#同时请求推进场景和切换文件
