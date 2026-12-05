@@ -127,6 +127,7 @@ internal sealed partial class CampaignSession
     private Dictionary<Cell,int> AiAttackCells(BattleActor actor,BattleActor[] enemies)
     {
         var cells = new Dictionary<Cell,int>();
+        if ((actor.Status & 0x20) != 0) return cells;
         int code = combat.RangeCode(actor.Data.BattleId);
         foreach (var enemy in enemies)
         {

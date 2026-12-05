@@ -22,12 +22,19 @@
 
 发行版未用的 11 种 EEX 指令中，`0x10` 按空操作处理；尚未实现的有 `0x35/0x39/0x3C`、`0x54/0x56/0x57` 和 `0x5E/0x70/0x72/0x73`。四神策略在发行版没有习得途径，「天魔」「弱杀」没有剧本指定的持有者。[EEX 指令](../analysis/ghidra/EEX.md) · [武将异术](battle-rules.md#武将异术)
 
+### 战场 AI
+
+- **单体治疗。** 按原版 `0x4395AE` 给负伤主目标的「医疗」「痊愈」「救护」分别打 50、55、60 分。`S_18` 裴仁基守备样本中，同侧目标剩 1 兵力，MP 充足时选「救护」，余 17 MP 时选「痊愈」，余 6 MP 时选「医疗」。[原版评分入口](../analysis/ghidra/annotations/movement.tsv#L45) · [重制检查](../tests/Battle/AiStrategyChecks.cs)
+- **暗算。** 预计无法击破时，施术者缺兵力加 5 分，达到负伤门槛再加 10 分。`S_23` 谢天豹的固定随机样本中，兵力高于负伤门槛 1 点时选「陷阱」，达到门槛时选「暗算」。[原版评分入口](../analysis/ghidra/annotations/movement.tsv#L45) · [重制选策](../src/Core/Rules/Battle/BattleAiActions.cs#L88)
+- **同名单位的行动位。** 「战备」「开导」「诫谕」检查选中目标自己的部署槽。`S_23` 受控样本中，友军伍云召移动后可成为目标，我军同名槽的行动位不参与判断。[原版可用性入口](../analysis/ghidra/annotations/combat.tsv#L61) · [重制目标检查](../src/Core/Rules/Combat/BattleStrategies.cs#L184)
+
 ## 奖励、旗标与事件
 
 | 触发时点 | 当前行为 |
 | --- | --- |
 | 开场与部署 | `S_20` 的移动强化和 `S_29` 的交战槽写入后，剧本继续置旗标 520、529。`S_55` 分次部署保留先前登记的援军。`S_11` 在第三回合事件中公布胜利条件、置旗标 11。读档按入场时的分支恢复阵容，例如虎牢关的旗标 803。[剧本检查](../tests/Scripting/ScenarioChecks.cs) · [部署与读档](../tests/Campaign/DeploymentChecks.cs) |
 | 行动结束 | `S_16` 单雄信没抽中再行动时，跳过该技能，后续事件照常检查。连续攻击按本次命令实际击破的人数结算辰屑和 MP，取消第二击也保留第一击的奖励。[再行动](reward-events.md#单雄信的再行动) · [连续攻击](reward-events.md#命令收尾与连续攻击) |
+| 怯力与被动迎敌落点 | 怯力使 AI 的可攻击落点表为空。受控 `S_22` 中，健康的被动迎敌单位 246 留在 `(26,17)`，没有行动位，因此跳过本次落点轮询。解除怯力后，同一站位下它移动至 `(24,18)` 并选中管毅。墨阳剑始终由我方触发。[原版有效射程](../analysis/ghidra/annotations/movement.tsv) · [重制检查](../tests/Battle/AiObjectiveChecks.cs) |
 | 取消选点与撤回命令 | 原版在退出范围预览、取消选点或撤回命令后仍按部队当时所在格轮询剧本。重制此前跳过这步，可能漏掉脚下的拾取奖励和旗标，现已补齐。[原版轮询](../analysis/ghidra/annotations/phase.tsv#L77) · [事件处理](../src/Core/Rules/Battle/BattleEvents.cs#L216) |
 | 退场与胜负 | 同关切场、战斗胜利和败北分别处理。退场对白、落点奖励及本段旗标在切场前完成，包括 `S_16` 的祭品、`S_22` 的墨阳剑和 `S_44` 的内城秘藏。缺少单挑参战者时跳过该场单挑，继续执行后续指令。[击破、退场与切场](reward-events.md#击破退场与切场) · [单挑结算](../src/Core/Rules/Scripting/BattleScript.cs) |
 | 战果与跨关 | 核心统一结算酬金、物品和能力。武具保留等级与经验，满仓时逐件处置。图鉴随剧情授物、战利品和直接授装登记。[库存与酬金](reward-events.md#库存酬金与系统记录) · [过关存档](presentation-and-campaign.md#s_15-的过关存档与-r_16-接续) |

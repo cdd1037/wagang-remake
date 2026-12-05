@@ -22,6 +22,7 @@ if (suite is "--battle" or "--scripts")
     CommandPathChecks.Run(directory);
     AiRetreatChecks.Run(directory);
     AiObjectiveChecks.Run(directory);
+    AiStrategyChecks.Run(directory);
 }
 if (suite is "--combat" or "--scripts") CombatChecks.Run(directory);
 if (suite is "--saves" or "--scripts")

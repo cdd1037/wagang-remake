@@ -61,5 +61,24 @@ internal static class AiObjectiveChecks
         var scripted = battle.PlanAndMove(escort);
         Check(scripted.Path.Contains(enemy.Position) && escort.Position == (14,7) && escort.AiMode == 3 &&
             scripted.Target == null && !escort.Acted,"a forced trip crosses the blocked corridor without a combat action");
+
+        var field = new CampaignSession(directory,45,[new(0,20),new(8,20)]);
+        Play(field,field.Events.Introduction,1);
+        var defender = field.Actor(246);
+        var attacker = field.Actor(0);
+        attacker.Position = (22,20);
+        field.AdvancePhase();
+        field.AdvancePhase();
+        Check(field.AutomaticOrder().Contains(defender) && defender.AiMode == 3,"S_22 passive defender receives a turn");
+        defender.Status = 0x20;
+        field.combat.RandomState = 512;
+        var feared = field.PlanAndMove(defender);
+        Check(defender.Position == (26,17) && feared.Path.Count == 0 && feared.Target == null &&
+            field.PlannedStrategy == null && !defender.Acted,"fear leaves the passive defender in place without polling a landing event");
+        defender.Status = 0;
+        field.combat.RandomState = 512;
+        var recovered = field.PlanAndMove(defender);
+        Check(recovered.Path.LastOrDefault() == (24,18) && recovered.Target == attacker &&
+            field.PlannedStrategy == null && defender.Acted,"without fear the same defender moves and attacks");
     }
 }

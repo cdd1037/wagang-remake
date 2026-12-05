@@ -186,7 +186,7 @@ internal sealed partial class CampaignSession
         if (spell.Id == 22) return caster.AiMode == 7 || (caster.MP & 255) != caster.MaxMP;
         if (spell.Id is 44 or 45 or 57)
             return caster != target && (caster.AiMode == 7 ||
-                (target.Data.Side != 0 && (World.Field(target.Data.PersonId,31).GetValueOrDefault() & 6) != 0));
+                (target.Data.Side != 0 && (LiveField(target,31).GetValueOrDefault() & 6) != 0));
         if (caster.AiMode == 7) return true;
         return spell.Id switch
         {

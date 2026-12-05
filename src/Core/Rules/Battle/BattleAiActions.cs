@@ -51,7 +51,12 @@ internal sealed partial class CampaignSession
             int score;
             if (spell.Id is 39 or 40 or 41 or 42 or 43)
             {
-                score = BattleAi.IsWounded(target.Ai) ? 50 : 0;
+                score = !BattleAi.IsWounded(target.Ai) ? 0 : spell.Id switch
+                {
+                    40 => 55,
+                    43 => 60,
+                    _ => 50
+                };
                 if (StrategyArea(caster,spell) != 0)
                 {
                     var nearby = ExtraStrategyTargets(caster,from,spell,target).ToArray();
@@ -90,6 +95,8 @@ internal sealed partial class CampaignSession
                 int damage = RolledStrategyDamage(caster,spell,target,from);
                 if (damage == 0) continue;
                 score = damage >= target.HP ? 76 : damage*10 >= target.MaxHP*3 ? 30 : damage*10 >= target.MaxHP ? 10 : 1;
+                if (damage < target.HP && spell.Id == 20 && caster.HP < caster.MaxHP)
+                    score += BattleAi.IsWounded(caster.Ai) ? 15 : 5;
                 if (damage < target.HP && spell.Id is 33 or 34 && target.HP*100/target.MaxHP >= 40) score += 8;
                 if (damage < target.HP && spell.Id is 35 or 36 &&
                     Math.Max(Math.Abs(target.Position.X-from.X),Math.Abs(target.Position.Y-from.Y)) > 1) score += 10;
