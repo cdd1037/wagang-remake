@@ -86,6 +86,14 @@ internal static class ReactivationChecks
         battle.AdvancePhase();
         // Record the ally's move after the phase reset clears its action flags.
         battle.World.SetField(partner.Data.PersonId,31,4);
+        foreach (int status in new[] { 8,0x40 })
+        {
+            partner.Status = status;
+            var blocked = battle.PlanAndMove(enemy);
+            Check(blocked.Target == null && battle.PlannedStrategy == null && !enemy.Acted,
+                "AI skips 战备 when the moved ally would still be unable to act");
+        }
+        partner.Status = 0;
         using var order = battle.AutomaticOrder().GetEnumerator();
         Check(order.MoveNext() && order.Current == enemy,"skip the moved ally's earlier place in the phase");
         var plan = battle.PlanAndMove(enemy);

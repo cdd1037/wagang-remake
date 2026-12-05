@@ -100,5 +100,53 @@ internal static class AssassinationChecks
         Next(); Next(); Next(); Next();
         Check(Next().All(c => c.Effect != PhaseEffect.Assassination) && caster.HP == hp &&
             battle.World.AssassinationTurns(caster.Data.Slot) == 0,"cancelled assassination expires harmlessly");
+
+        CheckAiCountdown(directory);
+    }
+
+    private static void CheckAiCountdown(string directory)
+    {
+        var battle = new CampaignSession(directory,19,[new(0,45),new(8,45)]);
+        var assassin = battle.Actor(700);
+        var target = battle.Actor(0);
+        foreach (var actor in battle.Actors) actor.Presence = UnitPresence.Hidden;
+        assassin.Presence = target.Presence = UnitPresence.OnMap;
+        assassin.Position = (12,12);
+        target.Position = (9,12);
+        assassin.AiMode = 2;
+        battle.Map.ScriptTerrain = (_,_) => 5;
+        battle.World.SetField(0,7,2000);
+        battle.combat.RestoreHealth(0);
+
+        void AdvanceToEnemy()
+        {
+            do
+            {
+                battle.AdvancePhase();
+                _ = battle.StartPhaseEffects().ToArray();
+            } while (battle.Phase != BattlePhase.Enemy);
+        }
+
+        AdvanceToEnemy();
+        battle.combat.RandomState = 1;
+        Check(battle.PlanAndMove(assassin).Target == target && battle.PlannedStrategy == 21,
+            "the S_09 enemy uses its learned assassination against an unmarked officer");
+        battle.FinishCast(battle.ExecutePlannedStrategy(assassin,target)!);
+        AdvanceToEnemy();
+
+        int slot = target.Data.Slot;
+        Check(battle.World.AssassinationTurns(slot) == 1 && target.HP == target.MaxHP,"the first mark is about to resolve");
+        battle.combat.RandomState = 1;
+        battle.PlanAndMove(assassin);
+        Check(battle.PlannedStrategy != 21 && battle.World.AssassinationTurns(slot) == 1,
+            "AI leaves a pending assassination alone");
+        AdvanceToEnemy();
+        Check(target.HP == 1 && battle.World.AssassinationTurns(slot) == 0,"the original mark resolves on schedule");
+
+        battle.combat.RestoreHealth(0);
+        battle.World.MarkAssassination(slot,assassin.Data.Slot);
+        battle.World.CancelAssassinations(assassin.Data.Slot);
+        Check(battle.World.AssassinationTurns(slot) == 2 && battle.CanCastAt(assassin,assassin.Position,battle.strategies[21],target),
+            "an invalidated countdown does not block a new AI assassination");
     }
 }

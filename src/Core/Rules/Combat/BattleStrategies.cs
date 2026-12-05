@@ -186,11 +186,13 @@ internal sealed partial class CampaignSession
         if (spell.Id == 22) return caster.AiMode == 7 || (caster.MP & 255) != caster.MaxMP;
         if (spell.Id is 44 or 45 or 57)
             return caster != target && (caster.AiMode == 7 ||
-                (target.Data.Side != 0 && (LiveField(target,31).GetValueOrDefault() & 6) != 0));
+                (target.Data.Side != 0 && (LiveField(target,31).GetValueOrDefault() & 6) != 0 &&
+                 (spell.Id != 57 || CanTakeAutomaticTurn(target))));
         if (caster.AiMode == 7) return true;
         return spell.Id switch
         {
             20 => caster.HP < caster.MaxHP,
+            21 => !World.HasPendingAssassination(target.Data.Slot),
             >= 23 and <= 30 => target.Buff(StrategyStat(spell.Id,target)) != 2,
             >= 31 and <= 37 => (target.Status & StrategyAilment(spell.Id)) == 0,
             >= 39 and <= 43 => target.HP < target.MaxHP,

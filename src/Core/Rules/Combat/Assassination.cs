@@ -8,6 +8,7 @@ internal sealed partial class ScriptWorld
     private const int AssassinationMark = 0x569f00, AssassinationLink = 0x569f73;
     internal int AssassinationTurns(int slot) => values.GetValueOrDefault(AssassinationMark+slot);
     private int AssassinationCaster(int slot) => values.GetValueOrDefault(AssassinationLink+slot,255);
+    internal bool HasPendingAssassination(int slot) => AssassinationTurns(slot) != 0 && AssassinationCaster(slot) != 255;
 
     internal void MarkAssassination(int targetSlot,int casterSlot)
     {

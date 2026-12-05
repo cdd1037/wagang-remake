@@ -111,6 +111,64 @@ internal static class PickupChecks
             Check(battle.Outcome == BattleOutcome.Defeat && !battle.Flags.Contains(29) &&
                 !battle.Rewards.ContainsKey(65),"a qualifying defeat keeps priority over the treasure");
         }
-        Console.WriteLine("Passed S_03 and S_44 last-enemy tile pickups, retreat flags and conditional reinforcements.");
+        CheckMaterialPickups(directory);
+        Console.WriteLine("Passed last-enemy tile pickups, retreat flags and conditional reinforcements.");
+    }
+
+    private static void CheckMaterialPickups(string directory)
+    {
+        foreach (var (chapter,tile,foeId,friendId,flag,variable,amount) in new[]
+        {
+            (47,(23,3),192,160,13,3009,10), (47,(1,11),192,160,14,3008,9),
+            (48,(14,20),170,414,18,3008,8), (48,(4,16),170,414,19,3007,9)
+        })
+        foreach (bool automatic in new[] { false,true })
+        {
+            var battle = new CampaignSession(directory,chapter*2+1,[new(0,45),new(8,45)]);
+            foreach (var unit in battle.Actors) unit.Presence = UnitPresence.Hidden;
+            var hero = battle.Actor(0);
+            var actor = automatic ? battle.Actor(friendId) : hero;
+            var enemy = battle.Actor(foeId);
+            hero.Presence = actor.Presence = enemy.Presence = UnitPresence.OnMap;
+            hero.Position = (2,2);
+            actor.Position = tile;
+            enemy.Position = (tile.Item1+1,tile.Item2);
+            enemy.Status = 8;
+            battle.WriteLiveField(enemy,33,1);
+            battle.Flags.UnionWith(chapter == 47 ? Enumerable.Range(16,15) : Enumerable.Range(21,11));
+            battle.World.Memory.Set(4004,0);
+            if (automatic)
+            {
+                actor.AiMode = 2;
+                battle.World.SetField(friendId,17,0);
+                battle.AdvancePhase();
+                Check(battle.AutomaticOrder().Contains(actor) && battle.PlanAndMove(actor).Target == enemy &&
+                    battle.PlannedStrategy == null,"the friend AI chooses to attack from the cache tile");
+            }
+            else
+            {
+                battle.Select(actor);
+                Check(battle.PickDestination(tile) != null,"the player can attack from the cache tile");
+                battle.PickAttack();
+            }
+            battle.combat.RandomState = 512;
+            Check(battle.Strike(actor,enemy).Count > 0 && enemy.HP == 0,"the cache occupant defeats the last enemy");
+            if (!automatic) battle.FinishPlayerAction();
+
+            int before = battle.World.Memory.Variable(variable);
+            using var events = battle.CheckEvents().GetEnumerator();
+            Check(events.MoveNext() && events.Current.Title == "合并所有HP0撤退","the last enemy retreats before pickup");
+            Play(battle,events.Current,1);
+            Check(events.MoveNext() && events.Current.Title.StartsWith("秘藏"),
+                $"S_{chapter} material cache at {tile} triggers before the victory section (AI: {automatic})");
+            Play(battle,events.Current,1);
+            Check(battle.Flags.Contains(flag) && battle.World.Memory.Variable(variable) - before == amount,
+                $"S_{chapter} clears the cache at {tile} and grants exactly {amount} before victory");
+            Check(events.MoveNext() && events.Current.Title == "战斗胜利","the victory section follows the completed cache");
+            Play(battle,events.Current,1);
+            Check(!events.MoveNext() && battle.Outcome == BattleOutcome.Victory && battle.Flags.Contains(600+chapter) &&
+                battle.Flags.Contains(flag) && battle.World.Memory.Variable(variable) - before == amount + (chapter == 48 ? 2 : 0),
+                "victory preserves the cache flag and grants its own materials once");
+        }
     }
 }

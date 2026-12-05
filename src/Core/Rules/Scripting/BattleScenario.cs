@@ -46,23 +46,23 @@ internal sealed class BattleScenario
         }
     }
 
-    // A one-shot item on a friendly tile. The body may branch on difficulty to grant extra copies.
+    // A one-shot reward on a friendly tile. The body may branch on difficulty to grant more.
     private static ((int,int) Cell,int Flag)? TilePickup(EexSection section)
     {
         if (section.Conditions.Any(i => i.Code is not (2 or 5 or 0x25)) ||
             section.Body is not [.., { Code: 0x0b, Args: [var flag,1] }, { Code: 0 }]) return null;
         bool item = section.Body.Any(i => i.Code == 0x3d) &&
             section.Body.All(i => i.Code is 0 or 2 or 3 or 5 or 0x79 or 0x3d or 0x0b);
-        bool offerings = section.Body.Any(IsOfferingGrant) && section.Body.All(i =>
-            i.Code is 0 or 2 or 3 or 5 or 0x79 or 0x69 or 0x0b || IsOfferingGrant(i) ||
+        bool materials = section.Body.Any(IsMaterialGrant) && section.Body.All(i =>
+            i.Code is 0 or 2 or 3 or 5 or 0x0b or 0x69 or 0x6e or 0x79 || IsMaterialGrant(i) ||
             i is { Code: 0x58, Args: [2,1,..] } || i.Code == 0x76 && ReferenceEquals(i.JumpSection,section));
-        if (!item && !offerings) return null;
+        if (!item && !materials) return null;
         var cells = section.Conditions.Where(i => i.Code == 0x25).ToArray();
         return cells is [{ Indirect: null, Args: [0x401,var x,var y] }] &&
             section.Conditions.Any(i => i.Code == 5 && i.FlagsOff!.Contains(flag)) ? ((x,y),flag) : null;
     }
 
-    private static bool IsOfferingGrant(EexInstruction op) => op is { Code: 0x77, Args: [2,3010,0,0,> 0] };
+    private static bool IsMaterialGrant(EexInstruction op) => op is { Code: 0x77, Args: [2,>= 3007 and <= 3010,0,0,> 0] };
 
     public static BattleScenario Load(string directory,int number = 1)
     {
