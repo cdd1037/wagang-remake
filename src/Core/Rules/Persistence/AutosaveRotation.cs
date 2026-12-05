@@ -4,7 +4,7 @@ namespace Wagang.Rules;
 
 internal sealed class AutosaveRotation
 {
-    internal const int SlotCount = 5;
+    internal const int SlotCount = 8;
     private int nextSlot;
 
     internal void SavePlayerPhase(CampaignSession battle,string folder)

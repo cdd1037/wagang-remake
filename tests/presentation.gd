@@ -119,13 +119,42 @@ func run() -> void:
         toolbar[pair[0]].pressed.emit()
         await frames(4)
         var window := active_window(scene)
+        if pair[0] == "读取":
+            var deadline := Time.get_ticks_msec() + 5000
+            while not window and Time.get_ticks_msec() < deadline:
+                await process_frame
+                window = active_window(scene)
         if not window or window.title != pair[1]:
             fail("Failed to open " + pair[1])
             return
         var lists := window.find_children("*", "Tree", true, false)
-        if pair[0] in ["保存", "读取"]:
+        if pair[0] == "保存":
             if lists[0].get_root().get_child_count() != 100:
                 fail("Expected 100 save slots")
+                return
+        if pair[0] == "读取":
+            if lists.size() != 1:
+                fail("Expected a single load list")
+                return
+            var list: Tree = lists[0]
+            var automatic := list.get_root().get_child(0)
+            var manual := list.get_root().get_child(9)
+            var browse := button(window, "选择文件…")
+            if not automatic or not manual or automatic.get_text(0) != "自动存档" or manual.get_text(0) != "手动存档" \
+                    or automatic.is_selectable(0) or manual.is_selectable(0) or not browse \
+                    or button(window, "自动存档") or button(window, "手动存档"):
+                fail("Expected both save groups in one list with eight automatic slots")
+                return
+            browse.pressed.emit()
+            await frames(4)
+            var picker := active_window(window) as FileDialog
+            if not picker:
+                fail("Expected the file picker to open over the save lists")
+                return
+            picker.canceled.emit()
+            await frames(4)
+            if active_window(scene) != window or active_window(window):
+                fail("Expected canceling file selection to return to the same load window")
                 return
         if pair[0] in ["武将一览", "持有道具一览"]:
             var list: Tree = lists[0]

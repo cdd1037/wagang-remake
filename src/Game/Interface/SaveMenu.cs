@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Wagang.Rules;
@@ -11,7 +13,7 @@ public partial class GameShell
 {
     private const string SaveFolder = "user://saves";
     private const string AutosaveFolder = SaveFolder+"/auto";
-    private const int SwitchSaveList = -2;
+    private readonly record struct SaveSelection(string File,int? Slot = null);
     private readonly AutosaveRotation autosave = new();
 
     private async Task ChooseCampaignSave(bool writing,bool fromTitle = false)
@@ -20,40 +22,32 @@ public partial class GameShell
         {
             var point = storyScene == null ? SavePoint.Battle : SavePoint.Town;
             Directory.CreateDirectory(ProjectSettings.GlobalizePath(SaveFolder));
-            bool automatic = false;
-            int? slot;
-            while ((slot = await PickSaveSlot(writing,automatic)) == SwitchSaveList) automatic = !automatic;
-            if (slot == null) return;
-            string folder = automatic ? AutosaveFolder : SaveFolder;
-            string? file = slot < 0 ? await PickNamedSave(folder,writing,point) : $"{folder}/SV{slot:D2}.wgb";
-            if (file == null) return;
-            string path = ProjectSettings.GlobalizePath(file);
-            if (writing && slot >= 0 && File.Exists(path) &&
+            if (await PickSaveSlot(writing,point) is not {} selected) return;
+            string path = ProjectSettings.GlobalizePath(selected.File);
+            if (writing && selected.Slot is int slot && File.Exists(path) &&
                 !await Dialog("保存进度",$"覆盖 No.{slot} 的保存进度吗？",true)) return;
             if (writing)
             {
                 game!.Save(path,point);
                 await Dialog("保存进度",$"已保存到 {Path.GetFileName(path)}。");
+                return;
             }
-            else
+            var saved = CampaignSession.LoadSave(directory,path);
+            if (!fromTitle && (point == SavePoint.Town || game is { Stopped:false }) &&
+                !await Dialog("读取进度",$"读取「{SaveDescription(saved)}」？当前未保存的进度将被替换。",true)) return;
+            if (point == SavePoint.Town)
             {
-                var saved = CampaignSession.LoadSave(directory,path);
-                if (!fromTitle && (point == SavePoint.Town || game is { Stopped:false }) &&
-                    !await Dialog("读取进度",$"读取「{SaveDescription(saved)}」？当前未保存的进度将被替换。",true)) return;
-                if (point == SavePoint.Town)
-                {
-                    pendingTownLoad = saved;
-                    townInput!.TrySetResult(LeaveTownView);
-                    return;
-                }
-                if (await RestoreCampaign(saved) != StoryExit.Title) return;
-                if (fromTitle)
-                {
-                    game = null;
-                    ShowView(GameView.Title);
-                }
-                else await OpenTitle(directory);
+                pendingTownLoad = saved;
+                townInput!.TrySetResult(LeaveTownView);
+                return;
             }
+            if (await RestoreCampaign(saved) != StoryExit.Title) return;
+            if (fromTitle)
+            {
+                game = null;
+                ShowView(GameView.Title);
+            }
+            else await OpenTitle(directory);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
@@ -71,11 +65,25 @@ public partial class GameShell
         return $"{location} · 城镇";
     }
 
-    private async Task<string?> PickNamedSave(string folder,bool writing,SavePoint point)
+    private static (string Level,string Description) ReadSaveSummary(string directory,string path)
+    {
+        try
+        {
+            var saved = CampaignSession.LoadSave(directory,path);
+            int level = saved.Session.Actor(saved.Session.Setup.LeaderId).Level;
+            return ($"Lv.{level,2}",SaveDescription(saved));
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or KeyNotFoundException)
+        {
+            return ("",ex.Message);
+        }
+    }
+
+    private async Task<string?> PickNamedSave(Window owner,bool writing,SavePoint point)
     {
         var picker = new FileDialog
         {
-            Title = writing ? "保存进度" : "读取进度",
+            Title = writing ? "保存进度" : "选择存档文件",
             Access = FileDialog.AccessEnum.Userdata,
             FileMode = writing ? FileDialog.FileModeEnum.SaveFile : FileDialog.FileModeEnum.OpenFile,
             Filters = ["*.wgb ; 战役存档"], Transient = true, Exclusive = true
@@ -83,8 +91,9 @@ public partial class GameShell
         var chosen = new TaskCompletionSource<string?>();
         picker.FileSelected += path => chosen.TrySetResult(path);
         picker.Canceled += () => chosen.TrySetResult(null);
-        AddChild(picker);
-        picker.CurrentDir = folder;
+        picker.CloseRequested += () => chosen.TrySetResult(null);
+        owner.AddChild(picker);
+        picker.CurrentDir = SaveFolder;
         if (writing) picker.CurrentFile = point == SavePoint.Town
             ? $"R_{storyScene!.Progress.ScriptNumber/2:D2}-城镇{storyScene.Progress.Scene+1:D2}.wgb"
             : game!.Outcome == BattleOutcome.Victory ? $"{game.BattleLabel}-过关.wgb" : $"{game.BattleLabel}-回合{game.Turn:D2}.wgb";
@@ -93,83 +102,122 @@ public partial class GameShell
         finally { picker.Hide(); picker.QueueFree(); }
     }
 
-    private async Task<int?> PickSaveSlot(bool writing,bool automatic)
+    private async Task<SaveSelection?> PickSaveSlot(bool writing,SavePoint point)
     {
         var art = interfaceArt!;
         var layout = art.Layout(writing ? 338 : 337);
+        var listExtension = new Vector2(0,writing ? 0 : 170);
+        layout.Size += listExtension;
         var window = new Window { Visible = false,Exclusive = true };
         AddChild(window);
-        layout.SetUpWindow(window,Theme,automatic ? "读取自动存档" : null);
-        var answer = new TaskCompletionSource<int?>();
+        layout.SetUpWindow(window,Theme);
+        var answer = new TaskCompletionSource<SaveSelection?>();
         void Cancel() => answer.TrySetResult(null);
-        layout.Button(2,Cancel);
+        layout.Button(2,Cancel).Position += listExtension;
         var browse = layout.Place(layout.Bounds(2) with { X = 4 },new Button { Text = "选择文件…" });
-        browse.Pressed += () => answer.TrySetResult(-1);
-        if (!writing)
+        browse.Position += listExtension;
+        browse.Pressed += async () =>
         {
-            var bounds = layout.Bounds(2);
-            var toggle = layout.Place(bounds with { X = (short)(bounds.Width+8) },new Button { Text = automatic ? "手动存档" : "自动存档" });
-            toggle.Pressed += () => answer.TrySetResult(SwitchSaveList);
-        }
+            if (await PickNamedSave(window,writing,point) is {} file) answer.TrySetResult(new(file));
+            else if (writing) Cancel();
+        };
         window.CloseRequested += Cancel;
         window.WindowInput += ev => { if (ev.IsActionPressed("ui_cancel")) { window.SetInputAsHandled(); Cancel(); } };
-        var list = layout.Place(layout.Bounds(1487),new Tree { Columns = 3,HideRoot = true,
+        const int timestampColumn = 3;
+        var list = layout.Place(layout.Bounds(1487),new Tree { Columns = writing ? 3 : 4,HideRoot = true,
             SelectMode = Tree.SelectModeEnum.Row,ScrollHorizontalEnabled = false });
+        list.Size += listExtension;
         StyleReport(list);
-        var font = Theme.DefaultFont;
-        for (int i=0;i<2;i++)
+        void FitColumn(int column,string sample)
         {
-            list.SetColumnExpand(i,false);
-            list.SetColumnCustomMinimumWidth(i,12+Mathf.CeilToInt(font.GetStringSize(art.Engine.TextAt(0x48b518+8*i),
-                fontSize:Theme.DefaultFontSize).X));
+            float width = Theme.DefaultFont.GetStringSize(sample,fontSize:Theme.DefaultFontSize).X;
+            list.SetColumnExpand(column,false);
+            list.SetColumnCustomMinimumWidth(column,12+Mathf.CeilToInt(width));
         }
+        for (int i=0;i<2;i++) FitColumn(i,art.Engine.TextAt(0x48b518+8*i));
+        if (!writing) FitColumn(timestampColumn,"8888-88-88 88:88:88");
+
         var root = list.CreateItem();
         var occupied = new List<(TreeItem Row,string Path)>();
-        string folder = automatic ? AutosaveFolder : SaveFolder;
-        int slots = automatic ? AutosaveRotation.SlotCount : 100;
-        for (int i=0;i<slots;i++)
+        void AddSection(string title)
         {
             var row = list.CreateItem(root);
-            row.SetMetadata(0,i);
-            row.SetText(0,$"No.{i,2}");
-            string path = ProjectSettings.GlobalizePath($"{folder}/SV{i:D2}.wgb");
-            bool exists = File.Exists(path);
-            row.SetMetadata(1,writing || exists);
-            row.SetText(2,exists ? Path.GetFileName(path) : art.Engine.TextAt(0x48b528));
-            if (exists) occupied.Add((row,path));
-            StripeRow(list,row,i);
-        }
-        void Pick(TreeItem? row)
-        {
-            if (row != null && row.GetMetadata(1).AsBool()) answer.TrySetResult(row.GetMetadata(0).AsInt32());
-        }
-        DialogLayout.BindReportRows(list,(row,button) =>
-        {
-            if (button == MouseButton.Left) Pick(row);
-        });
-        window.PopupCenteredOnOwner();
-        list.GrabFocus();
-        // Populate occupied slots off the UI thread. A damaged slot must not prevent opening the others.
-        async Task ReadSummaries()
-        {
-            foreach (var (row,path) in occupied)
+            row.SetText(0,title);
+            row.SetExpandRight(0,true);
+            row.SetTextAlignment(0,HorizontalAlignment.Center);
+            for (int col=0;col<list.Columns;col++)
             {
-                try
-                {
-                    var saved = await Task.Run(() => CampaignSession.LoadSave(directory,path));
-                    if (answer.Task.IsCompleted) return;
-                    row.SetText(1,$"Lv.{saved.Session.Actor(saved.Session.Setup.LeaderId).Level,2}");
-                    row.SetText(2,SaveDescription(saved));
-                }
-                catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
-                {
-                    if (answer.Task.IsCompleted) return;
-                    row.SetText(2,ex.Message);
-                }
+                row.SetSelectable(col,false);
+                row.SetCustomBgColor(col,new Color("dce3df"));
             }
         }
-        _ = ReadSummaries();
-        try { return await answer.Task; }
+        void AddSlots(string folder,int slots,bool showEmpty)
+        {
+            string directoryPath = ProjectSettings.GlobalizePath(folder);
+            string unused = art.Engine.TextAt(0x48b528);
+            int count = 0;
+            for (int i=0;i<slots;i++)
+            {
+                var file = new FileInfo(Path.Combine(directoryPath,$"SV{i:D2}.wgb"));
+                bool exists = file.Exists;
+                if (!showEmpty && !exists) continue;
+                var row = list.CreateItem(root);
+                row.SetText(0,$"No.{i,2}");
+                row.SetText(2,exists ? file.Name : unused);
+                row.SetSelectable(0,writing || exists);
+                row.SetMetadata(0,i);
+                row.SetMetadata(1,file.FullName);
+                if (!writing)
+                {
+                    row.SetTextOverrunBehavior(2,TextServer.OverrunBehavior.TrimEllipsis);
+                    row.SetTextAlignment(timestampColumn,HorizontalAlignment.Center);
+                    if (exists) row.SetText(timestampColumn,file.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss",CultureInfo.InvariantCulture));
+                }
+                if (exists) occupied.Add((row,file.FullName));
+                StripeRow(list,row,count++);
+            }
+            if (count == 0)
+            {
+                var empty = list.CreateItem(root);
+                empty.SetText(2,"暂无手动槽位存档");
+                empty.SetSelectable(0,false);
+            }
+        }
+        if (!writing)
+        {
+            AddSection("自动存档");
+            AddSlots(AutosaveFolder,AutosaveRotation.SlotCount,showEmpty:true);
+            AddSection("手动存档");
+        }
+        AddSlots(SaveFolder,100,showEmpty:writing);
+        DialogLayout.BindReportRows(list,(row,button) =>
+        {
+            if (button == MouseButton.Left && row.IsSelectable(0))
+                answer.TrySetResult(new(row.GetMetadata(1).AsString(),row.GetMetadata(0).AsInt32()));
+        });
+        async Task ReadSummaries()
+        {
+            if (occupied.Count == 0) return;
+            string original = directory;
+            var summaries = await Task.Run(() => occupied.TakeWhile(_ => !answer.Task.IsCompleted)
+                .Select(slot => (slot.Row, Summary: ReadSaveSummary(original,slot.Path))).ToArray());
+            if (answer.Task.IsCompleted) return;
+            foreach (var (row,summary) in summaries)
+            {
+                row.SetText(1,summary.Level);
+                row.SetText(2,summary.Description);
+                if (!writing) row.SetTooltipText(2,summary.Description);
+            }
+        }
+        try
+        {
+            // Show the load list with its descriptions already in place on the first frame.
+            if (!writing) await ReadSummaries();
+            window.PopupCenteredOnOwner();
+            list.GrabFocus();
+            if (writing) _ = ReadSummaries();
+            return await answer.Task;
+        }
         finally { window.Hide(); window.QueueFree(); }
     }
 }

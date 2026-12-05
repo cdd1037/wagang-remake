@@ -17,7 +17,9 @@ internal static class AutosaveChecks
             battle.SetScriptSaving(256);
             Check(battle.CanSave && !battle.CanAutosave,"the phase hook tests the low byte of the save switch");
             battle.SetScriptSaving(1);
-            for (int turn=1;turn<=6;turn++)
+            int slots = AutosaveRotation.SlotCount;
+            int lastTurn = slots+1;
+            for (int turn=1;turn<=lastTurn;turn++)
             {
                 battle.SetScriptGold(turn*100);
                 battle.Actor(0).Acted = true;
@@ -28,11 +30,11 @@ internal static class AutosaveChecks
                 rotation.SavePlayerPhase(battle,folder);
                 battle.AdvancePhase();
             }
-            Check(Directory.EnumerateFiles(folder).Count() == 5,"only the five player-phase checkpoints rotate");
-            for (int slot=0;slot<5;slot++)
+            Check(Directory.EnumerateFiles(folder).Count() == slots,"only the configured player-phase checkpoints rotate");
+            for (int slot=0;slot<slots;slot++)
             {
                 var saved = CampaignSession.FromSave(directory,Path.Combine(folder,$"SV{slot:D2}.wgb"));
-                int turn = slot == 0 ? 6 : slot+1;
+                int turn = slot == 0 ? lastTurn : slot+1;
                 Check(saved.Phase == BattlePhase.Player && saved.Turn == turn && saved.Gold == turn*100 &&
                     saved.Actor(0).Acted,"the checkpoint retains the last player action before the allied phase");
             }
@@ -43,7 +45,7 @@ internal static class AutosaveChecks
                 throw new InvalidOperationException("oversized save replaced a readable checkpoint");
             }
             catch (InvalidDataException) { }
-            Check(CampaignSession.FromSave(directory,latest).Turn == 6,"rejecting an oversized payload preserves the previous checkpoint");
+            Check(CampaignSession.FromSave(directory,latest).Turn == lastTurn,"rejecting an oversized payload preserves the previous checkpoint");
             foreach (byte version in new byte[] { 13,15 })
             {
                 using (var file = File.OpenWrite(latest)) { file.Position = 4; file.WriteByte(version); }
