@@ -110,7 +110,7 @@ internal sealed partial class CampaignSession
 
     public static CampaignSession FromSave(string directory,string path) => LoadSave(directory,path).Session;
 
-    public static LoadedCampaign LoadSave(string directory,string path)
+    public static LoadedCampaign LoadSave(string directory,string path,bool rerollOnLoad = false)
     {
         using var stream = new MemoryStream(CampaignSaveFile.Read(path), writable: false);
         using var r = new BinaryReader(stream);
@@ -143,6 +143,9 @@ internal sealed partial class CampaignSession
         if (!next.CanSaveAt(point) || point == SavePoint.Town && !next.BeginStory(directory).WaitsForInput)
             throw new InvalidDataException("存档中的战役阶段与恢复位置不符。");
         if (next.SavingPermission != 1) next.SetScriptSaving(1); // Native load hook 0x4D0C29.
+        // The generator ignores the high bit. Change a low bit after restoring the saved deployment.
+        if (rerollOnLoad && point == SavePoint.Battle && !next.Stopped)
+            next.combat.RandomState ^= (uint)RandomNumberGenerator.GetInt32(1,int.MaxValue);
         return new(next,point);
     }
 

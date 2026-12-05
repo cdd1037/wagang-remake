@@ -183,6 +183,7 @@ public partial class GameShell
         levelDetail = options.LevelDetail;
         messageSpeed = options.MessageSpeed;
         waitForDialogue = options.WaitForDialogue;
+        rerollOnLoad = options.RerollOnLoad;
         directory = path;
         interfaceArt = art;
     }

@@ -32,7 +32,7 @@ public partial class GameShell
                 await Dialog("保存进度",$"已保存到 {Path.GetFileName(path)}。");
                 return;
             }
-            var saved = CampaignSession.LoadSave(directory,path);
+            var saved = CampaignSession.LoadSave(directory,path,rerollOnLoad);
             if (!fromTitle && (point == SavePoint.Town || game is { Stopped:false }) &&
                 !await Dialog("读取进度",$"读取「{SaveDescription(saved)}」？当前未保存的进度将被替换。",true)) return;
             if (point == SavePoint.Town)

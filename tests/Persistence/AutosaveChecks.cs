@@ -39,6 +39,12 @@ internal static class AutosaveChecks
                     saved.Actor(0).Acted,"the checkpoint retains the last player action before the allied phase");
             }
             string latest = Path.Combine(folder,"SV00.wgb");
+            var fixedLoad = CampaignSession.FromSave(directory,latest);
+            var randomLoad = CampaignSession.LoadSave(directory,latest,rerollOnLoad:true).Session;
+            Check((randomLoad.combat.RandomState & 0x7fffffff) != (fixedLoad.combat.RandomState & 0x7fffffff) &&
+                randomLoad.Turn == fixedLoad.Turn && randomLoad.Actor(0).Acted &&
+                CampaignSession.FromSave(directory,latest).combat.RandomState == fixedLoad.combat.RandomState,
+                "rerolling changes the live random stream without changing the saved checkpoint");
             try
             {
                 CampaignSaveFile.Write(latest,w => w.Write(new byte[4*1024*1024]));

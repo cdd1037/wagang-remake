@@ -9,9 +9,11 @@ namespace Wagang.Game;
 public partial class GameShell
 {
     private const string AutoFitBattleWindowKey = "auto_maximize"; // Keep the existing preference on upgrade.
+    private const string RerollOnLoadKey = "reroll_on_load";
+    private bool rerollOnLoad;
 
     private readonly record struct DisplayOptions(bool WaitForDialogue,bool Sound,bool Music,bool AutoFitBattleWindow,
-        bool AutoMinimap,int MoveSpeed,int MessageSpeed,bool LevelDetail,int Skin);
+        bool AutoMinimap,int MoveSpeed,int MessageSpeed,bool LevelDetail,int Skin,bool RerollOnLoad);
 
     private static DisplayOptions LoadDisplayOptions()
     {
@@ -21,7 +23,7 @@ public partial class GameShell
         int Number(string key,int fallback,int max) => Math.Clamp(config.GetValue("display",key,fallback).AsInt32(),0,max);
         return new(Toggle("manual_dialogue",true),Toggle("sound",true),Toggle("music",true),
             Toggle(AutoFitBattleWindowKey,false),Toggle("auto_minimap",false),Number("move_speed",1,2),
-            Number("message_speed",1,3),Toggle("level_detail",false),Number("skin",2,4));
+            Number("message_speed",1,3),Toggle("level_detail",false),Number("skin",2,4),Toggle(RerollOnLoadKey,true));
     }
 
     private async Task ShowDisplaySettings()
@@ -59,11 +61,17 @@ public partial class GameShell
         foreach (string name in new[]{"花色１","花色２","花色３","花色４","无"}) skin.AddItem(name);
         skin.Select(dialogSkin);
         skin.ItemSelected += i => dialog.Theme = DialogLayout.PaperTheme(art.Graphics,(int)i);
+        var reroll = layout.Place(new(9,198,144,9),new CheckBox
+        {
+            Text = "读档随机",ButtonPressed = rerollOnLoad,
+            TooltipText = "战斗读档后，命中等结果可能变化。"
+        });
         dialog.PopupCenteredOnOwner();
         try
         {
             if (!await done.Task) return;
             (autoMinimap,waitForDialogue,autoFitBattleWindow,levelDetail) = (mini.ButtonPressed,manual.ButtonPressed,fitBattleWindow.ButtonPressed,growth.ButtonPressed);
+            rerollOnLoad = reroll.ButtonPressed;
             messageSpeed = Array.FindIndex(speeds,b => b.ButtonPressed);
             board.MoveSpeed = Array.FindIndex(moves,b => b.ButtonPressed);
             board.SetAudioOptions(sound.ButtonPressed,music.ButtonPressed);
@@ -81,6 +89,7 @@ public partial class GameShell
             config.SetValue("display","message_speed",messageSpeed);
             config.SetValue("display","level_detail",levelDetail);
             config.SetValue("display","skin",dialogSkin);
+            config.SetValue("display",RerollOnLoadKey,rerollOnLoad);
             var error = config.Save(SettingsFile);
             if (error != Error.Ok) throw new IOException($"无法保存环境设定（{error}）。");
         }
