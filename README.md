@@ -1,10 +1,10 @@
 # 瓦岗山异闻录 · 重制
 
-Godot .NET 重制工程。从落风麓之战的初始部署开始。安装 .NET 10 SDK，用 Godot 4.7.2 .NET 版打开 [`src/project.godot`](src/project.godot)，构建后按 F5。从命令行也可在仓库根目录执行 `dotnet build Wagang.sln`，再用 Godot .NET 运行 `godot --path src`。
+Godot .NET 重制工程。安装 .NET 10 SDK，用 Godot 4.7.2 .NET 版打开 [`src/project.godot`](src/project.godot)，构建后按 F5。从命令行也可在仓库根目录执行 `dotnet build Wagang.sln`，再用 Godot .NET 运行 `godot --path src`。
 
-默认读取仓库根目录的 `game/`，也可在「文件」菜单选择原版目录。开场演出和人物对白中按 Esc 可跳过开场。命令行加 `-- --skip-opening` 可直接进入我军回合。点管毅查看移动范围，点目的格后在人物旁选择命令。右键或 Esc 返回上一层，在命令窗取消会恢复原位和朝向。自由选人时，右键武将查看情报，右键空地询问是否结束回合。友军、敌军依次行动。
+默认读取仓库根目录的 `game/`，并显示标题菜单。「开始游戏」从序章进入首战，「读取进度」打开存档列表。进入战场后可在「文件」菜单切换原版目录。开场演出和人物对白中按 Esc 可快进。命令行加 `-- --skip-opening` 可直接进入首战我军回合。点管毅查看移动范围，点目的格后在人物旁选择命令。右键或 Esc 返回上一层，在命令窗取消会恢复原位和朝向。自由选人时，右键武将查看情报，右键空地询问是否结束回合。友军、敌军依次行动。
 
-[研究资料](analysis/) 包括 [Ghidra 标注](analysis/ghidra/README.md)、[原版界面标注](analysis/ghidra/UI.md)和[重制对照记录](analysis/review/README.md)。`game/` 由本机提供，`wagang-godot/` 是单独维护的参考仓库。
+[研究资料](analysis/README.md) 包括 Ghidra 标注、原版界面研究和参考仓库的历史对照。`game/` 由本机提供，`wagang-godot/` 是单独维护的参考仓库。
 
 ## 实现原则
 
@@ -22,6 +22,6 @@ Windows 客户端通过系统的 Media Foundation 直接播放原版 WMV 过场�
 
 从仓库根目录运行 `dotnet run --project tests/BattleChecks.csproj`，默认只加载一次首战，检查部署、单挑经验和开场部队状态。需要完整核心回归时追加 `-- --scripts`，覆盖全量剧本解码、战斗分支、跨关和存读档。
 
-战场演出可按需单独检查。构建 `Wagang.sln` 后，开场音频用 `godot --headless --path src --fixed-fps 60 --script ../tests/opening_audio.gd`，战场界面用 `godot --path src --fixed-fps 60 --script ../tests/presentation.gd -- --skip-opening`。
+战场演出可按需单独检查。构建 `Wagang.sln` 后，开场音频用 `godot --headless --path src --fixed-fps 60 --script ../tests/opening_audio.gd -- --battle-opening`，战场界面用 `godot --path src --fixed-fps 60 --script ../tests/presentation.gd -- --skip-opening`。
 
 跨关入口按本地剧本的部署指令开放。核心回归已从落风麓首战推进到第五战两条胜利路线，接续 `R_05`。后续关卡的逐关验证、战斗规则与装备操作进度见[实现进度与待办](docs/implementation.md)。
