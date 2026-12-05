@@ -196,6 +196,7 @@ public partial class GameShell
         // Native slots 0, 10, 11 and 1: arrow, two page-advance frames, town hand.
         cursorFrames = [OriginalArt.MouseCursor(chromeArt.Engine.Read(1,9)),
             OriginalArt.MouseCursor(chromeArt.Engine.Read(1,10)),OriginalArt.MouseCursor(chromeArt.Engine.Read(1,11)),OriginalArt.MouseCursor(chromeArt.Engine.Read(1,12))];
+        scaledCursorFrames = null;
         GetNode<StoryHeader>("%StoryHeader").BindArt(chromeArt);
         foreach (string name in new[]{"MapTitle","Cell","Round"})
         {

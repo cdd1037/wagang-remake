@@ -19,6 +19,7 @@ internal sealed class GameWindow : IDisposable
     private Window.ModeEnum battleMode;
     private readonly StartupWindow startup;
     private bool updating;
+    internal float DisplayScale { get; private set; } = 1;
 
     internal GameWindow(Window window, Node host)
     {
@@ -100,7 +101,11 @@ internal sealed class GameWindow : IDisposable
             }
             startup.Reveal();
         }
-        finally { updating = false; }
+        finally
+        {
+            DisplayScale = BattleDisplayScale();
+            updating = false;
+        }
     }
 
     private float BattleDisplayScale() => DisplayServer.GetName() == "headless" ? 1 : WindowLayout.MonitorScale(window.CurrentScreen);
@@ -111,11 +116,11 @@ internal sealed class GameWindow : IDisposable
         updating = true;
         try
         {
+            DisplayScale = BattleDisplayScale();
             if (activeLayout is { Compact:false })
             {
                 if (ownsPlacement && window.Mode != Window.ModeEnum.Minimized) battleMode = window.Mode;
-                float scale = BattleDisplayScale();
-                if (!Mathf.IsEqualApprox(window.ContentScaleFactor,scale)) window.ContentScaleFactor = scale;
+                if (!Mathf.IsEqualApprox(window.ContentScaleFactor,DisplayScale)) window.ContentScaleFactor = DisplayScale;
             }
             if (!ownsPlacement || window.Mode != Window.ModeEnum.Windowed) return;
             var workArea = WindowLayout.WorkArea(window);

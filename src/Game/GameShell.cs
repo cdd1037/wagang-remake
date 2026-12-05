@@ -25,8 +25,10 @@ public partial class GameShell : VBoxContainer
     private OfficerRecords OfficerData => officerRecords ??= new(game!.Data, chromeArt!.Engine);
     private string directory = "";
     private ScriptMessageView messages = null!;
-    private Texture2D[] cursorFrames = [];
-    private Sprite2D fieldCursor = null!;
+    private Image[] cursorFrames = [];
+    private Image[]? scaledCursorFrames;
+    private int scaledCursorSize;
+    private Image? activeCursor;
     private bool pointerInWindow;
     private int messageSpeed;
     private bool waitForDialogue;
@@ -35,10 +37,10 @@ public partial class GameShell : VBoxContainer
     {
         board = GetNode<BattleBoard>("%Board");
         scroll = GetNode<ScrollContainer>("%Viewport");
-        fieldCursor = GetNode<Sprite2D>("%FieldCursor");
         var window = GetWindow();
         window.MouseEntered += PointerEntered;
         window.MouseExited += PointerExited;
+        window.FocusExited += ResetFieldCursor;
         windowSizing = new GameWindow(window, this);
         pointerInWindow = window.GuiGetHoveredControl() != null ||
             DisplayServer.GetWindowAtScreenPosition(DisplayServer.MouseGetPosition()) == window.GetWindowId();
@@ -113,20 +115,36 @@ public partial class GameShell : VBoxContainer
     {
         if (!pointerInWindow || !GetWindow().HasFocus() || game == null || cursorFrames.Length == 0 || !board.InVisibleMap(GetGlobalMousePosition()))
         {
-            HideFieldCursor();
+            ResetFieldCursor();
             return;
         }
-        fieldCursor.Position = fieldCursor.GetGlobalMousePosition();
         bool townHand = townInput != null && !townReport && storyScene!.World.TownInteractionEnabled &&
             GetViewport().GuiGetHoveredControl() == board && board.TownFigureAt(board.GetLocalMousePosition()) is > 0;
         int narrationFrame = board.NarrationCursorFrame;
         int cursorFrame = narrationFrame == 0 ? messages.CursorFrame : narrationFrame;
-        fieldCursor.Texture = cursorFrames[townHand ? 3 : cursorFrame];
-        if (!fieldCursor.Visible)
+        ApplyFieldCursor(CursorImage(townHand ? 3 : cursorFrame));
+    }
+
+    private Image CursorImage(int frame)
+    {
+        Image original = cursorFrames[frame];
+        // Windows takes a physical-pixel bitmap. macOS and Wayland scale logical cursor sizes.
+        if (!OperatingSystem.IsWindows()) return original;
+
+        int originalSize = original.GetWidth();
+        int size = Math.Min(256, Mathf.RoundToInt(originalSize * windowSizing.DisplayScale));
+        if (size == originalSize) return original;
+        if (scaledCursorFrames == null || scaledCursorSize != size)
         {
-            Input.MouseMode = Input.MouseModeEnum.Hidden;
-            fieldCursor.Show();
+            scaledCursorFrames = cursorFrames.Select(image =>
+            {
+                var scaled = (Image)image.Duplicate();
+                scaled.Resize(size, size, Image.Interpolation.Nearest);
+                return scaled;
+            }).ToArray();
+            scaledCursorSize = size;
         }
+        return scaledCursorFrames[frame];
     }
 
     private void PointerEntered() => pointerInWindow = true;
@@ -134,14 +152,16 @@ public partial class GameShell : VBoxContainer
     private void PointerExited()
     {
         pointerInWindow = false;
-        HideFieldCursor();
+        ResetFieldCursor();
     }
 
-    private void HideFieldCursor()
+    private void ResetFieldCursor() => ApplyFieldCursor(null);
+
+    private void ApplyFieldCursor(Image? cursor)
     {
-        if (!fieldCursor.Visible) return;
-        fieldCursor.Hide();
-        Input.MouseMode = Input.MouseModeEnum.Visible;
+        if (activeCursor == cursor) return;
+        Input.SetCustomMouseCursor(cursor, Input.CursorShape.Arrow, Vector2.Zero);
+        activeCursor = cursor;
     }
 
     public override void _ExitTree()
@@ -151,7 +171,8 @@ public partial class GameShell : VBoxContainer
         windowSizing?.Dispose();
         window.MouseEntered -= PointerEntered;
         window.MouseExited -= PointerExited;
-        HideFieldCursor();
+        window.FocusExited -= ResetFieldCursor;
+        ResetFieldCursor();
     }
 
     private async void Run(Func<Task> action)

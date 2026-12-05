@@ -8,7 +8,7 @@ namespace Wagang.Game;
 internal static class OriginalArt
 {
     // These RT_CURSOR images have a (0,0) hotspot and two bottom-up 32x32 monochrome masks.
-    internal static Texture2D MouseCursor(byte[]? data)
+    internal static Image MouseCursor(byte[]? data)
     {
         if (data is not { Length:308 } || BinaryPrimitives.ReadUInt32LittleEndian(data) != 0 ||
             BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(4)) != 40 ||
@@ -16,7 +16,7 @@ internal static class OriginalArt
             BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(12)) != 64 ||
             BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(18)) != 1)
             throw new InvalidDataException("原版鼠标指针格式异常。");
-        using var image = Image.CreateEmpty(32,32,false,Image.Format.Rgba8);
+        var image = Image.CreateEmpty(32,32,false,Image.Format.Rgba8);
         for (int y=0;y<32;y++)
         for (int x=0;x<32;x++)
         {
@@ -25,7 +25,7 @@ internal static class OriginalArt
             bool white = (data[52+offset] & bit) != 0;
             image.SetPixel(x,y,clear ? Colors.Transparent : white ? Colors.White : Colors.Black);
         }
-        return ImageTexture.CreateFromImage(image);
+        return image;
     }
 
     // Win32 RT_BITMAP contains a DIB without a BMP file header.
