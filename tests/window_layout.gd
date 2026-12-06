@@ -180,6 +180,29 @@ func run() -> void:
         return
     if not direct_battle:
         await frames(5)
+        if OS.get_name() == "Windows":
+            var board: Control = scene.get_node("%Board")
+            var playing := board.get_children().any(func(node):
+                return node is AudioStreamPlayer and node.stream is AudioStreamGenerator and node.playing)
+            if not expect(board.is_visible_in_tree() and playing and not scene.get_node("%TitlePicture").visible and
+                find_button(scene,"新游戏") == null, "Expected Pre.wmv to play before the title menu"):
+                return
+            if native:
+                board.warp_mouse(board.size / 2)
+                await frames(3)
+                for down in [true,false]:
+                    var click := InputEventMouseButton.new()
+                    click.button_index = MOUSE_BUTTON_LEFT
+                    click.pressed = down
+                    click.position = board.get_global_rect().get_center()
+                    root.push_input(click,true)
+            else:
+                for down in [true,false]:
+                    var skip := InputEventKey.new()
+                    skip.keycode = KEY_ENTER
+                    skip.pressed = down
+                    root.push_input(skip)
+            await frames(5)
         await check_scene_switch(scene)
         return
     var view: ScrollContainer = scene.get_node("%Viewport")

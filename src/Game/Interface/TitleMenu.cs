@@ -10,7 +10,9 @@ namespace Wagang.Game;
 public partial class GameShell
 {
     private const int TitleTrack = 16; // The original title requests CD track 18 (0x4092da).
+    private const int OpeningMovieId = 3; // wagan.wa 0x42bf80 plays Pre.wmv before drawing the title.
     private enum TitleAction { NewGame, LoadGame, QuickLoad, Settings, Exit }
+    private bool playOpeningMovie;
 
     private async Task OpenTitle(string path,bool rememberDirectory = false)
     {
@@ -27,7 +29,7 @@ public partial class GameShell
             GetNode<TextureRect>("%TitlePicture").Texture = ImageTexture.CreateFromImage(image);
             board.MoveSpeed = options.MoveSpeed;
             board.BindSound(path,options.Sound);
-            board.BindMusic(path,options.Music,TitleTrack);
+            board.BindMusic(path,options.Music,255);
             if (rememberDirectory)
             {
                 using var config = new ConfigFile();
@@ -40,6 +42,12 @@ public partial class GameShell
             ShowView(GameView.Title);
             await Dialog("读取标题画面失败",ex.Message);
             return;
+        }
+        if (playOpeningMovie)
+        {
+            playOpeningMovie = false;
+            ShowView(GameView.OpeningMovie);
+            await board.ShowScriptMovie(path,OpeningMovieId,static () => false);
         }
         ShowView(GameView.Title);
         while (true)

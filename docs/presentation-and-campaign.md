@@ -1,8 +1,12 @@
 # 游戏演出与战役流程
 
+## 启动影片
+
+原版在 `0x42BA0E` 进入开屏播放例程，游戏状态的 `0x200` 位为零时由 `0x42BF80` 播放 3 号影片 `Pre.wmv`，随后绘制标题图。重制在 Windows 首次打开标题时播放，可点击影片或按回车进入标题。标题音乐随菜单开始播放。其他平台直接进入标题。[原版启动标注](../analysis/ghidra/annotations/graphics.tsv) · [重制标题入口](../src/Game/Interface/TitleMenu.cs)
+
 ## 剧本演出
 
-章节牌依次淡入篇名和剧本标题。入场、结局和游戏结束图直接读取 GHAI 图像及色表，结局图至少停留五秒。影片先停止音乐和音效。Windows 用 Media Foundation 解码原版 WMV，有同名 OGV 时优先用 Godot 播放。缺片或解码失败时显示片名，再继续剧本。[影片和静态画面](../src/Game/Story/ScriptScreens.cs) · [WMV 读取](../src/Core/Original/WindowsMovie.cs)
+章节牌依次淡入篇名和剧本标题。入场、结局和游戏结束图直接读取 GHAI 图像及色表，结局图至少停留五秒。Windows 执行视频指令时先停止音乐和音效，有同名 OGV 时优先用 Godot 播放，否则用 Media Foundation 解码原版影片。缺片或解码失败时显示片名，再继续剧本。其他平台直接跳过视频指令，保留当前音乐和音效，继续执行后续剧情。[影片和静态画面](../src/Game/Story/ScriptScreens.cs) · [原版影片读取](../src/Core/Original/WindowsMovie.cs)
 
 ### 对白的输入轮询
 

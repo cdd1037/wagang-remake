@@ -144,6 +144,7 @@ public partial class BattleBoard
 
     internal async Task ShowScriptMovie(string directory,int id,Func<bool> fast)
     {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(6,1)) return;
         StopStoryAudio();
         if (fast()) return;
         string? name = id switch { 0 => "LOG.avi", 1 => "OPE.avi", 2 => "End.wmv", 3 => "Pre.wmv",
@@ -158,8 +159,7 @@ public partial class BattleBoard
         {
             string ogv = OriginalFiles.Resolve(directory,Path.ChangeExtension(name,".ogv"));
             if (File.Exists(ogv)) await PlayOggMovie(ogv,Skip);
-            else if (OperatingSystem.IsWindowsVersionAtLeast(6,1)) await PlayWindowsMovie(OriginalFiles.Resolve(directory,name),Skip);
-            else throw new PlatformNotSupportedException("此平台需要同名 OGV 影片。");
+            else await PlayWindowsMovie(OriginalFiles.Resolve(directory,name),Skip);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or COMException or
             PlatformNotSupportedException or DllNotFoundException or InvalidDataException)

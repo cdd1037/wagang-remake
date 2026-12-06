@@ -105,6 +105,7 @@ public partial class GameShell : VBoxContainer
             path = config.GetValue("original","directory").AsString();
         var arguments = OS.GetCmdlineUserArgs();
         bool directBattle = arguments.Contains("--skip-opening") || arguments.Contains("--battle-opening");
+        playOpeningMovie = !directBattle && OperatingSystem.IsWindowsVersionAtLeast(6,1);
         if (Directory.Exists(path)) Run(() => directBattle ? LoadBattle(path) : OpenTitle(path));
         else
         {

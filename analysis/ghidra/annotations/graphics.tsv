@@ -185,7 +185,9 @@ wagan.wa	0x42b6b2	function	ShowExitCreditsLogo	关闭流程的非零选项在 0x
 wagan.wa	0x42b6f6	comment		设置 DeDe[1] 调色板，0x42B72B 才解入 GHAI[6]。本地第 6 项有 256000 个索引字节，使用的最大索引为 215；Godot 的 06.png 选择相同调色板。	wagang-godot/docs/gfx.md
 wagan.wa	0x42ba29	function	LoadKaoUiAtlas	以原始文件模式打开 Kao.wa，从文件偏移 0 往图形缓冲 0x4AEB50 读 0x1C8E0 字节并关档。本地文件大小正为 116960 字节，Godot 依字节偏移切出 PNG。	wagang-godot/docs/gfx.md
 wagan.wa	0x42bc2b	function	OpenPersistentSceneArchives	依次打开 Giji.wa 为剧情背景档、Nao.wa 为旧式头像档，再打开原始 Fhua.wa 文件。Giji 与 Nao 使用 Ls12 入口，Fhua 使用普通文件入口。本地 Giji 337 项、Nao 228 项。	wagang-godot/docs/gfx.md
-wagan.wa	0x42bc5f	function	DrawAcademySplashScreen	经 DeDe[3] 装入 GHAI[12]，以 640×480 绘制于客户区 (0,0)，淡入后经 0x42C540 等待最多 3 秒，可点击提前结束。本地第 12 项为 307200 字节。该入口保留于二进制，正常启动路径 0x42B95E 直接装入标题图。	wagang-godot/docs/gfx.md
+wagan.wa	0x42bc5f	function	DrawAcademySplashScreen	经 DeDe[3] 装入 GHAI[12]，以 640×480 绘制于客户区 (0,0)，淡入后经 0x42C540 等待最多 3 秒，可点击提前结束。本地第 12 项为 307200 字节。正常启动经 0x42BF54 检查是否播放影片，再装入标题图。	wagang-godot/docs/gfx.md
+wagan.wa	0x42ba0e	comment		启动时调用 0x42BF54，返回后装入并绘制标题图。	docs/presentation-and-campaign.md#启动影片
+wagan.wa	0x42bf54	function	PlayStartupMovie	游戏状态块首字的 0x200 位为零时禁用主菜单命令，经 0x42BF80 播放 3 号影片 Pre.wmv。	docs/presentation-and-campaign.md#启动影片
 wagan.wa	0x42bd60	function	LoadAndDrawTitlePicture	选择 DeDe[0]，用 Niuniu.wa 偏移 0 字节选择 GHAI 条目。零直接取第 0 项，非零加 12 后解入画面缓冲。0x42BE72 将 640×400 图像贴到客户区 (0,40)。Godot 标题复用此位置。	wagang-godot/docs/gfx.md
 wagan.wa	0x42bd90	comment		此处只设置标题调色板 DeDe[0]；0x42BDB8 读取 Niuniu.wa 首字节，0x42BDE4 对非零值加 12，0x42BDEE 才发起图像解码。	wagang-godot/docs/gfx.md
 wagan.wa	0x42bde4	comment		原版非零值直接加 12，此处无 1–3 上界检查。对应正常值的 GHAI[0,13–15] 均为 256002 字节，实际绘制取前 256000 字节。Godot 仅允许 1–3，超出即选 0；本地 Niuniu.wa 首字节为 0。	wagang-godot/docs/gfx.md

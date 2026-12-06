@@ -127,9 +127,9 @@ public partial class BattleBoard
 
     private bool HandleTownClick(InputEvent input)
     {
-        if (storyGraphics == null) return false;
-        if (input is not InputEventMouseButton { Pressed:true } click) return true;
+        if (input is not InputEventMouseButton { Pressed:true } click) return storyGraphics != null;
         if (click.ButtonIndex is MouseButton.Left or MouseButton.Right && AdvanceNarration()) return true;
+        if (storyGraphics == null) return false;
         var action = click.ButtonIndex switch
         {
             MouseButton.Left => TownClicked,

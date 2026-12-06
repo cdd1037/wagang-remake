@@ -130,7 +130,7 @@ public partial class BattleBoard : Control
     }
 
     public override bool _HasPoint(Vector2 position) =>
-        (storyGraphics != null || TryCell(position, out _)) && VisibleField.HasPoint(position);
+        (scriptScreenVisible || storyGraphics != null || TryCell(position, out _)) && VisibleField.HasPoint(position);
 
     public override void _Process(double delta)
     {
