@@ -116,13 +116,17 @@ public partial class GameShell : VBoxContainer
 
     public override void _Process(double delta)
     {
-        if (!pointerInWindow || !GetWindow().HasFocus() || game == null || cursorFrames.Length == 0 || !board.InVisibleMap(GetGlobalMousePosition()))
+        var window = GetWindow();
+        var hovered = window.GuiGetHoveredControl();
+        // An embedded popup can cover the board while the root viewport still reports the board underneath.
+        if (!pointerInWindow || !window.HasFocus() || game == null || cursorFrames.Length == 0 ||
+            (hovered != board && hovered != messages) || MainMenuOpen || !board.InVisibleMap(GetGlobalMousePosition()))
         {
             ResetFieldCursor();
             return;
         }
         bool townHand = townInput != null && !townReport && storyScene!.World.TownInteractionEnabled &&
-            GetViewport().GuiGetHoveredControl() == board && board.TownFigureAt(board.GetLocalMousePosition()) is > 0;
+            hovered == board && board.TownFigureAt(board.GetLocalMousePosition()) is > 0;
         int narrationFrame = board.NarrationCursorFrame;
         int cursorFrame = narrationFrame == 0 ? messages.CursorFrame : narrationFrame;
         ApplyFieldCursor(CursorImage(townHand ? 3 : cursorFrame));
@@ -227,9 +231,10 @@ public partial class GameShell : VBoxContainer
 
     private void RefreshMapInput()
     {
+        bool menuOpen = MainMenuOpen;
+        if (menuOpen) ResetFieldCursor();
         // The native player input loop (0x44E1F4) resumes only after the entire action or script returns.
-        board.SetMapInputEnabled(!busy && game is { Stopped:false, Phase:BattlePhase.Player }
-            && !mainMenus.Any(menu => menu.GetPopup().Visible));
+        board.SetMapInputEnabled(!busy && !menuOpen && game is { Stopped:false, Phase:BattlePhase.Player });
     }
 
     private void Refresh()

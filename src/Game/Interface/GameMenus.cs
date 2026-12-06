@@ -21,6 +21,7 @@ public partial class GameShell
     ];
     private readonly Dictionary<int,Button> toolButtons = new();
     private readonly List<MenuButton> mainMenus = new();
+    private bool MainMenuOpen => mainMenus.Any(menu => menu.GetPopup().Visible);
     private static readonly string[] WeatherLabels = ["晴","阴","雨","暴雨","雪"];
     private BattleChromeArt? chromeArt;
     private Window smallWindow = null!;
