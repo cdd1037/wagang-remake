@@ -42,6 +42,12 @@ public partial class BattleBoard : Control
         [(2,0x1a4c0), (4,0x1a3c0), (8,0x1a2c0), (0x20,0x197c0), (0x40,0x196c0)];
     private readonly Texture2D[] statusIcons = new Texture2D[StatusMarks.Length];
     private readonly Dictionary<int,(long Beat,int Status,int Icon)> visibleMarks = [];
+    // Sampled from the indexed Xben buff animations, in the same order as BuffEffects.
+    private static readonly (Vector2 Offset,int PaletteIndex)[] BuffMarks =
+        [(new(0,2),0x23),(new(0,17),0x35),(new(0,31),0x23),
+         (new(35,2),0x47),(new(35,17),0x72),(new(35,31),0x88)];
+    private const float BuffArrowRasterScale = 4;
+    private (Texture2D Up,Texture2D Down)? buffArrows;
     private bool acceptsMapInput;
     private Vector2I scrollDirection;
     private double edgeElapsed;
@@ -62,6 +68,7 @@ public partial class BattleBoard : Control
     private Rect2? unitReportBounds, hoverDetailsBounds;
 
     internal bool ShowMovementCellDetails { get; set; }
+    internal bool ShowUnitBuffArrows { get; set; }
 
     public event Action<int, int, bool>? CellPressed;
     public event Action<int, int>? CellHovered;
@@ -273,12 +280,15 @@ public partial class BattleBoard : Control
         DrawPresentation();
     }
 
-    internal void SetMovementLabelOcclusion(Rect2? report,Rect2? details)
+    internal void SetFieldReportBounds(Rect2? report,Rect2? details)
     {
         if (unitReportBounds == report && hoverDetailsBounds == details) return;
         (unitReportBounds,hoverDetailsBounds) = (report,details);
-        if (ShowMovementCellDetails && session?.ShowsMovementRange == true) QueueRedraw();
+        if (ShowUnitBuffArrows || (ShowMovementCellDetails && session?.ShowsMovementRange == true)) QueueRedraw();
     }
+
+    private bool CoveredByReport(Rect2 bounds) =>
+        unitReportBounds?.Intersects(bounds) == true || hoverDetailsBounds?.Intersects(bounds) == true;
 
     private void DrawMovementCellDetails(CampaignSession battle)
     {
@@ -294,7 +304,8 @@ public partial class BattleBoard : Control
             if (terrainPercent != 100)
             {
                 var color = terrainPercent > 100 ? FavorableTerrainColor : UnfavorableTerrainColor;
-                DrawValue(origin+new Vector2(5,39),$"{terrainPercent}%",color);
+                int x = ShowUnitBuffArrows && entryCost == null ? 9 : 5;
+                DrawValue(origin+new Vector2(x,39),$"{terrainPercent}%",color);
             }
         }
 
@@ -304,7 +315,7 @@ public partial class BattleBoard : Control
             {
                 var top = baseline-new Vector2(0,font.GetAscent(fontSize));
                 var bounds = new Rect2(top,font.GetStringSize(value,fontSize:fontSize)).Grow(1);
-                if (unitReportBounds?.Intersects(bounds) == true || hoverDetailsBounds?.Intersects(bounds) == true) return;
+                if (CoveredByReport(bounds)) return;
             }
             DrawStringOutline(font,baseline,value,fontSize:fontSize,size:BattleChromeArt.OnePixelOutline,modulate:Colors.Black);
             DrawString(font,baseline,value,fontSize:fontSize,modulate:color);
@@ -517,11 +528,62 @@ public partial class BattleBoard : Control
         {
             DrawTextureRectRegion(sheet, new Rect2(pose.Pixel, TileSize), source);
         }
-        if (idle) DrawStatusMark(actor,pose.Pixel,phase,status);
+        bool showBuffArrows = ShowUnitBuffArrows && !presenting && storyGraphics == null && actor.Active;
+        if (idle) DrawStatusMark(actor,pose.Pixel,phase,status,showBuffArrows);
+        if (showBuffArrows) DrawUnitBuffArrows(actor,pose.Pixel);
         DrawUnitHealthBar(actor,pose.Pixel);
     }
 
-    private void DrawStatusMark(BattleActor actor, Vector2 origin, int phase,int status)
+    private void DrawUnitBuffArrows(BattleActor actor,Vector2 origin)
+    {
+        if (!VisibleField.Intersects(new Rect2(origin,TileSize))) return;
+
+        for (int stat = 0; stat < BuffMarks.Length; stat++)
+        {
+            int stage = actor.Buff(stat);
+            if (stage == 3) continue;
+
+            var (offset,paletteIndex) = BuffMarks[stat];
+            buffArrows ??= CreateBuffArrows();
+            var arrow = stage > 3 ? buffArrows.Value.Up : buffArrows.Value.Down;
+            // The SVG adds a one-pixel margin around its original 13×11 bounds.
+            var bounds = new Rect2(origin+offset-Vector2.One,arrow.GetSize()/BuffArrowRasterScale);
+            if (!CoveredByReport(bounds))
+                DrawTextureRect(arrow,bounds,false,Chrome.PaletteColor(paletteIndex).Lerp(Colors.White,0.2f));
+        }
+    }
+
+    private static (Texture2D Up,Texture2D Down) CreateBuffArrows()
+    {
+        const string svg = """
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="13" viewBox="-1 -1 15 13">
+              <defs>
+                <linearGradient id="face" x1="20%" y1="5%" x2="80%" y2="95%">
+                  <stop offset="0%" stop-color="#fff"/>
+                  <stop offset="35%" stop-color="#f0f0f0"/>
+                  <stop offset="100%" stop-color="#b3b3b3"/>
+                </linearGradient>
+              </defs>
+              <g transform="translate(6.5 5.5) scale(1.1) translate(-6.5 -5.5)">
+                <path d="M6.5 0.95 12.1 5.65 8.45 5.65 8.45 9.9 4.55 9.9 4.55 5.65 0.9 5.65Z"
+                      fill="url(#face)" stroke="#100d0c" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M6.45 2.05 2.75 5 5.25 5 5.25 9"
+                      fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M7.75 3.1 10.65 5H7.8V9.15H6"
+                      fill="none" stroke="#747474" stroke-width=".65" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+            </svg>
+            """;
+        using var image = new Image();
+        var error = image.LoadSvgFromString(svg,BuffArrowRasterScale);
+        if (error != Error.Ok) throw new InvalidDataException($"无法绘制能力箭头（{error}）。");
+
+        var up = ImageTexture.CreateFromImage(image);
+        image.FlipY();
+        return (up,ImageTexture.CreateFromImage(image));
+    }
+
+    private void DrawStatusMark(BattleActor actor, Vector2 origin, int phase,int status,bool showBuffArrows)
     {
         int id = actor.Data.BattleId;
         if (!visibleMarks.TryGetValue(id,out var mark) || mark.Beat != idleBeat || mark.Status != status)
@@ -533,8 +595,10 @@ public partial class BattleBoard : Control
             int icon = count switch { 0 => -1, 1 => choices[0], _ => choices[Random.Shared.Next(count)] };
             visibleMarks[id] = mark = (idleBeat,status,icon);
         }
-        if (mark.Icon >= 0)
-            DrawTexture(statusIcons[mark.Icon],origin + new Vector2(4 + 24 * (phase & 1),0));
+        if (mark.Icon < 0) return;
+        int side = phase & 1;
+        bool overlaps = showBuffArrows && actor.Buff(side == 0 ? 0 : 3) != 3;
+        DrawTexture(statusIcons[mark.Icon],origin + new Vector2(overlaps ? (Tile-16)/2 : 4+24*side,0));
     }
 
     private bool TryCell(Vector2 pixel, out (int X, int Y) cell)

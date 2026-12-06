@@ -144,7 +144,7 @@ public partial class GameShell
         if (hoveredUnit is not {} unit)
         {
             hoverDetails.Hide();
-            board.SetMovementLabelOcclusion(null,null);
+            board.SetFieldReportBounds(null,null);
             return;
         }
         int rows = forecast?.PhysicalDetails != null ? 3 : 2;
@@ -155,7 +155,7 @@ public partial class GameShell
         forecastPanel.Position = transform*bounds.Position;
         forecastPanel.Scale = board.Scale;
         PositionHoverDetails(unit);
-        board.SetMovementLabelOcclusion(bounds,hoverDetails.Visible ? transform.AffineInverse()*hoverDetails.GetGlobalRect() : null);
+        board.SetFieldReportBounds(bounds,hoverDetails.Visible ? transform.AffineInverse()*hoverDetails.GetGlobalRect() : null);
     }
 
     private async Task ShowActionPreview(CampaignSession battle,BattleActor actor,

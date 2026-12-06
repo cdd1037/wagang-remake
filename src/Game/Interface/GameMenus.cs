@@ -285,6 +285,7 @@ public partial class GameShell
         board.ShowUnitHealthBars = options.ShowUnitHealthBars;
         board.ShowMovementCellDetails = options.ShowMovementCellDetails;
         showAttackForecastDetails = options.ShowAttackForecastDetails;
+        board.ShowUnitBuffArrows = options.ShowUnitBuffArrows;
         directory = path;
         interfaceArt = art;
     }
