@@ -108,7 +108,7 @@ internal static class PickupChecks
             battle.Actor(131).Presence = UnitPresence.OnMap;
             battle.Actor(131).Position = (2,16); // The loss of the friendly camp outranks the landing.
             MoveAndStrike(battle,(29,10),129);
-            foreach (var section in battle.CheckEvents()) Play(battle,section,1);
+            PlayEvents(battle);
             Check(battle.Outcome == BattleOutcome.Defeat && !battle.Flags.Contains(29) &&
                 !battle.Rewards.ContainsKey(65),"a qualifying defeat keeps priority over the treasure");
         }

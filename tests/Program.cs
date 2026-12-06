@@ -1,25 +1,34 @@
-string[] options = args.Where(arg => arg.StartsWith("--")).ToArray();
-string[] paths = args.Where(arg => !arg.StartsWith("--")).ToArray();
-string? suite = options.FirstOrDefault();
-if (paths.Length > 1 || options.Length > 1 ||
-    suite is not (null or "--battle" or "--combat" or "--scenarios" or "--campaign" or "--saves" or "--scripts"))
+var options = args.Where(arg => arg.StartsWith("--", StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal);
+string[] paths = args.Where(arg => !arg.StartsWith("--", StringComparison.Ordinal)).ToArray();
+string[] suites = ["--battle", "--combat", "--scenarios", "--campaign", "--saves", "--all"];
+string usage = $"Usage: Wagang.Tests [game-directory] [{string.Join(" | ", suites)}]... [--help]";
+if (paths.Length > 1 || options.Any(option => option != "--help" && !suites.Contains(option)))
 {
-    Console.Error.WriteLine("Usage: Wagang.Tests [game-directory] [--battle | --combat | --scenarios | --campaign | --saves | --scripts]");
+    Console.Error.WriteLine(usage);
     return 2;
+}
+if (options.Contains("--help"))
+{
+    Console.WriteLine(usage);
+    Console.WriteLine("With no suite, checks opening deployment. --all runs every suite.");
+    return 0;
 }
 
 string directory = Path.GetFullPath(paths.FirstOrDefault() ?? "game");
-if (suite is null or "--battle" or "--scripts")
+bool all = options.Contains("--all");
+bool Includes(string suite) => all || options.Contains(suite);
+
+if (options.Count == 0 || Includes("--battle"))
 {
     FirstBattleChecks.CheckDeployment(directory);
     Console.WriteLine("Passed opening deployment, duel experience and initial battle state.");
 }
-if (suite is "--scenarios" or "--scripts")
+if (Includes("--scenarios"))
 {
     ScenarioChecks.Run(directory);
     BattleTimingChecks.Run(directory);
 }
-if (suite is "--battle" or "--scripts")
+if (Includes("--battle"))
 {
     PickupChecks.Run(directory);
     HandoverChecks.Run(directory);
@@ -28,21 +37,22 @@ if (suite is "--battle" or "--scripts")
     AiObjectiveChecks.Run(directory);
     AiStrategyChecks.Run(directory);
 }
-if (suite is "--combat" or "--scripts") CombatChecks.Run(directory);
-if (suite is "--saves" or "--scripts")
+if (Includes("--combat")) CombatChecks.Run(directory);
+if (Includes("--saves"))
 {
     SystemRecordChecks.Run(directory);
     AutosaveChecks.Run(directory);
 }
-if (suite is "--battle" or "--campaign" or "--scripts")
+if (Includes("--battle") || Includes("--campaign"))
 {
     var (field, victory) = FirstBattleChecks.Run(directory);
-    if (suite is "--campaign" or "--scripts")
+    if (Includes("--campaign"))
     {
         TownShopChecks.Run(directory);
         WarehouseChecks.Run(directory);
         await CampaignChecks.Run(directory,field,victory);
     }
 }
-if (suite != null) Console.WriteLine($"Passed {suite[2..]} checks.");
+if (options.Count > 0)
+    Console.WriteLine(all ? "Passed all checks." : $"Passed {string.Join(", ", options.Select(option => option[2..]))} checks.");
 return 0;

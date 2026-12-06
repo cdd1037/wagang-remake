@@ -38,19 +38,16 @@ internal static class WeatherStrategyChecks
         Cast(58,new(5,3,true));
         battle.combat.RandomState = 0;
         for (int i = 0; i < 3; i++) battle.AdvancePhase(); // From storm level 5 to storm level 4.
-        string save = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
-        try
-        {
-            var checkpoint = (battle.combat.RandomState,caster.MP,caster.Experience,caster.EquipmentExperience(0));
-            battle.Save(save);
-            battle = CampaignSession.FromSave(directory,save);
-            caster = battle.Actor(0);
-            Check(battle.WeatherKind == 3 &&
-                (battle.combat.RandomState,caster.MP,caster.Experience,caster.EquipmentExperience(0)) == checkpoint,"storm checkpoint");
-            Cast(58,new(5,3,true)); // Equal displayed weather, distinct saved level.
-            Cast(59,new(0,0,true));
-        }
-        finally { File.Delete(save); }
+        using var files = new TestFiles();
+        string save = files.PathFor();
+        var checkpoint = (battle.combat.RandomState,caster.MP,caster.Experience,caster.EquipmentExperience(0));
+        battle.Save(save);
+        battle = CampaignSession.FromSave(directory,save);
+        caster = battle.Actor(0);
+        Check(battle.WeatherKind == 3 &&
+            (battle.combat.RandomState,caster.MP,caster.Experience,caster.EquipmentExperience(0)) == checkpoint,"storm checkpoint");
+        Cast(58,new(5,3,true)); // Equal displayed weather, distinct saved level.
+        Cast(59,new(0,0,true));
 
         battle.World.SetField(0,26,84); // 六军镜·权谋, together with 节约 MP.
         battle.World.SetField(0,19,0); // Isolate MP payments from the next level's MP growth.

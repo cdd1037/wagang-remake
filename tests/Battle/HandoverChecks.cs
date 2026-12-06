@@ -70,15 +70,12 @@ internal static class HandoverChecks
         Check(battle.UseCommand(hero.Position).HandoverItemId == 47 && hero.Equipment(2) == 47 &&
             recipient.Equipment(2) < 0 && battle.Rewards[47] == 1,"ordinary direct handover");
         battle.FinishPlayerAction();
-        string save = Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".wgb");
-        try
-        {
-            battle.Save(save);
-            var loaded = CampaignSession.FromSave(directory,save);
-            Check(loaded.Actor(0).Equipment(2) == 47 && loaded.Actor(13).Equipment(2) < 0 &&
-                loaded.Actor(11).Acted && loaded.Rewards[47] == 1,"handover saved with actor and warehouse");
-        }
-        finally { File.Delete(save); }
+        using var files = new TestFiles();
+        string save = files.PathFor();
+        battle.Save(save);
+        var loaded = CampaignSession.FromSave(directory,save);
+        Check(loaded.Actor(0).Equipment(2) == 47 && loaded.Actor(13).Equipment(2) < 0 &&
+            loaded.Actor(11).Acted && loaded.Rewards[47] == 1,"handover saved with actor and warehouse");
         Console.WriteLine("Passed direct handover, Fan Hu's bag, recipient checks, cancellation and save.");
     }
 }

@@ -41,7 +41,7 @@ internal static class BattleTimingChecks
             b.combat.RandomState = 512;
             b.ResolveAttack(hero,enemy);
             Check(b.Input == PlayerInput.RepeatAttack && enemy.HP == 0,"S_35 mirror first strike");
-            foreach (var section in b.CheckEvents()) Play(b,section,1);
+            PlayEvents(b);
             Check(enemy.Presence == UnitPresence.Retired && !b.Flags.Contains(23),"S_35 retarget before revealing the ambush");
             if (cancelSecond) b.Cancel();
             else
@@ -52,7 +52,7 @@ internal static class BattleTimingChecks
                 Check(b.Input == PlayerInput.Command,"second attack accepted");
                 b.FinishPlayerAction();
             }
-            foreach (var section in b.CheckEvents()) Play(b,section,1);
+            PlayEvents(b);
             Check(b.Flags.Contains(23),"S_35 final command poll reveals the ambush");
         }
     }
@@ -235,26 +235,23 @@ internal static class BattleTimingChecks
                 Check(unit.HP == hp && unit.Active,"same-phase damage uses corrected HP");
             }
             b.AdvancePhase();
-            string save = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
-            try
+            using var files = new TestFiles();
+            string save = files.PathFor();
+            b.Save(save);
+            var restored = CampaignSession.FromSave(directory,save);
+            if (accessory == 255 && deficit == 0)
             {
+                // A pending refresh from an earlier build could have saved current HP/MP over its cap.
+                b.combat.TransferVital(1,water ? 34 : 33,water ? maxMP : maxHP);
                 b.Save(save);
-                var restored = CampaignSession.FromSave(directory,save);
-                if (accessory == 255 && deficit == 0)
-                {
-                    // A pending refresh from an earlier build could have saved current HP/MP over its cap.
-                    b.combat.TransferVital(1,water ? 34 : 33,water ? maxMP : maxHP);
-                    b.Save(save);
-                    var legacy = CampaignSession.FromSave(directory,save).Actor(1);
-                    Check(legacy.HP == (water ? hp : unit.MaxHP) && legacy.MP == (water ? unit.MaxMP : mp),
-                        "legacy radiation save recovers the effective maximum on load");
-                }
-                b = restored;
-                unit = b.Actor(1);
-                Check(unit.HP == hp && unit.MP == mp && b.Flags.Contains(24),
-                    "load preserves current stats before radiation refresh");
+                var legacy = CampaignSession.FromSave(directory,save).Actor(1);
+                Check(legacy.HP == (water ? hp : unit.MaxHP) && legacy.MP == (water ? unit.MaxMP : mp),
+                    "legacy radiation save recovers the effective maximum on load");
             }
-            finally { File.Delete(save); }
+            b = restored;
+            unit = b.Actor(1);
+            Check(unit.HP == hp && unit.MP == mp && b.Flags.Contains(24),
+                "load preserves current stats before radiation refresh");
             var refresh = sections.Single(s => s.Title == "核水辐射刷新");
             Check(refresh.Conditions.All(b.Checkpoint().Matches),"refresh qualifies on the next player phase");
             Play(b,refresh,1);

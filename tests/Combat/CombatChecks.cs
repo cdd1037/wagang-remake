@@ -189,6 +189,7 @@ internal static class CombatChecks
         helper.Status = 0;
         battle.World.SetField(35,17,0); // Keep this equipment check independent of 玄术骑 confusion.
         enemy.Facing = 2;
+        battle.combat.RandomState = 1; // The opening siege strike needs to hit for the facing check.
         var hits = battle.Siege(hero,enemy).Where(h => !h.Secondary).ToArray();
         var counters = hits.Where(h => h.Attacker == 210).ToArray();
         Check(counters.Length == 2 && counters.All(h => h.Defender == 0 && h.Critical && h.Damage == 0) &&
@@ -318,13 +319,10 @@ internal static class CombatChecks
         int swings = hits.Count(h => !h.Secondary);
         Check(swings > 0 && hits.Count == 2*swings && tables.Grudge(primary.Data.Slot) == swings+1 &&
             tables.Grudge(extra.Data.Slot) == swings-1,"splash credits the previous index, including across swings");
-        string save = Path.GetTempFileName();
-        try
-        {
-            battle.Save(save);
-            battle = CampaignSession.FromSave(directory,save);
-        }
-        finally { File.Delete(save); }
+        using var files = new TestFiles();
+        string save = files.PathFor();
+        battle.Save(save);
+        battle = CampaignSession.FromSave(directory,save);
         tables = battle.World.Tables;
         Check(tables.Grudge(hero.Data.Slot) == 5 && tables.PreviousStrikeTarget == 1,"grudge and strike cursor survive a save");
         battle.World.SetField(0,20,255); // Drop the splash weapon for a single-target blow.

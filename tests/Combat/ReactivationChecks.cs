@@ -41,31 +41,28 @@ internal static class ReactivationChecks
         Check(battle.World.Field(ally.Data.PersonId,31) == 0x40 && caster.MP == mp-cost,
             "settlement restores the ally's action and charges the caster exactly once");
 
-        string path = Path.GetTempFileName();
-        try
-        {
-            battle.Save(path);
-            var loaded = CampaignSession.FromSave(directory,path);
-            var loadedCaster = loaded.Actor(0);
-            loaded.strategies[57].LearningLevels[loadedCaster.Data.ClassId] = 1;
-            loadedCaster.Acted = false; // A second strategist restored the first caster's action.
-            loaded.Select(loadedCaster);
-            loaded.PickDestination(loadedCaster.Position);
-            Check(Flags(loaded,slotFlag) == 1 && loaded.SelectCommand(command) == "不能再用了！",
-                "loading and receiving another action preserve the caster's limit");
-            loaded.Cancel();
-            loaded.World.Memory.Write(enemySlotFlag,1,1);
-            loaded.AdvancePhase();
-            _ = loaded.StartPhaseEffects().ToArray();
-            Check(Flags(loaded,slotFlag) == 1 && Flags(loaded,enemySlotFlag) == 1,"friend phase preserves both sides");
-            loaded.AdvancePhase();
-            _ = loaded.StartPhaseEffects().ToArray();
-            Check(Flags(loaded,slotFlag) == 1 && Flags(loaded,enemySlotFlag) == 0,"enemy phase resets enemy slots");
-            loaded.AdvancePhase();
-            _ = loaded.StartPhaseEffects().ToArray();
-            Check(Flags(loaded,slotFlag) == 0,"new player phase clears the caster's limit");
-        }
-        finally { File.Delete(path); }
+        using var files = new TestFiles();
+        string path = files.PathFor();
+        battle.Save(path);
+        var loaded = CampaignSession.FromSave(directory,path);
+        var loadedCaster = loaded.Actor(0);
+        loaded.strategies[57].LearningLevels[loadedCaster.Data.ClassId] = 1;
+        loadedCaster.Acted = false; // A second strategist restored the first caster's action.
+        loaded.Select(loadedCaster);
+        loaded.PickDestination(loadedCaster.Position);
+        Check(Flags(loaded,slotFlag) == 1 && loaded.SelectCommand(command) == "不能再用了！",
+            "loading and receiving another action preserve the caster's limit");
+        loaded.Cancel();
+        loaded.World.Memory.Write(enemySlotFlag,1,1);
+        loaded.AdvancePhase();
+        _ = loaded.StartPhaseEffects().ToArray();
+        Check(Flags(loaded,slotFlag) == 1 && Flags(loaded,enemySlotFlag) == 1,"friend phase preserves both sides");
+        loaded.AdvancePhase();
+        _ = loaded.StartPhaseEffects().ToArray();
+        Check(Flags(loaded,slotFlag) == 1 && Flags(loaded,enemySlotFlag) == 0,"enemy phase resets enemy slots");
+        loaded.AdvancePhase();
+        _ = loaded.StartPhaseEffects().ToArray();
+        Check(Flags(loaded,slotFlag) == 0,"new player phase clears the caster's limit");
 
         // Isolate the AI's strategy choice from attacks and other learned strategies.
         caster.Position = (2,2);

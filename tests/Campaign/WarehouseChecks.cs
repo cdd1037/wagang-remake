@@ -43,19 +43,16 @@ internal static class WarehouseChecks
         Check(town.TakeOff(0,0) && bag.Equipment.Contains(new(21,10,255)) &&
             town.World.WornItem(0,0).Id == 255,"taking an item off preserves the record");
         town.FinishInventoryChanges(town.Progress.View);
-        string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".wgb");
-        try
-        {
-            battle.Save(path,SavePoint.Town);
-            var saved = CampaignSession.LoadSave(directory,path);
-            var loaded = saved.Session;
-            Check(saved.Point == SavePoint.Town && loaded.World.Inventory.OccupiedSlots.SequenceEqual(bag.OccupiedSlots) &&
-                loaded.World.WornItem(0,0).Id == 255,"each warehouse slot and the town equipment survive reloading");
-            var next = new CampaignSession(directory,3,[new(0,1)]);
-            loaded.World.CopyCampaignTo(next.World,[0]);
-            Check(next.World.Inventory.OccupiedSlots.SequenceEqual(bag.OccupiedSlots),"the warehouse transfers to the next battle");
-        }
-        finally { File.Delete(path); }
+        using var files = new TestFiles();
+        string path = files.PathFor();
+        battle.Save(path,SavePoint.Town);
+        var saved = CampaignSession.LoadSave(directory,path);
+        var loaded = saved.Session;
+        Check(saved.Point == SavePoint.Town && loaded.World.Inventory.OccupiedSlots.SequenceEqual(bag.OccupiedSlots) &&
+            loaded.World.WornItem(0,0).Id == 255,"each warehouse slot and the town equipment survive reloading");
+        var next = new CampaignSession(directory,3,[new(0,1)]);
+        loaded.World.CopyCampaignTo(next.World,[0]);
+        Check(next.World.Inventory.OccupiedSlots.SequenceEqual(bag.OccupiedSlots),"the warehouse transfers to the next battle");
         CheckOverflow(directory);
     }
 

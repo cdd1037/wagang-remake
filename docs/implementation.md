@@ -41,14 +41,21 @@
 
 ## 验证入口
 
-在仓库根目录执行。核心回归默认读取 `game/`；可在 `--` 后传入原版目录，例如 `-- D:\Games\Wagang --combat`。
+日常按改动范围选最小验证。纯文档或注释改动只检查差异。改伤害计算可只跑 `--combat`，改存档可只跑 `--saves`，改界面可只跑下表中受影响的 Godot 检查。只有定点检查无法覆盖影响范围，或用户明确要求时，才使用 `--all`。
+
+在仓库根目录用 PowerShell 运行。核心回归默认读取 `game/`，也可传入原版目录，例如 `.\test.ps1 'D:\Games\Wagang' --combat`。
 
 ```powershell
-dotnet build Wagang.sln
-dotnet run --project tests/Wagang.Tests.csproj -- --scripts
+.\test.ps1 --combat                   # 只验证战斗计算
+.\test.ps1                            # 首战快检
+.\test.ps1 --combat --saves           # 按改动组合测试组
+.\test.ps1 --all                      # 完整核心回归
+.\test.ps1 --help                     # 查看参数
 ```
 
-省略 `-- --scripts` 只查首战部署、单挑经验和开场状态。可用 `--battle`、`--combat`、`--scenarios`、`--campaign`、`--saves` 分别检查战场、战斗计算、剧本、战役和存档。[参数分派](../tests/Program.cs)
+快检覆盖首战部署、单挑经验和开场状态。`--battle`、`--combat`、`--scenarios`、`--campaign`、`--saves` 分别检查战场、战斗计算、剧本、战役和存档，可组合使用。也可直接运行 `dotnet run --project tests/Wagang.Tests.csproj -- --all`。[参数分派](../tests/Program.cs)
+
+验证 Godot 界面或音频前，先执行 `dotnet build Wagang.sln`。
 
 | Godot 检查 | 构建后的运行命令 |
 | --- | --- |

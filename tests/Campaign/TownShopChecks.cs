@@ -35,18 +35,15 @@ internal static class TownShopChecks
         scene.FinishInventoryChanges(scene.Progress.View);
         Check(battle.Story.Scene == 1 && battle.Gold == expected && battle.Rewards[87] == 96 &&
             !shop.Trade(87,1),"closing the shop commits the trade without consuming a town event");
-        string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".wgb");
-        try
-        {
-            battle.SetScriptSaving(0);
-            Check(!battle.CanSaveAt(SavePoint.Town),"the script can disable saving in town");
-            battle.SetScriptSaving(1);
-            battle.Save(path,SavePoint.Town);
-            var saved = CampaignSession.LoadSave(directory,path);
-            Check(saved.Point == SavePoint.Town && saved.Session.BeginStory(directory).Items[87] == 96 &&
-                saved.Session.Gold == expected,"trade survives a town checkpoint");
-        }
-        finally { File.Delete(path); }
+        using var files = new TestFiles();
+        string path = files.PathFor();
+        battle.SetScriptSaving(0);
+        Check(!battle.CanSaveAt(SavePoint.Town),"the script can disable saving in town");
+        battle.SetScriptSaving(1);
+        battle.Save(path,SavePoint.Town);
+        var saved = CampaignSession.LoadSave(directory,path);
+        Check(saved.Point == SavePoint.Town && saved.Session.BeginStory(directory).Items[87] == 96 &&
+            saved.Session.Gold == expected,"trade survives a town checkpoint");
         battle.World.Inventory.Stacks[87] = 255;
         battle.ApplyStep(new(SceneOp.Spoils,Spoils:new(50,[new(87,255,255)])));
         Check(battle.Rewards[87] == 255 && battle.Gold == expected+50,"the default spoils step pays once even when the item stack is full");

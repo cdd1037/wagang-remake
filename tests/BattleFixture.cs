@@ -26,6 +26,11 @@ internal static class BattleFixture
         return spell;
     }
 
+    internal static void PlayEvents(CampaignSession battle, int answer = 1)
+    {
+        foreach (var section in battle.CheckEvents()) Play(battle, section, answer);
+    }
+
     internal static List<SceneStep> Play(CampaignSession game, EexSection e, int answer)
     {
         int choice = 0;

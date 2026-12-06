@@ -27,14 +27,11 @@ internal static class AiObjectiveChecks
             Math.Abs(escort.Position.X-4)+Math.Abs(escort.Position.Y-4) == 1 && escort.AiMode == 4,
             "follow the live unit and leave its destination free");
 
-        string path = Path.GetTempFileName();
-        try
-        {
-            battle.Save(path);
-            var saved = CampaignSession.FromSave(directory,path).Actor(35);
-            Check(saved.Data.TargetPerson == 0 && saved.Destination == (8,7),"save both the active person and stored point");
-        }
-        finally { File.Delete(path); }
+        using var files = new TestFiles();
+        string path = files.PathFor();
+        battle.Save(path);
+        var saved = CampaignSession.FromSave(directory,path).Actor(35);
+        Check(saved.Data.TargetPerson == 0 && saved.Destination == (8,7),"save both the active person and stored point");
 
         battle.WriteLiveField(escort,31,0x80);
         escort.Position = (6,7);

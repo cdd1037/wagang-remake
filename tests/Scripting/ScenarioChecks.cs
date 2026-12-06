@@ -65,15 +65,12 @@ internal static class ScenarioChecks
         Play(session,Blocks(25,"强制更改大河显字").Single(),1);
         Check(world.Tables.TerrainName(13,"大河") == "海洋","S_12 terrain name word copies");
 
-        string snapshot = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
-        try
-        {
-            session.Save(snapshot);
-            var loaded = CampaignSession.FromSave(directory,snapshot);
-            Check(loaded.World.Tables.TerrainName(13,"大河") == "海洋" &&
-                loaded.World.Memory.Read(EexMemory.PT+36) == memory.Read(EexMemory.PT+36),"restored script table and PT[9]");
-        }
-        finally { File.Delete(snapshot); }
+        using var saves = new TestFiles();
+        string snapshot = saves.PathFor();
+        session.Save(snapshot);
+        var loaded = CampaignSession.FromSave(directory,snapshot);
+        Check(loaded.World.Tables.TerrainName(13,"大河") == "海洋" &&
+            loaded.World.Memory.Read(EexMemory.PT+36) == memory.Read(EexMemory.PT+36),"restored script table and PT[9]");
 
         var prologue = new StoryScene(directory,new(),[],[],session,0);
         var opening = prologue.Play(() => 1).ToList();
@@ -157,22 +154,19 @@ internal static class ScenarioChecks
                 movement.TerrainCost(battle.Map,c,mover) == 255), "S_54 burned ladders block movement");
         CheckLadders(ladders);
 
-        string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
-        try
+        using var files = new TestFiles();
+        string path = files.PathFor();
+        ladders.Save(path);
+        CheckLadders(CampaignSession.FromSave(directory,path));
+        for (int i = 0; i < ladders.TerrainChanges.Count; i++)
         {
-            ladders.Save(path);
-            CheckLadders(CampaignSession.FromSave(directory,path));
-            for (int i = 0; i < ladders.TerrainChanges.Count; i++)
-            {
-                var fire = ladders.TerrainChanges[i];
-                if (fire.Patch != 0 || !cells.Contains(fire.Cell)) continue;
-                ladders.TerrainChanges[i] = fire with { After = 0 };
-                ladders.World.SetTerrain(fire.Cell.X,fire.Cell.Y,0);
-            }
-            ladders.Save(path);
-            CheckLadders(CampaignSession.FromSave(directory,path));
+            var fire = ladders.TerrainChanges[i];
+            if (fire.Patch != 0 || !cells.Contains(fire.Cell)) continue;
+            ladders.TerrainChanges[i] = fire with { After = 0 };
+            ladders.World.SetTerrain(fire.Cell.X,fire.Cell.Y,0);
         }
-        finally { File.Delete(path); }
+        ladders.Save(path);
+        CheckLadders(CampaignSession.FromSave(directory,path));
 
         var opening = new CampaignSession(directory,115,[new(0,15)]);
         var fires = EexScenario.Load(directory,115).Scenes[0].SelectMany(s => s.Body)
@@ -266,18 +260,15 @@ internal static class ScenarioChecks
             if (confirm == 2)
             {
                 campaign.FinishStory(palace);
-                string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".wgb");
-                try
-                {
-                    Check(!campaign.CanSaveAt(SavePoint.Town) && campaign.BeginStory(directory).WaitsForInput,
-                        "the R_06 palace returns to town with script saving disabled");
-                    campaign.SetScriptSaving(1); // Isolate serialization from the palace's save prohibition.
-                    campaign.Save(path,SavePoint.Town);
-                    var restored = CampaignSession.FromSave(directory,path).BeginStory(directory);
-                    Check(restored.WaitsForInput && restored.World.Memory.MenuSelection == 1 &&
-                        !restored.Flags.Contains(190),"the R_06 town checkpoint preserves the menu and branch");
-                }
-                finally { File.Delete(path); }
+                using var files = new TestFiles();
+                string path = files.PathFor();
+                Check(!campaign.CanSaveAt(SavePoint.Town) && campaign.BeginStory(directory).WaitsForInput,
+                    "the R_06 palace returns to town with script saving disabled");
+                campaign.SetScriptSaving(1); // Isolate serialization from the palace's save prohibition.
+                campaign.Save(path,SavePoint.Town);
+                var restored = CampaignSession.FromSave(directory,path).BeginStory(directory);
+                Check(restored.WaitsForInput && restored.World.Memory.MenuSelection == 1 &&
+                    !restored.Flags.Contains(190),"the R_06 town checkpoint preserves the menu and branch");
             }
         }
         foreach (int confirm in new[] { 1,2 })
@@ -334,35 +325,32 @@ internal static class ScenarioChecks
         // Old version 14 saves may contain either script data or the former latch at these indices.
         relief.World.Memory.Set(5,1);
         relief.World.Memory.Set(6,1);
-        string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".wgb");
-        try
+        using var files = new TestFiles();
+        string path = files.PathFor();
+        relief.Save(path);
+        var loaded = CampaignSession.FromSave(directory,path);
+        Check(!loaded.ScriptDefeat(0) && loaded.World.Memory.Variable(5) == 1 && loaded.World.Memory.Variable(6) == 1,
+            "loading retains both script integers and recomputes victory and defeat");
+        foreach (var battle in new[] { relief,loaded })
         {
-            relief.Save(path);
-            var loaded = CampaignSession.FromSave(directory,path);
-            Check(!loaded.ScriptDefeat(0) && loaded.World.Memory.Variable(5) == 1 && loaded.World.Memory.Variable(6) == 1,
-                "loading retains both script integers and recomputes victory and defeat");
-            foreach (var battle in new[] { relief,loaded })
-            {
-                Check(!perfect.Conditions.All(battle.Checkpoint().Matches) &&
-                    !repel.Conditions.All(battle.Checkpoint().Matches) && !battle.Flags.Contains(616),
-                    "S_16 cannot end when Tang Bi arrives, including after loading the same position");
-                foreach (var enemy in battle.Actors.Where(u => u.Data.Side >= 2))
-                    enemy.Presence = UnitPresence.Retired;
-                Check(battle.PendingEvent()?.Title == perfect.Title,"clearing the last wave selects perfect victory");
-                Play(battle,perfect,1);
-                Check(battle.Outcome == BattleOutcome.Victory && battle.Flags.Contains(616),"perfect victory commits the reward and flag");
-            }
-            Check(relief.Gold == loaded.Gold && relief.Rewards.OrderBy(p => p.Key).SequenceEqual(loaded.Rewards.OrderBy(p => p.Key)),
-                "the uninterrupted and restored victories pay identical spoils");
-            var routed = CampaignSession.FromSave(directory,path);
-            foreach (int commander in new[] {32,42,44,80}) routed.Actor(commander).Presence = UnitPresence.Retired;
-            routed.Flags.UnionWith([31,32,33,34]);
-            Check(routed.Actors.Any(u => u.Data.Side >= 2 && u.Active) && routed.PendingEvent()?.Title == repel.Title,
-                "four repelled armies can win with troops still on the field");
-            Play(routed,repel,1);
-            Check(routed.Outcome == BattleOutcome.Victory && routed.Flags.Contains(616),"repelling the four armies still finishes the battle");
+            Check(!perfect.Conditions.All(battle.Checkpoint().Matches) &&
+                !repel.Conditions.All(battle.Checkpoint().Matches) && !battle.Flags.Contains(616),
+                "S_16 cannot end when Tang Bi arrives, including after loading the same position");
+            foreach (var enemy in battle.Actors.Where(u => u.Data.Side >= 2))
+                enemy.Presence = UnitPresence.Retired;
+            Check(battle.PendingEvent()?.Title == perfect.Title,"clearing the last wave selects perfect victory");
+            Play(battle,perfect,1);
+            Check(battle.Outcome == BattleOutcome.Victory && battle.Flags.Contains(616),"perfect victory commits the reward and flag");
         }
-        finally { File.Delete(path); }
+        Check(relief.Gold == loaded.Gold && relief.Rewards.OrderBy(p => p.Key).SequenceEqual(loaded.Rewards.OrderBy(p => p.Key)),
+            "the uninterrupted and restored victories pay identical spoils");
+        var routed = CampaignSession.FromSave(directory,path);
+        foreach (int commander in new[] {32,42,44,80}) routed.Actor(commander).Presence = UnitPresence.Retired;
+        routed.Flags.UnionWith([31,32,33,34]);
+        Check(routed.Actors.Any(u => u.Data.Side >= 2 && u.Active) && routed.PendingEvent()?.Title == repel.Title,
+            "four repelled armies can win with troops still on the field");
+        Play(routed,repel,1);
+        Check(routed.Outcome == BattleOutcome.Victory && routed.Flags.Contains(616),"repelling the four armies still finishes the battle");
     }
 
     private static void CheckLateStory(string directory,CampaignSession battle)
@@ -526,20 +514,17 @@ internal static class ScenarioChecks
         world.Memory.Set(0,0);
         Execute(Op(0x58,14,0,17,cellX,cellY,0,1),Op(0x21,cellX,cellY,0,0,1));
         Check(battle.Terrain((cellX,cellY)) == 26 && battle.TerrainChanges.Count == 2,"stacked terrain changes");
-        string save = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
-        try
-        {
-            battle.Save(save);
-            battle = CampaignSession.FromSave(directory,save);
-            Check(!battle.RepeatGoalFlash && battle.ExitCells.SetEquals([(edge,5),(edge,6)]),"saved latest goal rectangle");
-            Execute(Op(0x21,cellX,cellY,1,0,1));
-            Check(battle.Terrain((cellX,cellY)) == 17,"saved fire restores gate terrain");
-            Execute(Op(0x58,14,1,10,cellX,cellY,1,1));
-            Check(battle.Terrain((cellX,cellY)) == old && battle.TerrainChanges.Count == 0,"gate undo restores original tile");
-            Execute(Op(0x58,14,1,10,cellX,cellY,1,0));
-            Check(battle.Terrain((cellX,cellY)) == 10,"terrain override without a matching patch");
-        }
-        finally { File.Delete(save); }
+        using var files = new TestFiles();
+        string save = files.PathFor();
+        battle.Save(save);
+        battle = CampaignSession.FromSave(directory,save);
+        Check(!battle.RepeatGoalFlash && battle.ExitCells.SetEquals([(edge,5),(edge,6)]),"saved latest goal rectangle");
+        Execute(Op(0x21,cellX,cellY,1,0,1));
+        Check(battle.Terrain((cellX,cellY)) == 17,"saved fire restores gate terrain");
+        Execute(Op(0x58,14,1,10,cellX,cellY,1,1));
+        Check(battle.Terrain((cellX,cellY)) == old && battle.TerrainChanges.Count == 0,"gate undo restores original tile");
+        Execute(Op(0x58,14,1,10,cellX,cellY,1,0));
+        Check(battle.Terrain((cellX,cellY)) == 10,"terrain override without a matching patch");
         Check(battle.Map.RenderPatch(directory,14).Length == 144*144*3,"Nima gate patch");
         Check(new StoryGraphics(directory).Portrait(0).Length == 64*80*3,"Nao story portrait");
 

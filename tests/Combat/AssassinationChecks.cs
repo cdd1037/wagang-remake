@@ -63,23 +63,20 @@ internal static class AssassinationChecks
         Check(battle.World.AssassinationTurns(slot) == 1,"first opposite phase counts down once");
         Cast(target,true);
         Next(); Next(); Next();
-        string save = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
-        try
-        {
-            battle.Save(save);
-            battle = CampaignSession.FromSave(directory,save);
-            caster = battle.Actor(22);
-            target = battle.Actor(targetId);
-            int oldHP = target.HP;
-            Check(battle.World.AssassinationTurns(slot) == 1 &&
-                (byte)battle.World.Memory.Read(0x569f73+slot) == caster.Data.Slot,"saved countdown retains its caster");
-            Next(); Next();
-            var change = Next().Single(c => c.Effect == PhaseEffect.Assassination);
-            Check(change.Actor == target && change.Value == oldHP && target.HP == 1 && target.Active &&
-                battle.World.Memory.Variable(10) == 1 && (byte)battle.World.Memory.Read(0x569f73+slot) == 255,
-                "second opposite phase leaves exactly one HP and sets EV10");
-        }
-        finally { File.Delete(save); }
+        using var files = new TestFiles();
+        string save = files.PathFor();
+        battle.Save(save);
+        battle = CampaignSession.FromSave(directory,save);
+        caster = battle.Actor(22);
+        target = battle.Actor(targetId);
+        int oldHP = target.HP;
+        Check(battle.World.AssassinationTurns(slot) == 1 &&
+            (byte)battle.World.Memory.Read(0x569f73+slot) == caster.Data.Slot,"saved countdown retains its caster");
+        Next(); Next();
+        var change = Next().Single(c => c.Effect == PhaseEffect.Assassination);
+        Check(change.Actor == target && change.Value == oldHP && target.HP == 1 && target.Active &&
+            battle.World.Memory.Variable(10) == 1 && (byte)battle.World.Memory.Read(0x569f73+slot) == 255,
+            "second opposite phase leaves exactly one HP and sets EV10");
 
         battle.Actor(officer.Data.PersonId).Presence = UnitPresence.Hidden;
         battle.combat.RestoreHealth(targetId);

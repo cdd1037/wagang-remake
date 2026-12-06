@@ -80,13 +80,10 @@ internal static class StatStrategyChecks
             CheckRates(field,playerBoost,enemyPenalty);
         }
 
-        string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".wgb");
-        try
-        {
-            field.Save(path);
-            CheckRates(CampaignSession.FromSave(directory,path),130,60);
-        }
-        finally { File.Delete(path); }
+        using var files = new TestFiles();
+        string path = files.PathFor();
+        field.Save(path);
+        CheckRates(CampaignSession.FromSave(directory,path),130,60);
 
         field.World.Memory.Set(3000,0x100);
         field.World.Memory.Set(3002,0x100);
