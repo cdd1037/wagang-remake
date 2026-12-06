@@ -26,6 +26,8 @@ public partial class BattleBoard : Control
     private readonly StyleBoxFlat attackRange = RangeStyle(Color.Color8(240, 38, 28, 128),
         Color.Color8(142, 40, 22), 1, inset: 1);
     private readonly StyleBoxFlat goalRange = RangeStyle(Color.Color8(247, 178, 32, 158));
+    private readonly StyleBoxFlat strategyAreaCursor = RangeStyle(Colors.Transparent, Color.Color8(18, 142, 64), 2);
+    private readonly StyleBoxFlat strategyAreaCursorInner = RangeStyle(Colors.Transparent, Color.Color8(109, 241, 144), 2, inset: 2);
     private static readonly Color MovementLabelColor = new("f6c66b");
     private static readonly Color FavorableTerrainColor = new("82e2db");
     private static readonly Color UnfavorableTerrainColor = new("ff7066");
@@ -60,7 +62,6 @@ public partial class BattleBoard : Control
     private Rect2 VisibleField => Camera?.VisibleBoard ?? new Rect2(Vector2.Zero, Size);
     private int moveSpeed;
     private Texture2D cursor = null!;
-    private Texture2D areaCursor = null!;
     private (int X, int Y) hovered = (-1, -1);
     private ActorPose? animated;
     private ActionPreview? actionPreview;
@@ -101,7 +102,6 @@ public partial class BattleBoard : Control
         terrainPatches.Clear();
         BindGaugeArt(atlas,palette);
         cursor = AtlasTile(atlas, palette, 0x1ec0);
-        areaCursor = AtlasTile(atlas, palette, 0x15c0);
         for (int i = 0; i < StatusMarks.Length; i++)
             statusIcons[i] = AtlasTile(atlas, palette, StatusMarks[i].Offset, 16);
         visibleMarks.Clear();
@@ -397,7 +397,11 @@ public partial class BattleBoard : Control
                 if (distance == 0 || (area != 2 && distance > radius)) continue;
                 var cell = (X: hovered.X+x,Y: hovered.Y+y);
                 if ((uint)cell.X < session!.Map.Columns && (uint)cell.Y < session.Map.Rows)
-                    DrawTexture(areaCursor,Pixel(cell));
+                {
+                    var rect = RangeRect(cell);
+                    DrawStyleBox(strategyAreaCursor,rect);
+                    DrawStyleBox(strategyAreaCursorInner,rect.Grow(-2));
+                }
             }
         }
         DrawTexture(cursor,Pixel(hovered));

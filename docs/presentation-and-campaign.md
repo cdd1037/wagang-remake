@@ -72,6 +72,8 @@ Esc 快进整段演出，选项仍等待玩家确认。快进照常执行开场�
 
 以首战为例，`Yun.wa[0]` 提供地形和 20×20 格尺寸，`Fei.WA[0]` 提供色表，`HM00.wa` 按 48×48 格存索引像素。重制保留色表完整通道精度，原版取各通道高四位。兵模直接取自 `face.wa` 的 MOV 档，光标取自 `Kao.wa`，逐格播放脚步声。待机、中毒变色与混乱问号分别按拍更新。鼠标停在地图边缘一格内时，每 180 毫秒卷动一格。[原版地图与色表](../analysis/ghidra/annotations/graphics.tsv) · [原版卷图](../analysis/ghidra/annotations/battle.tsv) · [首战取色](../analysis/review/round4/first-battle/colour.md)
 
+原版用 `Kao.wa` 的绿色点阵框标出策略波及格。重制沿用攻击预览框的双层圆角样式，以外深绿、内亮绿的描边标出中心以外的波及格。红底表示可选目标范围。[战场光标绘制](../src/Game/Battle/BattleBoard.cs)
+
 ## 城镇、商店与环境设定
 
 - **探索与出征。** 地点和人物由剧本开放。库存、武具一览、装备、买卖和出征使用同一战役状态。武具逐件保存等级和经验。出征可按兵种、等级、攻击、精神或防御排序，排序只影响候选，已选阵容按槽序提交。位置预览使用原版地形和剧本部署坐标。[城镇按钮](../analysis/review/toolbar/findings.md) · [出征规则](reward-events.md#出征确认的人数下限) · [选将窗](../src/Game/Town/SortieWindow.cs)
