@@ -14,17 +14,28 @@ internal partial class DialogLayout : Control
     private const int FrameRadius = 7;
     private readonly DialogTemplate template;
     private readonly int cropTop;
+    private readonly Vector2? unit;
     internal static readonly Vector2 Unit = new(7f/4,17f/8);
     internal static readonly Color DisabledText = new("a0a0a0");
-    private static Vector2 Pixels(int x,int y) => (new Vector2(x,y)*Unit).Round();
-    internal DialogLayout(DialogTemplate template,bool decorate = true,int cropTop = 0)
+    private Vector2 Pixels(int x,int y)
+    {
+        var pixels = new Vector2(x,y)*(unit ?? Unit);
+        return unit.HasValue ? new(MathF.Round(pixels.X,MidpointRounding.AwayFromZero),
+            MathF.Round(pixels.Y,MidpointRounding.AwayFromZero)) : pixels.Round();
+    }
+    internal DialogLayout(DialogTemplate template,bool decorate = true,int cropTop = 0,Vector2? unit = null)
     {
         this.template = template;
         this.cropTop = cropTop;
+        this.unit = unit;
         Size = Pixels(template.Rect.Width,template.Rect.Height-cropTop);
         TextureFilter = TextureFilterEnum.Nearest;
         MouseFilter = MouseFilterEnum.Ignore;
-        if (!decorate) return;
+        if (decorate) AddTemplateDecoration();
+    }
+
+    internal void AddTemplateDecoration()
+    {
         foreach (var item in template.Items.Where(i => i.Id is 65535 or -1))
         {
             if (cropTop > 0 && item.Rect.Y < cropTop) continue;
@@ -44,7 +55,7 @@ internal partial class DialogLayout : Control
         var position = Pixels(bounds.X,top);
         AddChild(child);
         child.Position = position;
-        child.Size = Pixels(bounds.X+bounds.Width,top+bounds.Height)-position;
+        child.Size = unit.HasValue ? Pixels(bounds.Width,bounds.Height) : Pixels(bounds.X+bounds.Width,top+bounds.Height)-position;
         if (child is CheckBox choice)
         {
             // The latched choice and the brief physical press are separate states.
@@ -70,11 +81,9 @@ internal partial class DialogLayout : Control
     internal Label Text(int id,string text,bool wrap = false,HorizontalAlignment align = HorizontalAlignment.Left) =>
         TextAt(Bounds(id),text,wrap,align);
 
-    internal void Picture(int id,Texture2D? texture)
-    {
+    internal TextureRect Picture(int id,Texture2D? texture) =>
         Place(Bounds(id),new TextureRect { Texture = texture, MouseFilter = MouseFilterEnum.Ignore,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepCentered });
-    }
 
     internal Button Button(int id,Action action,string? caption = null)
     {
@@ -106,21 +115,32 @@ internal partial class DialogLayout : Control
         };
     }
 
-    internal Control MeterBar(BattleChromeArt chrome,int id,int maximum,int tile,Func<int> readValue,int? baseline)
+    internal Control MeterBar(BattleChromeArt chrome,int id,int maximum,int tile,Func<int> readValue,int? baseline,bool recessed = false)
     {
         var control = Place(Bounds(id),new Control { MouseFilter = Control.MouseFilterEnum.Ignore });
         control.Draw += () =>
         {
             int value = readValue();
-            float Width(int v) => Mathf.Floor(control.Size.X*Math.Clamp(v,0,maximum)/Math.Max(1,maximum));
-            control.DrawRect(new(Vector2.Zero,control.Size),new Color(1,1,1,0.55f));
+            var track = new Rect2(Vector2.Zero,control.Size);
+            if (recessed)
+            {
+                var shadow = new Color("a0a0a0");
+                var size = track.Size;
+                control.DrawRect(new(0,0,size.X,1),shadow);
+                control.DrawRect(new(0,0,1,size.Y),shadow);
+                control.DrawRect(new(1,size.Y-1,size.X-1,1),Colors.White);
+                control.DrawRect(new(size.X-1,1,1,size.Y-1),Colors.White);
+                track = track.Grow(-1);
+            }
+            else control.DrawRect(track,new Color(1,1,1,0.55f));
+            float Width(int v) => Mathf.Floor(track.Size.X*Math.Clamp(v,0,maximum)/Math.Max(1,maximum));
             if (baseline is int other && other != value)
             {
                 var secondary = chrome.Bars[value < other ? 0 : 4];
-                control.DrawTextureRect(secondary,new(Vector2.Zero,new(Width(Math.Max(other,value)),control.Size.Y)),false);
+                control.DrawTextureRect(secondary,new(track.Position,new(Width(Math.Max(other,value)),track.Size.Y)),false);
             }
             float fill = Width(Math.Min(value,baseline ?? value));
-            if (fill > 0) control.DrawTextureRect(chrome.Bars[tile],new(Vector2.Zero,new(fill,control.Size.Y)),false);
+            if (fill > 0) control.DrawTextureRect(chrome.Bars[tile],new(track.Position,new(fill,track.Size.Y)),false);
         };
         return control;
     }
@@ -144,10 +164,10 @@ internal partial class DialogLayout : Control
         }
     }
 
-    internal void SetUpWindow(Window window,Theme theme,string? title = null)
+    internal void SetUpWindow(Window window,Theme theme,string? title = null,bool useTemplateFont = true)
     {
         window.Title = title ?? template.Title;
-        if (template.Font != "微软雅黑" || template.PointSize != 9)
+        if (useTemplateFont && (template.Font != "微软雅黑" || template.PointSize != 9))
         {
             theme = (Theme)theme.Duplicate(false);
             theme.DefaultFont = new SystemFont { FontNames = [template.Font,"Microsoft YaHei","Noto Sans CJK SC"] };

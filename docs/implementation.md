@@ -32,11 +32,6 @@
 - **剧情与声音。** 重放 `R_04` 盛彦师走位、`R_12` 士兵右缘退场和 `R_54` 房间图 34 的两种图组。录制最小化、同曲续播、单挑收尾、逐目标受击与升级。对照八阵图镜头、光环、1 点血量的毒伤、锻造、围攻、鬼门刀和 13 种剧本动作。[房间行走](../analysis/ghidra/RemakeFeasibility.md#房间行走的终点与读档落位) · [片尾图组](../analysis/ghidra/RemakeFeasibility.md#r_54-片尾图组) · [演出时序](presentation-and-campaign.md#战斗与角色技能演出)
 - **自然战局。** 记录 `S_03/S_22/S_48` 友军落点、怯力和改令，`S_50` 苏烈扩展射程后的目标及抽数，`S_45` 回马枪两步拐弯时的落格。威震八荒待确认出手期间归零的自然触发；扬州五维 9999 异常待收集前后同槽档。[战斗核查](../analysis/ghidra/BattleAudit.md) · [AI 候选抽样](../analysis/ghidra/RemakeFeasibility.md#ai-选策的候选抽样顺序) · [回马枪](../analysis/ghidra/RemakeFeasibility.md#回马枪选侧格时的占位) · [扬州宿痕](../analysis/ghidra/ScarResearch.md)
 
-## 待修界面问题
-
-- **出征详情和城镇装备头像透底。** 这两处的 120×120 头像应保留纯黑，与武将情报一致。复核时同时检查对白和单挑的叠画。[原版绘制](../analysis/ghidra/annotations/graphics.tsv) · [头像加载](../src/Game/Story/BattleScenePlayer.cs)
-- **出战位置空表显示左上角 `15`。** 空表只画地图；有效坐标 `(0,0)` 仍应编号。用 `R_04` 谢映登「战前部署」核对十条记录，3 至 6 号共格是发行配置。[预览绘制](../src/Game/Interface/BattleChromeArt.cs) · [部署记录](../src/Core/Rules/Campaign/StoryScene.cs)
-
 ## 兼容取舍
 
 - 剧情单挑的管毅在 10、25、40、60、80 胜后的下一场各多一格开场血量。重制修正 26 段旧配置，并保留各段技能习得、对手血格和剧情特设血量。[耐力核查](../analysis/ghidra/SpiritDuelAudit.md#耐力升级与开场血格门槛) · [剧本修正](../src/Core/Original/ScenarioCorrections.cs)

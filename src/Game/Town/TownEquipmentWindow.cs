@@ -85,7 +85,7 @@ public partial class GameShell
             previous.Disabled = selector.Selected <= 0;
             next.Disabled = selector.Selected+1 >= people.Length;
             level.Text = officer?.Level.ToString() ?? "";
-            portrait.Texture = officer == null ? null : FaceTexture(world.Portrait(officer.Id));
+            portrait.Texture = officer == null ? null : FaceTexture(world.Portrait(officer.Id),keyBlack:false);
             for (int s=0;s<3;s++)
             {
                 var piece = officer == null ? StoredItem.Empty : world.WornItem(officer.Id,s);

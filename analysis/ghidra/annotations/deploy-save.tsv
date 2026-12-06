@@ -7,7 +7,9 @@ wagan.wa	0x42acf0	function	ReadStoryActorFootprintWidth	读演员 +0x0A 的占�
 wagan.wa	0x42ad10	function	ReadStoryActorFootprintHeight	读演员 +0x0C 的占地高度字。寻路、距离场回溯及 D 档演员重新放置使用该值。	analysis/ghidra/RemakeFeasibility.md#房间行走的终点与读档落位
 wagan.wa	0x42af70	function	ReadStoryActorFacingWord	读演员 +0x2E 的朝向字。城镇读档用它重建人物，点人分派前也备份该值，分派返回后写回。	analysis/ghidra/RemakeFeasibility.md#房间行走的终点与读档落位
 wagan.wa	0x42aff0	function	ReadStoryActorActionWord	读演员 +0x2C 的动作号字。城镇恢复用该数重新绑定帧序列。行走状态另存于 +0x30。	analysis/ghidra/RemakeFeasibility.md#房间行走的终点与读档落位
-wagan.wa	0x45ce6d	function	DrawSortieCandidateCard	绘制指定出征候选的 56×64 背景、48×48 兵模、等级和姓名。已选和可选状态分别影响兵模混色与文字颜色；0x45D85D 更新选择后会重画此卡。	game/wagan.wa
+wagan.wa	0x45ce6d	function	DrawSortieCandidateCard	绘制 56×64 背景和 48×48 兵模。经场景字格在格左、Y+32 画 Lv. %2d，在 Y+48 按 8 像素字列居中画姓名。未选、必选、已选的等级副色依次为 0x3A、0x28、0x1F。	analysis/ghidra/UI.md#出战选人界面的字体与信息
+wagan.wa	0x45cbdb	comment		悬停非必选人物时取姓名字节宽，0x45CC49 以副色 0x28 重绘其姓名，随后刷新右栏。	analysis/ghidra/UI.md#出战选人界面的字体与信息
+wagan.wa	0x45cd34	comment		已选格只绘制槽底和 48×48 兵模，没有姓名或等级绘字。	analysis/ghidra/UI.md#出战选人界面的字体与信息
 wagan.wa	0x407d33	comment		定时消息框样式 2 进入按消息速度设置延迟的分支，默认倒计时为（速度值 + 1）秒，可提前点击关闭。	wagang-godot/game/src/core/settings.gd
 wagan.wa	0x4089cb	function	SumDeploymentStatGrowth	每次按传入的属性索引计算一项从 1 级到人物当前等级的累计增量。0x442890 循环调用七次；前五项将兵种成长与个人评分取整平均。	wagang-godot/docs/rules.md
 wagan.wa	0x408f2e	function	WriteSavedPersonRecord	将人物属性写为 37 字节磁盘记录。末尾 34、35、36 字节对应人物 +0x27、+0x28、+0x29，分别是出阵、胜利仍在场和撤退的累计次数。	docs/presentation-and-campaign.md#原版槽位的文件与读档随机数
@@ -148,7 +150,7 @@ wagan.wa	0x45c052	function	FilterSortieToggleCandidate	把悬停候选索引 +8 
 wagan.wa	0x45c0ee	function	HasMinimumSortieCount	取人数上限 +0x10C 的两倍除以 3，并比较当前选中人数 +0x108。决定按钮的初始化及更新还单独判定至少已选一人。	wagang-godot/docs/rules.md
 wagan.wa	0x45c119	function	InitSortieSelectionState	绑定候选人物指针表并装入候选立姿图；清空选择状态，再将强制人员索引预填到最前的出阵格，保存强制人数和人数上限。	wagang-godot/docs/rules.md
 wagan.wa	0x45c697	function	DrawSortiePersonDetails	显示当前候选的武将情报，包括头像、姓名、兵种、能力与计量条。	wagang-godot/game/src/battle/sortie_screen.gd
-wagan.wa	0x45c6fd	comment		候选详情绘制中的继续执行位置。大头像补丁结束后回到此处，为当前指向的武将绘制文字和能力。	wagang-godot/game/src/battle/sortie_screen.gd
+wagan.wa	0x45c6fd	comment		大头像补丁返回后用 Win32 控件写入人物文字与数值。血量、MP 的量条满刻度分别为 1000、255，五维为 800。人物经验为 FF 时写 MAX 并画满条。	analysis/ghidra/UI.md#出战选人界面的字体与信息
 wagan.wa	0x45d7f4	function	ResetSortieSelections	先把 +0x8C 的 30 个选择标志清零，再把 +0x28 的 15 个出阵格写成 0xFF，最后清除选中人数 +0x108。初始化和取消路径共用。	wagang-godot/docs/eex.md
 wagan.wa	0x45d85d	function	UpdateSortieSelection	选择或撤下出阵武将时检查人数及强制出战标记，强制人员保留在阵容。	wagang-godot/game/src/battle/sortie_screen.gd
 wagan.wa	0x45e6b3	function	OpenSortieSelectionDialog	打开资源 236，接收候选列表、强制人数与允许上限。决定时读取选定的阵容，取消时放弃出征。	wagang-godot/game/src/battle/sortie_screen.gd

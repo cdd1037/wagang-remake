@@ -28,7 +28,7 @@ public partial class GameShell
         officerWindow?.QueueFree();
         officerWindow = null;
         officerRecords = null;
-        dialogueFaces.Clear();
+        portraitTextures.Clear();
         board.BindMusic(path,options.Music,next.Music);
         BindCommandArt(path);
         BindChrome(next);

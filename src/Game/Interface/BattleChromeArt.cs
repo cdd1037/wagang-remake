@@ -178,10 +178,17 @@ internal sealed class BattleChromeArt
         }
         for (int y=0;y<h;y++)
         for (int x=0;x<w;x++) Tile(terrain,grid[2+y*w+x],x,y,false);
-        for (int i=0;i<15;i++)
+        Span<uint> positions = stackalloc uint[15];
+        bool initialized = false;
+        for (int i=0;i<positions.Length;i++)
         {
-            int at = 0x55e9d8+i*3;
-            uint position = world.Memory.Read(at);
+            // Byte 4 is the next record's X, including the FF terminator written by opcode 0x4B.
+            positions[i] = world.Memory.Read(0x55e9d8+i*3);
+            initialized |= positions[i] != 0;
+        }
+        for (int i=0;initialized && i<positions.Length;i++)
+        {
+            uint position = positions[i];
             int x = (byte)position;
             if (x == 255) break;
             Tile(digits[(byte)(position>>16) == 0 ? 0 : 1],i,x,(byte)(position>>8),true);

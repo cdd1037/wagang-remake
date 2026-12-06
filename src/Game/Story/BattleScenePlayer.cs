@@ -226,7 +226,7 @@ public partial class GameShell
         finally { if (useMinimap) RestoreChoiceMinimap(mapWasVisible); }
     }
 
-    private readonly Dictionary<int,Texture2D> dialogueFaces = new();
+    private readonly Dictionary<(int Face,bool KeyBlack),Texture2D> portraitTextures = new();
     private Texture2D? SmallPortrait(BattleActor actor)
     {
         int face = game!.World.Portrait(actor.Data.PersonId);
@@ -239,12 +239,13 @@ public partial class GameShell
         return FaceTexture((storyScene?.World ?? game!.World).Portrait(person));
     }
 
-    private Texture2D? FaceTexture(int face)
+    private Texture2D? FaceTexture(int face,bool keyBlack = true)
     {
-        if (!dialogueFaces.TryGetValue(face,out var image))
+        var key = (face,keyBlack);
+        if (!portraitTextures.TryGetValue(key,out var image))
         {
-            image = OriginalArt.Bitmap(OfficerData.Faces.Read(2,301+face),keyBlack:true);
-            if (image != null) dialogueFaces.Add(face,image);
+            image = OriginalArt.Bitmap(OfficerData.Faces.Read(2,301+face),keyBlack:keyBlack);
+            if (image != null) portraitTextures.Add(key,image);
         }
         return image;
     }

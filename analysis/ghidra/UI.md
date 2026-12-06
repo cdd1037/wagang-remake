@@ -143,6 +143,16 @@
 
 单选和复选的标记尺寸、文字预留及普通按钮按下位移可从 `PaintDialogButtonContent`（`0x4719B4`）定位。部队一览使用的列表虚表位于 `0x487700`；`0x465053` 把 WM_SETCURSOR、WM_MOUSEMOVE、左右键松开分别交给虚表 +0x48、+0x4C、+0x50。鼠标移入有效行即可选中，移出清除，松开按当前行执行。工具栏按命令 ID 提供提示文字，见 `0x475116`。[列表与按钮标注](annotations/dialogs.tsv) · [工具栏标注](annotations/toolbar.tsv)
 
+## 出战选人界面的字体与信息
+
+模板 236 声明 8 pt 宋体。运行时 `0x45E87D` 把组框、按钮和右栏静态文字交给自绘分派，`0x471411` 以微软雅黑 9 pt、字重 400 绘制，`0x45C6FD` 写入人物文字与数值。候选区由 `0x45CE6D` 绘制场景字格，宋体汉字占 16×16，横向加粗一像素，半角占 8×16，数字使用内置点阵。`Lv. %2d` 在格左 Y+32，姓名在 Y+48 居中。等级描边区分未选、必选和已选，`0x45CAE9` 给指向的非必选姓名描红边。已选槽只画槽底和兵模。[出征与绘制标注](annotations/deploy-save.tsv) · [场景字格标注](annotations/ui-runtime.tsv)
+
+96 DPI 下模板基准为 6×11 DLU，换算后客户区为 629×503 像素。`0x45EA9F` 将候选、计数、已选区移至 `(4,31)`、`(4,329)`、`(4,341)`。重制沿用 400×296 和 400×128 的画布，计数上移 3 像素。候选格从 `(8,8)` 起按 56×72 排列，已选槽为 50×64。重制保留下拉排序，候选超过四排时扩展左栏。标题、标签和数值使用 12 像素微软雅黑，候选文字使用场景字体，悬停姓名描红。[重制选将窗](../../src/Game/Town/SortieWindow.cs) · [模板换算](../../src/Game/Interface/DialogLayout.cs)
+
+右栏由 `0x45D42E` 调用 `0x46146F` 绘制外框 131×10、内槽 129×8 的量条。血量、MP、五维满刻度分别为 1000、255、800，经验为 `0xFF` 时显示 `MAX`。对应 `Kao.wa` 的图块偏移为 `0x80`、`0x40`、`0xC0` 和 `0x140`。重制按内宽向下取整，数值右对齐，标签与数值实测同为 17 像素高。选将和城镇装备头像保留黑底。[数值条绘制](../../src/Game/Interface/DialogLayout.cs)
+
+已选队列固定必选在前，可选按加入顺序排列，移除后补位。槽框区分必选、达到人数下限所需的槽和其余槽。空部署表仅画地图，带结束标记的 `(0,0)` 仍显示编号。探针验证了 5/15 时禁用确认、增选至 10/15 后按顺序提交。回归覆盖 `R_15` 裁剪候选后的出征确认和 `R_04` 两种阵容的战役接续。[确认规则](../../docs/reward-events.md#出征确认的人数下限) · [剧本回归](../../tests/Scripting/ScenarioChecks.cs) · [战役回归](../../tests/Campaign/CampaignChecks.cs)
+
 ## 研究与实现入口
 
 只读核验使用 `python -B analysis/ghidra/manage.py verify --program wagan.wa`。从普通悬停追到预测主体，查 `ShowHoveredUnitSummary`，再从 `DrawCurrentBattleResourceGauge` 与 `DrawBattleForecastText` 分别跟踪量条和底行。[部队简报与预测](annotations/battle-reports.tsv) · [窗口类与绘制](annotations/ui-runtime.tsv)

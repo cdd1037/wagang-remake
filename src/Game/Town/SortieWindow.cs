@@ -13,11 +13,33 @@ public partial class GameShell
     {
         if (plan.Optional.Length == 0) return [];
         var chrome = chromeArt!;
-        var layout = chrome.Layout(236);
+        var layout = chrome.Layout(236,decorate:false);
+        var people = plan.Forced.Concat(plan.Optional).Distinct().ToDictionary(id => id,id => new OfficerReading(world,id));
+        var sprites = people.ToDictionary(p => p.Key,p => board.OfficerSprite(p.Value));
+        var candidates = people.Values.OrderByDescending(person => person.Level).ToArray();
+        const int areaWidth = 400, candidateHeight = 296, slotHeight = 128;
+        int gridHeight = Math.Max(candidateHeight,8+(candidates.Length+6)/7*72);
+        int extraHeight = gridHeight-candidateHeight;
+        layout.Size += new Vector2(0,extraHeight);
         var window = new Window { Visible = false,Exclusive = true };
         AddChild(window);
-        layout.SetUpWindow(window,Theme);
-        var sort = layout.Place(new(178,209,88,10),new DialogComboBox { TooltipText = "候选排序" });
+        layout.SetUpWindow(window,Theme,useTemplateFont:false);
+        // Labels clamp to their font's minimum height, so size the fixed and live text under the same theme.
+        layout.AddTemplateDecoration();
+        // The original repositions the left-hand canvases after instantiating template 236.
+        var grid = ArtArea(3,new(4,31),areaWidth,candidateHeight,gridHeight);
+        var strip = ArtArea(4,new(4,341+extraHeight),areaWidth,slotHeight,slotHeight);
+        var sort = new DialogComboBox { TooltipText = "候选排序",Size = new(86,20) };
+        if (candidates.Length <= 26)
+        {
+            grid.AddChild(sort);
+            sort.Position = new(302,267);
+        }
+        else
+        {
+            layout.AddChild(sort);
+            sort.Position = new(307,7);
+        }
         foreach (string label in new[] {"按兵种","按等级","按攻击","按精神","按防御"}) sort.AddItem(label);
         sort.Select(0);
         var result = new TaskCompletionSource<int[]?>();
@@ -32,10 +54,11 @@ public partial class GameShell
         };
         var selected = new List<int>();
         var confirm = layout.Button(1,() => result.TrySetResult(selected.ToArray()));
-        layout.Button(2,Cancel);
+        var cancel = layout.Button(2,Cancel);
         var count = layout.Text(1388,"");
+        count.Position = new(4,326+extraHeight);
         Window? preview = null;
-        layout.Button(1001,() =>
+        var positionButton = layout.Button(1001,() =>
         {
             if (preview == null)
             {
@@ -45,114 +68,174 @@ public partial class GameShell
                 preview = new Window { Visible = false };
                 window.AddChild(preview);
                 map.SetUpWindow(preview,Theme);
-                var picture = new TextureRect { Texture = image };
+                var picture = new TextureRect { Texture = image,MouseFilter = MouseFilterEnum.Ignore };
                 map.AddChild(picture);
-                picture.GuiInput += ev => { if (ev is InputEventMouseButton { Pressed:true,ButtonIndex:MouseButton.Left }) preview.Hide(); };
                 preview.CloseRequested += preview.Hide;
                 preview.WindowInput += ev => { if (ev.IsActionPressed("ui_cancel")) { preview.SetInputAsHandled(); preview.Hide(); } };
             }
             preview.PopupCenteredOnOwner();
         });
-        var people = plan.Forced.Concat(plan.Optional).Distinct().ToDictionary(id => id,id => new OfficerReading(world,id));
-        var sprites = people.ToDictionary(p => p.Key,p => board.OfficerSprite(p.Value));
-        var candidates = people.Values.OrderByDescending(person => person.Level).ToArray();
-        int gridHeight = Math.Max(296,8+(candidates.Length+6)/7*72);
-        var grid = ArtArea(1087,3,400,296,gridHeight);
-        var strip = ArtArea(1089,4,400,128);
-        var tiles = new Dictionary<int,Button>();
-        DialogLayout? details = null;
+        foreach (var button in new[] {confirm,cancel,positionButton}) button.Position += new Vector2(0,extraHeight);
+        var tiles = new Dictionary<int,(Button Button,TextureRect Sprite,Label Caption,Label Level)>();
+        var forced = plan.Forced.ToHashSet();
+        var hoverEdge = new Color("d53434");
+        var quietButton = new StyleBoxEmpty();
+        (Button Source,int Person)? hovered = null;
+        var current = candidates[0];
+        var portrait = layout.Picture(1076,null);
+        var name = layout.Text(1139,"");
+        var unitClass = layout.Text(1141,"");
+        var level = layout.Text(1017,"");
+        Label NumberAt(int id,short width = 21)
+        {
+            var bounds = layout.Bounds(id);
+            return layout.TextAt(bounds with { X = (short)(bounds.X+bounds.Width-width),Width = width },"",
+                align:HorizontalAlignment.Right);
+        }
+        (int Ability,int Value,int Meter)[] statIds =
+        [
+            (1018,1006,1382), (1009,1024,1384), (1377,1023,1383), (1378,1012,1385), (1379,1007,1386)
+        ];
+        Control AddMeter(int id,int maximum,int tile,Func<int> readValue) =>
+            layout.MeterBar(chrome,id,maximum,tile,readValue,null,recessed:true);
+        var stats = statIds.Select((ids,i) => (Ability:NumberAt(ids.Ability,16),Value:NumberAt(ids.Value),
+            Meter:AddMeter(ids.Meter,800,3,() => current.Stat(i)))).ToArray();
+        Control[] resourceMeters =
+        [
+            AddMeter(1376,1000,2,() => current.MaxHP),
+            AddMeter(1380,255,1,() => current.MaxMP),
+            AddMeter(1381,100,5,() => current.Experience)
+        ];
+        var hp = NumberAt(1022);
+        var mp = NumberAt(1011);
+        var experience = NumberAt(1013);
+        var movement = NumberAt(1008);
         void Describe(OfficerReading person)
         {
-            if (details != null) { layout.RemoveChild(details); details.QueueFree(); }
-            // The right pane shares its coordinates with template 236. Overlay its live controls only.
-            details = chrome.Layout(236,decorate:false);
-            layout.AddChild(details);
-            details.Picture(1076,FaceTexture(world.Portrait(person.Id)));
-            details.Text(1139,person.Name);
-            details.Text(1141,OfficerData.ClassName(person.ClassId));
-            details.Text(1017,person.Level.ToString());
-            int[] raw = [1018,1009,1377,1378,1379], bars = [1382,1384,1383,1385,1386], values = [1006,1024,1023,1012,1007];
-            for (int i=0;i<5;i++)
+            current = person;
+            portrait.Texture = FaceTexture(world.Portrait(person.Id),keyBlack:false);
+            name.Text = person.Name;
+            unitClass.Text = OfficerData.ClassName(person.ClassId);
+            level.Text = person.Level.ToString();
+            for (int i=0;i<stats.Length;i++)
             {
-                details.Text(raw[i],person.RawStat(i).ToString());
-                details.Meter(chrome,bars[i],person.Stat(i),800,3,showNumber:false);
-                details.Text(values[i],person.Stat(i).ToString());
+                var (ability,value,meter) = stats[i];
+                ability.Text = person.RawStat(i).ToString();
+                value.Text = person.Stat(i).ToString();
+                meter.QueueRedraw();
             }
-            details.Meter(chrome,1376,person.HP,person.MaxHP,2,showNumber:false);
-            details.Meter(chrome,1380,person.MP,person.MaxMP,1,showNumber:false);
-            details.Meter(chrome,1381,person.Experience,100,5,showNumber:false);
-            details.Text(1022,person.HP.ToString()); details.Text(1011,person.MP.ToString());
-            details.Text(1013,person.Experience.ToString());
-            details.Text(1008,person.BaseMovement.ToString());
+            hp.Text = person.MaxHP.ToString();
+            mp.Text = person.MaxMP.ToString();
+            experience.Text = person.Experience == 255 ? "MAX" : person.Experience.ToString();
+            movement.Text = person.BaseMovement.ToString();
+            foreach (var meter in resourceMeters) meter.QueueRedraw();
         }
 
+        static Vector2 SlotPosition(int index) => new(index%8*50,index/8*64);
+        for (int i=0;i<plan.Maximum;i++)
+        {
+            int art = i < plan.Forced.Length ? 2 : i < plan.Maximum*2/3 ? 1 : 0;
+            strip.AddChild(new TextureRect { Position = SlotPosition(i)+new Vector2(0,13),MouseFilter = MouseFilterEnum.Ignore,
+                Texture = chrome.SortieArt(OfficerData,art,50,50) });
+        }
         void Toggle(int id)
         {
-            if (plan.Forced.Contains(id)) return;
-            if (!selected.Remove(id) && plan.Forced.Length+selected.Count < plan.Maximum) selected.Add(id);
+            if (forced.Contains(id)) return;
+            if (!selected.Remove(id))
+            {
+                if (plan.Forced.Length+selected.Count >= plan.Maximum) return;
+                selected.Add(id);
+            }
             RefreshSlots();
         }
         void RefreshSlots()
         {
             var slots = plan.Forced.Concat(selected).ToArray();
-            count.Text = $"出阵武将　{slots.Length} / {plan.Maximum}";
+            count.Text = $"出阵武将  - {slots.Length}/{plan.Maximum}";
             confirm.Disabled = plan.Select(selected.ToArray()) == null;
-            foreach (var (id,button) in tiles)
-                button.Modulate = slots.Contains(id) ? new Color(0.65f,0.65f,0.65f) : Colors.White;
-            foreach (var node in strip.GetChildren()) { strip.RemoveChild(node); node.QueueFree(); }
-            for (int i=0;i<plan.Maximum;i++)
+            foreach (var (id,(button,sprite,_,levelLabel)) in tiles)
             {
-                Vector2 at = new(i%8*50,i/8*64);
-                var frame = new TextureRect { Position = at+new Vector2(0,13),MouseFilter = MouseFilterEnum.Ignore,
-                    Texture = chrome.SortieArt(OfficerData,i < plan.Forced.Length ? 2 : i < slots.Length ? 1 : 0,50,50) };
-                strip.AddChild(frame);
-                if (i < slots.Length) PersonButton(strip,slots[i],at,new(50,64),false);
+                bool required = forced.Contains(id);
+                bool chosen = slots.Contains(id);
+                sprite.SelfModulate = required ? new Color(0.70f,0.70f,0.70f,0.55f) : chosen ? new Color(1,1,1,0.55f) : Colors.White;
+                levelLabel.AddThemeColorOverride("font_outline_color",required ? hoverEdge : chosen ? Colors.Black : chrome.PaletteColor(0x3a));
+                string state = required ? "必选出阵" : chosen ? "已选出阵" : "可选";
+                button.AccessibilityName = $"{people[id].Name}，{state}";
             }
+            if (hovered is { } hover && hover.Source.GetParent() == strip) SetHovered(null);
+            foreach (var button in strip.GetChildren().OfType<Button>()) { strip.RemoveChild(button); button.QueueFree(); }
+            for (int i=0;i<slots.Length;i++)
+                PersonButton(strip,slots[i],SlotPosition(i),new(50,64),false);
         }
-        Button PersonButton(Control parent,int id,Vector2 at,Vector2 size,bool candidate)
+        void SetHovered((Button Source,int Person)? next)
         {
-            var button = new Button { Position = at, Size = size,Flat = true };
+            if (hovered is { } previous)
+                tiles[previous.Person].Caption.AddThemeConstantOverride("outline_size",0);
+            hovered = next;
+            if (next is { } currentHover)
+                tiles[currentHover.Person].Caption.AddThemeConstantOverride("outline_size",BattleChromeArt.OnePixelOutline);
+        }
+        void PersonButton(Control parent,int id,Vector2 at,Vector2 size,bool candidate)
+        {
+            var person = people[id];
+            var button = new Button { Position = at, Size = size,Flat = true,AccessibilityName = person.Name };
             parent.AddChild(button);
-            var sprite = new TextureRect { Position = new(1,0),Texture = sprites[id],MouseFilter = MouseFilterEnum.Ignore };
+            foreach (string state in new[] {"hover","pressed","hover_pressed"}) button.AddThemeStyleboxOverride(state,quietButton);
+            var sprite = new TextureRect { Position = candidate ? Vector2.Zero : Vector2.One,Texture = sprites[id],MouseFilter = MouseFilterEnum.Ignore };
             button.AddChild(sprite);
-            var label = new Label { Position = new(0,candidate ? 48 : 46),Size = new(50,16),Text = people[id].Name,
-                HorizontalAlignment = HorizontalAlignment.Center,MouseFilter = MouseFilterEnum.Ignore };
-            label.AddThemeColorOverride("font_color",Colors.White);
-            label.AddThemeColorOverride("font_outline_color",Colors.Black);
-            label.AddThemeConstantOverride("outline_size",BattleChromeArt.OnePixelOutline);
-            button.AddChild(label);
             if (candidate)
             {
-                var level = (Label)label.Duplicate();
-                level.Position = new(0,32);
-                level.Text = $"Lv. {people[id].Level}";
-                button.AddChild(level);
+                float nameWidth = chrome.SceneFont.GetStringSize(person.Name,fontSize:16).X;
+                int nameSize = Math.Clamp(Mathf.FloorToInt(52*16/Math.Max(1,nameWidth)),12,16);
+                var caption = TileLabel(person.Name,new(2,48),new(52,18),nameSize,HorizontalAlignment.Center);
+                caption.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+                caption.AddThemeColorOverride("font_outline_color",hoverEdge);
+                caption.AddThemeConstantOverride("outline_size",0);
+                button.AddChild(caption);
+                var levelLabel = TileLabel($"Lv. {person.Level,2}",new(0,32),new(54,16),16,HorizontalAlignment.Left);
+                button.AddChild(levelLabel);
+                tiles.Add(id,(button,sprite,caption,levelLabel));
             }
-            button.MouseEntered += () => Describe(people[id]);
-            button.FocusEntered += () => Describe(people[id]);
+            else if (forced.Contains(id)) sprite.SelfModulate = new Color(0.70f,0.70f,0.70f);
+            button.MouseEntered += () => { SetHovered((button,id)); Describe(person); };
+            button.MouseExited += () => { if (hovered?.Source == button) SetHovered(null); };
+            button.FocusEntered += () => Describe(person);
             button.Pressed += () => Toggle(id);
             button.GuiInput += ev =>
             {
-                if (ev is not InputEventMouseButton { Pressed:true,ButtonIndex:MouseButton.Right }) return;
+                if (ev is not InputEventMouseButton { Pressed:false,ButtonIndex:MouseButton.Right } click ||
+                    !new Rect2(Vector2.Zero,button.Size).HasPoint(click.Position)) return;
                 button.AcceptEvent();
                 var info = new OfficerWindow { Visible = false,ForceNative = true };
                 window.AddChild(info);
                 info.Setup(game!,OfficerData,board,chrome,Theme);
-                info.Display(people[id]);
+                info.Display(person);
                 info.VisibilityChanged += () => { if (!info.Visible) info.QueueFree(); };
             };
-            return button;
         }
-        Control ArtArea(int id,int entry,int w,int h,int? displayHeight = null)
+        Label TileLabel(string text,Vector2 position,Vector2 size,int fontSize,HorizontalAlignment align)
         {
-            var slot = layout.Place(layout.Bounds(id),new Control { MouseFilter = MouseFilterEnum.Ignore });
-            var size = new Vector2(w,displayHeight ?? h);
-            var area = new TextureRect { Texture = chrome.SortieArt(OfficerData,entry,w,h),
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,Size = size,MouseFilter = MouseFilterEnum.Ignore };
-            float scale = Math.Min(slot.Size.X/size.X,slot.Size.Y/size.Y);
-            area.Scale = Vector2.One*scale;
-            area.Position = ((slot.Size-size*scale)/2).Round();
-            slot.AddChild(area);
+            var label = new Label { Text = text,Position = position,Size = size,ClipText = true,
+                HorizontalAlignment = align,VerticalAlignment = VerticalAlignment.Center,MouseFilter = MouseFilterEnum.Ignore };
+            label.AddThemeFontOverride("font",chrome.SceneFont);
+            label.AddThemeFontSizeOverride("font_size",fontSize);
+            label.AddThemeColorOverride("font_color",BattleChromeArt.SceneWhite);
+            label.AddThemeColorOverride("font_outline_color",Colors.Black);
+            label.AddThemeConstantOverride("outline_size",BattleChromeArt.OnePixelOutline);
+            return label;
+        }
+        Control ArtArea(int entry,Vector2 position,int width,int height,int displayHeight)
+        {
+            var size = new Vector2(width,displayHeight);
+            var frame = new Panel { Position = position,Size = size+new Vector2(2,2),MouseFilter = MouseFilterEnum.Ignore };
+            var border = new StyleBoxFlat { DrawCenter = false,BorderColor = new Color("a3a3a3") };
+            border.SetBorderWidthAll(1);
+            frame.AddThemeStyleboxOverride("panel",border);
+            layout.AddChild(frame);
+            var area = new TextureRect { Texture = chrome.SortieArt(OfficerData,entry,width,height),
+                Position = Vector2.One,Size = size,ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.Tile,MouseFilter = MouseFilterEnum.Ignore };
+            frame.AddChild(area);
             return area;
         }
 
@@ -165,13 +248,13 @@ public partial class GameShell
             }).ToArray();
             for (int i=0;i<candidates.Length;i++)
             {
-                var tile = tiles[candidates[i].Id];
+                var tile = tiles[candidates[i].Id].Button;
                 tile.Position = new(8+i%7*56,8+i/7*72);
                 grid.MoveChild(tile,i);
             }
         }
         foreach (var person in candidates)
-            tiles.Add(person.Id,PersonButton(grid,person.Id,Vector2.Zero,new(56,72),true));
+            PersonButton(grid,person.Id,Vector2.Zero,new(56,72),true);
         sort.ItemSelected += SortCandidates;
         SortCandidates(sort.Selected);
         RefreshSlots();
