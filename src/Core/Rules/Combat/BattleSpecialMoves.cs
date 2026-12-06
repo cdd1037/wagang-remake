@@ -97,7 +97,14 @@ internal sealed partial class CampaignSession
         {
             for (int i=0; i<3 && target.Active; i++) Blow(target);
         }
-        else foreach (var victim in move == SpecialMove.Sweep ? victims.Reverse() : victims) Blow(victim);
+        else
+        {
+            foreach (var victim in move == SpecialMove.Sweep ? victims.Reverse() : victims)
+            {
+                Blow(victim);
+                if (move == SpecialMove.Intimidate && actor.HP == 0) break;
+            }
+        }
         if (move == SpecialMove.Sweep)
             foreach (var victim in victims) PushSpecial(victim,direction,result);
         if (move == SpecialMove.Charge && ChargeThrough(actor,direction,result))

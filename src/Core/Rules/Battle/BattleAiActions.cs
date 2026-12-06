@@ -48,14 +48,20 @@ internal sealed partial class CampaignSession
         return CastStrategy(caster,spell,target);
     }
 
+    private IEnumerable<BattleActor> StrategyCandidates(BattleActor caster,Cell from,BattleStrategy spell)
+    {
+        int range = EffectiveCastRange(caster,spell);
+        // 0x439468 scores targets in range order, assigning random draws in that order.
+        return Actors.Where(target => target.Active && CanCastAt(caster,from,spell,target))
+            .OrderBy(target => CombatEngine.RangeTargetOrder(range,from,target == caster ? from : target.Position));
+    }
+
     private AiCast? ChooseSpell(BattleActor caster, Cell from, IReadOnlyList<BattleStrategy> spells)
     {
         AiCast? best = null;
-        Cell PositionOf(BattleActor unit) => unit == caster ? from : unit.Position;
         foreach (var spell in spells)
-        foreach (var target in Actors)
+        foreach (var target in StrategyCandidates(caster,from,spell))
         {
-            if (!target.Active || !CanCastAt(caster,from,spell,target)) continue;
             int score;
             if (spell.Id is 39 or 40 or 41 or 42 or 43)
             {
@@ -128,9 +134,7 @@ internal sealed partial class CampaignSession
             else continue; // 说词 and 聚气 are outside the native AI's scored strategy set.
             if (score <= 0) continue;
             if (World.AiTarget(caster) == target) score += 10;
-            if (best is not {} previous || score > previous.Score ||
-                (score == previous.Score && spell.Id == previous.Strategy &&
-                 CombatEngine.PrecedesInRange(EffectiveCastRange(caster,spell),from,PositionOf(target),PositionOf(Actor(previous.Target)))))
+            if (best is not {} previous || score > previous.Score)
                 best = new(target.Data.BattleId,spell.Id,score);
         }
         return best;

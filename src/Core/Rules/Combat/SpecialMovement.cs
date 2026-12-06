@@ -86,10 +86,11 @@ internal sealed partial class CampaignSession
     private void LureTarget(BattleActor actor,BattleActor target,SpecialAttack result)
     {
         Cell[] trail = [origin,..commandPath];
+        // The lure is chosen while the actor still occupies the end of the approach.
+        var (dest,stop) = FindLure(target,trail);
         int cleared = target.Status & 0x4a;
         target.Status &= ~0x4a;
         WalkSpecial(actor,trail.SkipLast(1).Reverse().ToArray(),result.Approach);
-        var (dest,stop) = FindLure(target,trail);
         var start = target.Position;
         var path = new List<Cell>();
         void MoveTo(Cell cell)

@@ -20,17 +20,15 @@ internal sealed partial class CombatEngine
     internal static ReadOnlySpan<Cell> OrderedOffsets(int code) =>
         (uint)code < AttackOffsets.Length ? AttackOffsets[code] : [];
 
-    internal static bool PrecedesInRange(int code,Cell center,Cell candidate,Cell current)
+    internal static (int Row,int Order) RangeTargetOrder(int code,Cell center,Cell target)
     {
-        if (candidate == center || current == center)
-            return candidate == center && current != center;
-        if (code == 10)
-            return candidate.Y < current.Y || (candidate.Y == current.Y && candidate.X < current.X);
-
-        var offsets = OrderedOffsets(code);
-        return offsets.IndexOf((candidate.X-center.X,candidate.Y-center.Y)) <
-            offsets.IndexOf((current.X-center.X,current.Y-center.Y));
+        if (target == center) return (int.MinValue,0);
+        if (code == 10) return (target.Y,target.X);
+        return (0,OrderedOffsets(code).IndexOf((target.X-center.X,target.Y-center.Y)));
     }
+
+    internal static bool PrecedesInRange(int code,Cell center,Cell candidate,Cell current) =>
+        RangeTargetOrder(code,center,candidate).CompareTo(RangeTargetOrder(code,center,current)) < 0;
 
     private static Cell[][] BuildAttackOffsets()
     {
