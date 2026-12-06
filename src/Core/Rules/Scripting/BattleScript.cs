@@ -71,7 +71,7 @@ internal static class BattleScript
         bool fire = op.Code == 0x21;
         int x = fire ? a[0] : a[3], y = fire ? a[1] : a[4];
         if ((uint)x >= battle.Map.Columns || (uint)y >= battle.Map.Rows || (fire && a[2] > 1)) yield break;
-        int patch = fire ? 0 : a[0], terrain = fire ? 26 : a[2];
+        int patch = fire ? 0 : a[0], terrain = fire ? 0 : a[2];
         if (patch is 1 or 2 && (byte)battle.World.Memory.Read(0x44c2de) is var markedTerrain && markedTerrain != 0x90)
             terrain = markedTerrain;
         bool undo = (fire ? a[2] : a[1]) != 0;

@@ -187,8 +187,26 @@ internal sealed partial class CampaignSession
         int exits = Number(0,Map.Columns*Map.Rows);
         for (int i = 0; i < exits; i++) ExitCells.Add(ReadCell());
         int changes = Number(0,65536);
+        var oldFireTerrain = new Dictionary<Cell,byte>();
         for (int i = 0; i < changes; i++)
-            TerrainChanges.Add(new(ReadCell(),r.ReadByte(),r.ReadByte(),r.ReadByte()));
+        {
+            var cell = ReadCell();
+            byte patch = r.ReadByte(), before = r.ReadByte(), after = r.ReadByte();
+            if (oldFireTerrain.Remove(cell,out byte previous) && before == previous) before = FireTerrain;
+            if (patch == 0 && after != FireTerrain)
+            {
+                oldFireTerrain.Add(cell,after);
+                after = FireTerrain;
+            }
+            TerrainChanges.Add(new(cell,patch,before,after));
+        }
+        foreach (var (cell,oldTerrain) in oldFireTerrain)
+            if (Terrain(cell) == oldTerrain) World.SetTerrain(cell.X,cell.Y,FireTerrain);
+        // Older saves can contain multiple fire records for one cell. Keep the latest write.
+        var fireCells = new HashSet<Cell>();
+        TerrainChanges.Reverse();
+        TerrainChanges.RemoveAll(change => change.Patch == 0 && !fireCells.Add(change.Cell));
+        TerrainChanges.Reverse();
         int lines = Number(0,65536);
         for (int i = 0; i < lines; i++) Chronicle.Add(new(r.ReadInt32(),r.ReadByte(),r.ReadString()));
         Number(Actors.Count,Actors.Count);

@@ -87,6 +87,7 @@ internal static class ScenarioChecks
         Check(!idle.Play(() => 1).Any() && !idle.Finished,"town waits when no section qualifies");
 
         CheckScriptCommands(directory);
+        CheckFirePatches(directory);
         CheckCombatMemory(directory);
         CheckLateStory(directory,session);
         CheckPalaceChoices(directory,session);
@@ -94,6 +95,54 @@ internal static class ScenarioChecks
         CheckShortSortie(directory,session);
         CheckBattleResults(directory);
         Console.WriteLine($"Decoded {files} scenario files, {sections} sections, {jumps} jumps ({cross} across sections).");
+    }
+
+    private static void CheckFirePatches(string directory)
+    {
+        var ladders = new CampaignSession(directory,109,[new(0,15)]);
+        var burningLadders = EexScenario.Load(directory,109).Scenes[1].Single(s => s.Body.Any(o => o.Offset == 0x12510));
+        Play(ladders,burningLadders,1);
+        (int X,int Y)[] cells = [(7,3),(6,3)];
+        var movement = new MovementRange(ladders.Data.Families);
+        var mover = new MovementProfile(ladders.Actor(0).Data.Family,false,false,false,false);
+        void CheckLadders(CampaignSession battle) =>
+            Check(battle.Flags.Contains(11) && cells.All(c => battle.Terrain(c) == 26 &&
+                movement.TerrainCost(battle.Map,c,mover) == 255), "S_54 burned ladders block movement");
+        CheckLadders(ladders);
+
+        string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
+        try
+        {
+            ladders.Save(path);
+            CheckLadders(CampaignSession.FromSave(directory,path));
+            for (int i = 0; i < ladders.TerrainChanges.Count; i++)
+            {
+                var fire = ladders.TerrainChanges[i];
+                if (fire.Patch != 0 || !cells.Contains(fire.Cell)) continue;
+                ladders.TerrainChanges[i] = fire with { After = 0 };
+                ladders.World.SetTerrain(fire.Cell.X,fire.Cell.Y,0);
+            }
+            ladders.Save(path);
+            CheckLadders(CampaignSession.FromSave(directory,path));
+        }
+        finally { File.Delete(path); }
+
+        var opening = new CampaignSession(directory,115,[new(0,15)]);
+        var fires = EexScenario.Load(directory,115).Scenes[0].SelectMany(s => s.Body)
+            .Where(o => o is { Code: 0x58, Args: [0,0,23,..] }).ToArray();
+        Play(opening,new("opening fires",[],fires),1);
+        Check(fires.Length == 5 && fires.All(o => opening.Terrain((o.Args[3],o.Args[4])) == 26),
+            "S_57 opening patches use the same fire terrain as ordinary ignition");
+
+        var repeated = new CampaignSession(directory,73,[new(0,15)]);
+        var repeatedFires = EexScenario.Load(directory,73).Scenes[1].SelectMany(s => s.Body)
+            .Where(o => o.Offset is 0x5363b or 0x5366f).ToArray();
+        Play(repeated,new("repeated fire",[],repeatedFires),1);
+        Check(repeatedFires.Length == 2 && repeated.TerrainChanges.Single() == new TerrainChange((35,12),0,26,26),
+            "S_36 repeated ignition replaces the fire record and remembers the most recent prior terrain");
+        Play(repeated,new("undo repeated fire",[],[new(0,0x21,[35,12,1,0,1])]),1);
+        Check(repeated.TerrainChanges.Count == 0 && repeated.Terrain((35,12)) == 26,
+            "undo restores the terrain immediately before the last ignition");
     }
 
     private static void CheckFruitOffering(string directory,CampaignSession session)

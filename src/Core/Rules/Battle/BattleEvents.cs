@@ -8,6 +8,7 @@ namespace Wagang.Rules;
 
 internal sealed partial class CampaignSession
 {
+    private const byte FireTerrain = 26;
     private static readonly EexSection Timeout = new("超时撤退",[],[]);
     // The original interpreter latches these until the battle is left or loaded.
     private bool victoryConditionMet;
@@ -70,6 +71,11 @@ internal sealed partial class CampaignSession
                 if (!change.Undo)
                 {
                     if (patch >= 4 && (byte)World.Memory.Variable(0) == 1) patch = 255;
+                    if (patch == 0)
+                    {
+                        terrain = FireTerrain;
+                        TerrainChanges.RemoveAll(t => t.Cell == cellChanged && t.Patch == 0);
+                    }
                     TerrainChanges.Add(new(cellChanged,patch,Terrain(cellChanged),terrain));
                     World.SetTerrain(step.X,step.Y,terrain);
                 }
