@@ -11,8 +11,8 @@ namespace Wagang.Game;
 
 public partial class GameShell
 {
-    private const string SaveFolder = "user://saves";
-    private const string AutosaveFolder = SaveFolder+"/auto";
+    private static readonly string SaveFolder = UserData.GetPath("saves");
+    private static readonly string AutosaveFolder = SaveFolder.PathJoin("auto");
     private readonly record struct SaveSelection(string File,int? Slot = null);
     private readonly AutosaveRotation autosave = new();
 
@@ -112,7 +112,7 @@ public partial class GameShell
         var picker = new FileDialog
         {
             Title = writing ? "保存进度" : "选择存档文件",
-            Access = FileDialog.AccessEnum.Userdata,
+            Access = UserData.IsEditor ? FileDialog.AccessEnum.Userdata : FileDialog.AccessEnum.Filesystem,
             FileMode = writing ? FileDialog.FileModeEnum.SaveFile : FileDialog.FileModeEnum.OpenFile,
             Filters = ["*.wgb ; 战役存档"], Transient = true, Exclusive = true
         };
@@ -121,6 +121,7 @@ public partial class GameShell
         picker.Canceled += () => chosen.TrySetResult(null);
         picker.CloseRequested += () => chosen.TrySetResult(null);
         owner.AddChild(picker);
+        if (!UserData.IsEditor) picker.RootSubfolder = UserData.Root;
         picker.CurrentDir = SaveFolder;
         if (writing) picker.CurrentFile = point == SavePoint.Town
             ? $"R_{storyScene!.Progress.ScriptNumber/2:D2}-城镇{storyScene.Progress.Scene+1:D2}.wgb"

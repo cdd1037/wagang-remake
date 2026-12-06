@@ -8,7 +8,7 @@ namespace Wagang.Game;
 
 public partial class GameShell
 {
-    private const string SettingsFile = "user://settings.cfg";
+    private static readonly string SettingsFile = UserData.GetPath("settings.cfg");
     private const string OverallScaleKey = "overall_scale";
     private static readonly int[] OverallScaleLevels = [100,125,150,175,200];
     private const string AutoFitBattleWindowKey = "auto_maximize"; // Keep the existing preference on upgrade.

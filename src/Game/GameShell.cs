@@ -12,7 +12,7 @@ namespace Wagang.Game;
 
 public partial class GameShell : VBoxContainer
 {
-    private const string Settings = "user://original.cfg";
+    private static readonly string Settings = UserData.GetPath("original.cfg");
     private static readonly string[] TerrainNames = "平原 草原 树林 荒地 山地 岩山 山崖 雪原 桥梁 浅滩 沼泽 池塘 小河 大河 栅栏 城墙 城内 城门 城池 关隘 鹿砦 村庄 兵营 民居 宝物库 云梯 火 船 祭坛 地下".Split(' ');
     private CampaignSession? game;
     private BattleBoard board = null!;
@@ -35,6 +35,7 @@ public partial class GameShell : VBoxContainer
 
     public override void _Ready()
     {
+        UserData.EnsureDirectory();
         LoadAssistanceSettings();
         board = GetNode<BattleBoard>("%Board");
         scroll = GetNode<ScrollContainer>("%Viewport");
@@ -97,10 +98,11 @@ public partial class GameShell : VBoxContainer
                 officerWindow?.Follow(battle.At((x,y)));
         };
         var config = new ConfigFile();
-        string project = OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("res://") : Path.GetDirectoryName(OS.GetExecutablePath())!;
-        string path = config.Load(Settings) == Error.Ok && config.HasSectionKey("original","directory")
-            ? config.GetValue("original","directory").AsString()
-            : Path.GetFullPath(Path.Combine(project, "..", "game"));
+        string project = UserData.IsEditor ? ProjectSettings.GlobalizePath("res://") : Path.GetDirectoryName(OS.GetExecutablePath())!;
+        string path = Path.GetFullPath(Path.Combine(project, "..", "game"));
+        if (!UserData.IsEditor && File.Exists(Path.Combine(project, "wagan.wa"))) path = project;
+        if (config.Load(Settings) == Error.Ok && config.HasSectionKey("original","directory"))
+            path = config.GetValue("original","directory").AsString();
         var arguments = OS.GetCmdlineUserArgs();
         bool directBattle = arguments.Contains("--skip-opening") || arguments.Contains("--battle-opening");
         if (Directory.Exists(path)) Run(() => directBattle ? LoadBattle(path) : OpenTitle(path));
@@ -112,7 +114,7 @@ public partial class GameShell : VBoxContainer
         Refresh();
     }
 
-    private static SystemRecordFile OpenSystemRecord() => new(ProjectSettings.GlobalizePath("user://Niuniu.wa"));
+    private static SystemRecordFile OpenSystemRecord() => new(ProjectSettings.GlobalizePath(UserData.GetPath("Niuniu.wa")));
 
     public override void _Process(double delta)
     {

@@ -5,7 +5,7 @@ namespace Wagang.Game;
 
 internal sealed class GameWindow : IDisposable
 {
-    private const string SettingsFile = "user://window.cfg";
+    private static readonly string SettingsFile = UserData.GetPath("window.cfg");
     private const int SettingsVersion = 1;
     private static readonly Vector2I MinimumClient = new(640,440);
     private readonly record struct Placement(Vector2I? FramePosition, Vector2I? LogicalClientSize);
