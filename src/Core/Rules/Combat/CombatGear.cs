@@ -37,6 +37,7 @@ internal sealed class CombatGear
             if (id < 0 || id >= 104) continue;
             ids[slot] = id;
             levels[slot] = IssueLevel(IsTreasure(slot),unit.Level);
+            if (levels[slot] == MaximumLevel(slot)) experience[slot] = 255;
         }
         if (unit.Accessory is >= 0 and < 104) ids[2] = unit.Accessory;
     }
@@ -60,6 +61,8 @@ internal sealed class CombatGear
         }
         for (int i = 0; i < levels.Length; i++) levels[i] = reader.ReadInt32();
         for (int i = 0; i < experience.Length; i++) experience[i] = reader.ReadInt32();
+        for (int slot = 0; slot < experience.Length; slot++)
+            if (ids[slot] >= 0 && levels[slot] >= MaximumLevel(slot)) experience[slot] = 255;
     }
 
     internal void SetScriptField(int field,int value)
@@ -89,6 +92,7 @@ internal sealed class CombatGear
     public int NextLevel(int slot) => IsTreasure(slot) ? (levels[slot] == 9 ? 250 : 150) : 100;
     private int Field(int slot, int offset) => items[ids[slot]][offset];
     private bool IsTreasure(int slot) => (Field(slot,17) & 1) != 0;
+    private int MaximumLevel(int slot) => IsTreasure(slot) ? 10 : 3;
 
     internal static int SpecialValue(ReadOnlySpan<byte> row,int level)
     {
@@ -145,10 +149,12 @@ internal sealed class CombatGear
     public bool Forge(int slot)
     {
         if (ids[slot] < 0 || experience[slot] == 255) return false;
+        int maximum = MaximumLevel(slot);
+        if (levels[slot] >= maximum) return false;
         if (++experience[slot] >= NextLevel(slot))
         {
             levels[slot]++;
-            experience[slot] = levels[slot] >= (IsTreasure(slot) ? 10 : 3) ? 255 : 0;
+            experience[slot] = levels[slot] == maximum ? 255 : 0;
         }
         return true;
     }
@@ -160,8 +166,7 @@ internal sealed class CombatGear
     public void Gain(int slot, int points)
     {
         if (ids[slot] < 0 || points <= 0) return;
-        bool treasure = IsTreasure(slot);
-        int maximum = treasure ? 10 : 3;
+        int maximum = MaximumLevel(slot);
         int threshold = NextLevel(slot);
         experience[slot] += points;
         while (levels[slot] < maximum && experience[slot] >= threshold)

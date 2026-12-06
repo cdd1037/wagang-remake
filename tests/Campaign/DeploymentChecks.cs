@@ -27,6 +27,55 @@ internal static class DeploymentChecks
         await CheckOpeningBranches(directory);
         await CheckVariableDeployment(directory);
         await CheckRandomDeployment(directory);
+        CheckIssuedEquipment(directory);
+    }
+
+    private static void CheckIssuedEquipment(string directory)
+    {
+        string path = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".wgb");
+        try
+        {
+            foreach (var (number,helmet,bonus) in new[] { (13,64,40),(101,65,80) })
+            {
+                var battle = new CampaignSession(directory,number,[new(0,15)]);
+                var enemy = battle.Actors.Single(a => a.Data.Slot == 35);
+                int person = enemy.Data.PersonId;
+                Check(enemy.Equipment(2) == helmet && enemy.MaxHP == battle.World.Field(person,7)+bonus &&
+                    enemy.HP == enemy.MaxHP && enemy.MP == enemy.MaxMP,
+                    $"helmet {helmet} is applied before filling the deployment's current HP and MP");
+                battle.combat.LoseHealth(enemy.Data.BattleId,7);
+                battle.combat.ChangeMagic(enemy.Data.BattleId,-1);
+                battle.Save(path);
+                var restored = CampaignSession.FromSave(directory,path).Actor(enemy.Data.BattleId);
+                Check(restored.HP == enemy.MaxHP-7 && restored.MP == enemy.MP,
+                    "reading a battle save preserves actual damage and spent MP");
+            }
+
+            var atYan = new CampaignSession(directory,97,[new(0,50)]);
+            var rider = atYan.Actor(414);
+            Check(rider.Level == 48 && rider.EquipmentLevel(0) == 3 && rider.EquipmentLevel(1) == 3 &&
+                rider.EquipmentExperience(0) == 255 && rider.EquipmentExperience(1) == 255,
+                "S_48 Yan cavalry starts with capped default weapon and armor experience");
+            atYan.combat.RandomState = 42;
+            Check(atYan.combat.ApplyForging(rider) == null && atYan.combat.RandomState != 42,
+                "capped default gear consumes the forging roll without gaining experience or producing a report");
+
+            int equipCode = rider.Equipment(0)+2;
+            atYan.World.Equip([414,equipCode,2,0,0,0,0],true);
+            atYan.combat.RandomState = 42;
+            Check(atYan.combat.ApplyForging(rider) is { Slot: 0, Leveled: false } && rider.EquipmentExperience(0) == 1,
+                "a script-issued level-two weapon still gains forging experience");
+            atYan.World.Equip([414,equipCode,3,0,0,0,0],true);
+            Check(rider.EquipmentExperience(0) == 255,"a script-issued level-three weapon is capped");
+            atYan.World.SetField(414,22,99);
+            atYan.Save(path);
+            atYan = CampaignSession.FromSave(directory,path);
+            rider = atYan.Actor(414);
+            atYan.combat.RandomState = 42;
+            Check(rider.EquipmentLevel(0) == 3 && rider.EquipmentExperience(0) == 255 &&
+                atYan.combat.ApplyForging(rider) == null,"legacy level-three experience cannot forge a level-four weapon");
+        }
+        finally { File.Delete(path); }
     }
 
     private static async Task CheckDeploymentFlags(string directory)

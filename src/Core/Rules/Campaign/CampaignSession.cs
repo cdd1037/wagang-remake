@@ -92,7 +92,11 @@ internal sealed partial class CampaignSession
         if (number == 1) World.Memory.Set(4093,1); // R_00 opens the chronicle in chronological order.
         // 0x48 supplies the final equipment codes for each generated deployment.
         foreach (var group in deployment.Layout.Body.Where(i => i.Code == 0x48).GroupBy(i => i.Args[0]))
-            if (ScriptActor(group.Key) is { Data.Slot: >= 15 }) World.Equip(group.Last().Args,true);
+            if (ScriptActor(group.Key) is { Data.Slot: >= 15 } actor)
+            {
+                World.Equip(group.Last().Args,true);
+                RestoreDeployment(actor);
+            }
         Map.ScriptTerrain = World.Terrain;
         var deployed = Actors.Where(a => a.Presence == UnitPresence.OnMap && Map.Contains(a.Position)).OrderBy(a => a.Data.Slot).ToArray();
         foreach (var actor in deployed) actor.Presence = UnitPresence.Hidden;
