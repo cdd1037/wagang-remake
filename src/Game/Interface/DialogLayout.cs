@@ -415,6 +415,8 @@ internal partial class DialogLayout : Control
                 theme.SetColor(state,type,Colors.Black);
             theme.SetColor("font_disabled_color",type,Colors.Gray);
         }
+        theme.SetColor("font_hovered_color","TabBar",Colors.Black);
+        theme.SetColor("font_hovered_color","TabContainer",Colors.Black);
         var raised = new StyleBoxFlat { BgColor = new Color(1,1,1,0.18f), BorderColor = Colors.Gray,
             BorderWidthBottom = 2, BorderWidthRight = 2, ContentMarginLeft = 2, ContentMarginTop = 0,
             ContentMarginRight = 2, ContentMarginBottom = 0 };

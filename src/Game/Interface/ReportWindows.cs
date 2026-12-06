@@ -219,18 +219,30 @@ public partial class GameShell
             var root=tree.CreateItem();
             var order = Enumerable.Range(0,24).Where(t => art.Engine.ByteAt(0x4d5fbc+t)==1).ToArray();
             var rows = new Dictionary<int,TreeItem>();
+            void ShadeFamilyCells(TreeItem row)
+            {
+                bool shaded = (row.GetIndex() & 1) != 0;
+                for (int column=1;column<tree.Columns;column++)
+                {
+                    if (shaded) row.SetCustomBgColor(column,DialogLayout.ReportRowShade);
+                    else row.ClearCustomBgColor(column);
+                }
+            }
             foreach (int terrain in order)
             {
                 var row=tree.CreateItem(root);
                 rows.Add(terrain,row);
-                StripeRow(tree,row,row.GetIndex());
+                ShadeFamilyCells(row);
                 row.CustomMinimumHeight = 48;
                 var terrainImage = OriginalArt.Bitmap(terrainImages.Read(2,100+terrain));
                 string name = game!.World.Tables.TerrainName(terrain,TerrainNames[terrain]);
                 row.SetCellMode(0,TreeItem.TreeCellMode.Custom);
-                row.SetCustomDrawCallback(0,Callable.From<TreeItem,Rect2>((_,rect) =>
+                row.SetCustomDrawCallback(0,Callable.From<TreeItem,Rect2>((item,rect) =>
                 {
                     var canvas = tree.GetCustomDrawingCanvasItem();
+                    // Godot anchors the first cell's native background to the left edge when scrolled.
+                    if ((item.GetIndex() & 1) != 0)
+                        RenderingServer.CanvasItemAddRect(canvas,tree.GetItemAreaRect(item,0),DialogLayout.ReportRowShade);
                     var origin = rect.Position;
                     terrainImage?.Draw(canvas,origin+Vector2.Right);
                     tree.GetThemeDefaultFont().DrawString(canvas,origin+new Vector2(53,19),name,fontSize:12,modulate:Colors.Black);
@@ -270,12 +282,7 @@ public partial class GameShell
                 }
                 foreach (int terrain in order.OrderBy(t => reverse ? -Value(t) : Value(t)).Reverse())
                     if (rows[terrain] != root.GetFirstChild()) rows[terrain].MoveBefore(root.GetFirstChild());
-                foreach (var row in rows.Values)
-                    for (int i=0;i<tree.Columns;i++)
-                    {
-                        row.ClearCustomBgColor(i);
-                        if ((row.GetIndex() & 1) != 0) row.SetCustomBgColor(i,new Color(0,0,0,0.16f));
-                    }
+                foreach (var row in rows.Values) ShadeFamilyCells(row);
             };
             tabs.AddChild(tree);
         }
