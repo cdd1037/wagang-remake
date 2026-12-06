@@ -11,7 +11,7 @@ namespace Wagang.Game;
 public partial class BattleBoard
 {
     private const int MovieScreen = -1;
-    private bool scriptScreenVisible;
+    private bool scriptScreenVisible, compactBattleCard;
     private Texture2D? screenPicture;
     private string screenText = "";
     private int screenClicks, screenId;
@@ -20,12 +20,23 @@ public partial class BattleBoard
     private void DrawScriptScreen()
     {
         var view = VisibleField;
+        if (!view.HasArea()) return;
         DrawRect(view,Colors.Black);
+        var tint = new Color(1,1,1,screenAlpha);
+        if (compactBattleCard && screenPicture is {} picture)
+        {
+            var clipped = view.Intersection(new Rect2(Vector2.Zero,picture.GetSize()));
+            if (!clipped.HasArea()) return;
+            DrawTextureRectRegion(picture,clipped,clipped,tint);
+            const int size = 64;
+            var top = new Vector2(view.Position.X,view.GetCenter().Y-headingFont.GetHeight(size)/2);
+            ShowHeading(screenText,top,view.Size.X,size,Chrome.PaletteColor(0x12),
+                Chrome.PaletteColor(0x15),Chrome.PaletteColor(0x18),alpha:screenAlpha);
+            return;
+        }
         float scale = Math.Min(view.Size.X/640,view.Size.Y/480);
-        if (scale <= 0) return;
         var origin = view.GetCenter()-new Vector2(320,240)*scale;
         DrawSetTransform(origin,0,Vector2.One*scale);
-        var tint = new Color(1,1,1,screenAlpha);
         if (screenPicture != null && screenPicture.GetWidth() > 0 && screenPicture.GetHeight() > 0)
         {
             var size = screenPicture.GetSize();
@@ -61,7 +72,7 @@ public partial class BattleBoard
 
     private void ClearScriptScreen()
     {
-        scriptScreenVisible = false;
+        scriptScreenVisible = compactBattleCard = false;
         screenPicture = null;
         screenText = "";
         QueueRedraw();
@@ -94,7 +105,7 @@ public partial class BattleBoard
         ScriptSound(0,255);
     }
 
-    internal async Task ShowScriptScreen(int id,string title,Func<bool> fast)
+    internal async Task ShowScriptScreen(int id,string title,Func<bool> fast,bool compactBattleCard = false)
     {
         if (id != 4) StopStoryAudio();
         if (fast()) return;
@@ -103,14 +114,17 @@ public partial class BattleBoard
         screenPicture = ImageTexture.CreateFromImage(image);
         screenId = id;
         screenText = title;
-        screenAlpha = 1;
+        this.compactBattleCard = compactBattleCard;
+        screenAlpha = compactBattleCard ? 0 : 1;
         scriptScreenVisible = true;
         try
         {
             if (id == 4)
             {
                 ScriptSound(4,0);
+                if (compactBattleCard) await FadeScreen(true,fast);
                 await ScreenWait(1.5,fast);
+                if (compactBattleCard) await FadeScreen(false,fast);
             }
             else
             {

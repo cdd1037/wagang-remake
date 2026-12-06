@@ -35,6 +35,9 @@ wagan.wa	0x443120	function	WriteBattleUnitPresenceState	将参数低字节写入
 wagan.wa	0x44c8e6	function	CountBattleUnitsByColour	矩形模式逐格读取占用槽，其余遍历 0–114 槽。只计状态 2，未查血量。颜色筛选 0–3 为单色，4 为 0/1，5 为 2/3，6 为全部。S_00 文件 0x3945 使用模式 1 统计格 (6,16) 的任意颜色单位。	wagang-godot/docs/eex.md
 wagan.wa	0x44d092	function	RestoreBattleSceneFromSnapshot	战场读档重建时清控制状态、阶段号和运行态 +0x500，保留 S 档直接恢复的占位层。按地图号恢复地形和补丁，遍历非空槽重建兵模。视区为 624×384，0x44D2E1 检查选项 0x4000 决定是否最大化。最后按部队位置定位并请求存档曲号。	docs/presentation-and-campaign.md#战场读档的状态边界
 wagan.wa	0x44d2cd	comment		此调用点传入 (0,56,624,384)，对应 13 列、8 行初始视野；0x44D427 的另一条战场初始化路径也使用这组尺寸。随后窗口调整可改变可见格数。	game/wagan.wa#0x44d2cd
+wagan.wa	0x44d609	comment		新战场已切换战场工具栏，主窗仍用进入前的尺寸。把 GHAI.WA 第 4 项的 640×400 底图等尺寸贴到客户区 (0,56)，按绘图区裁剪。	analysis/ghidra/UI.md#主窗口与战场最大化
+wagan.wa	0x44d628	comment		取得调整前的主窗客户区，把上边界下移 56 像素，再以该矩形为参照居中绘制 64 像素高的战名。	analysis/ghidra/UI.md#主窗口与战场最大化
+wagan.wa	0x44d845	comment		地图资源加载及等待结束后让战名牌淡出，随后才初始化地图视区并调用 0x44D862 调整主窗。	analysis/ghidra/UI.md#主窗口与战场最大化
 wagan.wa	0x44d862	comment		新战场初始化 624×384 视区后设置普通战场窗口。0x44D871 检查环境选项 0x4000，置位时 0x44D87A 调用 0x47BC6B 最大化。	game/wagan.wa#0x44d862
 wagan.wa	0x44dff6	comment		0x44DF61 的毒伤除法续接点，沿用原栈帧及血量上限，ECX 由 0x4E0077 设置。商最低取 1，若达到当前血量则改为当前血量减 1，再显示变化框。	wagang-godot/docs/rules.md
 wagan.wa	0x44e555	comment		自由选人的右键空地分支设置战场命令 6，随后显示结束所有部队命令的确认框。	game/wagan.wa#0x44e555

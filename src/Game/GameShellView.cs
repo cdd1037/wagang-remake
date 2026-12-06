@@ -3,14 +3,18 @@ using Wagang.Original;
 
 namespace Wagang.Game;
 
-internal enum GameView { Title, Story, Battle }
+internal enum GameView { Title, Story, BattleLoading, Battle }
 
 internal readonly record struct GameLayout(bool Compact,Vector2I Canvas,int ToolbarHeight)
 {
     public static readonly Vector2I StorySize = new(StoryGraphics.Width,StoryGraphics.Height);
-    public static GameLayout For(GameView view,int menuHeight) => view == GameView.Battle
-        ? new(false,Vector2I.Zero,56)
-        : new(true,StorySize+new Vector2I(0,menuHeight+40),40);
+    public static GameLayout For(GameView view,int menuHeight)
+    {
+        bool compact = view != GameView.Battle;
+        int toolbarHeight = view is GameView.BattleLoading or GameView.Battle ? 56 : 40;
+        // The loading card uses the battle toolbar inside the story-sized window.
+        return new(compact,compact ? StorySize+new Vector2I(0,menuHeight+40) : Vector2I.Zero,toolbarHeight);
+    }
 }
 
 public partial class GameShell
@@ -42,7 +46,7 @@ public partial class GameShell
         currentView = view;
         bool battle = view == GameView.Battle;
         UpdateExtensionAvailability();
-        SetTownChrome(!battle);
+        SetTownChrome(view is GameView.Title or GameView.Story);
         ApplyWindowLayout(fitBattleWindow);
         GetNode<TextureRect>("%TitlePicture").Visible = view == GameView.Title;
         scroll.Visible = board.Visible = view != GameView.Title;

@@ -102,10 +102,10 @@ public partial class GameShell
         try
         {
             board.SetBattleBlackout(!skipIntroduction);
-            EnterBattleView();
-            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-            FocusCell(battle.Actor(battle.Setup.FocusId).Position);
+            if (SkipBattleScenePresentation()) await ShowOpeningMap(battle);
+            else ShowView(GameView.BattleLoading);
             await PlayScene(battle.Events.Introduction);
+            if (currentView == GameView.BattleLoading) await ShowOpeningMap(battle);
             board.SetBattleBlackout(false);
             await StartActionPhase(battle,skipIntroduction);
             await ResolveEvents(phaseEntry:true);
@@ -115,5 +115,12 @@ public partial class GameShell
             playingIntroduction = skipIntroduction = false;
             board.FinishIntroduction();
         }
+    }
+
+    private async Task ShowOpeningMap(CampaignSession battle)
+    {
+        EnterBattleView();
+        await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+        FocusCell(battle.Actor(battle.Setup.FocusId).Position);
     }
 }

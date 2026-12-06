@@ -51,6 +51,7 @@ public partial class GameShell
         {
             if (enteringBattle && (SkipBattleScenePresentation() || step.Kind is not (SceneOp.BattleMapCard or SceneOp.Delay)))
             {
+                if (currentView == GameView.BattleLoading) await ShowOpeningMap(game);
                 enteringBattle = false;
                 if (SkipBattleScenePresentation() || step.Kind != SceneOp.FadeFromBlack) board.SetBattleBlackout(false);
             }
@@ -117,7 +118,9 @@ public partial class GameShell
                     if (!skipIntroduction) await board.ShowLevelUps(winner,previousLevel,winner.Level);
                     break;
                 case SceneOp.BattleMapCard:
-                    await board.ShowScriptScreen(4,step.Text,SkipBattleScenePresentation);
+                    bool loading = currentView == GameView.BattleLoading;
+                    await board.ShowScriptScreen(4,step.Text,SkipBattleScenePresentation,compactBattleCard:loading);
+                    if (loading) await ShowOpeningMap(game);
                     break;
                 case SceneOp.BattleStart:
                     await board.ShowBattleAnnouncement();
