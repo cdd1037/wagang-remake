@@ -34,7 +34,7 @@ internal sealed partial class ScriptWorld
         return value;
     }
 
-    internal bool PairedCritical(int person,int defender,int depth,int morale,int targetMorale)
+    internal void RecordCriticalCheck(int defender,int morale,int targetMorale)
     {
         int holder = Memory.Variable(3972);
         if ((defender == holder || defender == 0) && PairDistance(holder,0) is >= 0 and < 154)
@@ -43,7 +43,11 @@ internal sealed partial class ScriptWorld
             Memory.Write(address,(byte)(Memory.Read(address)+1),1);
         }
         Memory.Set(3210,morale*15/Math.Max(1,targetMorale));
-        if (depth == 1 || person != holder) return false;
+    }
+
+    internal bool HasPairedCritical(int person,int depth)
+    {
+        if (depth == 1 || person != Memory.Variable(3972)) return false;
         int offset = unchecked((int)Memory.Read(LastRangeUnit))-Units;
         return (uint)offset < slots.Length*36 && offset%36 == 0 && slots[offset/36]?.Data.PersonId == 0;
     }

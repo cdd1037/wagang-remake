@@ -284,6 +284,7 @@ public partial class GameShell
         rerollOnLoad = options.RerollOnLoad;
         board.ShowUnitHealthBars = options.ShowUnitHealthBars;
         board.ShowMovementCellDetails = options.ShowMovementCellDetails;
+        showAttackForecastDetails = options.ShowAttackForecastDetails;
         directory = path;
         interfaceArt = art;
     }

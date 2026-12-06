@@ -10,6 +10,7 @@ namespace Wagang.Game;
 
 public partial class GameShell
 {
+    private static readonly Color AttackDetailLabelColor = new("5ad2ee");
     private ColorRect forecastPanel = null!;
     private BattleActor? hoveredUnit;
     private BattleActor? forecastSource;
@@ -40,7 +41,7 @@ public partial class GameShell
         panel.AddChild(ink);
         ink.Draw += () =>
         {
-            chromeArt!.DrawFieldBorder(ink,size);
+            chromeArt!.DrawFieldBorder(ink,ink.Size);
             draw(ink);
         };
         return panel;
@@ -74,6 +75,13 @@ public partial class GameShell
                 Text(104,75,"命中",0x43);
                 Text(144,75,$"{chance,3}%");
             }
+            if (action.PhysicalDetails is {} details)
+            {
+                Percent(16,98,"连击",details.SecondStrikeChance);
+                Percent(104,98,"暴击",details.CriticalChance);
+                Percent(16,120,"克制",details.MatchupPercent);
+                Percent(104,120,"被克",details.ReverseMatchupPercent);
+            }
         }
         else
         {
@@ -87,6 +95,12 @@ public partial class GameShell
             string terrain = TerrainName(unit.Position);
             Text(96,75,terrain,0x53);
             Text(96+BattleChromeArt.TextWidth(terrain),75,$"{game.TerrainPercent(unit),4}%");
+        }
+
+        void Percent(int x,int y,string label,int value)
+        {
+            art.DrawSceneText(ink,label,new(x,y),AttackDetailLabelColor);
+            Text(x+40,y,$"{value,3}%");
         }
 
         void DrawBar(int y,int resource,int value,int max,int change)
@@ -111,7 +125,7 @@ public partial class GameShell
         var unit = !busy && storyScene == null && game is { Stopped:false, Phase:BattlePhase.Player }
             && game.Input != PlayerInput.Command && forecastCell.X >= 0 ? game.At(forecastCell) : null;
         var action = unit != null && (!pickingSiege || game!.CanSiege(game.Selected!,unit))
-            ? game!.ForecastAt(forecastCell) : null;
+            ? game!.ForecastAt(forecastCell,showAttackForecastDetails) : null;
         ShowUnitReport(unit,action,action == null ? null : game!.Selected);
     }
 
@@ -133,8 +147,11 @@ public partial class GameShell
             board.SetMovementLabelOcclusion(null,null);
             return;
         }
-        var bounds = board.UnitPanelBounds(unit,forecastSource,2);
+        int rows = forecast?.PhysicalDetails != null ? 3 : 2;
+        var bounds = board.UnitPanelBounds(unit,forecastSource,rows);
         var transform = board.GetGlobalTransform();
+        forecastPanel.Size = bounds.Size;
+        forecastPanel.GetChild<Control>(0).Size = bounds.Size;
         forecastPanel.Position = transform*bounds.Position;
         forecastPanel.Scale = board.Scale;
         PositionHoverDetails(unit);
@@ -159,7 +176,7 @@ public partial class GameShell
             {
                 if (!board.CellVisible(target.Position)) viewport.BringCellIntoView(target.Position);
                 board.SetActionPreview(actor,range:[target.Position],facing:facing);
-                ShowUnitReport(target,battle.ForecastAiAction(actor,target),actor);
+                ShowUnitReport(target,battle.ForecastAiAction(actor,target,showAttackForecastDetails),actor);
             }
             await WaitForActionPreview();
         }

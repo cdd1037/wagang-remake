@@ -5,14 +5,14 @@ using Cell = (int X,int Y);
 namespace Wagang.Rules;
 
 internal sealed record BattleForecast(int HealthChange, int MagicChange, string Effect,
-    int? Amount = null, int? HitChance = null, bool Support = false);
+    int? Amount = null, int? HitChance = null, bool Support = false, PhysicalForecastDetails? PhysicalDetails = null);
 
 internal sealed partial class CampaignSession
 {
     public bool TerrainAllowsStrategy(int spell, byte terrain) => FitsTerrain(strategies[spell],terrain);
 
     // 0x4404BD previews the single intended target without consuming combat RNG.
-    public BattleForecast? ForecastAt((int X, int Y) cell)
+    public BattleForecast? ForecastAt((int X, int Y) cell,bool includePhysicalDetails = false)
     {
         var source = Selected;
         var target = At(cell);
@@ -21,7 +21,7 @@ internal sealed partial class CampaignSession
         if (Input is PlayerInput.Target or PlayerInput.RepeatAttack || special)
         {
             if (special ? target.Data.Side < 2 || !InCommandRange(source,pendingCommand!,cell) : !CanAttack(source,target)) return null;
-            return ForecastPhysicalAttack(source,target,special);
+            return ForecastPhysicalAttack(source,target,special,includePhysicalDetails);
         }
         if (Input != PlayerInput.CommandTarget || pendingCommand == null || !InCommandRange(source,pendingCommand,cell))
             return null;
@@ -61,15 +61,17 @@ internal sealed partial class CampaignSession
                 if (CombatEngine.InRange(range,x-center.X,y-center.Y)) yield return (x,y);
     }
 
-    public BattleForecast? ForecastAiAction(BattleActor source,BattleActor target) => PlannedStrategy is int id
+    public BattleForecast? ForecastAiAction(BattleActor source,BattleActor target,bool includePhysicalDetails = false) => PlannedStrategy is int id
         ? ForecastStrategy(source,strategies[id],target)
-        : CanAttack(source,target) ? ForecastPhysicalAttack(source,target) : null;
+        : CanAttack(source,target) ? ForecastPhysicalAttack(source,target,false,includePhysicalDetails) : null;
 
-    private BattleForecast ForecastPhysicalAttack(BattleActor source,BattleActor target,bool special = false)
+    private BattleForecast ForecastPhysicalAttack(BattleActor source,BattleActor target,bool special,bool includePhysicalDetails)
     {
-        int hp = combat.PreviewDamage(source.Data.BattleId,target.Data.BattleId,Terrain(source.Position),Terrain(target.Position),special);
-        int chance = combat.PhysicalHitChance(source.Data.BattleId,target.Data.BattleId,(target.Status & 8) != 0,special);
-        return new(-hp,0,"损伤",hp,chance);
+        int attacker = source.Data.BattleId, defender = target.Data.BattleId;
+        int hp = combat.PreviewDamage(attacker,defender,Terrain(source.Position),Terrain(target.Position),special);
+        int chance = combat.PhysicalHitChance(attacker,defender,(target.Status & 8) != 0,special);
+        return new(-hp,0,"损伤",hp,chance,
+            PhysicalDetails:includePhysicalDetails ? combat.PreviewPhysicalDetails(attacker,defender,special) : null);
     }
 
     private BattleForecast? ForecastStrategy(BattleActor source,BattleStrategy spell,BattleActor target)

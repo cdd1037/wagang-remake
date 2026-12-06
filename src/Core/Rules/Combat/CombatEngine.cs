@@ -7,6 +7,7 @@ using Wagang.Original;
 namespace Wagang.Rules;
 
 internal readonly record struct CombatTarget(int PersonId, byte Terrain);
+internal readonly record struct PhysicalForecastDetails(int SecondStrikeChance,int CriticalChance,int MatchupPercent,int ReverseMatchupPercent);
 
 internal sealed partial class CombatEngine
 {
@@ -114,6 +115,16 @@ internal sealed partial class CombatEngine
             HitDamage(source, target, terrainA, terrainD, counter:false, rollVariation:false,special:special));
     }
 
+    internal PhysicalForecastDetails PreviewPhysicalDetails(int attacker,int defender,bool special)
+    {
+        var source = units[attacker];
+        var target = units[defender];
+        int sourceFamily = source.Deployment.Family, targetFamily = target.Deployment.Family;
+        return new(special ? 0 : SecondStrikeChance(source,target,0),
+            special ? (SpecialCritical(source) ? 100 : 0) : CriticalChance(source,0,source.Morale,target.Morale),
+            ClassMatchupPercent(sourceFamily,targetFamily),ClassMatchupPercent(targetFamily,sourceFamily));
+    }
+
     public IReadOnlyList<CombatHit> Strike(int attacker, int defender, byte terrainA, byte terrainD,
         int dx, int dy, bool allowCounter = true)
     {
@@ -167,8 +178,7 @@ internal sealed partial class CombatEngine
         if (technique.HasValue) hits[0] = hits[0] with { Technique = technique };
         if (!special)
         {
-            int chance = attacker.Gear.Effect(84).HasValue ? 100 :
-                counterDepth != 0 ? 0 : FollowupChance(FormationStat(attacker,Agility),FormationStat(defender,Agility));
+            int chance = SecondStrikeChance(attacker,defender,counterDepth);
             bool again = initiative?.ThunderPhase == 2 || RollPercent() < chance;
             if (!again && initiative is { SpearFollowup:true })
             {
@@ -290,7 +300,7 @@ internal sealed partial class CombatEngine
         if (landed) scriptTables.CountPhysicalHit(countedSlot);
         int damage = landed ? HitDamage(attacker, defender, terrainA, terrainD, counterDepth != 0, rollVariation:true,halfDamage:halfDamage,special:special) : 0;
         damage = FinishDamage(attacker, defender, damage);
-        critical = sharedCritical ?? (special ? attacker.Deployment.PersonId is not (7 or 26) : RollCritical(attacker,defender,counterDepth));
+        critical = sharedCritical ?? (special ? SpecialCritical(attacker) : RollCritical(attacker,defender,counterDepth));
         if (spearCounter && sharedCritical == null && !special && defender.Health > 0) attacker.Status |= 2;
         int? criticalText = null;
         if (critical && sharedCritical == null)
@@ -316,10 +326,20 @@ internal sealed partial class CombatEngine
     private bool RollCritical(Combatant attacker,Combatant defender,int counterDepth)
     {
         int morale = attacker.Morale, targetMorale = defender.Morale;
-        bool paired = World?.PairedCritical(attacker.Deployment.PersonId,defender.Deployment.PersonId,counterDepth,morale,targetMorale) == true;
-        int chance = paired || attacker.Gear.Effect(41).HasValue ? 100 : FollowupChance(morale,targetMorale);
+        World?.RecordCriticalCheck(defender.Deployment.PersonId,morale,targetMorale);
+        int chance = CriticalChance(attacker,counterDepth,morale,targetMorale);
         return RollPercent() < chance;
     }
+
+    private int CriticalChance(Combatant attacker,int counterDepth,int morale,int targetMorale) =>
+        World?.HasPairedCritical(attacker.Deployment.PersonId,counterDepth) == true || attacker.Gear.Effect(41).HasValue
+            ? 100 : FollowupChance(morale,targetMorale);
+
+    private static bool SpecialCritical(Combatant attacker) => attacker.Deployment.PersonId is not (7 or 26);
+
+    private int SecondStrikeChance(Combatant attacker,Combatant defender,int counterDepth) =>
+        attacker.Gear.Effect(84).HasValue ? 100 : counterDepth != 0 ? 0 :
+            FollowupChance(FormationStat(attacker,Agility),FormationStat(defender,Agility));
 
     // 0x4dc9e0 runs even on misses, before the caller's critical multiplier.
     private int FinishDamage(Combatant attacker, Combatant defender, int damage)
@@ -361,17 +381,7 @@ internal sealed partial class CombatEngine
         int defense = special && attacker.Deployment.PersonId == 17 ? 0 :
             FormationStat(defender,Defense) * TerrainModifier(defender, terrainD) / 10;
         int damage = Math.Max(1, attacker.Level + 35 + (offense - defense) / 2);
-        // The current matchup jump table starts at 0x4D2140.
-        damage = (attacker.Deployment.Family, defender.Deployment.Family) switch
-        {
-            (1, 3) or (21, 6) => damage * 3 / 4,
-            (1, 4) or (4, 3 or 7 or 13 or 20 or 24) or (7, 2) or (8, 6 or 19)
-                or (15, 3 or 7 or 13 or 16 or 17 or 20 or 24) or (20, 1 or 2) => damage * 3 / 2,
-            (2, 4) or (5, 9 or 10 or 18) or (6, 5 or 21) => damage * 5 / 4,
-            (0, 16 or 17) => damage * 5 / 4,
-            (3, 1) => damage * 2,
-            _ => damage
-        };
+        damage = damage * ClassMatchupPercent(attacker.Deployment.Family,defender.Deployment.Family) / 100;
         if (IsRanged(attacker)) damage -= damage * (defender.Gear.Effect(61) ?? 0) / 100;
         int movementClass = scriptTables.MovementClass(defender.Deployment.Family);
         if (movementClass == 0)
@@ -391,6 +401,17 @@ internal sealed partial class CombatEngine
         int roll = Roll(7);
         return Math.Max(1, damage + (roll > 2 ? roll - 2 : -roll));
     }
+
+    // The current matchup jump table starts at 0x4D2140.
+    private static int ClassMatchupPercent(int attackerFamily,int defenderFamily) => (attackerFamily,defenderFamily) switch
+    {
+        (1, 3) or (21, 6) => 75,
+        (1, 4) or (4, 3 or 7 or 13 or 20 or 24) or (7, 2) or (8, 6 or 19)
+            or (15, 3 or 7 or 13 or 16 or 17 or 20 or 24) or (20, 1 or 2) => 150,
+        (0, 16 or 17) or (2, 4) or (5, 9 or 10 or 18) or (6, 5 or 21) => 125,
+        (3, 1) => 200,
+        _ => 100
+    };
 
     internal int TerrainPercent(int person,byte terrain) => TerrainModifier(units[person],terrain)*10;
 
