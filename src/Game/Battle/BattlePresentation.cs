@@ -291,6 +291,18 @@ public partial class BattleBoard
     private static readonly (int Down,int Up)[] BuffEffects =
         [(0x27,0x22),(0x28,0x23),(0x27,0x22),(0x29,0x24),(0x2a,0x25),(0x2f,0x2e)];
 
+    private static int StrategyBuffEffect(StrategyImpact hit)
+    {
+        bool raised = hit.RaisedStats != 0;
+        int stats = raised ? hit.RaisedStats : hit.LoweredStats;
+        // 0x422625 and 0x42274E use one clip for the combined change, including 八阵 outcomes.
+        const int combined = (1 << 1) | (1 << 3) | (1 << 4);
+        if ((stats & combined) == combined) return raised ? 0x26 : 0x2b;
+
+        var clip = BuffEffects[System.Numerics.BitOperations.TrailingZeroCount((uint)stats)];
+        return raised ? clip.Up : clip.Down;
+    }
+
     internal async Task ShowScriptChanges(BattleActor unit, SceneStep step)
     {
         int stat = step.Items![8];
@@ -1055,9 +1067,11 @@ public partial class BattleBoard
                 if (result.MarksAssassination || result.Description == "未命中") continue;
                 if (result.HealthChange < 0 && cast.Spell.Id != 62) React(result.Unit,result.Unit.Facing,true);
                 bool magic = cast.Spell.Id is 22 or 44 or 45 or 62;
+                bool regularStatChange = cast.Spell.Id != 38 && (result.RaisedStats | result.LoweredStats) != 0;
                 int amount = Math.Abs(magic ? result.MagicChange : result.HealthChange);
                 if (amount > 0) damageNumbers[result.Unit] = (amount,magic ? 0x45 : 0x12,0x18);
-                else if (!magic && result.ClearedStatus == 0 && result.AppliedStatus == 0 && result.Description != "血量 +0")
+                else if (!magic && !regularStatChange && result.ClearedStatus == 0 && result.AppliedStatus == 0 &&
+                    result.Description != "血量 +0")
                     captions[result.Unit] = (result.Description,Colors.White);
             }
         }
@@ -1105,6 +1119,13 @@ public partial class BattleBoard
                 strikeStatuses[hit.Unit] = hit.Unit.Status;
                 EndPose(hit.Unit);
                 await PlayEffect(0x2c,[hit.Unit],null);
+                continue;
+            }
+            else if (hit.RaisedStats != 0 || hit.LoweredStats != 0)
+            {
+                session!.ApplyNextStrategyImpact(cast,pass);
+                EndPose(hit.Unit);
+                await PlayEffect(StrategyBuffEffect(hit),[hit.Unit],null);
                 continue;
             }
             var before = hit.Unit.Reading;

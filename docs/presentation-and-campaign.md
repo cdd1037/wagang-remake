@@ -31,6 +31,8 @@ Esc 快进整段演出，选项仍等待玩家确认。快进照常执行开场�
 | <a name="战场装备经验面板"></a><a name="获得经验与升级的演出时序"></a>数值和经验 | 物攻逐击播放受击和数字，再逐目标播放变化框，撤框后应用资源与护具经验。首击后的升级可影响下一击。出手者的吸血、人物与武器经验合并在命令收尾。变化框在我军显示五项，其他阵营只显示血量和 MP。人物升级后依次报告成长、新策略。武具升级先播动作，再开装备详情。[面板布局](../analysis/ghidra/PresentationAudit.md#战场装备经验面板) · [计时与写回](../analysis/ghidra/PresentationAudit.md#获得经验与升级的演出时序) |
 | <a name="致死一击与武将退场"></a>退场与剧本动作 | 先处理击破剧本，再清退仍在场的零血量单位。零血量但仍在场的武将可以演出或复原，例如 `S_30` 左天成先播动作 9 和 SE8，再恢复血量、写旗标。重制接入 13 种发行战场动作，末帧停留和指令回接仍需逐项实机核对。[击破时序](reward-events.md#击破退场与切场) · [原版退场分支](../analysis/ghidra/annotations/battle.tsv) · [重制播放器](../src/Game/Story/BattleScenePlayer.cs) |
 
+能力升降在主特效后逐目标写回属性，再播对应的附片。豪气和八阵的综合强化播 Xben 0x26，八阵的综合弱化播 0x2B。攻击与精神一起强化时共用一段 0x22。[原版附片分派](../analysis/ghidra/annotations/graphics.tsv) · [重制施策](../src/Game/Battle/BattlePresentation.cs)
+
 ### 绝招阴影与解除
 
 <a name="踏破连营的麻痹收尾"></a>

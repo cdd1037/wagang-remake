@@ -33,6 +33,9 @@ wagan.wa	0x421765	comment		策略结果重绘后的停留按 min(5+5×目标表�
 wagan.wa	0x4223b0	comment		主 Xben 重画目标时，已知数值等于零直接跳过数字。满血量情况下医疗仍可走主特效，其后逐目标应用入口也跳过零量的回复量条。	docs/presentation-and-campaign.md#普通策略的逐目标反馈
 wagan.wa	0x42231d	comment		主 Xben 目标重绘时，正伤害通常用 0x12/0x18 绘无符号数字，效果 0x50（暗鬼）用 0x45/0x18。负值先取反后绘，0x4223D9 的效果 0x90（MP 回复）同样用 0x45/0x18。	docs/presentation-and-campaign.md#普通策略的逐目标反馈
 wagan.wa	0x4225b9	comment		逐目标防御上升结果 0xA1。调用 0x420CB2 写好防御阶段，再在 0x4229EA 装入该目标的 Xben 0x23。受控防御阶段为 3 时，装入附片时已写为 6。	docs/presentation-and-campaign.md#普通策略的逐目标反馈
+wagan.wa	0x422625	comment		豪气及八阵综合强化结果 0xAF。依次写反应、士气、攻击或精神、防御，兼修兵种同时提高攻击和精神。随后在共用逐目标演出播放一次 Xben 0x26。	docs/presentation-and-campaign.md#普通策略的逐目标反馈
+wagan.wa	0x42274e	comment		八阵综合弱化结果 0x6F。依次写反应、士气、攻击或精神、防御，再走共用逐目标演出播放一次 Xben 0x2B。	docs/presentation-and-campaign.md#普通策略的逐目标反馈
+wagan.wa	0x4229ea	comment		逐目标结果的共用附片入口。能力升降各分支已写回能力阶段，随后调用此处装入分支选择的 Xben，并只登记本项目标。	docs/presentation-and-campaign.md#普通策略的逐目标反馈
 wagan.wa	0x4227c3	comment		棒喝和超脱的成功结果 0xBF，调用 0x420E25 清目标状态位 0x7E，再装入该目标的 Xben 0x2C。失败分支调用 Xben 0x2D 并保留状态。	docs/presentation-and-campaign.md#普通策略的逐目标反馈
 wagan.wa	0x457865	comment		剧本动作只检查找到人物槽且在场状态为 2，不读取血量。S_30 左天成三次变身都由血量为零触发，并在恢复血量前调用动作 9。	docs/presentation-and-campaign.md#战斗与角色技能演出
 wagan.wa	0x4588a1	comment		剧本动作 9 分支，读取 ~zl1g.dat 并调用 SE08。交替显示两套姿势共六帧，每帧 8 个计时拍。S_30 参数 [1,1] 还让通用入口和清理前各等 8 拍。	docs/presentation-and-campaign.md#战斗与角色技能演出
