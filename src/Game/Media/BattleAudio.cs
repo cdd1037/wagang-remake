@@ -22,7 +22,7 @@ public partial class BattleBoard
     internal void SetAudioOptions(bool sound,bool music)
     {
         soundEnabled = sound;
-        if (!sound) { soundPlayer.Stop(); scriptLoop?.Stop(); }
+        if (!sound) StopSound();
         if (music != MusicEnabled) BindMusic(soundDirectory,music,currentTrack);
     }
     internal bool SoundEffectsEnabled => soundEnabled;
@@ -32,17 +32,12 @@ public partial class BattleBoard
         soundDirectory = directory;
         soundEnabled = enabled;
         sounds.Clear();
-        soundPlayer.Stop();
-        scriptLoop?.Stop();
+        StopSound();
     }
 
     internal void ScriptSound(int number,int mode)
     {
-        if (mode is 0 or 255)
-        {
-            scriptLoop?.Stop();
-            soundPlayer.Stop();
-        }
+        if (mode is 0 or 255) StopSound();
         if (!soundEnabled || SkipPresentation || mode == 255) return;
         if (mode != 0) { PlaySound(number); return; }
         // Loop settings belong to this playback, not to the cached one-shot stream.
@@ -54,12 +49,17 @@ public partial class BattleBoard
         scriptLoop.Play();
     }
 
+    private void StopSound()
+    {
+        scriptLoop?.Stop();
+        soundPlayer.Stop();
+    }
+
     public override void _ExitTree()
     {
         PlayMusic(255);
-        soundPlayer.Stop();
+        StopSound();
         soundPlayer.Stream = null;
-        scriptLoop?.Stop();
         scriptLoop?.Stream = null;
         sounds.Clear();
     }

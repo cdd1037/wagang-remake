@@ -84,18 +84,19 @@ internal static class BattleScript
         if ((undo && previous < 0) || (!undo && quiet)) yield break;
         if (patch < 4)
         {
-            if (!undo && patch is 0 or 2) yield return new(SceneOp.Sound,Person:19,Value:1);
+            if (!undo && patch is 0 or 2) yield return new(SceneOp.TerrainSound,Person:19);
             yield break;
         }
         if ((undo ? previous : terrain) == 17)
         {
             bool beside = new[] {(x-1,y),(x+1,y),(x,y-1),(x,y+1)}.Any(c =>
                 (uint)c.Item1 < battle.Map.Columns && (uint)c.Item2 < battle.Map.Rows && battle.Terrain(c) == 17);
-            if (undo || !beside) yield return new(SceneOp.Sound,Person:18,Value:1);
-            yield return new(SceneOp.SoundDelay,Value:(undo ? beside : !beside) ? 15 : 25);
+            bool playsGateSound = undo ? beside : !beside;
+            if (playsGateSound) yield return new(SceneOp.TerrainSound,Person:18);
+            yield return new(SceneOp.SoundDelay,Value:playsGateSound ? 15 : 25);
         }
         else if (!undo && terrain is 12 or 15)
-            yield return new(SceneOp.Sound,Person:terrain == 12 ? 16 : 15,Value:1);
+            yield return new(SceneOp.TerrainSound,Person:terrain == 12 ? 16 : 15);
     }
 
     // Rectangle effects run four independent scans. Read each occupied cell again after retreats.

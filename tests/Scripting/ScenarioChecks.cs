@@ -85,6 +85,7 @@ internal static class ScenarioChecks
 
         CheckScriptCommands(directory);
         CheckFirePatches(directory);
+        CheckGateSounds(directory);
         CheckCombatMemory(directory);
         CheckLateStory(directory,session);
         CheckPalaceChoices(directory,session);
@@ -184,6 +185,30 @@ internal static class ScenarioChecks
         Play(repeated,new("undo repeated fire",[],[new(0,0x21,[35,12,1,0,1])]),1);
         Check(repeated.TerrainChanges.Count == 0 && repeated.Terrain((35,12)) == 26,
             "undo restores the terrain immediately before the last ignition");
+    }
+
+    private static void CheckGateSounds(string directory)
+    {
+        var battle = new CampaignSession(directory,13,[new(0,15)]);
+        var placements = EexScenario.Load(directory,13).Scenes.SelectMany(scene => scene)
+            .SelectMany(section => section.Body).Where(op => op.Offset is 0x4b49 or 0x4b6b).ToArray();
+        var closed = Play(battle,new("S_06 closes both gates",[],placements),1);
+        Check(closed.Where(step => step.Kind == SceneOp.TerrainSound).Select(step => step.Person).SequenceEqual([18]) &&
+            closed.Where(step => step.Kind == SceneOp.SoundDelay).Select(step => step.Value).SequenceEqual([15,25]),
+            "S_06 sounds on the first gate and waits silently for the adjacent gate");
+
+        List<SceneStep> Remove(EexInstruction placement)
+        {
+            var args = (int[])placement.Args.Clone();
+            args[1] = 1;
+            return Play(battle,new("remove gate",[],[placement with { Args = args }]),1);
+        }
+        var adjacent = Remove(placements[0]);
+        Check(adjacent.Single(step => step.Kind == SceneOp.TerrainSound).Person == 18 &&
+            adjacent.Single(step => step.Kind == SceneOp.SoundDelay).Value == 15,"removing a paired gate sounds");
+        var isolated = Remove(placements[1]);
+        Check(isolated.All(step => step.Kind != SceneOp.TerrainSound) &&
+            isolated.Single(step => step.Kind == SceneOp.SoundDelay).Value == 25,"removing the last gate is silent");
     }
 
     private static void CheckFruitOffering(string directory,CampaignSession session)

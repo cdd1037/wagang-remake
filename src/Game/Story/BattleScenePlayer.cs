@@ -68,6 +68,9 @@ public partial class GameShell
                 case SceneOp.Sound:
                     board.ScriptSound(step.Person,step.Value);
                     break;
+                case SceneOp.TerrainSound:
+                    board.PlaySound(step.Person,restart:false);
+                    break;
                 case SceneOp.Reward:
                     if (!SkipBattleScenePresentation() && step.Person >= 0)
                     {
@@ -129,7 +132,6 @@ public partial class GameShell
                     break;
                 case SceneOp.Face:
                     board.PresentTurn(game.Actor(step.Person));
-                    board.PlaySound(6);
                     game.ApplyStep(step);
                     break;
                 case SceneOp.Say:

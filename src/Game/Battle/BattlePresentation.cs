@@ -622,7 +622,7 @@ public partial class BattleBoard
         SkipPresentation = enabled;
         QueueRedraw();
         if (!enabled) return;
-        ScriptSound(0,255);
+        StopSound();
         // Finishing a wait can resume its caller and remove it from the set.
         foreach (var wait in presentationWaits.ToArray()) wait.TrySetResult(false);
     }
@@ -1329,7 +1329,11 @@ public partial class BattleBoard
                 material.SetShaderParameter("p3",(float)frame.P3);
                 foreach (var sprite in sprites) sprite.Texture = frame.Image;
                 if ((i == 0 && frame.Control != 2) || frame.Control == 3)
+                {
+                    // Xben clears the WAV loop lock at its sound cue. MCALL respects it.
+                    if (id < 100) StopSound();
                     PlaySound(animation.Sound);
+                }
                 await Hold(animation.Delay);
             }
             impact?.Invoke();
