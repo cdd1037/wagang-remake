@@ -269,7 +269,7 @@ internal sealed partial class CombatEngine
             if (hit.Damage > 0 && hit.RemainingHP > 0)
             {
                 var target = units[hit.Defender];
-                int silentLoss = target.Deployment.PersonId == 24 && scriptTables.GuanshiActive
+                int silentLoss = target.Deployment.PersonId == 24 && scriptTables.Spirit.GuanshiActive
                     ? -ChangeMagic(hit.Defender,-hit.Damage) : 0;
                 int healing = target.Health + 100 <= target.MaxHealth && target.Gear.Effect(62).HasValue
                     ? EatBunAfterStrike?.Invoke(hit.Defender) ?? 0 : 0;
@@ -338,7 +338,7 @@ internal sealed partial class CombatEngine
         if (special)
         {
             if (source.Deployment.PersonId != 1 || confused) return 100;
-            int training = scriptTables.AxeTraining;
+            int training = scriptTables.Spirit.AxeTraining;
             return 50 + (source.Gear.Id(0) == 25 && training > 0 ? source.Gear.Level(0)*(training >= 3 ? 4 : 2) : 0);
         }
         if (IsRanged(source) && target.Gear.Effect(56).HasValue) return 0;
@@ -450,7 +450,7 @@ internal sealed partial class CombatEngine
         public int ScaleStat(int value) => Deployment.Side >= 2
             ? (int)((long)value*combat.EnemyStatPercent/100) : value;
         public int StatBeforeDifficulty(int stat) => Math.Min(9999, BaseStat(stat)
-            * combat.scriptTables.BattleStatPercent(Deployment.Slot,(byte)Buffs[stat]) / 100);
+            * combat.scriptTables.Spirit.BattleStatPercent(Deployment.Slot,(byte)Buffs[stat]) / 100);
         public int Stat(int stat) => ScaleStat(StatBeforeDifficulty(stat));
         private int CalibratedStat(int stat) => Gear.Effect(54).HasValue
             ? Math.Max(StatBeforeDifficulty(CombatEngine.Attack),StatBeforeDifficulty(2)) : StatBeforeDifficulty(stat);

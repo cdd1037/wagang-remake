@@ -54,6 +54,7 @@ internal sealed partial class ScriptWorld
     private int storyGold;
     internal PartyInventory Inventory { get; } = new();
     internal ScriptTables Tables { get; }
+    internal SpiritState Spirit => Tables.Spirit;
     internal EexMemory Memory { get; }
 
     internal ScriptWorld(CampaignSession battle,Dictionary<int,int> values,NativeResources engine,ScriptTables tables)
@@ -199,11 +200,11 @@ internal sealed partial class ScriptWorld
     internal bool RollXuanyuanMiss(int attacker,int defender,(int X,int Y)? from = null)
     {
         var target = battle.Actor(defender);
-        int stage = Memory.Variable(3184);
+        int stage = Spirit.GuanYiOffering;
         if (target.Data.PersonId != 0 || stage == 0) return false;
         var source = from ?? battle.Actor(attacker).Position;
         if (Math.Max(Math.Abs(source.X-target.Position.X),Math.Abs(source.Y-target.Position.Y)) > 1) return false;
-        int threshold = Memory.Variable(2700)*(stage >= 3 ? 2 : 1);
+        int threshold = Spirit.XuanyuanMissBaseChance*(stage >= 3 ? 2 : 1);
         return battle.combat.RollPercent() < threshold && target.Equipment(0) == 23;
     }
 

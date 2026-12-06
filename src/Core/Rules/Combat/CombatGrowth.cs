@@ -164,7 +164,7 @@ internal sealed partial class CombatEngine
         while (total >= 100 && u.Level < 70)
         {
             var gains = new int[] { u.Stats[0],u.Stats[1],u.Stats[2],u.Stats[3],u.Stats[4],u.BaseHealth,u.BaseMagic };
-            if (scriptTables.BoostsLevelGrowth) scriptTables.GradeBonus = 5;
+            if (scriptTables.Spirit.BoostsLevelGrowth) scriptTables.GradeBonus = 5;
             Grow(u,1);
             for (int i=0;i<5;i++) gains[i] = u.Stats[i]-gains[i];
             gains[5] = u.BaseHealth-gains[5];

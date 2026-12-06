@@ -41,7 +41,7 @@ internal sealed partial class CampaignSession
             int id = 3007 + combat.Roll(3);
             World.Memory.Set(id,World.Memory.Variable(id)+1);
         }
-        if (World.Memory.Variable(3183) >= 4 && byId.TryGetValue(3,out var yuchi))
+        if (World.Spirit.YuchiKillRecoveryUnlocked && byId.TryGetValue(3,out var yuchi))
         {
             int cap = World.Field(3,8)!.Value + (yuchi.Equipment(2) switch { 67 => 15, 68 => 30, _ => 0 });
             combat.ChangeMagic(3,Math.Min(cap,yuchi.MP+5*commandKills)-yuchi.MP);

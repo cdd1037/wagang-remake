@@ -77,6 +77,19 @@ internal static class OfficerTalentChecks
         town.SetField(0,21,8);
         town.Memory.Set(3416,500);
         Check(new OfficerReading(town,0).Stat(0) == 9999,"town spirit math divides the low 32 bits as unsigned before capping");
+
+        var hero = battle.Actor(0);
+        var enemy = battle.Actors.First(unit => unit.Data.Slot >= 35);
+        hero.Position = (5,5);
+        battle.World.SetField(0,20,0x17);
+        battle.World.Memory.Set(2700,50);
+        battle.World.Memory.Set(3184,0x100);
+        Check(battle.World.RollXuanyuanMiss(enemy.Data.BattleId,hero.Data.BattleId,(5,6)) &&
+            !battle.World.Spirit.BoostsLevelGrowth,
+            "轩辕神枪 reads the full offering stage while growth reads only its low byte");
+        battle.World.Memory.Set(3184,0x104);
+        Check(battle.World.Spirit.BoostsLevelGrowth && !town.Spirit.BoostsLevelGrowth,
+            "growth recognizes stage four without changing the town scene's offering state");
     }
 
     internal static void Run(string directory)

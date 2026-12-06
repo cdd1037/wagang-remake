@@ -76,7 +76,7 @@ internal sealed partial class CampaignSession
         int id = actor.Data.BattleId;
         return new(actor.Data.Family,IgnoreControl:combat.EquipmentEffect(id,33).HasValue,
             UniformCost:combat.EquipmentEffect(id,34).HasValue ||
-                (id == 4 && actor.Equipment(2) == 47 && (byte)World.Memory.Variable(3190) >= 3),
+                (id == 4 && actor.Equipment(2) == 47 && World.Spirit.ShanMountUpgradeUnlocked),
             EasierTerrain:combat.EquipmentEffect(id,86).HasValue || (id == 25 && actor.Data.ClassId == 41),
             WaterMovement:id == 6);
     }

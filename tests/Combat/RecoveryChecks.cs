@@ -46,12 +46,13 @@ internal static class RecoveryChecks
             !game.Rewards.ContainsKey(87),"贯石 spends MP on surviving a physical hit and player 笼屉 consumes one bun");
         Check(game.combat.SpecialBlow(enemy.Data.PersonId,24,0,0)[0].BunHealing == 0,"empty player bag");
 
-        var story = game.World.Fork(new() { [3223]=3, [3257]=200, [3451]=20 });
+        var story = game.World.Fork(new() { [3223]=0x100, [3257]=200, [3451]=20 });
         story.SetField(24,8,100);
         story.SetField(24,20,255);
         story.SetField(24,26,67);
         int attack = story.Field(24,2)!.Value;
-        Check(new OfficerReading(story,24).Stat(0) == attack+210,"贯石 town attack uses base MP plus the accessory");
+        Check(new OfficerReading(story,24).Stat(0) == attack+210,
+            "贯石 town attack reads the full stage and uses base MP plus the accessory");
 
         game.combat.RestoreHealth(enemy.Data.PersonId);
         game.World.SetField(24,8,200);

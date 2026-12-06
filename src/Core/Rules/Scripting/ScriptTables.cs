@@ -14,11 +14,11 @@ internal sealed class ScriptTables
     internal const int GrudgeCounters = 0x55a500, StrikeTargetIndex = 0x55a6cc;
     private readonly Dictionary<int,byte> original;
     private readonly Dictionary<int,int> changes;
+    internal SpiritState Spirit { get; }
 
     internal ScriptTables(NativeResources engine,Dictionary<int,int> changes)
+        : this(new Dictionary<int,byte>(),changes)
     {
-        this.changes = changes;
-        original = [];
         foreach (var (start,length) in new[] {(Families,30),(GradeBonusCounter,4),(ConsecutiveStrategy,4),(0x43ffec,4),(RiverName,8),(StrategyPowerTable,66),(AttackAreas,53),(ScriptWorld.LastRangeUnit,4)})
             for (int i = 0; i < length; i++) original.Add(start+i,engine.ByteAt(start+i));
     }
@@ -27,6 +27,7 @@ internal sealed class ScriptTables
     {
         this.original = original;
         this.changes = changes;
+        Spirit = new(changes);
     }
 
     internal ScriptTables Fork(Dictionary<int,int> values) => new(original,values);
@@ -36,23 +37,12 @@ internal sealed class ScriptTables
         for (int i = 3970; i <= 3999; i++) changes.TryAdd(i,1024);
     }
     internal int SelfSacrificeHolder => changes[3980];
-    internal bool GuanshiActive => (byte)changes.GetValueOrDefault(3223) >= 3;
-    internal int AxeTraining => (byte)changes.GetValueOrDefault(3185);
     internal bool SecondCast { get => Read(ConsecutiveStrategy) != 0; set => changes[ConsecutiveStrategy] = value ? 1 : 0; }
     internal int GradeBonus { get => Read(GradeBonusCounter); set => changes[GradeBonusCounter] = (byte)value; }
-    internal bool BoostsLevelGrowth => (byte)changes.GetValueOrDefault(3184) == 4;
     internal bool Contains(int address) => original.ContainsKey(address);
     internal byte Read(int address) => (byte)changes.GetValueOrDefault(address,original[address]);
     internal int MovementClass(int family) => Read(Families+family);
     internal int ClassAttackArea(int cls) => Read(AttackAreas+cls);
-
-    // 0x44D158 selects the spirit bonuses by deployment slot, including a separate friendly slot group.
-    internal int BattleStatPercent(int slot,byte stage) => stage switch
-    {
-        > 3 => slot < 15 && (byte)changes.GetValueOrDefault(3000) != 0 ? (byte)changes.GetValueOrDefault(3001) : 120,
-        < 3 => slot >= 35 && (byte)changes.GetValueOrDefault(3002) != 0 ? (byte)changes.GetValueOrDefault(3003) : 80,
-        _ => 100
-    };
 
     internal bool SecondStrike { get => changes.GetValueOrDefault(ScriptWorld.AttackSlots+0x608) != 0; set => SetSecondStrike(value,false); }
     internal void SetSecondStrike(bool value,bool siegeHelper) =>
