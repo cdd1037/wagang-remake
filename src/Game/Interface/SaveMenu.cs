@@ -34,7 +34,7 @@ public partial class GameShell
             }
             var saved = CampaignSession.LoadSave(directory,path,rerollOnLoad);
             if (!fromTitle && (point == SavePoint.Town || game is { Stopped:false }) &&
-                !await Dialog("读取进度",$"读取「{SaveDescription(saved)}」？当前未保存的进度将被替换。",true)) return;
+                !await Dialog("读取进度",$"读取「{saved.Session.SummarizeSave(saved.Point).Description}」？当前未保存的进度将被替换。",true)) return;
             await ApplyCampaignLoad(saved,fromTitle);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
@@ -94,25 +94,14 @@ public partial class GameShell
         }
     }
 
-    private static string SaveDescription(LoadedCampaign saved)
-    {
-        var session = saved.Session;
-        if (saved.Point == SavePoint.Battle)
-            return session.Outcome == BattleOutcome.Victory ? $"{session.BattleLabel} · 战果" : $"{session.BattleLabel} · 第 {session.Turn} 回合";
-        var story = session.Story;
-        string location = string.IsNullOrWhiteSpace(story.View?.Place) ? $"R_{(story.NextFile ?? story.ScriptNumber)/2:D2}" : story.View.Place;
-        return $"{location} · 城镇";
-    }
-
-    private static (string Level,string Description) ReadSaveSummary(string directory,string path)
+    private static (string Level,string Description) ReadSaveSummary(string path)
     {
         try
         {
-            var saved = CampaignSession.LoadSave(directory,path);
-            int level = saved.Session.Actor(saved.Session.Setup.LeaderId).Level;
-            return ($"Lv.{level,2}",SaveDescription(saved));
+            var summary = CampaignSaveFile.ReadSummary(path);
+            return (summary.LeaderLevel is int level ? $"Lv.{level,2}" : "",summary.Description);
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or KeyNotFoundException)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
         {
             return ("",ex.Message);
         }
@@ -236,9 +225,8 @@ public partial class GameShell
         async Task ReadSummaries()
         {
             if (occupied.Count == 0) return;
-            string original = directory;
             var summaries = await Task.Run(() => occupied.TakeWhile(_ => !answer.Task.IsCompleted)
-                .Select(slot => (slot.Row, Summary: ReadSaveSummary(original,slot.Path))).ToArray());
+                .Select(slot => (slot.Row, Summary: ReadSaveSummary(slot.Path))).ToArray());
             if (answer.Task.IsCompleted) return;
             foreach (var (row,summary) in summaries)
             {

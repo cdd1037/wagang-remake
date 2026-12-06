@@ -100,7 +100,7 @@ Esc 快进整段演出，选项仍等待玩家确认。快进照常执行开场�
 
 ## 存档与续跑
 
-重制用一个带校验的 `.wgb` 保存战役与随机状态，校验和新会话构造成功后才切换。文件上限 4 MiB。战斗「读档随机」默认开启，关闭时续用档内随机序列。保存列表有 100 个手动槽，读档列表显示八个自动槽和已有的手动档，也可选择命名存档。[存档格式](../src/Core/Rules/Persistence/CampaignSaveFile.cs) · [存档菜单](../src/Game/Interface/SaveMenu.cs) · [战役读写](../src/Core/Rules/Persistence/CampaignSave.cs)
+重制用一个带校验的 `.wgb` 保存战役与随机状态，文件上限 4 MiB。存读档列表只读文件开头的等级与进度摘要，选档后校验正文并构造新会话。战斗「读档随机」默认开启，关闭时续用档内随机序列。保存列表有 100 个手动槽，读档列表显示八个自动槽和已有的手动档，也可选择命名存档。[存档格式](../src/Core/Rules/Persistence/CampaignSaveFile.cs) · [存档菜单](../src/Game/Interface/SaveMenu.cs) · [战役读写](../src/Core/Rules/Persistence/CampaignSave.cs)
 
 ### 城镇存读档
 

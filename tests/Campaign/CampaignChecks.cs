@@ -34,12 +34,21 @@ internal static class CampaignChecks
         byte[] damaged = File.ReadAllBytes(copyPath);
         damaged[^1] ^= 32;
         File.WriteAllBytes(copyPath,damaged);
+        var summary = CampaignSaveFile.ReadSummary(savePath);
+        Check(CampaignSaveFile.ReadSummary(copyPath) == summary,"the summary can be read independently of a damaged payload");
         try { CampaignSession.FromSave(directory,copyPath); throw new Exception("damaged save accepted"); }
+        catch (InvalidDataException) { }
+        int descriptionOffset = damaged.AsSpan().IndexOf(System.Text.Encoding.UTF8.GetBytes(summary.Description));
+        Check(descriptionOffset >= 0,"the summary contains the description in UTF-8");
+        damaged[descriptionOffset] ^= 1;
+        File.WriteAllBytes(copyPath,damaged);
+        try { CampaignSaveFile.ReadSummary(copyPath); throw new Exception("damaged summary accepted"); }
         catch (InvalidDataException) { }
         clearedBattle.Save(savePath);
         var cleared = CampaignSession.FromSave(directory,savePath);
         Check(cleared.Outcome == BattleOutcome.Victory && cleared.PendingEvent() == null &&
             cleared.VictoryText == clearedBattle.VictoryText && cleared.Phase == clearedBattle.Phase,"victory resume");
+        Check(CampaignSaveFile.ReadSummary(savePath).Description == $"{cleared.BattleLabel} · 战果","victory checkpoint summary");
         cleared.Save(copyPath);
         Check(File.ReadAllBytes(savePath).SequenceEqual(File.ReadAllBytes(copyPath)),"repeated victory rewards");
         var artwork = new StoryGraphics(directory);
@@ -174,6 +183,7 @@ internal static class CampaignChecks
                     [new(612,271,63,89,2,15),new(11,0,58,64,2,1)],[]);
                 secondBattle.Save(copyPath,SavePoint.Town);
                 var savedRoom = CampaignSession.LoadSave(directory,copyPath);
+                Check(CampaignSaveFile.ReadSummary(copyPath).Description == $"{room.View.Place} · 城镇","town checkpoint summary");
                 secondBattle = savedRoom.Session;
                 Check(secondBattle.Story.View?.Figures.SequenceEqual(room.View.Figures) == true &&
                     secondBattle.Story.View.Place == room.View.Place && secondBattle.Story.Scene == 7 &&

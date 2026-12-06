@@ -39,10 +39,13 @@ internal static class AutosaveChecks
         Check(Directory.EnumerateFiles(folder).Count() == slots,"only the configured player-phase checkpoints rotate");
         for (int slot=0;slot<slots;slot++)
         {
-            var saved = CampaignSession.FromSave(directory,Path.Combine(folder,$"SV{slot:D2}.wgb"));
+            string path = Path.Combine(folder,$"SV{slot:D2}.wgb");
+            var saved = CampaignSession.FromSave(directory,path);
             int turn = slot == 0 ? lastTurn : slot+1;
             Check(saved.Phase == BattlePhase.Player && saved.Turn == turn && saved.Gold == turn*100 &&
                 saved.Actor(0).Acted,"the checkpoint retains the last player action before the allied phase");
+            Check(CampaignSaveFile.ReadSummary(path) == new SaveSummary(saved.Actor(saved.Setup.LeaderId).Level,
+                $"{saved.BattleLabel} · 第 {turn} 回合"),"the slot summary contains the saved leader level and turn");
         }
         string latest = Path.Combine(folder,"SV00.wgb");
         var fixedLoad = CampaignSession.FromSave(directory,latest);
@@ -53,12 +56,12 @@ internal static class AutosaveChecks
             "rerolling changes the live random stream without changing the saved checkpoint");
         try
         {
-            CampaignSaveFile.Write(latest,w => w.Write(new byte[4*1024*1024]));
+            CampaignSaveFile.Write(latest,CampaignSaveFile.ReadSummary(latest),w => w.Write(new byte[4*1024*1024]));
             throw new InvalidOperationException("oversized save replaced a readable checkpoint");
         }
         catch (InvalidDataException) { }
         Check(CampaignSession.FromSave(directory,latest).Turn == lastTurn,"rejecting an oversized payload preserves the previous checkpoint");
-        foreach (byte version in new byte[] { 13,15 })
+        foreach (byte version in new byte[] { 14,16 })
         {
             using (var file = File.OpenWrite(latest)) { file.Position = 4; file.WriteByte(version); }
             try

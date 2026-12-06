@@ -44,7 +44,17 @@ internal sealed partial class CampaignSession
     {
         if (!CanSaveAt(point,ignoreScriptPermission) || point == SavePoint.Town && !BeginStory(Data.Directory).WaitsForInput)
             throw new InvalidOperationException("当前剧情或战斗阶段无法保存。");
-        CampaignSaveFile.Write(path,w => WritePayload(w,point));
+        CampaignSaveFile.Write(path,SummarizeSave(point),w => WritePayload(w,point));
+    }
+
+    internal SaveSummary SummarizeSave(SavePoint point)
+    {
+        int? level = byId.GetValueOrDefault(Setup.LeaderId)?.Level;
+        if (point == SavePoint.Battle)
+            return new(level,Outcome == BattleOutcome.Victory ? $"{BattleLabel} · 战果" : $"{BattleLabel} · 第 {Turn} 回合");
+
+        string location = string.IsNullOrWhiteSpace(Story.View?.Place) ? $"R_{(Story.NextFile ?? Story.ScriptNumber)/2:D2}" : Story.View.Place;
+        return new(level,$"{location} · 城镇");
     }
 
     private void WritePayload(BinaryWriter w,SavePoint point)
@@ -64,7 +74,7 @@ internal sealed partial class CampaignSession
 
     public static LoadedCampaign LoadSave(string directory,string path,bool rerollOnLoad = false)
     {
-        using var stream = new MemoryStream(CampaignSaveFile.Read(path), writable: false);
+        using var stream = new MemoryStream(CampaignSaveFile.ReadPayload(path), writable: false);
         using var r = new BinaryReader(stream);
         var point = (SavePoint)r.ReadByte();
         if (!Enum.IsDefined(point)) throw new InvalidDataException("战役存档的恢复位置无效。");
