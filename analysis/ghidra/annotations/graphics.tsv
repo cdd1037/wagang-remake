@@ -44,7 +44,7 @@ wagan.wa	0x458eb2	comment		武器与护具升级共用的动作 12，以同一�
 wagan.wa	0x4d8ffb	comment		横扫千军在角色转向后，经 0x4D900A 先执行动作 5，播放 SE8 和攻击姿势。再通过 0x4D901F 等头像对白返回，接着压暗地图并显示技名。之后逐敌击打、位移，恢复亮度后进入公共收尾。	docs/presentation-and-campaign.md#战斗与角色技能演出
 wagan.wa	0x4d32e8	comment		回马枪退步后用战场模态对白，返回才让敌人追来。回击后先恢复亮度，再表现敌方机动降低。	docs/presentation-and-campaign.md#战斗与角色技能演出
 wagan.wa	0x433575	comment		盖马三锤多次抽中同一目标时，零血量尚未退场也继续走普通击打演出，随后才提交该击伤害。重制对已倒下目标只补武器经验，不生成此击的可播放结果。	docs/presentation-and-campaign.md#战斗与角色技能演出
-wagan.wa	0x4d4fd1	comment		云袖、仙乐、神将、雄师的目标演出入口先读取首目标槽。有目标时无条件调用 0x45503F 将镜头居中，再回到 0x4D486D 播放目标特效。重制仅在首目标出屏时主动移镜头。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4d4fd1	comment		云袖、仙乐、神将、雄师的目标演出入口先读取首目标槽。有目标时无条件调用 0x45503F 将镜头居中，再回到 0x4D486D 播放目标特效。	docs/presentation-and-campaign.md#战斗与角色技能演出
 wagan.wa	0x421f04	function	RedrawXbenStrategyTargets	0x401E5C 在 Xben 特定记录标志下调用。遍历策略上下文 +0x0D 的目标槽，读 ~kvr.db 兵模帧；单位同时已移且已行动时压暗索引图，再按目标坐标交给 0x45137C 绘制。	game/wagan.wa
 wagan.wa	0x45137c	function	CompositeBattleUnitSprite	战场兵模共用合成。按部队动作、朝向和绘制标志组合索引色兵模与遮罩，再交 0x451913 裁剪绘制。副目标反应、移动、用道具、施策和返场都会调用。	game/wagan.wa
 wagan.wa	0x452898	function	MarkBattleHighlightPatternCells	以地图视区对象 +0x1B86 为中心，按模式选格形状，逐格通过 0x453840 写标记；越界格由该助手跳过。由目标预览等路径经 0x4539DC 调用，负责绘制准备。	game/wagan.wa
@@ -303,3 +303,7 @@ wagan.wa	0x555060	label	MovieFilenameSlots	128 个文件名，每项 8 字节。
 wagan.wa	0x429fcf	comment		房间逐帧命中有效演员，且该槽不等于主角槽、GS+2 非零时请求光标槽 1（组 127、RT_CURSOR 12 的手型），否则请求槽 0。未查询该人物是否有可触发的 0x2D 剧本段。	analysis/ghidra/UI.md#据点人物手型鼠标
 wagan.wa	0x4d64d0	comment		技名按客户区居中绘制，墨色 0x12，两层描色 0x24、0x2A。等待 20 拍并刷新缩小图后只禁用遮罩，已画出的战场像素要等相应区域重绘才变化。	docs/presentation-and-campaign.md#绝招阴影与解除
 wagan.wa	0x4d3aa8	comment		苍龙过阵枪在 0x4D3AA3 通过 0x4D3581 重新启用遮罩并击打。血量与经验面板返回后在此逐列恢复，再从 0x4D3ABB 开始处理施招者及目标的能力变化。	docs/presentation-and-campaign.md#绝招阴影与解除
+wagan.wa	0x401fc6	comment		Xben 每条记录在绘制后轮询鼠标。左键或右键使本段余下记录跳过计时等待，帧绘制、回调和音效逻辑继续执行。	analysis/ghidra/PresentationAudit.md#战斗演出差异
+wagan.wa	0x41cbf0	comment		用物时在目标格左上加 (8,0) 合成图标，连续 16 拍将底图权重从 0 增至 15，对应图标由不透明转为淡出。	analysis/ghidra/PresentationAudit.md#战斗演出差异
+wagan.wa	0x42157d	comment		MCALL 已打开时，普通策略先以结果表首目标 0x0D 所在格居中。八阵同样走此分支，随后在 0x42164A 分组播放 Xben。玄武、白虎的大动画另走视口居中。	analysis/ghidra/PresentationAudit.md#战斗演出差异
+wagan.wa	0x433393	comment		普通物攻在 0x43338B 完整播完一击，再从此处进入逐目标状态附加及伤害结算。折铁挝金刀成功置混乱发生在此阶段。	analysis/ghidra/PresentationAudit.md#战斗演出差异

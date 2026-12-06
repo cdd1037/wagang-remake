@@ -1,10 +1,12 @@
 program	va	kind	name	comment	source
+wagan.wa	0x40206a	comment		Xben 在音效触发帧先停全局 WAV、清循环锁，再请求头部音号。MCALL 的声音入口直接请求，沿用循环锁。S_04 0x6ACF 循环 SE47 后，0x6B07 的混乱 Xben48 可覆盖此循环并播 SE129。	analysis/ghidra/PresentationAudit.md#战场音效复核
 wagan.wa	0x40437b	comment		副目标的步号 16 反应段，血量变化非零时用 SE35／SE36；血量变化为零而 MP 变化非零另走 0x4043D9，仍用同一对音效。两条路径均传重播参数 1，暴击取 ctx+0x604。发行 Se35／36 分别约 0.390／0.409 秒。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x4043fa	comment		副目标的在场且血量非零分支中，记录的血量和 MP 变化都为零才播放 SE30／SE31，暴击取 SE31。目标当前血量已为零时 0x4042D5 跳过本次播放。原版逐副目标请求，Godot _anim_strike 只在动作 4 按首目标判定。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x4048fc	comment		地图攻击动作 10 的挥击音，编号为 37 减 0x4400A2 取出的兵种族分类 0／3／5，分别用 SE37、SE34、SE32。均以参数 1 抢占 WAV；Godot _anim_strike 同序列通过通用音效池播放。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x404e4f	comment		主目标动作 4 开始时若血量已为零，先画普通姿势并强制播放 SE7，跳过后面的伤害／格挡声。Godot 的同动作只按首目标是否命中、是否扣血选 SE35／36 或 SE30／31。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x404f07	comment		主目标动作 4 仍有血量，但 ctx+0x84 与 +0x254 的本次血量、MP 变化均为零时，强制播放 SE30／31。任一变化非零则转 0x404FAE 强制播放 SE35／36，故纯 MP 伤害也用命中声。Godot 同段只检查 dmgs[0] 的扣血量是否大于零。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x4157b4	function	ScriptOp23Wave	剧本指令 0x23 从剧本读取音效编号及模式，将请求交给全局 WAV 播放器。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x41611b	comment		剧本 0x4F 在此调用转身入口。显式朝向与面向单位分支分别在 0x457532 和 0x457699 请求一次 SE06，两个分支互斥。	analysis/ghidra/PresentationAudit.md#战场音效复核
 wagan.wa	0x41581c	function	ScriptOp24Bgm	剧本指令 0x24 选择背景音乐。普通参数加 2 得到 CD 曲号，0xFF 记录静音并停止当前音乐。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x418d20	function	SetByteAtOffset4	将参数低字节写入 this+4。0x415878 传入 GS（0x4B0770）写静音曲号 FF；0x414EF5 的剧本 0x57 传入另一对象 0x4B3D08。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x41b105	comment		普通读档分支先停当前音乐。随后读取存档的 GS+4，若为 0xFF 就保持安静。	analysis/review/README.md#其他音效与背景音乐
@@ -19,8 +21,8 @@ wagan.wa	0x43f4d3	function	PlayStepWithoutTerrain	以坐标 (255,255) 调用脚�
 wagan.wa	0x4425f4	comment		战场单位走完一格后请求脚步声。	analysis/review/README.md#战场移动音效
 wagan.wa	0x4463fd	comment		单挑格挡的 SE31。相邻两帧各请求一次，第二帧截断并重新起播。	analysis/review/README.md#其他音效与背景音乐
 wagan.wa	0x44644e	comment		单挑命中的 SE36。相邻两帧各请求一次，第二帧截断并重新起播。	analysis/review/README.md#其他音效与背景音乐
-wagan.wa	0x4566ec	comment		应用城门补丁的有声支路。静音参数为 0 且邻门判定结果为 0 时请求 SE18，参数 0 保留仍在播放的同号 WAV。原版横向探测以地形号 0x11 作列号，读取目标行的第 16、18 列。纵向用实坐标。Godot 两向都用实坐标。1.5 秒等待检查 GS 音效开关，未检查 WAV 是否实际起播。 发行 S_06.wagan 的 0x172E 载入 Yun.wa[6]，金甲移动关门节的 0x4B49 先把 (32,4) 置 0x11，紧接 0x4B6B 布设 (33,4)。相关格的初始底图值为 (16,4)=0x0C、(18,4)=0x0F、(33,3)=8、(33,5)=0x10、(34,4)=0x0F；本剧本的地形指令只改两格门。因此在该节正常执行且音效开启时，第二步原版仍请求 SE18 并等 1.5 秒，同声仍在播时不重启。重制看见前一指令刚设的左邻门，只等 2.5 秒。	wagang-godot/docs/rules.md
-wagan.wa	0x456c7e	comment		撤销城门补丁的有声支路。邻门判定通过才请求 SE18，参数 0 保留同号 WAV，并在开启音效时等 1.5 秒；另一支路在刷新后仅等 2.5 秒，没有额外播放请求。Godot 保留该情景分支，但经通用音效池请求。	wagang-godot/docs/rules.md
+wagan.wa	0x4566ec	comment		应用城门时，以目标格的横纵坐标探测正交邻格。0x456170 写栈内坐标，0x456320 取 X 值。无相邻门才以参数 0 请求 SE18，保留正在播放的同号 WAV。音效开启时有声支路等待 1.5 秒，相邻门支路等待 2.5 秒。隔离执行 S_06 的 0x4B49 和 0x4B6B 参数，第二步读取刚设置的 (32,4)，不再请求 SE18。	analysis/ghidra/PresentationAudit.md#战场音效复核
+wagan.wa	0x456c7e	comment		撤销城门补丁时，有相邻门才以参数 0 请求 SE18，保留同号 WAV，音效开启时等 1.5 秒。无相邻门时只在刷新后等 2.5 秒。	analysis/ghidra/PresentationAudit.md#战场音效复核
 wagan.wa	0x474458	function	PlayCdTrack	若该曲已在播放则保留当前进度，切换到另一曲时先停止旧曲，再调用 CDAudioPlayTrack。	analysis/review/README.md#其他音效与背景音乐
 wagan.wa	0x474491	comment		若播放器记录曲号等于本次请求，直接返回成功。发行 Koeicda.dll 的 CDAudioIsPlaying 恒返回 1，同曲去重实际依赖记录曲号。当前 .NET 的 PlayMusic 会先停止再加载。	src/Game/Media/BattleAudio.cs
 wagan.wa	0x413e64	comment		模式 2 的剧本换景分支。R_06 的 0x65A9 请求室内图 11，前后 0x6026、0x65BF 均请求曲 15。按发行参数执行时，曲号记录跨换景保留，第二次没有经 Koeicda.dll 投递播放消息。	docs/presentation-and-campaign.md#原版音频和窗口恢复
