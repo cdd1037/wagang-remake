@@ -40,6 +40,7 @@ public partial class BattleBoard
 
     private int backgroundKind = -1, backgroundImage, storyMusic = 255;
     internal Action<int>? TownClicked { get; set; }
+    internal Action<int>? TownOfficerClicked { get; set; }
     internal event Action<StoryHeaderContent?>? StoryHeaderChanged;
 
     internal void BeginStoryView(string path,TownView? view,Func<int,int> face,int alignment)
@@ -74,6 +75,7 @@ public partial class BattleBoard
         backgroundImage = 0;
         storyMusic = 255;
         TownClicked = null;
+        TownOfficerClicked = null;
         townCommands?.Hide();
         townCommands = null;
         meterFlash = RouteMeterFlash.None;
@@ -128,8 +130,13 @@ public partial class BattleBoard
         if (storyGraphics == null) return false;
         if (input is not InputEventMouseButton { Pressed:true } click) return true;
         if (click.ButtonIndex is MouseButton.Left or MouseButton.Right && AdvanceNarration()) return true;
-        if (click.ButtonIndex != MouseButton.Left) return true;
-        if (TownClicked != null && TownFigureAt(click.Position) is int person) TownClicked(person);
+        var action = click.ButtonIndex switch
+        {
+            MouseButton.Left => TownClicked,
+            MouseButton.Right => TownOfficerClicked,
+            _ => null
+        };
+        if (action != null && TownFigureAt(click.Position) is int person) action(person);
         return true;
     }
 

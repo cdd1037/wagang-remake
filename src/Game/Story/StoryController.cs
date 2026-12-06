@@ -138,10 +138,18 @@ public partial class GameShell
         controls.Show();
         RefreshChrome();
         board.TownClicked = person => { if (!townReport && choices.Contains(person)) townInput?.TrySetResult(person); };
+        board.TownOfficerClicked = figure =>
+        {
+            int person = figure & 0xfff;
+            if (!townReport && scene.World.TownInteractionEnabled && person < 0xff && scene.World.Field(person,16) == 0)
+                Inspect(new OfficerReading(scene.World,person));
+        };
         try { return await townInput.Task; }
         finally
         {
             board.TownClicked = null;
+            board.TownOfficerClicked = null;
+            officerWindow?.Hide();
             townInput = null;
             GetNode<Control>("%TownCommandRow").Hide();
             controls.Hide();

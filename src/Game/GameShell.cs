@@ -210,7 +210,7 @@ public partial class GameShell : VBoxContainer
         return id < TerrainNames.Length ? game.World.Tables.TerrainName(id,TerrainNames[id]) : $"地形 {id}";
     }
 
-    private Task Inspect(BattleActor actor)
+    private void Inspect(OfficerReading officer)
     {
         if (officerWindow == null)
         {
@@ -219,8 +219,7 @@ public partial class GameShell : VBoxContainer
             AddChild(officerWindow);
             officerWindow.Setup(game!,records,board,chromeArt!,Theme);
         }
-        officerWindow.Display(actor);
-        return Task.CompletedTask;
+        officerWindow.Display(officer);
     }
 
     private string PhaseName() => game?.Phase switch { BattlePhase.Friend => "友军", BattlePhase.Enemy => "敌军", _ => "我军" };

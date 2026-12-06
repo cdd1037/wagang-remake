@@ -104,7 +104,7 @@ public partial class GameShell
         if (right)
         {
             if (game.Selected != null) await Cancel();
-            else if (actor != null) await Inspect(actor);
+            else if (actor != null) Inspect(new OfficerReading(game.World,actor.Data.PersonId,actor));
             else await EndOrRestart();
             return;
         }
