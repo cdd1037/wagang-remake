@@ -238,12 +238,19 @@ public partial class GameShell
 
     private void HandleBattleOverlayInput(InputEvent input)
     {
-        if (actionPreviewWait != null && input is InputEventMouseButton
-            { Pressed:true, ButtonIndex:MouseButton.Left or MouseButton.Right })
+        if (input is InputEventMouseButton { Pressed:true, ButtonIndex:MouseButton.Left or MouseButton.Right })
         {
-            GetViewport().SetInputAsHandled();
-            actionPreviewWait.TrySetResult(false);
-            return;
+            if (actionPreviewWait is {} wait)
+            {
+                GetViewport().SetInputAsHandled();
+                wait.TrySetResult(false);
+                return;
+            }
+            if (closeTerrain == null && board != null && board.AccelerateXben())
+            {
+                GetViewport().SetInputAsHandled();
+                return;
+            }
         }
         if (closeTerrain == null) return;
         if (input is InputEventMouseButton { Pressed:true } || input.IsActionPressed("ui_cancel") || input.IsActionPressed("ui_accept"))

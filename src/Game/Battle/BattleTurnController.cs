@@ -84,7 +84,9 @@ public partial class GameShell
                     await messages.Talk($"{change.Actor.Data.Name}被暗杀了！！",true,1,SkipCaption,isNotice:true);
                 else
                 {
-                    if (change.Effect is PhaseEffect.StatusRecovery or PhaseEffect.Mingjing or PhaseEffect.BuffExpired ||
+                    if (change.AuraImpacts is { Count: > 0 } impacts && change.Effect != PhaseEffect.PoisonAura)
+                        FocusCell(impacts[0].Target.Position);
+                    else if (change.Effect is PhaseEffect.StatusRecovery or PhaseEffect.Mingjing or PhaseEffect.BuffExpired ||
                         !board.CellVisible(change.Actor.Position)) FocusCell(change.Actor.Position);
                     await board.ShowPhaseChange(change);
                 }

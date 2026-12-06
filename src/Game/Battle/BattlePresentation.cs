@@ -21,6 +21,7 @@ public partial class BattleBoard
     private int PresentedFacing(BattleActor unit) => strikeFacings.GetValueOrDefault(unit,unit.Facing);
     private readonly Dictionary<BattleActor,(int Value,int Ink,int Edge)> damageNumbers = [];
     private readonly Dictionary<BattleActor, (string Text, Color Color)> captions = [];
+    private string? strategyTitle;
     private int loadedMapEffect = -1;
     private BattleEffects effects = null!;
     private bool presenting;
@@ -261,23 +262,23 @@ public partial class BattleBoard
                 PhaseEffect.AttackAura => 0x11, PhaseEffect.MoraleAura => 0x10,
                 _ => throw new InvalidOperationException($"未知的阶段技能 {change.Effect}。")
             };
-            await PlayEffect(clip,targets,null);
-            if (change.Effect is PhaseEffect.AttackAura or PhaseEffect.MoraleAura)
-                await PlayEffect(change.Effect == PhaseEffect.AttackAura ? 0x22 : 0x25,targets,null);
-            foreach (var hit in impacts)
+            if (change.Effect is PhaseEffect.HealthAura or PhaseEffect.MagicAura)
             {
-                if (hit.Amount == 0 && change.Effect is (PhaseEffect.HealthAura or PhaseEffect.MagicAura)) continue;
-                string text = change.Effect switch
+                try
                 {
-                    PhaseEffect.HealthAura => $"HP +{hit.Amount}",
-                    PhaseEffect.MagicAura => $"策略值 +{hit.Amount}",
-                    PhaseEffect.AttackAura => "攻击上升",
-                    _ => "士气上升"
-                };
-                captions[hit.Target] = (text,Colors.LightGreen);
+                    await PlayEffect(clip,targets,() =>
+                    {
+                        foreach (var hit in impacts)
+                            if (hit.Amount > 0) damageNumbers[hit.Target] = (hit.Amount,0x12,0x18);
+                    });
+                }
+                finally { foreach (var target in targets) damageNumbers.Remove(target); QueueRedraw(); }
             }
-            try { await Hold(0.45); }
-            finally { foreach (var target in targets) captions.Remove(target); QueueRedraw(); }
+            else
+            {
+                await PlayEffect(clip,targets,null);
+                await PlayEffect(change.Effect == PhaseEffect.AttackAura ? 0x22 : 0x25,targets,null);
+            }
             return;
         }
         captions[unit] = ($"中毒 −{change.Value-unit.HP}",Colors.LightSalmon);
@@ -614,7 +615,15 @@ public partial class BattleBoard
     }
 
     private readonly HashSet<TaskCompletionSource<bool>> presentationWaits = [];
+    private TaskCompletionSource<bool>? xbenFrameWait;
     internal bool SkipPresentation { get; private set; }
+
+    internal bool AccelerateXben()
+    {
+        if (xbenFrameWait is not {} wait) return false;
+        wait.TrySetResult(false);
+        return true;
+    }
 
     internal void SetSkipPresentation(bool enabled)
     {
@@ -704,6 +713,7 @@ public partial class BattleBoard
         if (spoils != null) DrawSpoils(spoils);
         if (announcedPhase is {} phase) DrawPhaseBanner(phase);
         if (fieldMask != null) DrawAnnouncement();
+        if (strategyTitle is {} spell) DrawStrategyTitle(spell);
         if (techniqueTitle.Length != 0)
         {
             int size = VisibleField.Size.X < 720 ? 48 : 64;
@@ -711,6 +721,24 @@ public partial class BattleBoard
             ShowHeading(techniqueTitle,new(client.Position.X,client.GetCenter().Y-headingFont.GetHeight(size)/2),
                 client.Size.X,size,Chrome.PaletteColor(0x12),Chrome.PaletteColor(0x24),Chrome.PaletteColor(0x2a));
         }
+    }
+
+    private void DrawStrategyTitle(string text)
+    {
+        // 0x42F433 sizes the tiled notice in 48 px units and positions text in 8 px columns.
+        int cells = (OriginalText.Gbk.GetByteCount(text)+1)/2;
+        int remainder = cells%3;
+        int width = Tile*Math.Max(2,cells/3+(remainder == 2 ? 2 : 1));
+        int inset = remainder switch { 0 => 24, 1 => 16, _ => 32 };
+        var view = VisibleField;
+        float clientTop = Camera is {} camera
+            ? (GetGlobalTransform().AffineInverse()*camera.BattleClient.Position).Y
+            : view.Position.Y;
+        float top = Math.Max(view.Position.Y,clientTop+view.Size.Y/2-Tile);
+        var origin = new Vector2(view.GetCenter().X-width/2,top).Floor();
+        Chrome.DrawTiledPanel(this,new(origin,new Vector2(width,Tile)));
+        float textX = view.Position.X+Mathf.Floor((origin.X+inset-view.Position.X)/8)*8;
+        Chrome.DrawBattleText(this,text,new Vector2(textX,origin.Y+16),0xac);
     }
 
     private void DrawCaption(string text, Vector2 center, int size, Color color)
@@ -821,6 +849,7 @@ public partial class BattleBoard
                 {
                     var hit = hits[i];
                     var unit = session.Actor(hit.Defender);
+                    strikeStatuses[unit] = hit.StatusAfter;
                     if (hit.MovementLowered) await ShowSpecialBuffs([new(unit,5,false)],focus);
                     var before = hit.ArmorBefore with { HP = hit.Before.HP, MP = hit.Before.MP };
                     if (!CellVisible(PresentedPosition(unit))) focus(unit);
@@ -974,11 +1003,7 @@ public partial class BattleBoard
                         React(defender,guard,hurt,tone,recoil ? hurt && !main.Critical ? 4 : 8 : 0);
                     if (recoil && main.TurnsDefender) strikeFacings[defender] = guard;
                     if (action == 4)
-                    {
                         PlaySound(main.Before.HP == 0 ? 7 : (loss ? 35 : 30)+(main.Critical ? 1 : 0));
-                        for (int i=start; i<end; i++)
-                            strikeStatuses[session.Actor(hits[i].Defender)] = hits[i].StatusAfter;
-                    }
                     if (action == 7)
                     {
                         for (int i=start; i<(step == 16 ? end : start+1); i++)
@@ -1056,9 +1081,9 @@ public partial class BattleBoard
         AttackPose(caster,caster.Facing,0);
         await Hold(0.4);
         PlaySound(39);
-        captions[caster] = (cast.Spell.Name,Colors.White);
-        await Hold(1.0);
-        captions.Clear();
+        strategyTitle = cast.Spell.Name;
+        try { await Hold(1.0); }
+        finally { strategyTitle = null; QueueRedraw(); }
         Stand(caster,caster.Facing);
         void Impact(IEnumerable<StrategyImpact> impacts)
         {
@@ -1070,13 +1095,15 @@ public partial class BattleBoard
                 bool regularStatChange = cast.Spell.Id != 38 && (result.RaisedStats | result.LoweredStats) != 0;
                 int amount = Math.Abs(magic ? result.MagicChange : result.HealthChange);
                 if (amount > 0) damageNumbers[result.Unit] = (amount,magic ? 0x45 : 0x12,0x18);
-                else if (!magic && !regularStatChange && result.ClearedStatus == 0 && result.AppliedStatus == 0 &&
+                else if (!magic && !regularStatChange && !result.Reactivates && result.ClearedStatus == 0 && result.AppliedStatus == 0 &&
                     result.Description != "血量 +0")
                     captions[result.Unit] = (result.Description,Colors.White);
             }
         }
         if (cast.Weather is {} weather)
         {
+            // Weather uses the common effect player with an empty target list.
+            await Hold(0.25);
             if (weather.Changed)
             {
                 PlaySound(134);
@@ -1087,7 +1114,9 @@ public partial class BattleBoard
         }
         else if (cast.Spell.Id == 38)
         {
-            await PlayEffect(id,[target],null);
+            focus(first);
+            await PlayEffect(id,[first],null);
+            await Hold(0.2);
             foreach (var group in pass.Impacts.GroupBy(hit => hit.FormationOutcome).OrderBy(g => g.Key))
                 await PlayEffect(FormationEffects[group.Key],group.Select(hit => hit.Unit),() => Impact(group));
         }
@@ -1105,28 +1134,27 @@ public partial class BattleBoard
         foreach (var hit in pass.SettlementOrder)
         {
             if (!CellVisible(hit.Unit.Position)) focus(hit.Unit);
-            if (hit.Description == "未命中") await PlayEffect(0x2d,[hit.Unit],null);
-            else if (hit.AppliedStatus != 0)
+            int resultClip = hit switch
             {
-                strikeStatuses[hit.Unit] = hit.Unit.Status | hit.AppliedStatus;
-                int effect = AilmentEffect(hit.AppliedStatus);
-                if (effect >= 0) await PlayEffect(effect,[hit.Unit],null);
-            }
-            else if (hit.ClearedStatus != 0)
-            {
-                // 棒喝 / 超脱 commit the cleanse before Xben44, unlike natural recovery.
-                session!.ApplyNextStrategyImpact(cast,pass);
-                strikeStatuses[hit.Unit] = hit.Unit.Status;
-                EndPose(hit.Unit);
-                await PlayEffect(0x2c,[hit.Unit],null);
-                continue;
-            }
-            else if (hit.RaisedStats != 0 || hit.LoweredStats != 0)
+                { Description: "未命中" } => 0x2d,
+                { AppliedStatus: not 0 } => AilmentEffect(hit.AppliedStatus),
+                { ClearedStatus: not 0 } or { Reactivates: true } => 0x2c,
+                { RaisedStats: not 0 } or { LoweredStats: not 0 } => StrategyBuffEffect(hit),
+                _ => -1
+            };
+            if (resultClip >= 0 && hit.HealthChange == 0 && hit.MagicChange == 0)
             {
                 session!.ApplyNextStrategyImpact(cast,pass);
                 EndPose(hit.Unit);
-                await PlayEffect(StrategyBuffEffect(hit),[hit.Unit],null);
+                await PlayEffect(resultClip,[hit.Unit],null);
+                // 0x422D51 holds for eight 50 ms beats after a result without a gauge change.
+                await Hold(0.4);
                 continue;
+            }
+            if (resultClip >= 0)
+            {
+                if (hit.AppliedStatus != 0) strikeStatuses[hit.Unit] = hit.Unit.Status | hit.AppliedStatus;
+                await PlayEffect(resultClip,[hit.Unit],null);
             }
             var before = hit.Unit.Reading;
             int hp = Math.Clamp(before.HP+hit.HealthChange,0,before.MaxHP);
@@ -1220,10 +1248,10 @@ public partial class BattleBoard
         await Hold(0.5);
         Stand(user,user.Facing);
         focusTarget?.Invoke();
-        itemOrigin = Pixel(target.Position)+new Vector2(8,-16);
-        for (int i=1; i<=16; i++)
+        itemOrigin = Pixel(target.Position)+new Vector2(8,0);
+        for (int i=0; i<16; i++)
         {
-            itemAlpha = i/16f;
+            itemAlpha = 1-i/16f;
             await Hold(0.05);
         }
         itemPicture = null;
@@ -1315,6 +1343,8 @@ public partial class BattleBoard
         material.SetShaderParameter("palette_lookup",effects.Lookup);
         var sprites = centres.Select(p => new Sprite2D { Position=p, Material=material,
             TextureFilter=TextureFilterEnum.Nearest }).ToArray();
+        TaskCompletionSource<bool>? frameWait = null;
+        bool accelerated = false;
         try
         {
             foreach (var sprite in sprites) parent.AddChild(sprite);
@@ -1334,12 +1364,23 @@ public partial class BattleBoard
                     if (id < 100) StopSound();
                     PlaySound(animation.Sound);
                 }
-                await Hold(animation.Delay);
+                QueueRedraw();
+                if (accelerated)
+                    // Render each remaining record, including its callbacks and sound.
+                    await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+                else if (id < 100)
+                {
+                    frameWait = new();
+                    xbenFrameWait = frameWait;
+                    accelerated = !await WaitForPresentation(animation.Delay,frameWait);
+                }
+                else await WaitForPresentation(animation.Delay);
             }
             impact?.Invoke();
         }
         finally
         {
+            if (xbenFrameWait == frameWait) xbenFrameWait = null;
             foreach (var sprite in sprites) { sprite.Hide(); sprite.QueueFree(); }
         }
     }
