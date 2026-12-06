@@ -3,6 +3,7 @@ wagan.wa	0x40c7a9	function	CalculateShopSellPrice	读取物品 +0x12 的价格�
 wagan.wa	0x40d51b	function	RemoveSoldBagItemAndFindBonusFruit	先取仓位中的编号和等级，再清除该格。普通武器或护具恰为三级时按类型返回赠果编号，调用方处理提示和入库。	wagang-godot/game/src/ui/shop_window.gd
 wagan.wa	0x40d73b	function	CountBagSlotsWithItem	扫描 GS+0x13 的 200 个三字节槽，按第一个字节统计给定编号，返回匹配格数。消耗品库存由调用方另读堆叠数量。	wagang-godot/game/src/ui/item_cols.gd
 wagan.wa	0x40dbed	function	AddGoldWithCap	加入卖出所得时取当前现金，将结果限制在 9,999,999 以内再写回。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x40dc23	function	SubtractPartyGoldWithZeroFloor	按无符号比较余额与扣款额。不足时写零，足额时写差值，复用带上限的队伍金钱写入函数。剧本 0x3A、装备购买及消耗品购买共用。	analysis/ghidra/Coverage.md#未注释入口的静态对照
 wagan.wa	0x426ff4	function	CalculateShopBuyPrice	基价为物品价格字节乘 100。人物 20 的 +0x2A 不等于 0xFF 时乘 4 除 5，得到市侩折扣价。	wagang-godot/game/src/ui/item_cols.gd
 wagan.wa	0x461e1b	function	GetItemPreviewStatContribution	按物品、等级和属性序号取装备提供的数值。分别计算基础效果和宝物特殊效果，供更换前后比较。	wagang-godot/game/src/ui/person_panel.gd
 wagan.wa	0x4620ff	function	FormatItemEffectValue	编号 0xFF 显示双横线「--」。武器与护具按等级格式化为「+数值」，其余调用 0x4621BB 格式化效果后缀。	wagang-godot/game/src/ui/item_cols.gd
@@ -39,6 +40,7 @@ wagan.wa	0x46b043	function	SellWarehouseEquipmentRow	卖出 329 的装备成交�
 wagan.wa	0x46b41f	function	CanSellWarehouseListRow	非负行且 0x40C7A9 返回值不为 0xFFFF 才允许确认。0x46B3DA 激活时再次调用行资格判断才打开确认。例 data.wa 景阳钟 0x52 的价格字节为 FF，仓库显示该件却不能出售，右键可查详情；同一规则与 Godot ShopWindow.actionable 相符。	wagang-godot/docs/rules.md
 wagan.wa	0x46b479	function	SellShopConsumableStack	取库存及售价并调用数量框 0x46DD57。成交后扣减堆叠、更新列表，以 0x40DBED 增加现金。	wagang-godot/game/src/ui/shop_window.gd
 wagan.wa	0x46b671	function	OnSellConsumableRowActivated	从被点击的行取数据，确认可操作后调用 0x46B479 处理消耗品卖出。	wagang-godot/game/src/ui/shop_window.gd
+wagan.wa	0x46b6b6	function	InsertFirstBonusFruitSaleRow	武具出售赠果已入库且此前堆叠为零时，构造一条数量为 1 的卖出列表行，经 0x473080 插入。只改列表记录。	analysis/ghidra/RemakeFeasibility.md#未覆盖函数的状态筛查
 wagan.wa	0x46ba91	function	ReturnEquipmentToWarehouseList	将换下物品交给 0x468448 入库，成功后将仓位编号、等级和经验写入对应行并插回列表。	wagang-godot/game/src/ui/equip_window.gd
 wagan.wa	0x46bb6f	function	RefreshWarehouseEquipFlags	对仓库列表各行调用 0x407907，以当前选中的武将刷新可否装备标记。	wagang-godot/game/src/ui/equip_window.gd
 wagan.wa	0x46bc8d	function	EquipClickedWarehouseRow	响应装备窗仓库行，释放选中仓位并换装，将旧件放回列表，调用 0x4DB058 刷新剩余仓位显示。	wagang-godot/docs/mod_patches.md
@@ -77,3 +79,10 @@ wagan.wa	0x4db000	function	UpdateWarehouseOccupancyText	统计 200 个装备格�
 wagan.wa	0x4db058	function	RefreshWarehouseListAndCounter	先调用 0x4640CD 刷新列表，再用装备窗口句柄调用 0x4DB000 更新仓库现存量。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4dbd90	label	SelectShopPersonFromRosterTable	0x469DD7 从买进及装备人物枚举循环跳入。原栈帧的序号达到 32 时结束；其余从 0x4DBDB0 的字节表取人物号，存回局部变量并跳回 0x469DE0。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4dbdb0	label	ShopPersonRosterOrder	买进和装备窗共用的 32 字节人物编号顺序。仅其中属于队伍的成员进入下拉列表，第一项默认选中。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x46677d	function	FillWarehouseSellAndEquipRows	从 200 个仓位构造八字节行，保存物品号、槽号、等级、经验及可装备标志。非空且匹配物品类型才将行加入列表。	analysis/ghidra/RemakeFeasibility.md#持有武具一览的行来源
+wagan.wa	0x4668e1	function	FillWarehouseHoldingsRows	从 200 个仓位构造持有武具一览的十二字节行，包含物品号、槽号、等级、经验、可装备标志和持有者。仓库行的持有者写 FFFFFFFF。	analysis/ghidra/RemakeFeasibility.md#持有武具一览的行来源
+wagan.wa	0x466d5d	function	AppendEquippedPartyItemRows	枚举在队人物，对指定装备槽读取物品号、等级、经验，持有者字段记录人物号，只有非空装备插行。	analysis/ghidra/RemakeFeasibility.md#持有武具一览的行来源
+wagan.wa	0x467f2e	function	BuildOwnedEquipmentList	以列 0 物品号排序仓库行，再依次追加在队人物的武器、护具与辅助。持有道具一览通过虚表调用此入口。	analysis/ghidra/RemakeFeasibility.md#持有武具一览的行来源
+wagan.wa	0x472bd0	function	ReadWarehouseSlotItemByte	用仓位乘 3 索引游戏状态 +0x13，返回物品号。仓库卖出、换装、持有一览的构表函数共用。	analysis/ghidra/RemakeFeasibility.md#持有武具一览的行来源
+wagan.wa	0x472bf0	function	ReadWarehouseSlotLevelByte	用仓位乘 3 索引游戏状态 +0x14，返回物品等级。	analysis/ghidra/RemakeFeasibility.md#持有武具一览的行来源
+wagan.wa	0x472c10	function	ReadWarehouseSlotExperienceByte	用仓位乘 3 索引游戏状态 +0x15，返回物品经验。	analysis/ghidra/RemakeFeasibility.md#持有武具一览的行来源

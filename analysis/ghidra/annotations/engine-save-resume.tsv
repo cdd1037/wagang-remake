@@ -1,4 +1,5 @@
 program	va	kind	name	comment	source
+wagan.wa	0x418cb0	function	SetBattleUnitRetreatLinePermission	将参数写入单位槽 +0x20 双字。重置单位槽时写 1，剧本 0x1B 写正规化的布尔值。S_29 的 0x1CAF5 关闭裴元庆的通用撤退台词，随后仍执行正常的单体倒地退场。	analysis/ghidra/RemakeFeasibility.md#战场退场台词许可
 wagan.wa	0x41a45a	comment		战斗内成功读档后按读档前的模式 3 分流，把旧战斗的控制状态写成 5。场景分派器据此重新装载所选槽位的剧本。	docs/presentation-and-campaign.md#战场读档的状态边界
 wagan.wa	0x42bfa6	comment		标题菜单出现前用 FF 填满读取器临时缓冲，包括默认胜败寄存器 5、6。D/E/S/B 的正常读档路径均不写回这两项。	docs/presentation-and-campaign.md#战场读档的状态边界
 wagan.wa	0x42c377	comment		旧战斗循环返回 5 时到达此处。恢复固定窗口后置场景分派返回位 8，外层在 0x42C056 按已恢复的剧本号重新加载文件。	docs/presentation-and-campaign.md#战场读档的状态边界

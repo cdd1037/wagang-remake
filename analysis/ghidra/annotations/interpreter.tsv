@@ -1,4 +1,8 @@
 program	va	kind	name	comment	source
+wagan.wa	0x418174	comment		调用 0x4100A1 选节并将返回值转换为布尔值。当前工程无该入口的入向引用。	analysis/ghidra/RemakeFeasibility.md#未覆盖函数的状态筛查
+wagan.wa	0x418194	comment		清战役状态首字的 0x20 位，再将剧本寄存器 1 置为 FFFF。当前工程无该入口的入向引用。	analysis/ghidra/RemakeFeasibility.md#未覆盖函数的状态筛查
+wagan.wa	0x418238	comment		对战役状态首字临时置调用参数的位，轮询一次剧本后清这些位。当前工程无该入口的入向引用。	analysis/ghidra/RemakeFeasibility.md#未覆盖函数的状态筛查
+wagan.wa	0x418545	comment		将实参双字写剧本寄存器 0，再调用 0x4100A1 选节。当前工程无该入口的入向引用。	analysis/ghidra/RemakeFeasibility.md#未覆盖函数的状态筛查
 wagan.wa	0x4101d8	comment		每个条件均成立的事件节在此覆盖同一候选游标，扫描完恢复最后一次记录。S_22 的全歼段可能跳过同轮墨阳剑和旗标 23。S_47、S_48 的隔离选节已复现后置全歼段覆盖同轮材料秘藏，切场时拾取旗标仍未置位。	docs/reward-events.md#击破退场与切场
 wagan.wa	0x410763	comment		普通指令返回后检查本段结束状态，未结束便继续读取。0x0E 返回普通成功；0x0D 从 0x410733 置延迟切场标记后也回到此处。发行战场可在两种指令后写尾部旗标或整型变量。	docs/reward-events.md#胜负条件与跨关旗标
 wagan.wa	0x4184b2	function	ReadScenarioFlag	按索引读取剧本对象 +0x38 的四字节旗标槽，非零返回真。0x05 的正向与负向旗标组共用此入口。已隔离核对 S_24 的 27、R_25 的 63 和 840，以及 R_22 的 704/758/713 和 763/802 两组入队条件。	analysis/ghidra/ScenarioAudit.md#太极旌到魏征转职
@@ -14,7 +18,7 @@ wagan.wa	0x41023c	function	ResetScenarioReaderPosition	虚表槽 0。清零场�
 wagan.wa	0x410273	function	LoadEexReaderBuffer	装入 EEX 文件缓冲区，处理头部版本和附加字段，再初始化场景读取状态。	wagang-godot/docs/eex.md
 wagan.wa	0x4102dc	comment		主版本 >1 已先退出。此处只在主版本等于 1 时检查次版本 ≤2。通过版本检查后，次版本为 0 选固定 0x10 字节头，其余进入 TLV 处理。	wagang-godot/docs/eex.md
 wagan.wa	0x4103d6	comment		类型 1 的值在已有 DDE 会话时传给 DdeClientTransaction（0x47C74E 跳入导入表），长度包含结尾 NUL。无论是否存在会话，均置读取器 +0x34 为 1。全部 117 份本地文件均未含该类型。	wagang-godot/docs/eex.md
-wagan.wa	0x4105a8	function	RunScenarioBlock	执行剧本块。处理函数返回 2 时将先前预读的指令号和当前深度写入 +0x10、+0x14，读指针已越过指令。重入时逐层重建至保存深度，局部 IF 结果重置为真，延后切场、结束文件标志重置为零。	wagang-godot/docs/eex.md
+wagan.wa	0x4105a8	function	RunScenarioBlock	执行剧本块。处理函数返回 2 时，将执行前读取的本条指令号和当前深度写入 +0x10、+0x14。读指针已移到后续指令。重入时逐层重建至保存深度，局部 IF 结果重置为真，延后切场、结束文件标志重置为零。	analysis/ghidra/RemakeFeasibility.md#剧本文字与存档续跑位置
 wagan.wa	0x410746	comment		状态 8（剧本中止）立即返回块结果 5；嵌套 IF 子块的结果 5 经 0x4106DB→0x4106EC 分派至 0x41071D，继续向外返回 5。未经过 0x41076D 的 END 切场分支。R_17.wagan 0x1ECB 位于多层 IF，继承已设置的旗标 180 并留在同一场景，下一次由选节器重选。	wagang-godot/docs/eex.md
 wagan.wa	0x41076d	comment		块遇 END 先看本层切场请求和顶层单节隐式推进，再看结束文件。S_09 两条胜利、S_54–S_57 支援胜利和 S_56 提前撤回共七处同时请求，均先到第三场。支援关到第三场最终 END 才把序号 107 递增为 108。	analysis/ghidra/ScenarioAudit.md#同时请求推进场景和切换文件
 wagan.wa	0x4107c0	comment		0x0D 后遇 END，场景号加一仍小于总数时返回 3，剧本保持活跃。用 S_24 的 0x77F3、S_35 的 0x47CD、S_44 的 0x5317 隔离执行均进场景 1，原版战斗结果保持 0；.NET 战前段误作过关。	docs/reward-events.md#胜负条件与跨关旗标
@@ -86,3 +90,13 @@ wagan.wa	0x4d07d9	comment		按字段索引跳入 0x4D0A97 的 42 项表。每项
 wagan.wa	0x4d0858	label	ScriptTransferDecodeBaseHealth	字段 7 取人物记录 +0x1C 的基础血量双字。S_15 核辐射只改这个字段，随后由刷新段另写战场血量。S_17 以这里的值算撤退门槛，S_52 用它恢复李建成。	analysis/ghidra/EEX.md#剧本写回血量与策略值
 wagan.wa	0x4d09d6	label	ScriptTransferDecodeBattleHealth	字段 33 取战场单位 +0x10 的完整双字。S_17 用它比较当前血量，S_52:0x128BB 用它把 EV[0] 回写为李建成的当前血量。反向写回后指令包装另检查是否需要退场。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛
 wagan.wa	0x4d09ea	label	ScriptTransferDecodeBattleMagic	字段 34 取战场单位 +0x14 的一个字节。读出时零扩展，写回只覆盖低字节。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛
+wagan.wa	0x40e180	function	WriteObjectFirstWord	将参数低 16 位写到 ECX 对象首字。0x4181DD 写游戏状态以进入并退出一次点击轮询，房间演员初始化和移动也用此入口写演员槽首字。	analysis/ghidra/RemakeFeasibility.md#房间的点击状态与挂起后的分支
+wagan.wa	0x40fd4a	function	ReadScenarioStringAndAdvancePointer	返回 ECX 读取器 +0x0C 当前指针，并将该指针推进到 NUL 之后。未更新 +8 的场景内偏移。0x41847D 在标签 5 匹配时调用。R_01 初始条件头的标题造成 15 字节差值。	analysis/ghidra/RemakeFeasibility.md#剧本文字与存档续跑位置
+wagan.wa	0x410458	comment		重建实时读取指针 +0x0C，求和项为文件缓冲、场景正文文件偏移和读取器 +8。E 档恢复时最后一项来自有符号 16 位存储，字符串正文未计入该字段。	analysis/ghidra/RemakeFeasibility.md#剧本文字与存档续跑位置
+wagan.wa	0x41060b	comment		保存虚表 +0x10 刚读出的本条指令号。PeekNextScenarioOpcode 不推进指针，紧接着虚表 +8 才消费本条。R_01 开场挂起号为 0x27，同时实时指针指向下一条 0x30。	analysis/ghidra/RemakeFeasibility.md#剧本文字与存档续跑位置
+wagan.wa	0x4184ac	comment		0x4183F7 的共用栈帧收尾，MOV ESP,EBP、POP EBP、RET 4。原始跳转进入此处，无独立参数读取语义。	analysis/ghidra/RemakeFeasibility.md#剧本文字与存档续跑位置
+wagan.wa	0x418c50	function	WriteObjectByteAtOffset02	将参数低字节写到 ECX 对象 +2。直接调用点是 0x35 的 0x413644，发行剧本没有 0x35。	analysis/ghidra/RemakeFeasibility.md#房间的点击状态与挂起后的分支
+wagan.wa	0x418d40	function	WriteObjectByteAtOffset11	将参数低字节写到 ECX 对象 +0x11。0x20 传游戏状态更新演出外观位，0x56 传战场对象更新气候字节，后者没有发行脚本实例。	analysis/ghidra/RemakeFeasibility.md#房间的点击状态与挂起后的分支
+wagan.wa	0x418d80	function	ReadPersonPartyMembershipByte	读取人物记录 +0x2A 的成员字节。0x41A190 用零值识别我军在队，离队返仓及换装图鉴使用该检查。另见无发行实例的 0x3C 和未确认可达的原版换槽。	analysis/ghidra/RemakeFeasibility.md#房间的点击状态与挂起后的分支
+wagan.wa	0x42a910	function	ReadObjectFirstWord	读 ECX 对象首字并零扩展。点击分派和 0x2D 用全局游戏状态，人物摆放等调用可传房间演员或人物记录。	analysis/ghidra/RemakeFeasibility.md#房间的点击状态与挂起后的分支
+wagan.wa	0x42b510	function	NoOpObjectCleanup	只有函数栈帧与本地 ECX 暂存，立即返回。选节末尾两处均把候选位置的局部对象传入，函数不会修正指针或偏移，也不会更改条件副作用。	analysis/ghidra/RemakeFeasibility.md#剧本文字与存档续跑位置

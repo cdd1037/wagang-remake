@@ -13,7 +13,10 @@ wagan.wa	0x407dec	function	EquipPersonFromScriptCode	按目标槽把剧本装备
 wagan.wa	0x407fa6	comment		成功写装备后检查角色是否属于我军及物品 +0x18 标记，两项均满足才调用 0x41A1B0，把图鉴的物品编号加 3 对应字节写为 1。	analysis/review/round3/equipment/findings.md
 wagan.wa	0x407fd9	comment		装备成功后的宝物登记调用。R_00.wagan:0x2216 给已在队的管毅装编号 23 的轩辕神枪，经此登记图鉴字节 26。随后剧本 0x2230 单独置灵物旗标 1322。	docs/presentation-and-campaign.md#序章抉择和授枪
 wagan.wa	0x407fe7	function	EquipDefaultItemForSlot	按兵种和等级为指定槽配默认装备。模式 0 普通入队时武器、防具各调一次，传入的等级调整参数为 1。	analysis/review/issue-3/armor/findings.md
+wagan.wa	0x4081d2	comment		默认武具等级为三级时将经验写为 FF，低于三级写 0。S_48 的人物 414 在等级 48 时取得三级描金戟、鱼鳞甲。	analysis/ghidra/RemakeFeasibility.md#部署配装与三级武具的锻造经验
+wagan.wa	0x409500	function	ReadPersonRecordId	读人物记录首字并取低 12 位作为人物编号。装备升级提示和武将情报用此编号查找人物。	analysis/ghidra/RemakeFeasibility.md#部署配装与三级武具的锻造经验
 wagan.wa	0x409520	function	ReadItemSpecialEffectId	取物品记录 +0x14 的字节并以 AL 返回。装备效果判断读取此字段，0xFF 表示没有对应的特殊效果。	wagang-godot/docs/rules.md
+wagan.wa	0x4095e0	function	GetEquipmentSlotLevel	取人物记录 +0x2F+3×槽的等级字节。槽号取参数低字节，返回的 AL 用于武具加成、经验升级和装备页显示。	analysis/ghidra/RemakeFeasibility.md#部署配装与三级武具的锻造经验
 wagan.wa	0x409600	function	ReadItemCollectionFlag	将物品 +0x18 的标志字节零扩展返回。0x3D 取得物品后检查它，非零就向图鉴文件的物品编号加 3 处写 1。	wagang-godot/docs/eex.md
 wagan.wa	0x409620	function	SetEquipmentSlotLevel	人物装备每槽 3 字节，按 ECX+0x2F+3×(slot & 0xFF) 写入等级。一处直调 0x408395 在每次进一级后写入，然后 0x4083A7 调 0x4083EF 单次提示。	wagang-godot/game/src/battle/battle_actions.gd
 wagan.wa	0x409650	function	SetEquipmentSlotExperience	将经验写入人物 +0x30+3×(slot & 0xFF)。0x4083D2 达上限时写 0xFF，0x4083E4 否则写扣除升级门槛后的余量。实际升级门槛按初始装备等级固定在本次调用的栈变量中，普通 100、宝物 150、初始 9 级宝物 250，吻合 bb4237d battle_actions.gd:1017–1044。	wagang-godot/game/src/battle/battle_actions.gd
@@ -87,7 +90,7 @@ wagan.wa	0x4d5000	function	DispatchPartyChangeMode	0x3B 的模式分派。模式
 wagan.wa	0x4d7e77	comment		物理伤害计算命中固定伤害特效 85 时，由 0x407AF2 取得低字节伤害，绕过普通伤害公式并跳到 0x43BF75 的目标当前血量封顶。本地墨阳剑原值 12，正常等级 1 至 10 对应 60 至 168。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d9303	comment		宝物乘算补丁。0x1A 直接回乘等级加一的共用尾；0x55 先给等级寄存器加 3 再回共用尾；其余编号回原值返回。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4da200	comment		详情窗口内嵌补丁。物品低字节为 0x4C 且当前系列为 8、9、18、24 时，将限制值改为当前系列，再跳回 0x40CB16。	wagang-godot/docs/rules.md
-wagan.wa	0x4da23b	comment		装备资格内嵌补丁。0x4C 孙子兵法允许系列 8、9、18、24 直接跳到成功分支，其余情况比较物品原始限制与人物系列。	wagang-godot/docs/rules.md
+wagan.wa	0x4da23b	function	AllowSunTzuAccessoryForAdditionalFamilies	装备资格内嵌补丁。孙子兵法（物品 76）允许系列 8、9、18、24 直接成功，其余情况仍比较原始限制与人物系列。	analysis/ghidra/RemakeFeasibility.md#剧本配装的覆盖与显现
 wagan.wa	0x4dca83	comment		0x4224A8 策略伤害结算共栈块。到达前要求实际血量伤害 >0、对象存活、效果 62 笼屉及玩家色 0；此处从目标单位读取伤后血量，加 100 后与该人物血量上限作无符号比较。等于上限也进入库存检查及扣一个馒头 0x57 的路径，低于 100 点缺口就跳过。非玩家色已经在 0x422D27 选择免费使用，不走此门槛；data.wa 笼屉 ID 81 类型为 62。Godot _strategy_bun／eat_bun 同样区分。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x40beb8	function	GetItemDisplayName	编号小于 104 时返回物品记录开头的名称指针，否则返回零。收物提示和堆叠达到上限的提示均调用。	game/wagan.wa#0x40beb8
 wagan.wa	0x40dfb0	function	WritePersonPartyMembershipByte	写人物记录 +0x2A，零表示在队，FF 表示离队。普通入队、离队以及部分战场部署路径会写该字节。	game/wagan.wa#0x40dfb0
@@ -96,3 +99,7 @@ wagan.wa	0x40e1d0	function	ReadPartyGold	从全局游戏状态 +0x0C 读取现�
 wagan.wa	0x414667	comment		0x3D 入库后检查堆叠上限。R_44 返赠补气酒的隔离执行中，253→254 只显示收物，254→255 与 255→255 都追加已达上限提示，三次均返回成功。	docs/reward-events.md#消耗品达到上限时的赠礼
 wagan.wa	0x48cc50	label	ConsumableStackAtCapMessage	GBK 提示「注意！%s的数量已达到上限！」。0x41467C 在剧本给物的入库后检查中引用此文本。	docs/reward-events.md#消耗品达到上限时的赠礼
 wagan.wa	0x55ee80	label	JoinModeOneLevelCatchupEnabled	扩展 EV[4000]，发行映像初值 0。非零时入队模式 1 才会用已有队员均级补等级；为零时保持等级和装备，仅改入队字节。发行剧本未找到直接赋值。	game/wagan.wa#0x433450
+wagan.wa	0x4079b4	function	CompareAccessoryFamilyAfterExceptions	装备资格的共用栈尾。附加例外未放行时，比较物品限制系列与人物当前兵种系列，相等返回 1。	analysis/ghidra/RemakeFeasibility.md#剧本配装的覆盖与显现
+wagan.wa	0x4079ef	function	ReadClassEquipPermissionAfterExceptions	装备资格的共用栈尾。ECX 是兵种号，栈上是物品类别。按兵种乘 27 取记录，调用 0x4095C0 返回许可字节。	analysis/ghidra/RemakeFeasibility.md#剧本配装的覆盖与显现
+wagan.wa	0x407fa1	comment		剧本直接配装覆盖人物三字节装备槽。本路径没有旧件返仓调用。下一段按在队与物品标记核对图鉴登记。	analysis/ghidra/RemakeFeasibility.md#剧本配装的覆盖与显现
+wagan.wa	0x412fd5	comment		0x48 仅写匹配的部署记录，接下来依次写三槽装备码和两项等级。建场前由 0x44CC85 消费，显现及退场回归均不读这些装备字段。	analysis/ghidra/RemakeFeasibility.md#剧本配装的覆盖与显现

@@ -45,8 +45,13 @@ wagan.wa	0x4d4fd1	comment		云袖、仙乐、神将、雄师的目标演出入�
 wagan.wa	0x421f04	function	RedrawXbenStrategyTargets	0x401E5C 在 Xben 特定记录标志下调用。遍历策略上下文 +0x0D 的目标槽，读 ~kvr.db 兵模帧；单位同时已移且已行动时压暗索引图，再按目标坐标交给 0x45137C 绘制。	game/wagan.wa
 wagan.wa	0x45137c	function	CompositeBattleUnitSprite	战场兵模共用合成。按部队动作、朝向和绘制标志组合索引色兵模与遮罩，再交 0x451913 裁剪绘制。副目标反应、移动、用道具、施策和返场都会调用。	game/wagan.wa
 wagan.wa	0x452898	function	MarkBattleHighlightPatternCells	以地图视区对象 +0x1B86 为中心，按模式选格形状，逐格通过 0x453840 写标记；越界格由该助手跳过。由目标预览等路径经 0x4539DC 调用，负责绘制准备。	game/wagan.wa
+wagan.wa	0x4d7a40	function	MarkOuterManhattanRangeRings	高亮表 0x453800 的模式 7、8、9 分别传入 2、3、1。按四个对称方向标出中心曼哈顿距离 3 至 n+2 的格，再由 0x453840 裁剪地图边界。	analysis/ghidra/Coverage.md#未注释入口的静态对照
 wagan.wa	0x4539dc	function	PrepareBattleHighlightOverlay	记录高亮显示模式和中心格，清零 0x4AF4A8 所指的 0x640 字节格掩码。模式 FF 只清除，否则调用 0x452898 按形状参数标记格子。	game/wagan.wa
 wagan.wa	0x43419f	function	PlayEmbeddedTerrainTutorial	硬编码人物 0x9D 的地形讲解，包括转向、提示、镜头格和 0x45576D 地形弹窗。当前工程没有函数入口引用，本地 PE 未找到相对调用或地址常量；发行版可达性未确认。	analysis/ghidra/Coverage.md
+wagan.wa	0x4337f4	comment		硬编码人物 0x9D 的演示流程，经 0x459487 移动人物，绘制移动费用和射程。当前工程无入口引用。	analysis/ghidra/RemakeFeasibility.md#未覆盖函数的状态筛查
+wagan.wa	0x433bc8	comment		另一段人物 0x9D 的固定战场演示，包含剧本式移动、射程标记、动作和对话。当前工程无入口引用。	analysis/ghidra/RemakeFeasibility.md#未覆盖函数的状态筛查
+wagan.wa	0x4347ff	comment		固定人物 0x9D 的选择演出。按内部阶段分支调用管毅升级、补满当前血量策略值或加金。当前工程无入口引用。	analysis/ghidra/RemakeFeasibility.md#未覆盖函数的状态筛查
+wagan.wa	0x434d33	comment		固定人物 0x9D 的选择演出。一支遍历 104 项物品并将符合图鉴标记的武具交入库，另一支加 30,000 金。当前工程无入口引用。	analysis/ghidra/RemakeFeasibility.md#未覆盖函数的状态筛查
 wagan.wa	0x4141b6	comment		格子中心通过可见区检查后分派 0x6B。编号 109 交 0x421879 播放已经预装的 MCALL，其他不小于 100 的编号经 0x4217FF 取余后只预装。S_41、S_44 血手飞钹的受测分支只发 104；S_45 妖风1 的 105、109 分别请求预装与播放。	docs/presentation-and-campaign.md#玄女神刀与血手飞钹
 wagan.wa	0x4335eb	comment		剧本提示正文以竖线开头时调用 0x4D64EA 压暗，跳过竖线传技名至 0x4D6366，之后 0x4D6576 恢复亮度。发行 S_41 的玄女神刀和血手飞钹各自经实测进入这一序列。	docs/presentation-and-campaign.md#玄女神刀与血手飞钹
 wagan.wa	0x401000	function	BindMemoryAnimationData	将内存中的动画 20 字节头复制到对象，并依序为记录、像素图、透明度图和调色板建立指针表。+0x294 是已绑定的字节数，非零时拒绝再次绑定。头第 3 字节是调色板块数，每块 0x300 字节。本地 58 个 Xben 条目该字节均为零。	wagang-godot/docs/gfx.md#71-koeianim-animation-format-mcall00-08wa-raw-files-xbenwa-ls12-entries
@@ -165,6 +170,8 @@ wagan.wa	0x427ff2	function	RenderStoryActorScene	先重建可画人员表并排�
 wagan.wa	0x428857	function	LoadStoryWalkGrid	从 Buha 读取当前剧情场景的行走格数据，并用图号更新头部标识。	wagang-godot/docs/gfx.md
 wagan.wa	0x4297ca	function	InitializeStoryViewport	清理剧情区的重绘与取图状态，0x429828 起将初始镜头 X/Y 设为 60/25（8 像素为一单位），以 Y*200+X 个字偏移初始化场景视图的图块指针。	wagang-godot/docs/gfx.md
 wagan.wa	0x429d71	function	PickStoryActorUnderPointer	逆向遍历上一轮绘制名单，跳过 ID 高四位为 3 的记录及保存左上角为 (0xFFFF,0xFFFF) 的记录。按含端点的 left..left+48、top..top+64 矩形命中，不查像素透明度；命中后解析角色并结束。重制 actor_at 内缩 4 像素，按屏幕 Y 取命中者。	wagang-godot/docs/gfx.md
+wagan.wa	0x42ac90	function	ReadStoryActorFullIdentifier	读演员槽 +0x3A 的完整标识字。鼠标命中后先按完整标识找活动槽，派发剧情点击时才取低 12 位作人物编号。	analysis/ghidra/RemakeFeasibility.md#房间事件随机种子与辰屑交易
+wagan.wa	0x426923	function	FormatPickedStoryActorName	标识高四位为 1 时按低 12 位找人物并格式化姓名，其他类别走默认文字。返回值用于鼠标悬停反馈。	analysis/ghidra/RemakeFeasibility.md#房间事件随机种子与辰屑交易
 wagan.wa	0x42a2c4	function	BlitStoryActorFrame	将窗口左下锚点 Y 减 64，保存前次与当前左上角，取帧后交 0x47E09B 绘 48×64，并调用 0x42789D 登记矩形。X 的 16 位最高位置位时，向绘制函数传入 u16(X)−65535，保存的原坐标不做此调整。	wagang-godot/docs/gfx.md
 wagan.wa	0x42ae60	function	SetStoryActorDrawOrigin	将本次贴图左上角的两个 16 位窗口坐标写到角色 +0x1E/+0x20；0x429D71 的点选矩形读回这组数。	wagang-godot/docs/gfx.md
 wagan.wa	0x42ae90	function	GetStoryActorDrawOrigin	把角色记录 +0x1E/+0x20 的 16 位贴图左上角写入两个输出地址。鼠标遍历用这些坐标进行矩形命中判定。	wagang-godot/docs/gfx.md
@@ -201,6 +208,7 @@ wagan.wa	0x449ef0	function	LoadWeatherPanelFrames	按天气编号从 Xthree 读�
 wagan.wa	0x44a11c	comment		为天气效果编号加 0x34，随后在 0x44A12A 从 Xben 加载该项。	wagang-godot/docs/gfx.md
 wagan.wa	0x44a2fc	function	DrawWeatherPanelFrame	面板启用时在表面 4 绘制天气背景，源偏移为 0x1C8E0 + 帧号×0x2A30（216×50）。写回 (帧号+1)&3，四帧循环。	wagang-godot/docs/gfx.md
 wagan.wa	0x44c1cb	function	LoadBattleTerrainGrid	取战场对象首字节为 Yun.wa 条目号，头两字节分别除以 3 得到宽高。参数为 0 才写入 0x4B422C 并从头后两字节复制宽×高个地形编号；非零也返回宽高，供预览使用。	wagang-godot/docs/gfx.md
+wagan.wa	0x44c2b9	function	GetBattleMapBufferAtOffset	以 EAX 为偏移调用 0x47FA40，从地图缓冲对象 0x4AEB38 取地址。0x44C26D 传 0x640，随后把发行地图解出的逻辑地形复制到该地址。	analysis/ghidra/RemakeFeasibility.md#火焰补丁的逻辑地形与记录
 wagan.wa	0x44c262	comment		仅参数为 0 时在这里按 16 位一次写入宽、高，低字节位于 0x4B422C，高字节位于 0x4B422D。	wagang-godot/docs/gfx.md
 wagan.wa	0x44c2cd	comment		从 0x4561DE 跳入，共享调用者栈帧。保存补丁号低字节，再从剧本可写字段 0x44C2DE 取地形字节入 BL，跳回 0x4561E3。	wagang-godot/docs/rules.md
 wagan.wa	0x44c2de	label	ScriptTerrainForOverlayPatch	脚本通过 PT 写入，0x44C2D3 取低字节；补丁 1、2 用它替换第三个地形参数。S_00.wagan:0x3C25 写 EV[8] 后标记 (6,16)；S_13.wagan:0xD541 写 (16,12) 读得的原地形，0xD55B 应用天眼开标记。	docs/reward-events.md#能力奖励与秘藏
@@ -211,6 +219,7 @@ wagan.wa	0x451cea	function	BuildBattleMapDitherMask	将色号存入地图视图 
 wagan.wa	0x456140	function	ApplyBattleTerrainPatch	按顺序查找原地形为 0xFF 的空槽或坐标已匹配的槽，以先遇到者为准。250 项都不匹配即退出。记录并修改逻辑地形与地图画面，具体地形按补丁编号选择。	wagang-godot/docs/gfx.md
 wagan.wa	0x45618e	comment		至多扫描 250 项。先遇到旧地形为 0xFF 即选该项，否则检查 X、Y 是否匹配；满表又无同坐标时，在写地形或发出演出前返回。重制追加到动态数组。	wagang-godot/docs/rules.md
 wagan.wa	0x4561e3	comment		从 0x44C2CD 回到 0x456140 的原栈帧。补丁 0 强制地形 0x1A（火），1、2 使用 BL，其余保留传入地形。S_13.wagan 据此保留被天眼开标记格的原地形。	docs/reward-events.md#能力奖励与秘藏
+wagan.wa	0x456201	comment		普通点火 0x21 和通用补丁 0x58 的共用分支。补丁号为 0 强制覆盖输入地形，随后把 0x1A 同时写入补丁的新地形字节与地图逻辑层。S_54 的 0x12510 将 (7,3) 从云梯改为不可通行的火格。	analysis/ghidra/RemakeFeasibility.md#火焰补丁的逻辑地形与记录
 wagan.wa	0x4564cc	comment		向地图缓冲的 0x1F40+y×宽+x 叠加层写入补丁号。S_13.wagan 的显秘使用补丁 2，逻辑地形低字节已按脚本缓冲写回，叠加标记只影响显示。	docs/reward-events.md#能力奖励与秘藏
 wagan.wa	0x456270	comment		末参数低字节为 1 就跳过补丁编号写入，保留槽内先前值。地形与新旧地形记录仍更新；补丁小于 4 仍绘制标记，较大补丁在 0x45666B 跳过格图复制。	wagang-godot/docs/rules.md
 wagan.wa	0x4567c1	function	RevertFirstMatchingTerrainPatch	按槽号扫描 250 项，匹配 X、Y 和补丁号；从首个匹配槽恢复记录的旧地形，清除相应标记或刷新局部地图，然后将五个字段全部填回 0xFF。	wagang-godot/docs/rules.md

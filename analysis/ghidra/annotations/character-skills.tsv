@@ -56,10 +56,10 @@ wagan.wa	0x4d7b90	function	GetPreemptiveTechniqueBannerCode	抢攻技名选择�
 wagan.wa	0x4d8150	comment		怒目标志为 1 时，将每个目标的 MP 损伤设为其当前全部 MP；保留原先的血量损伤。 0x4D8150 比较标志，取目标当前 MP 后写入对应的 +0x254 四字节数组；血量的 +0x84 数组未在这段重算。	wagang-godot/docs/rules.md
 wagan.wa	0x4d83fe	function	RunTripleHammerStrikes	盖马三锤先按西北、西北、北、西、东、西南、南、东南收集对侧槽组的邻格占位。西北敌军可入表两次，东北从未检查。用同一候选数抽三次，每次调用 0x4D2F1E 单独结算，前一击击破后也保留该候选。	analysis/ghidra/BattleAudit.md#盖马三锤的邻格取敌
 wagan.wa	0x4d8632	function	ApplyTripleHammerAilments	上游释义：盖马三锤后段按阵营颜色筛选距离在四格以内的敌方单位，目标没有效果 57 时施加怯力与穷计。 本地已核到的范围：可直接定位到0x4D8664 的 JMP 0x4d866d，随后是0x4D869C 的 CALL 0x4d8879。	wagang-godot/docs/rules.md
-wagan.wa	0x4d8caf	function	ApplyNightmareToStrikeTargets	梦魇按目标顺序施加迷失，遇到等级高于攻击者的目标便结束本轮遍历。 武器效果号须为 0x43。0x4D8D12 在遇到更高等级时直接跳到函数结尾；其余目标调用 0x4066C0 设置 0x40。	wagang-godot/docs/rules.md
+wagan.wa	0x4d8caf	function	ApplyNightmareToStrikeTargets	入口检查攻击上下文 +4 的人物号为 0x43（李世民），该字段由 0x40623A 写入。按目标顺序施加异常位 0x40，遇等级高于攻击者的目标立即结束本轮遍历。	analysis/ghidra/RemakeFeasibility.md#检索未执行部队的名单与读档
 wagan.wa	0x4d90bf	function	ProcessSkillsAlongMovePath	对刚执行命令的单位检查已走路径。满足最短步数时沿路径反向处理波若、锻造等相应效果。 还要求处理者等于 [0x4CF310]、路径长至少 2；人物号 15 与 16 分别检查不同技能开关。	wagang-godot/docs/rules.md
 wagan.wa	0x4d94c9	function	ApplyForgingAlongPath	锻造对路径中的目标选取武器或防具并推进装备经验或等级，配合动作和音效显示。 调用 0x47FB32 前压入 50，由 0x4D9553 等分支更新装备，随后通过 0x45778F 与声音例程安排反馈。	wagang-godot/docs/rules.md
-wagan.wa	0x4d9a91	comment		装备资格入口的 MOD 分支，检查人物身份并对樊虎限制辅助装备。 人物号与 0xFFF 相与后比较 0x0B；若为樊虎且装备类别是 2，直接返回零。	wagang-godot/docs/rules.md
+wagan.wa	0x4d9a91	function	RejectFanHuAccessoryAtEquipCheck	沿装备资格共用栈帧将人物号与 FFF 相与。人物 11 樊虎遇类别 2 辅助装备返回零，其余继续常规检查。	analysis/ghidra/RemakeFeasibility.md#剧本配装的覆盖与显现
 wagan.wa	0x4da0a7	comment		贯石只针对人物 24。调用方在 0x405B8E 排除本目标伤害 ≤0 的情况，再于 0x405BA7 读取结算后的血量，血量为零即跳过此钩子。仅当 [0x55E25C] ≥3 时，0x4DA0ED 将 max(MP低字节−伤害,0) 写回 MP 低字节。	wagang-godot/docs/rules.md
 wagan.wa	0x4db4c5	comment		0x407146 跳入的攻击连理分支。持有者须匹配 EV[3970]，且本人和人物 0 的首个单位槽都在地图（状态 2）。在战场中有符号距离字节小于 5 时按 (100+5×(5−距离))/100 缩放封顶后的攻击。持有者与同伴都在地图时，距离未通过也直接回 0x407153。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4db541	function	GetPackedCellManhattanDistance	取两个参数的低字为打包坐标，分别按有符号字节比较 X 和 Y，按差值方向作字节减法，并将两差值用 8 位加法相加。返回零扩展的低字节；0x4DB56C 为 RET 8。	wagang-godot/docs/mod_patches.md
@@ -69,6 +69,13 @@ wagan.wa	0x4db71b	comment		0x4071A3 跳入，基础精神字在人物记录 +0x1
 wagan.wa	0x4db7aa	comment		0x4071D7 跳入，基础反应字在人物记录 +0x17。地图字节为 0xFF 时处理罗成（人物 19、武器 0x1A、EV[3189] 低字节非零）或管毅的宿痕。罗成缩放全部基础值，管毅扣除 EV[3419] 后缩放。装备百分比加成已经用原始属性字算好。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4db839	comment		0x407208 跳入，基础士气字在人物记录 +0x19。地图字节为 0xFF 时处理王伯当（人物 13、防具 0x2E、EV[3182] 低字节非零）或管毅的宿痕。王伯当按防具等级缩放全部基础值，管毅按武器等级缩放扣除 EV[3420] 后的部分。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4db8e2	comment		管毅的城镇攻击分支。地图号低字节为 0xFF 才从 0x4DB5FD 到达。原值低于 EV[3416] 时，SUB 保留 32 位负差，0x4DB675 无符号整除会得到大数，继而封顶为 9999；防御、精神、反应和士气有对应路径。隔离执行确认人物五维记录可保持原值。	analysis/ghidra/ScarResearch.md
+wagan.wa	0x4db62e	comment		秦琼城镇攻击的算术续段。乘以 100 加等级系数的和，取低双字无符号整除 100，加回 EV[3401]，再交 0x40714B 合并装备加成并封顶。	analysis/ghidra/RemakeFeasibility.md#城镇宿痕读取
+wagan.wa	0x4db8be	comment		秦琼装备 0x18、EV[3181] 低字节非零且地图号为 FF 时到此。EAX 扣 EV[3401]，EDX 的武器等级乘 EV[3201]，跳往 0x4DB62E。	analysis/ghidra/RemakeFeasibility.md#城镇宿痕读取
+wagan.wa	0x4db8d0	comment		程咬金城镇防御续段。EAX 扣 EV[3422]，EDX 的武器等级乘 EV[3205]，跳往 0x4DB6BD 缩放并加回 EV[3422]。	analysis/ghidra/RemakeFeasibility.md#城镇宿痕读取
+wagan.wa	0x4db8f4	comment		管毅城镇防御续段。EAX 扣 EV[3417]，EDX 的枪等级乘 EV[3204]，跳往 0x4DB6F4 缩放并加回 EV[3417]。	analysis/ghidra/RemakeFeasibility.md#城镇宿痕读取
+wagan.wa	0x4db906	comment		管毅城镇精神续段。以 EV[3418] 为旧增量，枪等级乘 EV[3204] 得系数增量，随后经 0x4DB783 缩放。	analysis/ghidra/RemakeFeasibility.md#城镇宿痕读取
+wagan.wa	0x4db918	comment		管毅城镇反应续段。以 EV[3419] 为旧增量，枪等级乘 EV[3204] 得系数增量，随后经 0x4DB812 缩放。装备百分比加成在缩放前按原属性求值。	analysis/ghidra/RemakeFeasibility.md#城镇宿痕读取
+wagan.wa	0x4db92a	comment		管毅城镇士气续段。以 EV[3420] 为旧增量，枪等级乘 EV[3204] 得系数增量，随后经 0x4DB8A1 缩放。装备百分比加成在缩放前按原属性求值。	analysis/ghidra/RemakeFeasibility.md#城镇宿痕读取
 wagan.wa	0x4db9bd	comment		0x40720D 跳入的士气连理分支。持有者须匹配 EV[3970]，本人和固定人物 29 的首个单位槽都须为状态 2。在战场中有符号距离字节小于 5 时按每接近一格增加 5% 缩放封顶后的士气。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4dbad6	comment		0x407177 跳入的防御连理分支。持有者须匹配 EV[3971]，本人和固定人物 0 的首个单位槽都须为状态 2。沿用防御栈帧和防御基础字 +0x13，借 0x4071E1 或 0x4071E6 的通用收尾返回。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4dbbef	comment		0x4071DC 跳入的反应连理分支。持有者须匹配 EV[3971]，本人和固定人物 12 的首个单位槽都须为状态 2。缩放在装备加成与 9999 封顶之后。	wagang-godot/docs/mod_patches.md
@@ -76,7 +83,7 @@ wagan.wa	0x4dbcf6	comment		0x40714B 跳入，先结算装备加成和 9999 封�
 wagan.wa	0x4dbf8a	comment		0x420938 保存本入口的指针。入口依旧对类别局部字节与 0x15 比较；暗杀的类别 0x11 直接跳回 0x4208EC，标记检查不影响正常暗杀施放。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4dc7f1	label	BingdiGuaranteedCriticalCount	移动范围钩子 0x4DC87D 清零；0x4DC82A 为并蒂符合必暴条件而自增。仅发现上述写入及自增，计数不参与判定。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4dc895	comment		相马按动态技能槽 7 和双方我军成员身份检查。被计算者佩戴相应坐骑类辅助时，机动字节加 1。 最后跳往 0x4DC88C 时执行 ADD AL,1；此前要检查成员字段和辅助槽编号（0x3D、0x3E、0x3F、0x2F、0x3B、0x3C）。	wagang-godot/docs/rules.md
-wagan.wa	0x4dc8fc	comment		百宝槽持有者有额外的武器、防具装备资格。 从人物编号低字减 0x1000 后比较 [0x55EE2C]，命中可直接返回 1。	wagang-godot/docs/rules.md
+wagan.wa	0x4dc8fc	function	AllowBaibaoWeaponAndArmorOverride	取人物编号低字减 1000（十六进制）后比较 EV[3979]。命中直接返回 1，其余经 0x4079EF 读取兵种的普通武器、防具许可。	analysis/ghidra/RemakeFeasibility.md#剧本配装的覆盖与显现
 wagan.wa	0x4dc9c9	label	PendingXuanyuanParalysisAttacker	0x4DC9BE 保存攻击者战场单位指针。后续暴击率钩子 0x4D1E34 直接使用该指针，在标志为 1 时置单位 +0x1E 麻痹位。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4dc9e0	comment		上游释义：伤害结果送入舍命和智将修正。舍命看攻方当前血量是否低于血量上限的 60%，智将依精神追加伤害。 本地已核到的范围：可直接定位到0x4DC9E0 的 MOV dword ptr [0x4dca50], eax，随后是0x4DC9F5 的 CALL 0x4dc761。	wagang-godot/docs/rules.md
 wagan.wa	0x4dca4f	label	PendingXuanyuanParalysisFlag	物理与策略共用命中检查的 0x4DCA5A 清零；0x4DCA66 在符合轩辕神枪条件时置 1。暴击率钩子据此对缓存的攻击者施加麻痹，不清标志。	wagang-godot/docs/mod_patches.md
@@ -109,3 +116,7 @@ wagan.wa	0x55ac54	label	TwinThunderTechniqueState	双雷引状态。攻击与反
 wagan.wa	0x55ac60	label	DuanzaoSkillHolder	双字初值 0x4000，R_25 文件 0x933F5 经 PT 写入齐国远编号 16。0x4D3C1A 和 0x4D801E 比较技能持有者，0x4D944A 读低字节启用路径效果。Godot 用同一地址作为锻造标志。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x55e228	label	ShanXiongxinRearmThreshold	EV[3210]。暴击率计算写入双方胆魄比乘 15 的向下取整值；S_16.wagan:0xC8F4 比较均匀的 0–99 抽数，决定单雄信满足宿力等条件且击破守方后能否再行动。	docs/battle-rules.md#武将异术
 wagan.wa	0x569fe7	label	AssassinationHitLatch	策略 21「暗杀」命中后在 0x43C07E 异或 1。逐目标结果循环 0x423253 读到 1 时在 0x423279 清零，并保留效果码 0x40；伤害仍为零。原版 PE 可执行段内该地址的直接操作数只出现在这三条指令。	docs/battle-rules.md#策略
+wagan.wa	0x40623a	comment		0x45F670 返回攻方槽的完整人物号，在此写入物理攻击上下文 +4。梦魇入口以该字段比较李世民人物号 67。	analysis/ghidra/RemakeFeasibility.md#检索未执行部队的名单与读档
+wagan.wa	0x4db574	function	StorePairedAttackDistance	取已确认在场的两个槽的打包格坐标调用 0x4DB541，把返回的低字节存到 0x4DB4B5，再以持有者槽指针跳入 0x4DB996。	analysis/ghidra/RemakeFeasibility.md#连理的距离字节与地图尺寸
+wagan.wa	0x4db996	function	CheckPairedAttackHolderSlot	将持有者槽的完整人物号与 EV[3970] 比较。相同转入攻击连理的缩放续段，否则回普通及并蒂攻击路径。	analysis/ghidra/RemakeFeasibility.md#连理的距离字节与地图尺寸
+wagan.wa	0x4db59d	function	ScalePairedAttackAtStoredDistance	基础攻击加装备数值先封顶。在地图字节非 FF 且距离以有符号字节比较小于 5 时，按 (100+5×(5−距离))/100 作整数运算。	analysis/ghidra/RemakeFeasibility.md#连理的距离字节与地图尺寸

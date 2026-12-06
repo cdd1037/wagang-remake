@@ -1,4 +1,7 @@
 program	va	kind	name	comment	source
+wagan.wa	0x429955	comment		房间帧先调用 0x429D71。该函数用时钟重置常规随机种子，随后才到 0x42995F 处理点人输入。场景未退出时还会到 0x429993 轮询常规房间事件。	analysis/ghidra/RemakeFeasibility.md#房间事件随机种子与辰屑交易
+wagan.wa	0x429d7d	comment		以 0x47EB97 返回的 floor(GetTickCount() / 50) 调用 0x47FB05，重置同一常规 RNG。该调用早于鼠标命中和窗口条件，房间选取未命中时也执行。	analysis/ghidra/RemakeFeasibility.md#房间事件随机种子与辰屑交易
+wagan.wa	0x47fb3c	comment		常规概率判定的共栈返回段。以 EAX 的 0 至 99 样本和概率参数作无符号小于比较。房间剧情 0x6E 在 0x55AD00 为零时走此段。	analysis/ghidra/RemakeFeasibility.md#房间事件随机种子与辰屑交易
 wagan.wa	0x45ae31	comment		部队变更指令 0x4D 的矩形分支按 y 后 x 查占用。0x45AE8C 以在场状态 2 过滤，随后按阵营逐人交 0x45AA5C。S_13:0x82C1 对 (6,4) 至 (8,6) 逐个施毒，零血量但仍在场的目标也会进入。	docs/presentation-and-campaign.md#战斗与角色技能演出
 wagan.wa	0x4598fe	comment		0x15 的两名候选均未在场时，仍以第二人物号调用 0x42D5F1 显示头像且不移镜头。0x4139B5 另在第二人物为 FFFF 时跳过该指令。发行 S_05 管毅在血量大于零时退场后仍可获发能力点，原版显示退场管毅的奖励提示。	docs/reward-events.md#能力奖励与秘藏
 wagan.wa	0x406947	function	GetPersonBattleGraphicId	根据人物记录取得战斗图形编号。人物编号取低 12 位，再查询外观覆盖；返回值交给 0x43FC48 选择图集。	analysis/review/round4/first-battle/hero.md
@@ -46,7 +49,7 @@ wagan.wa	0x418d00	function	SetStoryAlignment	从实参取低字节写主状态�
 wagan.wa	0x42c88d	function	GetTownInteractionForInput	以全局游戏状态为 this 调 0x40D261，返回 GS+2 的无符号 16 位值。0x4299BD 和 0x429B81 在人物鼠标事件入口均检查此值。	wagang-godot/docs/eex.md
 wagan.wa	0x431e13	function	PresentLegacyStoryOfficerCard	索引小于 26 才从 0x4B2B30 的名单取人物，读取 Nao 头像并在左侧 208×440 区域制作滑入的武将图文卡片，随后还原背景。静态核查未找到直接相对调用或绝对地址引用，无法将它等同于现行剧情右键情报窗。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x4335d0	function	ShowScriptNoticeOrTechniqueBanner	普通正文转给 0x42F699，传入原样式。首字节为 0x7C 时先压暗战场，去掉前缀后用战场对象绘制招式标题，再恢复。正常版 34 条竖线提示均在 S 剧本，例如 S_41.wagan 0x10B9B「玄女神刀」。Godot 同样按前缀分流。	wagang-godot/docs/eex.md
-wagan.wa	0x434f84	function	PrepareUnusedSpecialBattlePositions	尝试查找人物 0、32、157 的战场单位并写入三个全局。0x434FCE 将 EAX 写为第二个全局，但 0x4D3197 把换算所得指针留在 ECX。静态核查未见直接相对调用或绝对地址引用，该分支未计入现行战斗功能。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x434f84	function	PrepareUnusedSpecialBattlePositions	查找人物 0、32、157 并填战场暂存，读取 Niuniu 结局和图鉴记录。0x4B2C04、0x4B2C0C、0x4B2C10、0x4B2C14 的已见写入均出自本函数。0x434FCE 将 EAX 写为第二个部队指针，但 0x4D3197 把换算所得指针留在 ECX。原版数据库未见本函数或相关演出的入向控制流。	analysis/ghidra/RemakeFeasibility.md#内置战场演出的入口复核
 wagan.wa	0x43640e	function	RollScriptVariable4088	特殊功能 0 以 EV[4088] 为上限取数并写回该变量。R_34「摇骰子（闲）」先把它设为 6，再将结果 0–5 映射为点数 1–6。	analysis/review/round3/random/findings.md
 wagan.wa	0x43646b	label	ScriptSpecialFunctionTable	特殊功能分派表的第 0 项指向 0x43640E。	analysis/review/round3/random/findings.md
 wagan.wa	0x43b4b0	function	CheckStrategyHit	策略命中判定。毒烟等策略先调用它决定异常状态，伤害计算可再次调用它独立判定。	analysis/review/round4/skills/findings.md

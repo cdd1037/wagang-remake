@@ -1,4 +1,5 @@
 program	va	kind	name	comment	source
+wagan.wa	0x41c330	function	ReadObjectByteAtOffset10	从对象 +0x10 取单字节。0x411724 传战场运行态 0x4B3D08，并用返回的阶段与指令 0x40 的实参低字节比较。该入口也由其他对象复用。	src/Core/Rules/Scripting/BattleScript.cs
 wagan.wa	0x4d47fd	comment		云袖、仙乐及两种能力阶段光环将目标效果码置 0xBF，传给主 Xben 首帧回调选择回应图像和数值。回复量为零时跳过数字绘制。	docs/presentation-and-campaign.md#战斗与角色技能演出
 wagan.wa	0x4d48c0	comment		阶段光环向 Xben 传入完整结果上下文。云袖 Xben[10] 及仙乐 Xben[11] 均在首帧提示正的回复量，二者使用相同数字颜色。	docs/presentation-and-campaign.md#战斗与角色技能演出
 wagan.wa	0x4d49d9	comment		魔功准备中毒结果表后进入 0x4224A8，按目标格排序逐人写状态、单格播 Xben[49]、重画并等八拍，处理完当前目标才写下一个。	docs/presentation-and-campaign.md#战斗与角色技能演出
@@ -56,10 +57,11 @@ wagan.wa	0x44e55f	comment		顶层在此处理战斗控制状态 6。右键空格
 wagan.wa	0x44e5df	comment		单位命令非零时先执行 0x44CC03，再测试战斗状态决定是否经 0x44E60A 二次轮询。该比较未校验实际清退人数，第一轮已清退或无人归零也可二次轮询。命令结果为零时跳 0x44E6E4，跳过清退及第二次轮询。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界
 wagan.wa	0x44e6d3	comment		成功命令结束时仅扫描 0..34 的我方候选槽，筛掉已行动标志 2、混乱位 0x08，要求在场状态 2 和控制码 7；没有任何候选才询问结束回合。随后清局部命令结果，0x449DE6(1) 恢复菜单/工具栏体系，跳回下一轮，直至再次满足左键选人条件。	wagang-godot/docs/rules.md
 wagan.wa	0x44e8d1	comment		敌军阶段起始。阶段字段 +0x10 已写 2；轮询后检查战斗状态字节 +1，状态仍为零才清退血量为零单位并结算阶段效果。	wagang-godot/docs/rules.md
+wagan.wa	0x44e8e7	comment		敌军入口清退后直接遍历槽 35 至 114，从 0x44E903 逐槽结算异常恢复。入口清退与恢复之间没有追加常规剧本轮询。	analysis/ghidra/RemakeFeasibility.md#主库可据此处理的边界
 wagan.wa	0x44e903	comment		敌军阶段按槽 35 至 114 逐个调用异常恢复，再处理同一单位的六项能力变化。 0x43C7D6 后调用 0x43C975，然后才循环到下一个槽。	wagang-godot/docs/rules.md
 wagan.wa	0x44e914	comment		敌军阶段开始清除槽 0 至 34 的怀恨攻击计数，随后重置槽 35 至 114 的战备使用标志。 前段调用 0x4D0D0E；后段从 EDX=0x23 遍历至 0x73 之前，对 [0x55AF00+EDX] 写零。	wagang-godot/docs/rules.md
 wagan.wa	0x44e92e	comment		对我方组推进暗杀倒数，随后处理敌军毒伤并逐槽结算回复。 先调用 0x4364B6，再调用 0x44DF61；其后从槽 0x23 开始循环。	wagang-godot/docs/rules.md
-wagan.wa	0x44e98b	comment		友军阶段起始。阶段字段 +0x10 写 1 后立即轮询，随后先检查战斗状态，才进入该阶段的行动调度。	wagang-godot/docs/rules.md
+wagan.wa	0x44e98b	comment		友军阶段起始。阶段字段 +0x10 写 1 后立即轮询。战斗状态仍为零时直接到 0x44E9B3 排行动顺位，入口没有对应敌军 0x44E8E7 的清退扫描。	analysis/ghidra/BattleAudit.md#自动阶段的清退与-ev10
 wagan.wa	0x44ebfd	function	FinalizeBattleTurnLoop	离开回合循环后收起战斗界面。仅战斗状态 +1 等于 2 时进入剧本收尾分支：先循环调用 0x4180C1 至返回 2 或 4，再处理槽 0 至 34、调用 0x44ED5B，最后单次轮询剧本。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x44ec60	comment		战后状态 2 的收尾循环内，以参数 0 调用 0x4180C1。保存返回码并调用 0x47EAC4，然后回到 0x44EC4D；仅返回码 2 或 4 结束此循环。	wagang-godot/docs/eex.md
 wagan.wa	0x44ed52	comment		战后状态 2 的收尾路径在 0x44ED5B 返回后单次调用 0x4180C1，参数为 0，本函数随即返回。	wagang-godot/docs/eex.md
@@ -68,6 +70,7 @@ wagan.wa	0x44edbe	comment		首次从战场存档进入时，0x44AC28 照常显�
 wagan.wa	0x44e135	comment		进入玩家命令循环前只要求槽 0 至 34 中有一名在场、模式 7 且行动字节未置 0x80 的单位，不检查行动位 2。发行附带 SV00 的管毅行动字节为 6，读回仍进命令循环。加 0x80 的对照走自动存档分支。	docs/presentation-and-campaign.md#回合末读档与自动存档轮换
 wagan.wa	0x44edc2	comment		入口参数非零直接转至输入处理，跳过常规我军阶段开始的事件与状态结算。 参数非零时 JNE 0x44EE73，直接绕过此段的阶段起始处理。	wagang-godot/docs/rules.md
 wagan.wa	0x44edd2	comment		常规我军阶段起始。阶段字段 +0x10 已写 0；轮询后检查战斗状态字节 +1，状态仍为零才清退血量为零单位并结算阶段效果。	wagang-godot/docs/rules.md
+wagan.wa	0x44ede8	comment		我军入口清退后直接遍历槽 0 至 34，从 0x44EE04 逐槽结算异常恢复。入口清退与恢复之间没有追加常规剧本轮询。	analysis/ghidra/RemakeFeasibility.md#主库可据此处理的边界
 wagan.wa	0x44ee04	comment		我军阶段按槽 0 至 34，逐个调用状态恢复及能力衰减；友军槽也在该轮处理。 连续调用 0x43C7D6 和 0x43C975，再跳回槽位循环。	wagang-godot/docs/rules.md
 wagan.wa	0x44ee15	comment		我军阶段开始清除敌人槽 35 至 114 的怀恨攻击计数，随后重置槽 0 至 34 的战备使用标志。 0x4D0D0E 返回后从 EDX=0 到 0x23 之前，逐字节清 [0x55AF00+EDX]。	wagang-godot/docs/rules.md
 wagan.wa	0x44ee2c	comment		对敌方组推进暗杀倒数，再处理我军组毒伤，最后逐个结算其地形和装备回复。 先调用 0x4364C6，再调用 0x44DF61，后续回复循环从槽零开始。	wagang-godot/docs/rules.md
@@ -103,3 +106,8 @@ wagan.wa	0x44eac6	comment		自动阶段分开检查移动位 0x04 和行动位 0
 wagan.wa	0x44ebbe	comment		本轮槽扫描结束后检查战斗对象 +0x504。非零时重排当前阵营，清标志，把局部上一个顺位设 FF，下一次从顺位 0 重扫。	docs/battle-rules.md#战备与行动重排
 wagan.wa	0x43b3d5	comment		AI 策略命令返回后，所选策略编号仍为 0x39（战备）就置重排。目标是否命中的判断在 0x423960 与 0x4224A8，本处只读策略编号。	docs/battle-rules.md#战备与行动重排
 wagan.wa	0x4b420c	label	BattleAiResortRequested	战斗运行态 +0x504。AI 执行战备后置 1，外层自动行动结尾消耗它，重排本阵营并重新检查全部顺位。	docs/battle-rules.md#战备与行动重排
+wagan.wa	0x449cd2	function	RequestReadyPlayerUnitSearch	菜单命令 110 的包装入口。仅战场模式设置战斗状态为 7，候选和空名单由玩家回合循环处理。	analysis/ghidra/RemakeFeasibility.md#检索未执行部队的名单与读档
+wagan.wa	0x455298	function	FocusBattleUnitSlotAndShowSummary	检查传入槽的在场状态 2，等待绘制空闲后按单位坐标定位镜头、更新悬停格和资料。检索未执行部队与部队一览共用。	analysis/ghidra/RemakeFeasibility.md#检索未执行部队的名单与读档
+wagan.wa	0x44e7b7	comment		检索候选的异常筛选只检测 0x08 混乱。迷失位 0x40 不影响定位。此前已检查槽号、颜色、AI 模式、在场与已动已行动位。	analysis/ghidra/RemakeFeasibility.md#检索未执行部队的名单与读档
+wagan.wa	0x44efac	comment		进入有效回合时将检索索引 0x4B4238 清为 0，读档后的第一轮同样执行。先加后用，因此至少有两名候选时首按定位第二人。	analysis/ghidra/RemakeFeasibility.md#检索未执行部队的名单与读档
+wagan.wa	0x44ed32	comment		当战后轮询返回 2 或 4，扫描在场状态 2 的我军范围内在队人物并累计，最高 255。此处将本槽的新累计写人物 +0x28，之后才询问过关保存。	analysis/ghidra/RemakeFeasibility.md#胜利在场计数与人物存档

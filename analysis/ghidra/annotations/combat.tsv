@@ -1,4 +1,6 @@
 program	va	kind	name	comment	source
+wagan.wa	0x43e3f0	function	ReadBattleUnitPersonLevel	按战场槽首双字人物号定位 0x48 字节人物记录，经 0x4065D0 返回人物等级。0x43BD34 将该等级加 35 用于普通物攻，0x43C0A6 将等级加 45 用于伤害策略。	src/Core/Rules/Combat/CombatEngine.cs
+wagan.wa	0x404906	function	ScaleStrategyDamagePercent	以 EAX 的低字节为百分比，与 EDX 的当前伤害相乘，再无符号整除 100。三个调用点 0x43C276、0x43C29E、0x43C2C3 分别用于效果 48 加成、徐茂功秘计加成及目标效果 59 减伤。效果 47 在 0x43C222 就地整除。	analysis/ghidra/RemakeFeasibility.md#逐函数覆盖的使用范围
 wagan.wa	0x405b7d	comment		单击逐目标写入血量和 MP 后就发放 +0x430[i] 的护具经验。跨门槛时 0x408395 和 0x409620 当场写回等级，先于贯石、笼屉及本击之后的连击判定。当前重制也在进入下一击前发放护具经验。	docs/battle-rules.md#首击后的护具升级
 wagan.wa	0x405744	function	PresentPhysicalStrike	将首目标槽（上下文 +0x10）复制到当前目标 +1，准备出手演出。上下文 +0x604 非零时通过 0x40582C 判断致命台词；台词处理后于 0x405880 调用攻击动画。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x40582c	comment		致命时用常规战斗随机数投 25% 语音机会，随后才进入物理演出。绝招也消耗此抽数，只是跳过对抽样结果的使用。重制用独立随机源播放台词，后续异常与连击抽样可能错位。	docs/battle-rules.md#致命台词与后续抽数
@@ -134,6 +136,7 @@ wagan.wa	0x43bea6	comment		物理伤害共栈分支。目标兵种系映射为�
 wagan.wa	0x43beb7	comment		物理伤害的共栈目标类型分支，AL 等于 2 才查询效果 88 步兵攻击并读取其值，其他直接去冲锋效果。活入口来自 0x43BE96；4D72B5 的残留也指向此处，但不代表整个残留钩子可达。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x43bf75	comment		0x43BC4B 的共栈目标血量封顶，常规伤害和固定伤害均限制到单位 +0x10 的当前血量。实战未命中时 0x43BD25 清零并跳 0x43BF90，仍执行收尾。S_22.wagan:0x01324D 授予固定伤害武器墨阳剑（21）。	wagang-godot/docs/rules.md
 wagan.wa	0x43c35c	label	StrategyDamagePowerBytes	策略伤害倍率的字节表，从 0x43C0D0 直接按策略号 0–0x41 读取，共 66 字节。前五依次为 75、90、50、70、100（焦热、烈焰、炎雷、炼狱、赤链）；Godot Rules.strat_power 读取同一映像。	wagang-godot/docs/rules.md
+wagan.wa	0x4d23e8	comment		0x43C16D 的兵种 0x27 跳表项。将当前伤害乘 9 后无符号整除 10，再回 0x43C19A 统一处理后续修正。	src/Core/Rules/Combat/BattleStrategies.cs
 wagan.wa	0x43c412	label	StrategyTargetClassModifierCases	策略伤害按目标兵种修正的四项 DWORD 跳表。兵种 39–50 先用 0x43C422 的字节索引映射；四目标依次走 ×9/10 钩子、×11/10、×13/10、无变更。0x43C16D 是使用此表的跳转，数据首字节 E8 不是 CALL。	wagang-godot/docs/rules.md
 wagan.wa	0x43c42e	function	GetRecoveryItemAmount	回复道具受缺失血量或 MP 限制，回复值 0xFF 表示补满。 同时读取血量上限、MP 与当前量；物品基础回复字节 0xFF 的分支按缺失量计算。	wagang-godot/docs/rules.md
 wagan.wa	0x43c548	function	CalculateStrategyHealing	治疗策略按精神等参数计算并截在目标缺失量内。八阵和玄武的回复结果补满血量，开导与诫谕按策略记录计算 MP。 满血量回复分支为 0x26、0x42，MP 回复为 0x2C、0x2D 并从策略表取字节，结尾按对应缺额裁剪。	wagang-godot/docs/rules.md

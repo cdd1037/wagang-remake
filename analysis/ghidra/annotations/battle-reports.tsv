@@ -12,7 +12,7 @@ wagan.wa	0x4409cf	comment		0x448B3B 的共享栈帧续段。从单位 +0x14 取 
 wagan.wa	0x440e89	function	DrawBattleForecastText	按指令类型绘制损伤、命中率、效果或物品说明，替换预测栏的常规文字。 物攻底行 Y+75。损伤标签、数值、命中标签、百分比各从 X+16、56、104、144 起笔。标签色分别 0x24 和 0x43，数字 0x12。	wagang-godot/docs/rules.md
 wagan.wa	0x43aa14	comment		有实际走格路径且行动位 0x80 未置位才在走前以模式 0 调预览。剧本强制移动走 0x43A9FE，只聚焦起点。	analysis/ghidra/PresentationAudit.md#友军与敌军的行动预览
 wagan.wa	0x43ac2a	comment		移动后的有效射程内找到合法物攻目标并转向后，以模式 1 预览。原地有合法目标也进入这里。返回后交给 0x4D6B80 执行攻击。	analysis/ghidra/PresentationAudit.md#友军与敌军的行动预览
-wagan.wa	0x44eb1f	comment		友军和敌军的顺序循环都在此调 0x43AD1C 执行一个自动行动，三个预览分支没有阵营开关。	analysis/ghidra/PresentationAudit.md#友军与敌军的行动预览
+wagan.wa	0x44eb1f	comment		友军和敌军共用此调用。排序末段给全部未排序的在场槽补顺位，外层调度检查在场、顺位、手控和行动位。混乱、迷失在 0x43AD1C 内清 EV[10] 后检查。	analysis/ghidra/BattleAudit.md#自动阶段的清退与-ev10
 wagan.wa	0x441488	function	ShowAiBattleActionPreview	先聚焦并标记行动者，移动位 0x04 未置位时显示简报。模式 0 先画起点，再同时画移动范围和起点的有效普攻射程。模式 1、2 先画最终站位的普攻或施策射程，再清掉范围、高亮选定目标格并显示预测。返回后才走格或出手。	analysis/ghidra/PresentationAudit.md#友军与敌军的行动预览
 wagan.wa	0x44150f	comment		移动预览第二段启用地图视图 +0x68 开关，从同一个起点叠加移动代价格和有效普攻射程；射程码 FF 时只保留移动覆盖。	analysis/ghidra/PresentationAudit.md#友军与敌军的行动预览
 wagan.wa	0x441649	comment		策略预览用记录 +0x0C 的射程码生成格掩码。下一段在 0x441673 将掩码换成选定目标单格，再用策略预测模式绘制面板。	analysis/ghidra/PresentationAudit.md#友军与敌军的行动预览

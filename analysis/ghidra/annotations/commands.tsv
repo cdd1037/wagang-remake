@@ -104,6 +104,7 @@ wagan.wa	0x4d2800	comment		命令窗的绝招按钮结束对话框并返回 5。
 wagan.wa	0x4d2819	comment		按命令结果减一分派。索引 4、5、6 分别调用绝招、交给、围攻，其余有效索引沿原命令表分派。 上限检查为索引 6；索引 4 是绝招，索引 5、6 另行检查进入交给和围攻。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d2865	comment		移动选点入口从单位读取人物编号写入 0x4CF310，供后续按钮启用检查使用。 0x4D286D 写 [0x4CF310]，接着在 0x4D2875 跳回 0x43D544。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d287e	function	RunHandOverCommand	交给命令分流：普通人物交出身上辅助，樊虎临时置位行囊模式，从仓库选择交出物品。 人物号 0x0B 转入 0x4D2AD1，其前后写 [0x55AC5C] 分别为 1、0。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d28c2	function	GiveEquippedAccessory	普通人物由单位取人物号，读取人物装备槽 2 的物品编号，调用 0x4D28F0 选接收者。传递物品编号，等级与经验字节未参与。	src/Core/Rules/Battle/BattleHandover.cs
 wagan.wa	0x4d28f0	function	SelectRecipientAndGiveAccessory	上游释义：在周围八格选择同侧接收者，排除自己。检查辅助槽和装备资格；交给樊虎走入仓路径，成功后处理交接演出与行动结束。 本地已核到的范围：从该入口的控制流可追到0x407BB3、0x407907、0x407DEC。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d2a47	function	CanUnitContinuePhysicalAttack	连续攻击前检查血量非零并依次排除状态位 0x08、0x20、0x40。支持继续时，0x4D2A87 取回调用 0x472C90 时保存的血量作为返回值；否决时返回零。装备和追加次数在调用方处理。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d2ab2	function	ProcessBattleEventsBeforeExtraAttack	效果 90 允许第二次手选目标时，0x406B5B 调此助手。先 0x44C601 轮询，后 0x44CC03 清退零血量在场槽，直接回到 0x43DC00 的选敌回边。普通行动的清退后轮询在本检查点没有对应调用。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界
@@ -135,6 +136,8 @@ wagan.wa	0x4d4d5e	function	CheckChargeCoordinateBounds	读取 X 和返回地址�
 wagan.wa	0x4d53d4	function	CanCommandedPersonUseSpecialMove	取 0x4CF310 中当前受令人物的编号，交给 0x4D5444 筛选以控制绝招按钮。 0x4D53D7 直接压入 [0x4CF310]，并原样带回 0x4D5444 的结果。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d5444	function	DoesPersonQualifyForSpecialMove	绝招资格按人物号依次检查：0 直接允许；1 须 0x55AC04 非零且后两字节均为零；5 须场上单位未麻痹；7、8 直接允许。再查动态槽 4，未命中才查 17、19、26。无 MP 检查。R_11.wagan 在 0x39C90 设置指针，并于 0x39CAA 写双字 1 教会三板斧。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d5530	comment		绝招按钮在人物 0、1、5、7、8 的专门判断之后到此。把人物编号乘 0x48 加人物表基址，向 0x4DC761 传槽号 4，对应 EV[3974]。命中跳至 0x4D5435 允许，未命中恢复人物号再检查 17、19、26。	wagang-godot/docs/CONTENT_TABLES.md
+wagan.wa	0x4d55c1	comment		回旋杀手锏收尾直接读攻击上下文 0x492801，按槽取人物号并把其攻击档置零。0x4D55E3 同法处理防御档。0x40629A 以 FF 初始化本击的列表，无次目标时仍会使用 FF，续段未检查该值。	analysis/ghidra/BattleAudit.md#回旋杀手锏的第二目标
+wagan.wa	0x4d56c4	comment		从程咬金三板斧的非混乱目标分支到此。基础命中 50；武器为 0x19 且 EV[3185] 低字节至少 1 时，加武器等级乘 2，低字节至少 3 时改乘 4。0x4D56BF 尾跳到共同命中率收尾。	src/Core/Rules/Combat/CombatEngine.cs
 wagan.wa	0x4d6268	function	IsValidCommandableBattleSlot	将槽号与 0x73 比较，放宽可接受的槽范围至 0–114。调用方还须检查行动代码及禁用标志。 用零扩展的单位 +4 比较 0x73，再以 SETL 产生 0 或 1。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d67b8	function	WriteBattleActionDefeatEvent	把入参的低字节写入四字节剧本变量 EV[10]。命令分派前清零，血量归零路径写入 1。 0x4D67BB 零扩展参数的低字节，0x4D67BF 对 [0x55B028] 作四字节写入。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d68a6	function	FindSiegeHelperInCell	以槽号 35 为界分组，排除发起者、行动位 0x02 已置位者及混乱 0x08。0x4D6925 查实际射程，0、5 用于正交位，1、6、10、12、13 也可斜邻。怯力使射程成为 11，跳往 0x4D6951 返回 0xFF。	docs/reward-events.md#围攻协攻的资格和行动位
@@ -161,7 +164,7 @@ wagan.wa	0x4d9b87	function	BagContainsItemId	检查指定仓库表中 200 个三
 wagan.wa	0x4d9bfd	function	ShowAccessoryHandover	让交出方摆姿势，分别在双方位置播放物品图标，接收段播放 SE 14，再显示交出的物品名。 在双方位置分别调用 0x4D2B66；接收一段传入声音编号 0x0E。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d9c85	function	PutGivenItemInFirstBagSlot	检查 200 个仓库格，在第一个编号为 0xFF 的槽写入道具编号，仓满返回零。 循环检查 0 至 199，以 0xFF 判断空槽，只写编号字节，找到返回 1。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d9cc9	function	CanCommandedPersonGiveAccessory	樊虎检查仓库是否存在编号至少 0x35 且非空的物品；其他受令者检查其辅助槽是否已装备物品。 在 0x4D9CD6 只比较人物号低字节与 0x0B；普通分支取装备槽 2 并与 0xFF 比较。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x4d9d0d	function	BagHasItemEnablingFanHuCommand	扫描 200 项，遇见介于 0x35 和 0xFE 的物品即成功。行囊按钮的这个条件与实际列表的候选编号有所不同。 循环上限 199，先排除 0xFF 再判断编号下限 0x35；与 0x4D9AD3 实际可选编号范围不同。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d9d0d	function	BagHasItemEnablingFanHuCommand	扫描 200 槽。先跳过 FF，再在 0x4D9D3B 以有符号 JL 判断 BL 是否小于 0x35，通过的原始字节为 0x35 至 0x7F。0x4D9AD3 的列表候选另取 47 和 53 至 86，只有 47 时按钮仍不启用。	analysis/ghidra/Coverage.md#未注释入口的静态对照
 wagan.wa	0x4d9d4b	function	RemoveFirstGivenItemFromBag	按仓库顺序找到第一个对应编号，将编号字节设为 0xFF；仅在樊虎交出成功后调用。 至多遍历 200 个三字节槽，遇到首个相同编号便将首字节改为 0xFF 并退出。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d9e68	function	FindLureCellAlongRecordedPath	暂将罗成的部队坐标改为原始起点，从路径项 1 开始查诱敌落点。阻塞时按前一格正侧、负侧、当前格正侧、负侧试探，纵向步用东、西，横向步用南、北。返回实际诱敌格及其对应的路径格，恢复罗成坐标。	docs/presentation-and-campaign.md#回马枪的追兵路线
 wagan.wa	0x4da000	function	MoveLuredEnemyAlongReversePath	从路径末端逆序逐格检查 0x4401A8，只有可站立格才交 0x459487 强制移动。比较本项目与对应路径格，匹配时向已选侧格另发一次移动并退出，即使本项先因占用跳过。	docs/presentation-and-campaign.md#回马枪的追兵路线
@@ -173,3 +176,14 @@ wagan.wa	0x4dc7fd	comment		效果 41 命中时直接将 AL 置 100。并蒂的�
 wagan.wa	0x526011	comment		动态技能槽 4 的夺面鞭分支。显示技名后于 0x526047、0x52605A 分开调 0x45AA5C，先播对应的 Xben 0x22、0x23，再分别写攻击、防御阶段 6。随后于 0x52607D 打击，0x526082 恢复画面。	docs/presentation-and-campaign.md#战斗与角色技能演出
 wagan.wa	0x55ac5c	label	FanHuBagChoiceMode	樊虎行囊模式。开启时战场物品对话框依据仓库库存生成可交出的物品。 0x4D289F 写 1，0x4D28B2 写 0，生成列表时 0x4D9A6E 与 1 比较。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x55ac64	label	ChargeLineAttackActive	踏破连营的一击使用此标志启用直线贯穿范围码 12。 0x4D4C07 写 1，0x4D4DAA 清零；0x4DBECD 在范围选择中读取低字节。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x41de50	function	WriteRawPersonAttack	将参数低字节写入人物 +0x21 的武艺。精强果在属性字加值后调用，能力字节以 100 为上限。	analysis/ghidra/RemakeFeasibility.md#能力果的人物字段写回
+wagan.wa	0x41de90	function	WriteRawPersonDefense	将参数低字节写入人物 +0x22 的统制。勇壮果在属性字加值后调用。	analysis/ghidra/RemakeFeasibility.md#能力果的人物字段写回
+wagan.wa	0x41ded0	function	WriteRawPersonSpirit	将参数低字节写入人物 +0x23 的智谋。神机果在属性字加值后调用。	analysis/ghidra/RemakeFeasibility.md#能力果的人物字段写回
+wagan.wa	0x41df10	function	WriteRawPersonMorale	将参数低字节写入人物 +0x25 的胆魄。燃魂果在属性字加值后调用。	analysis/ghidra/RemakeFeasibility.md#能力果的人物字段写回
+wagan.wa	0x41df50	function	WriteRawPersonAgility	将参数低字节写入人物 +0x24 的感知。奋迅果在属性字加值后调用。	analysis/ghidra/RemakeFeasibility.md#能力果的人物字段写回
+wagan.wa	0x4d35c8	function	ShowIntimidateBannerAndSpendMagic	有候选时进入这一共栈续段。技名返回后将行动者记录 +0x14 的 MP 字节写零，再进入逐击循环。	analysis/ghidra/RemakeFeasibility.md#威震八荒的逐击收尾
+wagan.wa	0x4d37fd	function	RunIntimidateStrikeLoop	复用候选槽表，逐目标转身并执行一次绝招击打。0x4D3845 每击后重读行动者血量，归零与候选用尽均到 0x4D3A71。	analysis/ghidra/RemakeFeasibility.md#威震八荒的逐击收尾
+wagan.wa	0x4d3a76	comment		0x4D6576 从列计数等于列数的比较退出，保留零标志。这里 JZ 到 0x4D3189 更新行动位，跳过后面的苍龙过阵枪代码。	analysis/ghidra/RemakeFeasibility.md#威震八荒的逐击收尾
+wagan.wa	0x4d9e00	function	FaceReturningSpearParticipants	分别用双方的角色号调用转身演出函数，第二次交换参数。查询诱敌落点前和双方移位之后各调用一次。	analysis/ghidra/RemakeFeasibility.md#回马枪选侧格时的占位
+wagan.wa	0x4d9e38	function	CheckReturningSpearLureSideCell	先将 AL、DL 写入候选坐标。候选是追兵原格时直接返回 1，否则经 0x4401A8 查占位图与追兵的地形许可。查候选时罗成仍占本次移动终点。	analysis/ghidra/RemakeFeasibility.md#回马枪选侧格时的占位
+wagan.wa	0x4d9e9a	comment		只复制起点坐标到罗成记录 +6 和 +7。占位图在随后的诱敌落点查询期间仍为移动后状态，0x4D9FF0 恢复这两个坐标字节，0x4D32D9 才调用实际移动。	analysis/ghidra/RemakeFeasibility.md#回马枪选侧格时的占位

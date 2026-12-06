@@ -1,4 +1,9 @@
 program	va	kind	name	comment	source
+wagan.wa	0x439468	comment		按 0x4AC748 的顺序依次调用伤害、回复等评分。伤害策略在此分配命中和伤害浮动随机数。S_50 苏烈的烈焰码 12 先访问南二格 (30,19)，再访问北三格 (30,14)。	analysis/ghidra/RemakeFeasibility.md#ai-选策的候选抽样顺序
+wagan.wa	0x43ad83	comment		准备自动行动时将单位首双字的人物号写到战斗剧本对象首双字 0x4B5DF0。写入早于异常拦截及选点、攻击和施策。0x3D 的 0x401 演出选择器读取这一字段。	analysis/ghidra/RemakeFeasibility.md#ai-选策的候选抽样顺序
+wagan.wa	0x45f650	function	WriteObjectFirstDword	将参数写到对象首双字。0x43AD83 以战斗剧本对象为目标写行动者人物号，手控和其他选择入口也复用此函数。	analysis/ghidra/RemakeFeasibility.md#ai-选策的候选抽样顺序
+wagan.wa	0x4ac748	label	BattleRangeCandidateSlots	射程搜索按格序追加的候选单位槽字节表，末项是 FF。常规 AI 选策按表顺序评分并依次抽样。	analysis/ghidra/RemakeFeasibility.md#ai-选策的候选抽样顺序
+wagan.wa	0x4b2c34	label	BattleRangeCandidateWritePointer	指向射程候选槽表的下一写入位置。搜寻时重置到 0x4AC748，每追加一个候选槽就加一。	analysis/ghidra/RemakeFeasibility.md#ai-选策的候选抽样顺序
 wagan.wa	0x437941	comment		射程码 11 直接落在这个收尾分支。常用模式只向 0x4AC748 写终止符，候选表为空，返回 0xFF。0x43F8BE 为怯力部队返回此码。	docs/battle-rules.md#怯力反击与血战续轮
 wagan.wa	0x439522	function	GetAiStrategyAreaTargetMode	策略范围码为零时返回 0。有范围且策略号在 39–57 时返回 2 查行动者同侧，其余返回 1 查对侧，供 AI 评分时构造附加目标。	game/wagan.wa
 wagan.wa	0x4402fc	function	IsOrthogonallyAdjacentToAiTargetSlot	目标槽 FF 立即失败。遍历行动者的四个合法正邻格，比较占位槽号。0x43B362 调用外层 0x440252 后未使用返回值，因此人物目标相邻本身不会停止 AI 行动。	game/wagan.wa

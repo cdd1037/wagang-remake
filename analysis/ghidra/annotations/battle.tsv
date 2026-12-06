@@ -60,6 +60,8 @@ wagan.wa	0x45761f	comment		按人物选择朝向对象时仅检查其在场状�
 wagan.wa	0x45778f	function	PlayBattleUnitPresentationAction	按人物号找到首个对应单位，要求状态 2，居中显示并分派动作 0–12。动作 0、11 跳过可选的前后等待。	wagang-godot/docs/eex.md
 wagan.wa	0x459417	comment		0x4591A1 的实际重返分支刚完成 0x44274C 单位初始化，此处为跳过增加出阵数的返回地址，随后请求 SE 15 并将镜头移到指令坐标。	wagang-godot/docs/eex.md
 wagan.wa	0x45a46e	function	MigrateBattleUnitSideAndSlot	对比人物旧阵营，按旧槽分类和新阵营搜索空位。换槽时复用 0x45B700 拷贝，再清理旧槽；我军上图槽设置 AI 7。正常版二进制未找到直接相对调用或绝对地址引用，未确认此方法在发行剧本中的可达性。	wagang-godot/docs/rules.md
+wagan.wa	0x43f935	function	ReadOrClearMigratingUnitPartyMembership	从单位查人物记录并读取归队字节，原值 0 或 FF 时直接返回；其他值先写回 FF 再返回 FF。当前调用者只有换槽 0x45A649。	analysis/ghidra/Coverage.md#未注释入口的静态对照
+wagan.wa	0x43fbd0	function	WriteBattleUnitColourByte	取输入低字节，0 至 3 写战场单位 +5；其他值走诊断。部署 0x442775 与换槽共用。	analysis/ghidra/Coverage.md#未注释入口的静态对照
 wagan.wa	0x45a7b7	function	RemoveBattleUnitByPerson	按人物号取首个状态非零槽，临时置行动位 0x80，把静默与动画参数转交 0x441744。返回后清位，首槽不在场也不会继续取下一个同名槽。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
 wagan.wa	0x45a80f	function	RemoveBattleUnitsInRect	裁剪右下端点后按 Y、X 逐格查状态 2 的占用者，保留端点顺序。颜色匹配后取人物号交 0x45A7B7，因此实际退场槽由第二次查找决定。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
 wagan.wa	0x45ade5	function	ApplyBattleUnitOpInRect	战场 0x4D 区域模式按给定端点逐格遍历。S_44 的倒序减益区域跳过状态写入。	analysis/review/round3/battle/findings.md
