@@ -192,6 +192,15 @@ internal sealed partial class StoryScene
                     }
                     break;
                 case 0x20: World.SetPortraitFlags(a[0]); break;
+                case 0x27 when a[0] is >= 0 and <= 2:
+                    // 0x5260C0 selects the image bank when the scene changes.
+                    int imageArgument = 1+a[0];
+                    int image = a[imageArgument];
+                    var sceneArgs = (int[])a.Clone();
+                    sceneArgs[imageArgument] = (byte)World.Memory.Variable(1017) == 1
+                        ? unchecked((ushort)(image+0x100)) : (byte)image;
+                    yield return op with { Args = sceneArgs };
+                    break;
                 case 0x3e: World.Equip(a,false); break;
                 case 0x52: World.ChangeClass(a[0],a[1]); break;
                 case 0x0b:

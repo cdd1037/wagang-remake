@@ -130,11 +130,12 @@ internal sealed class StoryGrid
     {
         if (x == tx && y == ty) return [];
         bool Inside(int cx,int cy) => cx is >= 0 and <= 97 && cy is >= 4 and < 100;
-        if (!Inside(x,y) || !Inside(tx,ty)) return null;
+        if (!Inside(x,y) || (uint)tx >= 100 || (uint)ty >= 100) return null;
         int start = y*100+x, goal = ty*100+tx;
         int[] dist = new int[fits.Length];
         Array.Fill(dist,-1);
         var queue = new Queue<int>();
+        // The scripted goal seeds the field even when the actor cannot stand on it.
         queue.Enqueue(goal);
         dist[goal] = 0;
         while (dist[start] < 0 && queue.TryDequeue(out int cell))
@@ -142,27 +143,32 @@ internal sealed class StoryGrid
             foreach (var (dx,dy) in Directions)
             {
                 int nx = cell%100+dx, ny = cell/100+dy, index = ny*100+nx;
-                if (!Inside(nx,ny) || dist[index] >= 0 || !fits[index]) continue;
+                if (!Inside(nx,ny) || dist[index] >= 0 || (index != start && !fits[index])) continue;
                 dist[index] = dist[cell]+1;
                 queue.Enqueue(index);
             }
         }
         if (dist[start] < 0) return null;
-        var path = new List<int>(dist[start]);
+        int distance = dist[start];
+        var path = new List<int>(distance);
         int facing = Math.Abs(tx-x) >= Math.Abs(ty-y) ? (tx > x ? 1 : 3) : (ty > y ? 2 : 0);
-        while (x != tx || y != ty)
+        for (int remaining = distance; remaining > 0; remaining--)
         {
-            int remaining = dist[y*100+x];
+            int direction = -1;
             for (int i = 0; i < 4; i++)
             {
                 int dir = (facing+i)&3;
                 var (dx,dy) = Directions[dir];
-                int nx=x+dx, ny=y+dy;
-                if (!Inside(nx,ny) || dist[ny*100+nx] != remaining-1) continue;
-                x=nx; y=ny; facing=dir;
-                path.Add(dir);
+                int nx = x+dx, ny = y+dy, index = ny*100+nx;
+                if (!Inside(nx,ny) || !fits[index] || dist[index] != remaining-1) continue;
+                x = nx;
+                y = ny;
+                direction = dir;
                 break;
             }
+            if (direction < 0) break;
+            facing = direction;
+            path.Add(direction);
         }
         return path;
     }
