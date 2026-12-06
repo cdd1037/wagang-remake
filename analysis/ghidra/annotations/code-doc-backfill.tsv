@@ -11,7 +11,7 @@ wagan.wa	0x41def0	function	ReadRawPersonMorale	将属性索引 4 传给 0x40709A
 wagan.wa	0x41df30	function	ReadRawPersonAgility	将属性索引 3 传给 0x40709A。保留全值或半值参数。	src/Core/Rules/Scripting/ScriptWorld.cs
 wagan.wa	0x41f603	comment		影片播放轮询首轮无输入时在此清零跳过请求槽。编号较大的影片在输入分支中不会重新把它置位。	docs/presentation-and-campaign.md#原版影片跳过
 wagan.wa	0x421a3d	comment		以首个策略目标的地图格计算施法者转向。首目标是自己时保留原朝向；横纵距离相等时选择左右。	docs/presentation-and-campaign.md#施策朝向与阶段灰显
-wagan.wa	0x42289d	comment		毒烟结果分支将已保存的伤害与目标当前兵力比较。伤害足以击破时跳过此处追加的状态动画。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x42289d	comment		毒烟结果分支将已保存的伤害与目标当前血量比较。伤害足以击破时跳过此处追加的状态动画。	docs/presentation-and-campaign.md#战斗与角色技能演出
 wagan.wa	0x4231bd	comment		伤害策略从目标表第零项重新结算。烈魔的第二轮跳回本处，沿用排过序的目标表，仍计算其中已经归零的槽。	src/Core/Rules/Combat/BattleStrategies.cs
 wagan.wa	0x4235db	comment		异常策略从目标表第零项开始计算。烈魔回跳时对整张排过序的目标表重新抽数。	src/Core/Rules/Combat/BattleStrategies.cs
 wagan.wa	0x4242f9	comment		飓风没有命中任何站位时，把施法者槽写入首目标来计算人物经验，并跳过武器经验。	src/Core/Rules/Combat/CombatGrowth.cs
@@ -56,7 +56,7 @@ wagan.wa	0x4b0777	label	ScenarioFileCounter	主游戏状态 +7 的剧本序号�
 wagan.wa	0x4b077c	label	PartyGoldAmount	主游戏状态 +0x0C 的四字节现金。商店、剧本条件、战果和存档共用。	src/Core/Rules/Scripting/ScriptWorld.cs
 wagan.wa	0x4b0781	label	StoryPortraitFlags	主游戏状态 +0x11 的剧情头像标志。剧本 0x20 更新低位和相关高位，人物头像计算读取。	src/Core/Rules/Scripting/ScriptWorld.cs
 wagan.wa	0x4b422d	label	BattleMapGridRows	地图尺寸表第二个字节，单位为 48 像素格。邻格、地形和战场范围遍历用它检查 Y 边界。	src/Core/Rules/Scripting/ScriptWorld.cs
-wagan.wa	0x4b5df4	label	RecordedCombatActorPersonId	战斗脚本临时对象 +4 的已记录战斗人物号。奖励选择器 0x403 通过 0x4560F0 检查该人物仍在场且兵力非零。	src/Core/Rules/Scripting/ScriptWorld.cs
+wagan.wa	0x4b5df4	label	RecordedCombatActorPersonId	战斗脚本临时对象 +4 的已记录战斗人物号。奖励选择器 0x403 通过 0x4560F0 检查该人物仍在场且血量非零。	src/Core/Rules/Scripting/ScriptWorld.cs
 wagan.wa	0x4d01f5	comment		B 档读入扩展区之后只测试读回字节数是否为零。短读非零会沿成功出口关闭文件，保留缓冲未覆盖部分。	docs/presentation-and-campaign.md#原版槽位的文件与读档随机数
 wagan.wa	0x4d2a39	comment		樊虎接回辅助装备时调用仓库插入例程。满仓返回 0 仍继续清交出者辅助槽，并设置已移动及已行动位。	src/Core/Rules/Battle/BattleHandover.cs
 wagan.wa	0x4d3aa3	comment		苍龙过阵枪先调用战斗结算，再处理后续能力阶段变化。	docs/presentation-and-campaign.md#战斗与角色技能演出

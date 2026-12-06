@@ -16,7 +16,7 @@ internal sealed partial class CampaignSession
                 var damageSpell = outcome == 4 ? strategies[33] : spell;
                 int loss = Math.Min(target.HP,RolledStrategyDamage(caster,damageSpell,target));
                 bool poison = outcome == 4 && loss < target.HP;
-                string text = loss > 0 ? $"兵力 −{loss}" : poison ? "中毒" : "未命中";
+                string text = loss > 0 ? $"血量 −{loss}" : poison ? "中毒" : "未命中";
                 if (loss > 0 && poison) text += "　中毒";
                 impact = new(target,-loss,text,AppliedStatus:poison ? 16 : 0);
                 break;
@@ -30,7 +30,7 @@ internal sealed partial class CampaignSession
             case 6: impact = StatImpact(63,target); break;
             default:
                 int gain = target.MaxHP-target.HP;
-                impact = new(target,gain,$"兵力 +{gain}");
+                impact = new(target,gain,$"血量 +{gain}");
                 break;
         }
         return impact with { FormationOutcome = outcome };

@@ -1,5 +1,5 @@
 program	va	kind	name	comment	source
 wagan.wa	0x410798	comment		进入后续场景时把读取器 +8 的字节偏移清零。0x44C647 读取该字段，结束第二场的战场事件轮询，原先同轮具备资格的拾取段随之跳过。	analysis/ghidra/EventOrderAudit.md#单色与分支胜利的同轮拾取
 wagan.wa	0x411605	comment		0x41 将颜色选择器与范围模式的低字节传给 0x44C8E6。模式 1 数矩形内占位，其余数全图。S_40 胜利数矩形内颜色 2，S_41 胜利数全图颜色 2。	analysis/ghidra/EventOrderAudit.md#发行战场对照
-wagan.wa	0x44c9f4	comment		矩形 0x41 的颜色选择器 0–3 共用单色比较。S_40:0x19DBC 的选择器 2 只统计颜色 2 的在场占位。仍占格且状态为 2 的零兵力单位也计入。	analysis/ghidra/EventOrderAudit.md#发行战场对照
+wagan.wa	0x44c9f4	comment		矩形 0x41 的颜色选择器 0–3 共用单色比较。S_40:0x19DBC 的选择器 2 只统计颜色 2 的在场占位。仍占格且状态为 2 的零血量单位也计入。	analysis/ghidra/EventOrderAudit.md#发行战场对照
 wagan.wa	0x44cb23	comment		全图 0x41 的颜色选择器 0–3 共用单色比较。S_41:0x257BA 的选择器 2 排除仍在场的颜色 3，颜色 2 归零就可进入胜利段并覆盖前置拾取段。	analysis/ghidra/EventOrderAudit.md#发行战场对照

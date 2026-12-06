@@ -83,6 +83,6 @@ wagan.wa	0x4d076d	comment		读取方向按宽度码 0、1、2 选择零扩展字
 wagan.wa	0x4d077b	comment		写入方向按宽度码 0、1、2 把 EV 的低字节、低 16 位或完整双字写入目标记录。此指令从 DS 段前缀开始。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛
 wagan.wa	0x4d07d0	function	DecodeScriptDataTransferField	按字段号进入 42 项的指令跳表，分别在 EAX、ECX、EDX 返回记录来源、字段偏移、宽度码。0x4D06C7 消费三者。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛
 wagan.wa	0x4d07d9	comment		按字段索引跳入 0x4D0A97 的 42 项表。每项装载所属记录、偏移和宽度，再共用解码函数的栈帧恢复和返回指令。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛
-wagan.wa	0x4d0858	label	ScriptTransferDecodeBaseHealth	字段 7 取人物记录 +0x1C 的基础兵力双字。S_15 核辐射只改这个字段，随后由刷新段另写战场兵力。S_17 以这里的值算撤退门槛，S_52 用它恢复李建成。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
-wagan.wa	0x4d09d6	label	ScriptTransferDecodeBattleHealth	字段 33 取战场单位 +0x10 的完整双字。S_17 用它比较当前兵力，S_52:0x128BB 用它把 EV[0] 回写为李建成的当前兵力。反向写回后指令包装另检查是否需要退场。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛
+wagan.wa	0x4d0858	label	ScriptTransferDecodeBaseHealth	字段 7 取人物记录 +0x1C 的基础血量双字。S_15 核辐射只改这个字段，随后由刷新段另写战场血量。S_17 以这里的值算撤退门槛，S_52 用它恢复李建成。	analysis/ghidra/EEX.md#剧本写回血量与策略值
+wagan.wa	0x4d09d6	label	ScriptTransferDecodeBattleHealth	字段 33 取战场单位 +0x10 的完整双字。S_17 用它比较当前血量，S_52:0x128BB 用它把 EV[0] 回写为李建成的当前血量。反向写回后指令包装另检查是否需要退场。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛
 wagan.wa	0x4d09ea	label	ScriptTransferDecodeBattleMagic	字段 34 取战场单位 +0x14 的一个字节。读出时零扩展，写回只覆盖低字节。	analysis/ghidra/EEX.md#战场字段跳表与-s_17-撤退门槛

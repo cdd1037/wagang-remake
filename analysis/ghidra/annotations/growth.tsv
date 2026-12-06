@@ -3,21 +3,21 @@ wagan.wa	0x4065d0	function	GetPersonLevel	零扩展读取人物记录 +0x2C。�
 wagan.wa	0x40917e	function	DivideLevelBySeven	按无符号将 EDX 除以 7，商返回 EAX 和 EDX。0x416BC4、0x416BE6 计算未指定等级的武器和护具宝物时调用，结果加 1 并封顶到 10。0x414521 是剧本给物的另一调用点。	game/wagan.wa
 wagan.wa	0x427037	function	DivideLevelRemainderBySix	按无符号将 EDX 除以 6，商返回 EAX 和 EDX。0x416C23 传入人物 0 等级除 18 的余数，商再加 1 作为普通武具等级。人物 0 达到 48 级时调用方直接取 3。	game/wagan.wa
 wagan.wa	0x40379b	function	CalculateAttackTargetExperience	按双方等级、战果及经验加成求当前目标的候选经验。击破主将的分支先倍增再乘经验百分比。调用方 0x4060E8 将返回值与对象 +0x428 的既有候选值比较，保留较大者。	wagang-godot/docs/rules.md
-wagan.wa	0x40397d	function	CalculateAttackWeaponExperience	按是否造成 HP 或 MP 损伤及等级差计算攻击者武器的候选经验。	wagang-godot/docs/rules.md
+wagan.wa	0x40397d	function	CalculateAttackWeaponExperience	按是否造成血量或 MP 损伤及等级差计算攻击者武器的候选经验。	wagang-godot/docs/rules.md
 wagan.wa	0x403a85	function	CalculateAttackArmorExperience	按实际损伤及双方等级为当前符合条件的目标计算防具经验。	wagang-godot/docs/rules.md
-wagan.wa	0x403b40	comment		玩家目标的实损 HP 和 MP 都为零时仍取基础护具经验 1。隔离执行同等级、普通护具、倍率 100 时，零兵力但在场的副目标再受零伤，护具经验由一级 99 写成二级 0。	docs/battle-rules.md#贯穿连击与零兵力副目标的护具经验
+wagan.wa	0x403b40	comment		玩家目标的实损血量和 MP 都为零时仍取基础护具经验 1。隔离执行同等级、普通护具、倍率 100 时，零血量但在场的副目标再受零伤，护具经验由一级 99 写成二级 0。	docs/battle-rules.md#贯穿连击与零血量副目标的护具经验
 wagan.wa	0x40678e	function	MapItemTreasureEffectToStat	参数是道具编号。由 ItemRecords + 编号×0x19 找到该道具，再取特效编号映射为属性索引；未匹配的特效返回 FF。	wagang-godot/docs/rules.md
 wagan.wa	0x40681a	function	MapItemRecordTypeToStat	按传入的道具编号索引步长 0x19 的道具记录，再将其中的类型映射为攻击、精神、防御等属性索引。调用者传道具编号。	wagang-godot/docs/rules.md
-wagan.wa	0x406d87	function	GetPersonStat	读取 0–4 战斗五维、5 基础 HP、6 基础 MP、9 等级、10–14 原始能力；其余索引返回 0。	wagang-godot/docs/engine_notes.md
-wagan.wa	0x406e17	function	AddPersonStat	属性 0–4 按字更新，上限 9999。5 为 HP，上限 9999，算得 0 时写 1。6 为 MP，上限 255；原 MP 恰为 1 时，0x406EDB 分支直接返回传入的增量。索引 10–14 在 0x406E5C 读取目标处连续四字节，调用方传上限 120，0x406E6E 只回写低字节。	wagang-godot/docs/rules.md
-wagan.wa	0x406f54	function	SetPersonStat	直接设置 0–4 战斗五维（上限 9999）、5 基础 HP（65535）、6 基础 MP（255）、10–14 原始能力（120）；7/8 转到当前战场 HP/MP 分支，索引 9 直接返回。	wagang-godot/docs/engine_notes.md
-wagan.wa	0x406fb2	comment		查找人物对应的战场单位；找到时设置当前 HP（索引 7）或 MP（8），最大值取含装备的人物 HP/MP 上限。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x406d87	function	GetPersonStat	读取 0–4 战斗五维、5 基础血量、6 基础 MP、9 等级、10–14 原始能力；其余索引返回 0。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x406e17	function	AddPersonStat	属性 0–4 按字更新，上限 9999。5 为血量，上限 9999，算得 0 时写 1。6 为 MP，上限 255；原 MP 恰为 1 时，0x406EDB 分支直接返回传入的增量。索引 10–14 在 0x406E5C 读取目标处连续四字节，调用方传上限 120，0x406E6E 只回写低字节。	wagang-godot/docs/rules.md
+wagan.wa	0x406f54	function	SetPersonStat	直接设置 0–4 战斗五维（上限 9999）、5 基础血量（65535）、6 基础 MP（255）、10–14 原始能力（120）；7/8 转到当前战场血量/MP 分支，索引 9 直接返回。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x406fb2	comment		查找人物对应的战场单位；找到时设置当前血量（索引 7）或 MP（8），最大值取含装备的人物血量/MP 上限。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x407126	function	GetPersonAttack	读取人物攻击，计入攻击装备加成，并经过本机 MOD 修正分支。	wagang-godot/docs/rules.md
 wagan.wa	0x407157	function	GetPersonDefense	读取人物防御，计入防御装备加成。	wagang-godot/docs/rules.md
 wagan.wa	0x407188	function	GetPersonSpirit	读取人物精神，计入精神装备加成。	wagang-godot/docs/rules.md
 wagan.wa	0x4071b9	function	GetPersonAgility	读取人物反应，装备提供的对应加成按基础反应的百分比换算。	wagang-godot/docs/rules.md
 wagan.wa	0x4071ea	function	GetPersonMorale	读取人物士气，装备提供的对应加成按基础士气的百分比换算。	wagang-godot/docs/rules.md
-wagan.wa	0x40721b	function	GetPersonMaxHp	求人物 HP 上限，基础 HP 与装备加成合并后封顶 9999。	wagang-godot/docs/rules.md
+wagan.wa	0x40721b	function	GetPersonMaxHp	求人物血量上限，基础血量与装备加成合并后封顶 9999。	wagang-godot/docs/rules.md
 wagan.wa	0x40724a	function	GetPersonMaxMp	求人物 MP 上限，基础 MP 与装备加成合并后封顶 255。	wagang-godot/docs/rules.md
 wagan.wa	0x40727b	function	GetPersonMovementPoints	从兵种移动点数与装备移动加成求人物移动力，并经过 MOD 修正。	wagang-godot/docs/rules.md
 wagan.wa	0x4072bd	function	GetExperienceMultiplier	取属性索引 8 的装备加成并加 100，所得百分数用于人物或装备经验计算。	wagang-godot/docs/rules.md
@@ -41,12 +41,12 @@ wagan.wa	0x408950	function	ApplyPersonExperience	入函数时检查等级是否�
 wagan.wa	0x408984	comment		经验消费循环。已越过入口的等级门槛后，按剩余额反复升级和减 100，直至剩余额不足 100。0x40899A 之后才再次检查 70 级。	docs/battle-rules.md#跨过七十级的经验结算
 wagan.wa	0x4d2de7	function	AddCappedPersonAbilityField	属性号 0–4 向人物 +0x11 起的五个字累加并封顶 9999；5–9 向 +0x21 起的五个能力字节累加并封顶 100。太保令调用方两组各加 2，重制对应增量及上限相同。	game/wagan.wa
 wagan.wa	0x40898f	comment		0x4D0331 回到经验循环的位置。以次数 1 和原 show 参数调用 LevelUpPerson，然后跳回循环扣除 100。	wagang-godot/docs/engine_notes.md
-wagan.wa	0x408be3	function	DecodePersonDataRecord	将 32 字节人物源记录转换为 0x48 字节运行时记录。五维起始值分别写进战斗属性（字）与原始能力（字节）。本装载路径末尾将初始 HP、MP 分别封顶为 500、250，等级 0 改为 1。	wagang-godot/docs/rules.md
+wagan.wa	0x408be3	function	DecodePersonDataRecord	将 32 字节人物源记录转换为 0x48 字节运行时记录。五维起始值分别写进战斗属性（字）与原始能力（字节）。本装载路径末尾将初始血量、MP 分别封顶为 500、250，等级 0 改为 1。	wagang-godot/docs/rules.md
 wagan.wa	0x4093ef	function	DecodeClassDataRecord	装入兵种的 27 字节记录，成长字段从偏移 2 开始，装备许可从偏移 9 开始。	wagang-godot/docs/rules.md
 wagan.wa	0x40948a	function	DecodeClassFamilyRecord	装入一条 60 字节的兵种系记录，前后各 30 字节对应地形适应与移动消耗。	wagang-godot/docs/rules.md
 wagan.wa	0x409540	function	ReadObjectByteAtOffset11	从 ECX 指向对象的 +0x11 读取 AL，EAX 高三字节仍为对象地址的高三字节。物品读取路径用此获取装备类型，例如 data.wa e1 的紫霞神绶为 0x11；游戏状态对象也复用这个按偏移读取的例程。	wagang-godot/docs/gfx.md
 wagan.wa	0x409580	function	GetStrategyLearningLevel	读取策略记录中指定兵种的习得等级，位于偏移 0x11 + 兵种号。	wagang-godot/docs/rules.md
-wagan.wa	0x4095a0	function	GetClassGrowthParameter	读取兵种的第 2 + i 字节，前五项为战斗属性成长，其后两项为 HP、MP 成长。	wagang-godot/docs/rules.md
+wagan.wa	0x4095a0	function	GetClassGrowthParameter	读取兵种的第 2 + i 字节，前五项为战斗属性成长，其后两项为血量、MP 成长。	wagang-godot/docs/rules.md
 wagan.wa	0x4095c0	function	GetClassEquipmentFlag	按道具类型读取兵种记录 +9 开始的装备许可字节。	wagang-godot/docs/rules.md
 wagan.wa	0x40bf56	function	ReadFhuaTextRecord	按记录编号乘以 200 计算文本偏移，每条读 200 字节，供道具、策略、战名、兵种和列传文字共用。	wagang-godot/docs/rules.md
 wagan.wa	0x40bf82	function	ReadStrategyDescription	取 Fhua.wa 第 150 + 策略号条说明，接受的策略号小于 68。	wagang-godot/docs/rules.md
@@ -75,12 +75,12 @@ wagan.wa	0x420efb	function	CalculateStrategyTargetExperience	按策略目标阵�
 wagan.wa	0x42128b	function	CalculateStrategyWeaponExperience	依策略目标类型及等级差计算施术者武器的候选经验；天气策略基础值为 3。	wagang-godot/docs/rules.md
 wagan.wa	0x4213a3	function	CalculateStrategyArmorExperience	目标通过阵营检查、策略目标类型为 0、当前目标在上下文 +0x84 的伤害结果非零时，基础防具经验取 4 或 3，再乘目标的经验百分比。函数读取已有伤害结果。	wagang-godot/docs/rules.md
 wagan.wa	0x42704a	comment		人物升级的每次属性写回前，调用 0x42706B 读取现值，再经 0x433430 把它保存到报告数组；0x407497 用本次的新旧值计算最终显示差。Godot level_up 同样每次重读，并保留最后一次。	wagang-godot/docs/rules.md
-wagan.wa	0x42706b	function	ReadPersonStatBeforeGrowth	升级重复循环读取本次写入前的五维、基础 HP 或基础 MP，供 0x407497 计算显示用增量。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x42706b	function	ReadPersonStatBeforeGrowth	升级重复循环读取本次写入前的五维、基础血量或基础 MP，供 0x407497 计算显示用增量。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x433430	comment		保存 0x42706B 刚读出的当前属性值供 0x407497 计算显示差值。仅五维的最终成长值为 0 时改为 1，随后回 0x427057 写属性。	wagang-godot/docs/rules.md
 wagan.wa	0x433450	function	JoinPersonModeOne	0x4D502D 调用。EV[4000] 为 0 时只清人物 +0x2A 成员字节。本地 R_06.wagan 场景 12 第 0 段文件偏移 0xD83C6 即有模式 1 入队。该变量初值为 0，发行剧本扫描未发现直接操作该变量的指令。非零分支在改成员标志前统计已有成员平均等级并向下取整，每补一级先将成长档奖励计数置 5。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x433510	comment		取兵种成长结果的低字节，同时保存到 EBX 和本次属性的成长量栈槽。全局奖励计数为 0 时转 0x4D02EC 检查成员资格，非零时直返属性分支。	wagang-godot/docs/rules.md
 wagan.wa	0x43352c	comment		仅由五维路径 0x407464 跳入。DL 中的全局奖励计数非零时减 1 写回，并令当前原始能力成长档加 1。返回 0x407469 与兵种成长求均值。	wagang-godot/docs/rules.md
-wagan.wa	0x43efc3	function	FormatDetailedLevelGrowthReport	先格式化升级标题，遍历七个增长量；交换显示标签表的防御和精神索引，使其匹配属性顺序。前五项固定用增加格式，HP 和 MP 负值改用减少并显示绝对值；Godot 使用同样规则。	wagang-godot/docs/rules.md
+wagan.wa	0x43efc3	function	FormatDetailedLevelGrowthReport	先格式化升级标题，遍历七个增长量；交换显示标签表的防御和精神索引，使其匹配属性顺序。前五项固定用增加格式，血量和 MP 负值改用减少并显示绝对值；Godot 使用同样规则。	wagang-godot/docs/rules.md
 wagan.wa	0x448b09	function	JitterGrowthParameter	两次分别传入 50 调用 0x47FB32；第一次成功加 1，第二次成功减 2。当前升级流程可由 0x433521 跳到 0x4D02EC，再经条件分支到 0x4D0301 调用这里。	wagang-godot/docs/rules.md
 wagan.wa	0x4817e0	function	CrtEntryForWaganGui	PE 头指定的启动入口，先取系统版本、初始化堆及 CRT 全局，再处理命令行、显示模式和当前模块，0x48191A 调用应用入口 0x4755B4。人物表的动态基址在前面的 0x483BB8 中建立。	wagang-godot/docs/NOTES.md
 wagan.wa	0x483bb8	function	InitializeCrtHeapAndPersonTable	HeapCreate 成功后调 0x483EA0 建立小块堆区域，再将 EDX 保存至 0x4D0048 作为人物表基址。另一个双字 0x4D004C 连续累加 EDX 和 0x12000；本地文件中它的初值为 0x921DC090。	wagang-godot/docs/mod_patches.md
@@ -99,18 +99,18 @@ wagan.wa	0x4aeb68	label	ShopRecords	58 条运行时商店记录，步长 0x28。
 wagan.wa	0x4af4c0	label	StrategyRecords	68 条策略记录，步长 0x46。	wagang-godot/docs/rules.md
 wagan.wa	0x4cf2b8	label	GrowthGradeBonusCounter	仙人果路径 0x41D46E 写入 5。成长索引 0–4 在 0x40745E 读取此字节，非零时经 0x433530 减 1 并提高当前成长档。	wagang-godot/docs/rules.md
 wagan.wa	0x4d0048	label	PersonTableBasePointer	指向人物运行时记录表的基址，查询函数按每项 0x48 字节计算地址。	wagang-godot/docs/rules.md
-wagan.wa	0x4d02ec	comment		仅奖励计数为 0 时进入。成员字节为 0 才在 0x4D0301 调用 0x448B09，两次概率判定的结果只写回 EBX。五维使用该结果，HP/MP 消耗同样的随机数但沿用原兵种成长量。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d02ec	comment		仅奖励计数为 0 时进入。成员字节为 0 才在 0x4D0301 调用 0x448B09，两次概率判定的结果只写回 EBX。五维使用该结果，血量/MP 消耗同样的随机数但沿用原兵种成长量。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d0331	comment		每次经经验升级前检查 EV[3184] 的低字节，等于 4 时将 0x4CF2B8 置 5；随后恢复人物指针和 show 实参，跳到 0x40898F。	wagang-godot/docs/engine_notes.md
-wagan.wa	0x4d039b	function	GetPersonPartyMembershipByte	读取人物 +0x2A 的最低字节并零扩展返回。0 表示已入队，供 0x4D02EC 判定随机成长和 0x4D65F5 判定 HP/MP 追赶惩罚。	wagang-godot/docs/rules.md
+wagan.wa	0x4d039b	function	GetPersonPartyMembershipByte	读取人物 +0x2A 的最低字节并零扩展返回。0 表示已入队，供 0x4D02EC 判定随机成长和 0x4D65F5 判定血量/MP 追赶惩罚。	wagang-godot/docs/rules.md
 wagan.wa	0x4d65f5	comment		属性索引大于 4、人物已入队且基础 MP 不等于 1 时调用 0x4D806A，并从该项原兵种成长量扣掉惩罚。五维直接进入重复循环。	wagang-godot/docs/rules.md
-wagan.wa	0x4d6637	function	CalculateLegacyGrowthCatchupPenalty	旧的等级追赶惩罚函数。遍历前 15 个玩家槽，至首个无效人物，取场上单位平均等级向上取整；人物高于均值时，以 HP 的 (L+490)／base 或 MP 的 (L+70)／base 为除数，再把等级差整除向下取整，除数零直接取差。未见绝对指针或 rel32 入边；现行版 0x4D806A 的 MP 分子仅 L 且最终商向上取整。Godot Person._catchup_penalty 对应现行式。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x4d6710	function	ClampBattleVitalsToPersonMax	更新基础 HP 或 MP 后，必要时把战场单位的对应当前值降到人物新上限。	wagang-godot/docs/rules.md
-wagan.wa	0x4d806a	function	GetLevelCatchupPenalty	计算 HP/MP 成长的可扣值。取前 15 个战场槽中状态为 2 的等级；遇人物编号 ≥FFFF，或加上某人等级后累计仍为零，即停止扫描。均值向上取整，本人的等级超过均值才返回扣值。0x4D6626 调用并在 0x4D662E 扣减。	wagang-godot/docs/rules.md
+wagan.wa	0x4d6637	function	CalculateLegacyGrowthCatchupPenalty	旧的等级追赶惩罚函数。遍历前 15 个玩家槽，至首个无效人物，取场上单位平均等级向上取整；人物高于均值时，以血量的 (L+490)／base 或 MP 的 (L+70)／base 为除数，再把等级差整除向下取整，除数零直接取差。未见绝对指针或 rel32 入边；现行版 0x4D806A 的 MP 分子仅 L 且最终商向上取整。Godot Person._catchup_penalty 对应现行式。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d6710	function	ClampBattleVitalsToPersonMax	更新基础血量或 MP 后，必要时把战场单位的对应当前值降到人物新上限。	wagang-godot/docs/rules.md
+wagan.wa	0x4d806a	function	GetLevelCatchupPenalty	计算血量/MP 成长的可扣值。取前 15 个战场槽中状态为 2 的等级；遇人物编号 ≥FFFF，或加上某人等级后累计仍为零，即停止扫描。均值向上取整，本人的等级超过均值才返回扣值。0x4D6626 调用并在 0x4D662E 扣减。	wagang-godot/docs/rules.md
 wagan.wa	0x4dbde3	comment		0x4073B8 LevelUp 共栈入口，将 0x409500 得到的人物号存入局部槽，无论人物、show 参数或之后的等级截断都先抽一次 rand(5) 写 0x4DBE23；再回 0x4073CE。0x4DBDFB 仅对人物 10 盛彦师且命中所选能力时把增长值加 1、将选择改成 5 防止再次加成。R_04.wagan:0x003A4D 的 op 0x3B 确有盛彦师加入。Godot Person.level_up 的正常增长复现；若 n 已为零或截断为零，Godot 在抽样前提前返回，和原版入口推进 RNG 的次序不同。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4dbdfb	comment		升级内层重复循环。人物号的低字节为 10 且五维索引等于 [0x4DBE23] 中的字节时，当项成长值加 1 并将随机索引改为 5。加成留在栈槽中供该属性剩余的重复迭代沿用。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4dbe23	label	TianyunLevelUpStatRoll	0x4DBDED 存 rand(5)，0x4DBE07 仅为人物 10 盛彦师比较升级中的属性索引，命中使该属性额外加一，0x4DBE16 写 5 防止复用。每次升级均先投骰。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4dbe29	comment		0x4073B8 升级报告的共栈显示分支，仅 show 允许时走。选项字节 0x4DBE25 为 0 时以样式 2 显示 0x48B150 的「%s升为%u级。」及尾部空行；非零用样式 0 显示先前 0x43EFC3 构造的详细文本。两支都回 0x407522 并在 0x407525 起按实际兵种发布学会策略的独立提示，简略样式不会压掉它们。Godot level_up_texts 与战斗消息流程对应。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4e0077	comment		阶段中毒扣血取除数。敌方槽号至少 35 且人物号低于 210 时用 10，其他用 5，回 0x44DFF6 求商。S_21 文件 0x110F 的敌军设置包含杜伏威 137，若该敌军在场且中毒即适用 10。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4e00a5	comment		物理攻击武器经验已经乘倍率；从攻击上下文 +8 的人物记录读 +0x2F 武器等级。达到 9 时令返回经验低字节为 1，否则保留原值。此前命中基数最多 3、倍率先截低字节再除以 100，故覆盖时高字节必为零。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x4e0100	comment		七项基础属性循环结束后查找人物战场记录。当前 HP 和 MP 各增加一次原始兵种成长量并按新上限截断，MP 读取 16 位而只写低字节。	wagang-godot/docs/rules.md
+wagan.wa	0x4e0100	comment		七项基础属性循环结束后查找人物战场记录。当前血量和 MP 各增加一次原始兵种成长量并按新上限截断，MP 读取 16 位而只写低字节。	wagang-godot/docs/rules.md
 wagan.wa	0x4e01a5	comment		物理攻击防具经验已在 0x403B7E 写入局部变量。从父调用传入的目标人物记录 +0x32 取防具等级，达到 9 时覆盖经验低字节为 1。S_40 文件 0x14678 的获得指令可发放 Lv9 紫霞神绶。	wagang-godot/docs/mod_patches.md

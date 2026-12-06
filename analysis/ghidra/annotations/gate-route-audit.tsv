@@ -1,6 +1,6 @@
 program	va	kind	name	comment	source
-wagan.wa	0x410709	comment		子块返回 3 时立即向外层返回场景推进。S_52 李世民零兵力的败北子块先写旗标 1，再从本分支离开，外层 0x12B13 的回跳未执行，EV[10] 保持 1。	analysis/ghidra/ScenarioAudit.md#玄武门退场与-r_53-分流
-wagan.wa	0x411407	comment		0x36 的属性 7 分支读取当前战场兵力。S_52 的 0x12847、0x12955、0x12A5E 分别以等于零检查李建成、李元吉和李世民。	analysis/ghidra/ScenarioAudit.md#玄武门退场与-r_53-分流
+wagan.wa	0x410709	comment		子块返回 3 时立即向外层返回场景推进。S_52 李世民零血量的败北子块先写旗标 1，再从本分支离开，外层 0x12B13 的回跳未执行，EV[10] 保持 1。	analysis/ghidra/ScenarioAudit.md#玄武门退场与-r_53-分流
+wagan.wa	0x411407	comment		0x36 的属性 7 分支读取当前战场血量。S_52 的 0x12847、0x12955、0x12A5E 分别以等于零检查李建成、李元吉和李世民。	analysis/ghidra/ScenarioAudit.md#玄武门退场与-r_53-分流
 wagan.wa	0x4158a8	comment		0x0E 写败北状态后返回普通成功 1。S_52 两条失败正文都先用 0x49 写状态 2，再用 0x0E 改为 3，后续 0x0B 仍会置败北旗标 1。	analysis/ghidra/ScenarioAudit.md#玄武门退场与-r_53-分流
 wagan.wa	0x493cc0	label	ScenarioFlag830	全局读取器 +0x38 的旗标 830。R_50 出战清除旧值。S_52 生擒李元吉在文件 0x12987 置位，R_53 在 0xDC1、0x1134 用它选择开场演出。	analysis/ghidra/ScenarioAudit.md#玄武门退场与-r_53-分流
 wagan.wa	0x493d94	label	ScenarioFlag883	全局读取器 +0x38 的旗标 883。S_39「诈开北门」置位，S_52 李元吉走脱在 0x11876 清除。R_53 在 0x4E496 要求未置位才进入攻入皇宫并写旗标 18。	analysis/ghidra/ScenarioAudit.md#玄武门退场与-r_53-分流

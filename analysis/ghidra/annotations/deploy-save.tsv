@@ -112,14 +112,14 @@ wagan.wa	0x43f040	function	FindFreeDeploymentCell	围绕当前中心检查本格
 wagan.wa	0x43f139	comment		依序取四邻格。S_00 尚师徒援军先要求 (16,0)，该格被管毅占用时北侧出界，下一候选 (17,0) 可入场。它占位后，随后显现的尚师徒从 (17,0) 让到 (18,0)。	docs/reward-events.md#部署与撤退事件
 wagan.wa	0x43f11f	comment		指定格无法使用后的四邻遍历，0x4359F5 按表顺序返回北、东、南、西。0x435884 排除已占用格，0x443070 查基础兵种地形移动消耗。S_27.wagan:0x15D82 指定 (7,12)，若该格和北邻均被占用，则先试东邻。	docs/battle-rules.md#武将异术
 wagan.wa	0x44201b	function	AnimateSingleBattleWalkStep	按移动速度设置和兵种族确定一格的动画步长，单格宽度 48，行进中途切换步态。	wagang-godot/game/src/core/settings.gd
-wagan.wa	0x44274c	function	InitializeBattleUnitFromDeployment	以人物、部署标志和坐标初始化单位。设置阵营、朝向、站位、满 HP/MP、六项中性增减益及状态。普通参战累加己方人物出场数。	wagang-godot/docs/rules.md
+wagan.wa	0x44274c	function	InitializeBattleUnitFromDeployment	以人物、部署标志和坐标初始化单位。设置阵营、朝向、站位、满血量/MP、六项中性增减益及状态。普通参战累加己方人物出场数。	wagang-godot/docs/rules.md
 wagan.wa	0x442890	function	PromoteUnitForDeployment	按部署转职模式与等级调整兵种，设置等级并增加七项成长。等级门槛为 20 和 40，兵种号不超过 38 时才自动晋阶。	wagang-godot/docs/rules.md
 wagan.wa	0x449ae8	function	DecodeDeploymentFacing	按位 0x08、0x10、0x20、0x40 的优先级译为方向 1、3、0、2。全未设置时返回 2。	wagang-godot/docs/rules.md
 wagan.wa	0x449b27	function	EncodeDeploymentFacing	四种方向转换成部署标志位。输入低字节超出 0..3 时返回 0x40。	wagang-godot/docs/rules.md
 wagan.wa	0x449b7b	function	DecodeDeploymentFaction	部署标志低二位 0、1、2、3 对应单位阵营色 0、2、1、3。	wagang-godot/docs/rules.md
 wagan.wa	0x44cc85	function	CreateUnitsFromDeployment	遍历 115 条部署记录并跳过空人物。按标志将我军、友军、敌军分别从槽 0、15、35 起连续分配。友军中的队员保留人物数据。	wagang-godot/docs/rules.md
 wagan.wa	0x44d427	function	InitializeBattleScene	初始化战场资源、单位槽及地图视区，调用 0x44CC85 部署，再遍历 115 槽清理行动标志 0x80 和状态位 0x1E；符合条件的我方单位置控制代码 7。	wagang-godot/docs/rules.md
-wagan.wa	0x4591a1	function	ReenterRetreatedBattleUnit	令状态 3 且有部署记录的单位重新出场。沿用部署标志，恢复 HP/MP，此次初始化跳过参战次数增加。	wagang-godot/docs/rules.md
+wagan.wa	0x4591a1	function	ReenterRetreatedBattleUnit	令状态 3 且有部署记录的单位重新出场。沿用部署标志，恢复血量/MP，此次初始化跳过参战次数增加。	wagang-godot/docs/rules.md
 wagan.wa	0x45a6bf	function	SetUnitAiTargetCell	按人物查找单位，经地图边界检查后写入 AI 目标格。无有效目标格则保留原值。	wagang-godot/docs/rules.md
 wagan.wa	0x45a751	function	SetUnitAiTargetPerson	查找自身和目标人物对应的单位，双方均存在时写入 AI 目标。	wagang-godot/docs/rules.md
 wagan.wa	0x45bdc3	function	SortSortieCandidates	对字节索引数组作稳定插入排序；比较器、上下文和升降序由调用方传入。相邻两项比较相等时不交换。	wagang-godot/game/src/battle/sortie_screen.gd
@@ -201,7 +201,7 @@ wagan.wa	0x41929a	function	WriteOriginalGameFileAtOffset	先从文件起点定�
 wagan.wa	0x41b04f	comment		调用 E 档读取后直接置恢复标记。缺 E 的隔离执行仍返回成功，SV05 保留了读取器 +0x38 数组的旧基础整数。R_44 城镇定点档则丢失保存的场景 1 和旗标 53，B 中的 EV[3210] 仍恢复。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
 wagan.wa	0x41b0dd	comment		S 档打开失败时先走 0x41B0CF 的创建路径。此处照常调用战术快照读取，随后 0x41B0EA 置续跑标志。隔离执行删去 S 档后，第一次读档仍报成功。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
 wagan.wa	0x41c370	function	GetScenarioVictoryConditionsBuffer	返回剧本读取器 +0x3D10 的胜利条件文字起点。战场菜单用同一地址显示，E 档保存整块，S 档开头保存 30 字节摘要。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
-wagan.wa	0x442bf6	function	PackSavedBattleUnitSlot	将一个 0x24 字节战场槽压为 0x1A 字节磁盘记录。人物号、兵力和策略值取三个运行时 dword 的低 16 位，另存坐标和状态相关字节。返回下一记录位置。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x442bf6	function	PackSavedBattleUnitSlot	将一个 0x24 字节战场槽压为 0x1A 字节磁盘记录。人物号、血量和策略值取三个运行时 dword 的低 16 位，另存坐标和状态相关字节。返回下一记录位置。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
 wagan.wa	0x442e26	function	RestoreSavedBattleUnitSlot	将 S 档中的 0x1A 字节恢复到对应的 0x24 字节槽。三个 16 位字段与末尾的单字节字段零扩展到 dword，其余按单字节写回；返回下一记录位置。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
 wagan.wa	0x44c188	function	ReloadBattleTerrainAndReplayPatches	装载基础地形，将地图缓冲偏移 0x1F40 的 0x640 字节层清成 FF，再顺序重放记录的地形补丁。新战场和战中档恢复共用。	game/wagan.wa#0x44c188
 wagan.wa	0x44f153	function	PackSavedBattleRuntime	从 S 档偏移 0x23 起写入战场运行态，前 16 字节含地图号、回合与天气等；其后逐项写入 250 个五字节地形补丁。返回 +0x515 的首个单位记录。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档

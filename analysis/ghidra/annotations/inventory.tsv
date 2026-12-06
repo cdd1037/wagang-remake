@@ -67,10 +67,10 @@ wagan.wa	0x41d03d	comment		ID 94 灵宝万能丹实际使用分支传 0x7E 至 0
 wagan.wa	0x4429f9	function	ApplyBattleEquipmentCode	处理战场每槽装备码。码 0 按兵种生成默认装备，码 1 卸下当前槽，其余交给物品换算和资格校验。	analysis/review/round3/equipment/findings.md
 wagan.wa	0x44f960	function	SetObjectDword04	将参数的 32 位值写入 this+4。战斗对象此处保存角色编号；买进窗 0x46AA75 则把嵌入面板对象作为 this。	game/wagan.wa
 wagan.wa	0x45561c	comment		包括战场道具 mode 4 的同侧选择器在对比双方阵营相等后结束选取循环，返回所点单位；此处不沿用悬停计算的 100/0。治病实际处理在 0x41CFE3 另以 mode=0 调用检查。	wagang-godot/docs/CONTENT_TABLES.md
-wagan.wa	0x45602b	function	GetActiveBattleActorPid	用战斗脚本对象 +0 的人物编号查单位。找到、状态为 2 且 HP 的 32 位值非零时返回该编号，否则返回 0xFFFF。0x456065 的 TEST/JBE 只排除零值。	analysis/review/round3/equipment/findings.md
-wagan.wa	0x4560f0	function	GetRecordedCombatActorPid	用战斗脚本对象 +4 的人物编号查单位。找到、状态为 2 且 HP 的 32 位值非零时返回该编号，否则返回 0xFFFF。奖励选择器 0x403 使用该路径。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x45602b	function	GetActiveBattleActorPid	用战斗脚本对象 +0 的人物编号查单位。找到、状态为 2 且血量的 32 位值非零时返回该编号，否则返回 0xFFFF。0x456065 的 TEST/JBE 只排除零值。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x4560f0	function	GetRecordedCombatActorPid	用战斗脚本对象 +4 的人物编号查单位。找到、状态为 2 且血量的 32 位值非零时返回该编号，否则返回 0xFFFF。奖励选择器 0x403 使用该路径。	analysis/review/round3/equipment/findings.md
 wagan.wa	0x45991b	function	GrantBattleItemReward	战场发放物品。按角色选择器及演出条件处理显示，再按类型、等级发放道具。	analysis/review/round3/equipment/findings.md
-wagan.wa	0x459a3a	comment		选择器 0x403 走 +4 字段读取与在场状态检查；0x400 至 0x402 走 +0 字段。均要求 HP 非零，返回 0xFFFF 时跳过人物演出。	analysis/review/round3/equipment/findings.md
+wagan.wa	0x459a3a	comment		选择器 0x403 走 +4 字段读取与在场状态检查；0x400 至 0x402 走 +0 字段。均要求血量非零，返回 0xFFFF 时跳过人物演出。	analysis/review/round3/equipment/findings.md
 wagan.wa	0x4621ec	comment		保存 0x46938F 返回的完整 32 位宝物特效值，随后按效果编号选择文字后缀。显示路径保留此值的宽度，实际特效查询 0x407B62 只保存低字节。	wagang-godot/docs/rules.md
 wagan.wa	0x46235d	label	EquipmentStatConversionTable	从此处读取索引 0 至 9 的十个字节为 01 01 01 05 05 01 01 05 03 04。0x469341 仅在值等于 5 时换算百分比。常规人物能力及装备预览使用的百分比项为反应和士气。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x469341	function	ConvertEquipmentPercentToStatBonus	表项为 5 时先以未计装备的人物属性乘传入加成，再无符号除 100。正式反应和士气读取换算装备总贡献，0x4692FD 的换装预览分别换算所换槽位的新旧贡献再相减。	wagang-godot/docs/rules.md
@@ -84,11 +84,11 @@ wagan.wa	0x4b09db	label	StackableInventoryCounts	紧接 200 个装备槽的数�
 wagan.wa	0x4b68e0	label	EquipmentDialogInstance	0x46CF45 保存装备对话框 WM_INITDIALOG 的 lParam 对象指针，0x46CF71 经该对象派送 WM_DESTROY，0x46CF89 清空。HWND 由对象保存。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d3d08	comment		道具详情窗口 0x4701BE 跳入。经验条上限先设 100，宝物加 50，等级等于 9 再加 100，然后回到 0x4701C3 绘制。装备面板 0x4D3D5A 的九级增量只在宝物分支内。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d5000	function	DispatchPartyChangeMode	0x3B 的模式分派。模式 1 转入 0x4D501C 专用路径，其他模式进入 0x40C28C，包括管毅、程咬金的普通入队及剧情离队。	analysis/review/issue-3/README.md
-wagan.wa	0x4d7e77	comment		物理伤害计算命中固定伤害特效 85 时，由 0x407AF2 取得低字节伤害，绕过普通伤害公式并跳到 0x43BF75 的目标当前 HP 封顶。本地墨阳剑原值 12，正常等级 1 至 10 对应 60 至 168。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4d7e77	comment		物理伤害计算命中固定伤害特效 85 时，由 0x407AF2 取得低字节伤害，绕过普通伤害公式并跳到 0x43BF75 的目标当前血量封顶。本地墨阳剑原值 12，正常等级 1 至 10 对应 60 至 168。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d9303	comment		宝物乘算补丁。0x1A 直接回乘等级加一的共用尾；0x55 先给等级寄存器加 3 再回共用尾；其余编号回原值返回。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4da200	comment		详情窗口内嵌补丁。物品低字节为 0x4C 且当前系列为 8、9、18、24 时，将限制值改为当前系列，再跳回 0x40CB16。	wagang-godot/docs/rules.md
 wagan.wa	0x4da23b	comment		装备资格内嵌补丁。0x4C 孙子兵法允许系列 8、9、18、24 直接跳到成功分支，其余情况比较物品原始限制与人物系列。	wagang-godot/docs/rules.md
-wagan.wa	0x4dca83	comment		0x4224A8 策略伤害结算共栈块。到达前要求实际 HP 伤害 >0、对象存活、效果 62 笼屉及玩家色 0；此处从目标单位读取伤后 HP，加 100 后与该人物最大 HP 作无符号比较。等于上限也进入库存检查及扣一个馒头 0x57 的路径，低于 100 点缺口就跳过。非玩家色已经在 0x422D27 选择免费使用，不走此门槛；data.wa 笼屉 ID 81 类型为 62。Godot _strategy_bun／eat_bun 同样区分。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x4dca83	comment		0x4224A8 策略伤害结算共栈块。到达前要求实际血量伤害 >0、对象存活、效果 62 笼屉及玩家色 0；此处从目标单位读取伤后血量，加 100 后与该人物血量上限作无符号比较。等于上限也进入库存检查及扣一个馒头 0x57 的路径，低于 100 点缺口就跳过。非玩家色已经在 0x422D27 选择免费使用，不走此门槛；data.wa 笼屉 ID 81 类型为 62。Godot _strategy_bun／eat_bun 同样区分。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x40beb8	function	GetItemDisplayName	编号小于 104 时返回物品记录开头的名称指针，否则返回零。收物提示和堆叠达到上限的提示均调用。	game/wagan.wa#0x40beb8
 wagan.wa	0x40dfb0	function	WritePersonPartyMembershipByte	写人物记录 +0x2A，零表示在队，FF 表示离队。普通入队、离队以及部分战场部署路径会写该字节。	game/wagan.wa#0x40dfb0
 wagan.wa	0x40e1a0	function	WritePartyGoldWithUpperCap	写全局游戏状态 +0x0C 的现金双字。按无符号比较，值达到一千万即写 9,999,999。脚本现金、战果和买卖共用。	game/wagan.wa#0x40e1a0

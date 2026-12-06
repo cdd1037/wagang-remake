@@ -483,12 +483,12 @@ internal sealed partial class CampaignSession
             case 44 or 45 or 62:
                 int hpCost = spell.Id == 62 ? MeditationHealth(target) : 0;
                 int gain = PreviewStrategyAmount(caster,spell,target);
-                return new(target,-hpCost,hpCost > 0 ? $"兵力 −{hpCost}　策略值 +{gain}" : $"策略值 +{gain}",MagicChange:gain);
+                return new(target,-hpCost,hpCost > 0 ? $"血量 −{hpCost}　策略值 +{gain}" : $"策略值 +{gain}",MagicChange:gain);
             case 38:
                 return RollEightFormations(caster,spell,target);
             case >= 39 and <= 43:
                 int heal = HealingAmount(caster,spell,target,preview:false);
-                return new(target,heal,$"兵力 +{heal}");
+                return new(target,heal,$"血量 +{heal}");
             case 46 or 47:
                 if (!SpellHits(caster,spell,target)) return new(target,0,"未命中");
                 return new(target,0,"解除异常状态",ClearedStatus:0x7e);

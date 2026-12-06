@@ -9,7 +9,7 @@ wagan.wa	0x45e3f9	function	PaintSortieSortButtons	还原排序栏底图，并按
 wagan.wa	0x465d46	label	PopulateStrategyListTail	补丁续段沿用原策略窗栈帧。扫描 0 至 67 的策略并按习得位填名单，最后刷新数值和剩余 MP，并用共用的菜单定位函数调整窗口与控件。	analysis/ghidra/Coverage.md#重制相关的入口和已验证差异
 wagan.wa	0x465ff9	function	SizeAndPlaceUnitCommandList	由首行尺寸和条目数计算命令列表大小，至少预留五行，超过 400 像素的列表启用纵向滚动。优先在单位旁朝画面中间展开，纵向位置限制在视口内。	analysis/ghidra/Coverage.md#重制相关的入口和已验证差异
 wagan.wa	0x4715ba	function	PaintOriginalDialogControl	按 Win32 控件类别与样式分派按钮、静态图标和文本绘制。静态文本继续应用当前对话框皮肤与对齐标记。	analysis/ghidra/Coverage.md#重制相关的入口和已验证差异
-wagan.wa	0x4418b2	comment		退场收尾立即扫描全部 115 槽。若某槽目标是刚撤退者、且 AI 模式为 0 或 4，先将目标槽写为 0xFF，再改为模式 1。没有在场和兵力筛选，隐藏待揭示者同样改令。	docs/reward-events.md#ai-改令与行动落点
+wagan.wa	0x4418b2	comment		退场收尾立即扫描全部 115 槽。若某槽目标是刚撤退者、且 AI 模式为 0 或 4，先将目标槽写为 0xFF，再改为模式 1。没有在场和血量筛选，隐藏待揭示者同样改令。	docs/reward-events.md#ai-改令与行动落点
 wagan.wa	0x44193b	comment		这里先清目标槽再把模式 0 或 4 改为主动模式 1。S_06「武魁逃走（一）」中人物 426 至 429 追踪武魁，武魁先离场时原版已有可命中的改令对象。四名随从随即也离场，该段的旗标 18 照常处理。	docs/reward-events.md#ai-改令与行动落点
 wagan.wa	0x443140	function	WriteObjectByteAtOffsetEight	将实参低字节写至对象 +8。0x441952 清追踪目标槽，0x45A7A7 写剧本追踪目标，0x41B9FF 用于全局记录。	docs/reward-events.md#ai-改令与行动落点
 wagan.wa	0x442669	function	WriteBattleUnitAiMode	参数低字节处于 0 至 7 时写部队 +0x0E。退场收尾和行动前失去目标的兜底都可用此入口改成主动模式 1。	docs/reward-events.md#ai-改令与行动落点
@@ -18,7 +18,7 @@ wagan.wa	0x443100	function	WritePersonRetreatCount	写人物记录 +0x29 的撤�
 wagan.wa	0x44f9c0	function	ReadPersonPresentVictoryCount	读取人物记录 +0x28 的在场胜利累计。0x44ED01 在胜利收尾中读取队伍成员的现值。	game/wagan.wa
 wagan.wa	0x443180	function	WritePersonPresentVictoryCount	写人物记录 +0x28 的在场胜利累计。胜利收尾仅为状态 2 的队伍人物累加，最高 255。	game/wagan.wa
 wagan.wa	0x43fc1a	function	ReadBattleUnitColour	读取单位 +5 的阵营颜色字节。值在 0 至 3 时原样返回，其他值返回零。	game/wagan.wa
-wagan.wa	0x472c90	function	ReadBattleUnitHp	读取单位 +0x10 的 32 位当前兵力。普通清退分支在 0x44CC5B 据此查找兵力为零的在场对象。	game/wagan.wa
+wagan.wa	0x472c90	function	ReadBattleUnitHp	读取单位 +0x10 的 32 位当前血量。普通清退分支在 0x44CC5B 据此查找血量为零的在场对象。	game/wagan.wa
 wagan.wa	0x410077	function	WriteScenarioRegisterBytes	按索引从解释器对象 +0x1C 的寄存器指针表取得目标，复制指定字节数。行动者寄存器 3 写人物号和坐标三个双字，胜败寄存器 5、6 各写一双字。	game/wagan.wa
 wagan.wa	0x44f840	function	WriteBattleVictoryRegister	调用 0x410077 向胜利寄存器 5 写一个双字。默认胜利条件检查和剧本胜利判断通过同一位置传递结果。	game/wagan.wa
 wagan.wa	0x44f880	function	WriteBattleDefeatRegister	调用 0x410077 向败北寄存器 6 写一个双字。默认败北条件检查和剧本败北判断通过同一位置传递结果。	game/wagan.wa

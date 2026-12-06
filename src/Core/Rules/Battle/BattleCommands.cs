@@ -33,7 +33,7 @@ internal sealed partial class CampaignSession
         World.Inventory.Stacks.Where(p => p.Value > 0).Select(p => p.Key).Order();
     public string ItemEffect(int id) => ItemType(id) switch
     {
-        63 => ItemValue(id) == 255 ? "恢复全部兵力" : $"恢复兵力 {ItemValue(id)}",
+        63 => ItemValue(id) == 255 ? "恢复全部血量" : $"恢复血量 {ItemValue(id)}",
         64 => $"恢复策略值 {ItemValue(id)}",
         65 => "解除混乱、迷失", 66 => "解除中毒、麻痹", 67 => "解除异常状态", 68 => "解除穷计、怯力",
         69 => "五项基本能力提升", 70 => "提升武艺", 71 => "提升智谋", 72 => "提升统制", 73 => "提升感知",
@@ -196,7 +196,7 @@ internal sealed partial class CampaignSession
     private string? ApplyItem(int id,BattleActor target)
     {
         int pid = target.Data.BattleId, value = ItemValue(id), type = ItemType(id);
-        if (type == 63) return $"兵力 +{combat.ChangeHealth(pid,value == 255 ? target.MaxHP : value)}";
+        if (type == 63) return $"血量 +{combat.ChangeHealth(pid,value == 255 ? target.MaxHP : value)}";
         if (type == 64) return $"策略值 +{combat.ChangeMagic(pid,value == 255 ? target.MaxMP : value)}";
         if (type is >= 65 and <= 68)
         {

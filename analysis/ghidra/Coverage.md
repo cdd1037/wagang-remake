@@ -34,9 +34,9 @@ foreach ($program in 'wagan.wa', 'wg.exe', 'AutoDLL.dll', 'Koeicda.dll', 'mp3ser
 | 条件成立却没有执行预期事件 | EEX 胜败寄存器、整数、选节副作用及菜单应答；`S_28` 灭火、`R_06` 确认后重选。[条件与指令](EEX.md) · [选节标注](annotations/engine-eex-selection.tsv) |
 | 切场吞掉脚下拾取或战后结算 | `S_11/S_40/S_41/S_47/S_48` 的同轮奖励，以及 `S_54–S_57` 的第三场结算。[落点对照](EventOrderAudit.md) · [场景与文件出口](ScenarioAudit.md) |
 | 同名人物、出征与撤退 | 候选人数裁剪、普通入队重建与模式 1、`S_23` 互斥登场和退场选槽。[入队与单挑](RecruitmentAudit.md) · [退场指令](EEX.md#剧本退场的选槽与计数) |
-| 站位、伤害或经验不一致 | 占位避让、苏烈的守备射程、零兵力波及、盖马三锤、围攻及六军镜命令尾。[战斗与经验](BattleAudit.md) · [苏烈样本](SulieRangeAudit.md) · [移动标注](annotations/engine-script-movement.tsv) |
+| 站位、伤害或经验不一致 | 占位避让、苏烈的守备射程、零血量波及、盖马三锤、围攻及六军镜命令尾。[战斗与经验](BattleAudit.md) · [苏烈样本](SulieRangeAudit.md) · [移动标注](annotations/engine-script-movement.tsv) |
 | 战果、交换物品与后续旗标 | 胜利物品入库与满仓成交、`R_40` 扣果、`S_24 → R_25` 太极旌、玄武门与 883。[战果与物品](../../docs/reward-events.md) · [跨关分支](ScenarioAudit.md) |
-| 指令改变时序或阻塞轮询 | `S_12` 延期、`S_15` 辐射和保存许可、`S_45` 妖风空候选、`R_17` 平手续跑。[回合上限](../../docs/reward-events.md#回合上限与超时退场) · [辐射](EEX.md#s_15-辐射与当前兵力和策略值) · [妖风](RandomTargetAudit.md) · [剧情续跑](PresentationAudit.md) |
+| 指令改变时序或阻塞轮询 | `S_12` 延期、`S_15` 辐射和保存许可、`S_45` 妖风空候选、`R_17` 平手续跑。[回合上限](../../docs/reward-events.md#回合上限与超时退场) · [辐射](EEX.md#s_15-辐射与当前血量和策略值) · [妖风](RandomTargetAudit.md) · [剧情续跑](PresentationAudit.md) |
 | 读档后阵容、旗标或占位变化 | S 档的单位槽和占位、D 档的演员、E 档的基础旗标与剧本字段。标题和战斗内读档都重置临时胜败寄存器。[读档样本](TownSaveAudit.md) · [恢复标注](annotations/engine-save-resume.tsv) |
 
 `0x78` 的四张跳表共 51 个跳转项。手写标注与代码、文档已有释义的补录分开保存，补录表覆盖人物属性、回合、绘制和情报等 76 个地址。[跳表清单](jump-tables.tsv) · [补录来源](annotations/code-doc-backfill.tsv)
@@ -58,8 +58,8 @@ foreach ($program in 'wagan.wa', 'wg.exe', 'AutoDLL.dll', 'Koeicda.dll', 'mp3ser
 | 范围 | 已核对的本轮边界 | 仍需的证据 |
 | --- | --- | --- |
 | 战斗规则和 AI | 已核对 AI 落点轮询、目标退场后的追踪清理、协攻资格与经验、神枪反制。补充普通反击和抽屉枪的怯力门槛、血战续轮、致命台词参与战斗随机数的时点。 | `S_03` 两条开局的秘藏格均是敌军守备，尚缺自然游玩中友军占位提前触发，或被跟踪者撤退后先回场的实例。多轮伤害与状态变化仍需更多正常战斗对照。[奖励风险](../../docs/reward-events.md) · [战斗规则](../../docs/battle-rules.md) |
-| 剧本、部署和战果 | 全 117 份发行剧本指令扫描。已核实 `S_03` 恢复状态对能力奖励的影响、`S_05` 的退场人物奖励提示、首战发奖人数及结算顺序。 | 跨关全部选择和条件组合仍缺实机回放。受控的零兵力漏奖案例尚需自然触发证据。[解释器](annotations/interpreter.tsv) · [奖励风险](../../docs/reward-events.md) |
-| 战斗与角色技能演出 | 核实 `S_30` 左天成变身、四种大型策略续播、数种物理绝招、炎雷和毒烟的附片。用同一组输入对照普通、人物专用和尽命三锤的动作表，核实纯 MP 损失、零兵力和副目标的受击反馈。 | 其他自动异术与专用动画的正常战斗核对，以及窗口内实际播放节奏对照。[演出差异](../../docs/presentation-and-campaign.md#战斗与角色技能演出) · [物攻反馈](../../docs/presentation-and-campaign.md#物攻动作表与主副目标反馈) |
+| 剧本、部署和战果 | 全 117 份发行剧本指令扫描。已核实 `S_03` 恢复状态对能力奖励的影响、`S_05` 的退场人物奖励提示、首战发奖人数及结算顺序。 | 跨关全部选择和条件组合仍缺实机回放。受控的零血量漏奖案例尚需自然触发证据。[解释器](annotations/interpreter.tsv) · [奖励风险](../../docs/reward-events.md) |
+| 战斗与角色技能演出 | 核实 `S_30` 左天成变身、四种大型策略续播、数种物理绝招、炎雷和毒烟的附片。用同一组输入对照普通、人物专用和尽命三锤的动作表，核实纯 MP 损失、零血量和副目标的受击反馈。 | 其他自动异术与专用动画的正常战斗核对，以及窗口内实际播放节奏对照。[演出差异](../../docs/presentation-and-campaign.md#战斗与角色技能演出) · [物攻反馈](../../docs/presentation-and-campaign.md#物攻动作表与主副目标反馈) |
 | 存档和系统记录 | 正常槽位的序章旗标与图鉴、Niuniu 初建、战中读档重设时钟种子、过关存档与重制校验。 | 正常读档后影响玩法的状态恢复和剧情衔接。[战役与存档](../../docs/presentation-and-campaign.md) |
 | 画面、输入和资源 | 补入 Xben 目标缓存、兵模合成、格掩码、出征卡和排序按钮、商店人物面板、缩小图与单位菜单定位、无我军时的镜头落点、对话翻页等待。已识别 `0x43419F` 内置地形教程，入口没有找到直接调用或绝对引用。 | 地形教程在发行版的实际可达性。过场、输入、DPI 和夜间调色仍需原版实机对照。[界面索引](UI.md) · [入口标注](annotations/census.tsv) |
 | 启动与媒体 | 标题、重玩、编号读档入口；曲号去重、窗口最小化与恢复、两个伴随 DLL 和外置 MP3 服务。隔离验证了首次输入时较大编号的影片可以受旧栈值影响而跳过。 | DirectShow 在发行环境的实际循环间隔，及影片实机的输入时序和调色板初值。[影片跳过](../../docs/presentation-and-campaign.md#原版影片跳过) |

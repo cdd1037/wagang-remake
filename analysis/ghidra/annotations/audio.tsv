@@ -1,9 +1,9 @@
 program	va	kind	name	comment	source
-wagan.wa	0x40437b	comment		副目标的步号 16 反应段，HP 变化非零时用 SE35／SE36；HP 变化为零而 MP 变化非零另走 0x4043D9，仍用同一对音效。两条路径均传重播参数 1，暴击取 ctx+0x604。发行 Se35／36 分别约 0.390／0.409 秒。	wagang-godot/docs/engine_notes.md
-wagan.wa	0x4043fa	comment		副目标的在场且 HP 非零分支中，记录的 HP 和 MP 变化都为零才播放 SE30／SE31，暴击取 SE31。目标当前 HP 已为零时 0x4042D5 跳过本次播放。原版逐副目标请求，Godot _anim_strike 只在动作 4 按首目标判定。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x40437b	comment		副目标的步号 16 反应段，血量变化非零时用 SE35／SE36；血量变化为零而 MP 变化非零另走 0x4043D9，仍用同一对音效。两条路径均传重播参数 1，暴击取 ctx+0x604。发行 Se35／36 分别约 0.390／0.409 秒。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x4043fa	comment		副目标的在场且血量非零分支中，记录的血量和 MP 变化都为零才播放 SE30／SE31，暴击取 SE31。目标当前血量已为零时 0x4042D5 跳过本次播放。原版逐副目标请求，Godot _anim_strike 只在动作 4 按首目标判定。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x4048fc	comment		地图攻击动作 10 的挥击音，编号为 37 减 0x4400A2 取出的兵种族分类 0／3／5，分别用 SE37、SE34、SE32。均以参数 1 抢占 WAV；Godot _anim_strike 同序列通过通用音效池播放。	wagang-godot/docs/engine_notes.md
-wagan.wa	0x404e4f	comment		主目标动作 4 开始时若 HP 已为零，先画普通姿势并强制播放 SE7，跳过后面的伤害／格挡声。Godot 的同动作只按首目标的命中与正 HP 伤害选 SE35／36 或 SE30／31。	wagang-godot/docs/engine_notes.md
-wagan.wa	0x404f07	comment		主目标动作 4 仍有 HP，但 ctx+0x84 与 +0x254 的本次 HP、MP 变化均为零时，强制播放 SE30／31。任一变化非零则转 0x404FAE 强制播放 SE35／36，故纯 MP 伤害也用命中声。Godot 同段仅使用 dmgs[0] 的正 HP 伤害。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x404e4f	comment		主目标动作 4 开始时若血量已为零，先画普通姿势并强制播放 SE7，跳过后面的伤害／格挡声。Godot 的同动作只按首目标是否命中、是否扣血选 SE35／36 或 SE30／31。	wagang-godot/docs/engine_notes.md
+wagan.wa	0x404f07	comment		主目标动作 4 仍有血量，但 ctx+0x84 与 +0x254 的本次血量、MP 变化均为零时，强制播放 SE30／31。任一变化非零则转 0x404FAE 强制播放 SE35／36，故纯 MP 伤害也用命中声。Godot 同段只检查 dmgs[0] 的扣血量是否大于零。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x4157b4	function	ScriptOp23Wave	剧本指令 0x23 从剧本读取音效编号及模式，将请求交给全局 WAV 播放器。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x41581c	function	ScriptOp24Bgm	剧本指令 0x24 选择背景音乐。普通参数加 2 得到 CD 曲号，0xFF 记录静音并停止当前音乐。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x418d20	function	SetByteAtOffset4	将参数低字节写入 this+4。0x415878 传入 GS（0x4B0770）写静音曲号 FF；0x414EF5 的剧本 0x57 传入另一对象 0x4B3D08。	wagang-godot/docs/engine_notes.md

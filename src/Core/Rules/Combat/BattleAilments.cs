@@ -29,7 +29,7 @@ internal sealed partial class CampaignSession
             if (loss == target.HP) status = 0;
         }
         string description = status switch { 2 => "麻痹", 4 => "穷计", 8 => "混乱", 16 => "中毒", _ => "" };
-        if (loss > 0) description = description.Length == 0 ? $"兵力 −{loss}" : $"兵力 −{loss}　{description}";
+        if (loss > 0) description = description.Length == 0 ? $"血量 −{loss}" : $"血量 −{loss}　{description}";
         if (description.Length == 0) description = "未命中";
         return new(target,-loss,description,AppliedStatus:status);
     }

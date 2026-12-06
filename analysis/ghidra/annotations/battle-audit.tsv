@@ -32,4 +32,4 @@ wagan.wa	0x4d76c7	comment		0x4D76D0 攻方特技判定的共用成功出口。�
 wagan.wa	0x4d78de	comment		0x4D78E2 技名演出的共用栈帧出口；显示后恢复地图，再由各分支跳到这里返回。	analysis/ghidra/BattleAudit.md
 wagan.wa	0x4d7e50	comment		0x405C6C 物攻汇总结算的共栈收尾。依次压入攻击上下文 +0x42C 的武器经验、+0x428 的人物经验，跳回 0x405C7A 继续结算。	analysis/ghidra/BattleAudit.md
 wagan.wa	0x4d823d	comment		0x4D7808 攻击技包装的共栈分流。攻方特技未触发，或双雷引状态非零时，才经 0x4D785D 尝试守方抢攻；其余直接到 0x4D7891 保持正常攻守顺序。	analysis/ghidra/BattleAudit.md
-wagan.wa	0x4d838f	comment		0x405E03 的怒目共栈续段。由当前上下文 +1 的目标槽读其剩余 MP，写当项目标的 MP 伤害，再走普通 HP 封顶和经验候选汇总。该分支跳过效果 64 的普通 HP 转 MP 分支。	analysis/ghidra/BattleAudit.md
+wagan.wa	0x4d838f	comment		0x405E03 的怒目共栈续段。由当前上下文 +1 的目标槽读其剩余 MP，写当项目标的 MP 伤害，再走普通血量封顶和经验候选汇总。该分支跳过效果 64 的普通血量转 MP 分支。	analysis/ghidra/BattleAudit.md

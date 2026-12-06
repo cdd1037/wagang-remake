@@ -269,7 +269,7 @@ public partial class BattleBoard
                 if (hit.Amount == 0 && change.Effect is (PhaseEffect.HealthAura or PhaseEffect.MagicAura)) continue;
                 string text = change.Effect switch
                 {
-                    PhaseEffect.HealthAura => $"兵力 +{hit.Amount}",
+                    PhaseEffect.HealthAura => $"HP +{hit.Amount}",
                     PhaseEffect.MagicAura => $"策略值 +{hit.Amount}",
                     PhaseEffect.AttackAura => "攻击上升",
                     _ => "士气上升"
@@ -1057,7 +1057,7 @@ public partial class BattleBoard
                 bool magic = cast.Spell.Id is 22 or 44 or 45 or 62;
                 int amount = Math.Abs(magic ? result.MagicChange : result.HealthChange);
                 if (amount > 0) damageNumbers[result.Unit] = (amount,magic ? 0x45 : 0x12,0x18);
-                else if (!magic && result.ClearedStatus == 0 && result.AppliedStatus == 0 && result.Description != "兵力 +0")
+                else if (!magic && result.ClearedStatus == 0 && result.AppliedStatus == 0 && result.Description != "血量 +0")
                     captions[result.Unit] = (result.Description,Colors.White);
             }
         }

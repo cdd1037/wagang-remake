@@ -1,18 +1,18 @@
 program	va	kind	name	comment	source
-wagan.wa	0x415305	comment		0x4D 模式 0 的人物参数 0x400 至 0x402 转为当前行动人物号，再进入按人物变更入口。发行模式 0 的直接人物参数均未使用这三个选择器。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
-wagan.wa	0x415327	comment		0x4D 模式 1 先检查参数指定的单位槽是否在场，再把该槽的人物号交给后续按人物操作。4563 条发行指令仅使用模式 0 和 2。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
-wagan.wa	0x41542d	comment		0x4D 矩形模式的第一遍作用为能力阶段修改。后续异常、扣兵和扣策略值各有独立一遍矩形扫描。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
-wagan.wa	0x41549e	comment		0x4D 矩形模式先对整个区域施加或解除异常，再开始扣兵。S_36 的 0x38CD8 先逐格置混乱（0x08），再逐格扣 120 兵力。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
-wagan.wa	0x415505	comment		0x4D 矩形扣兵扫描在能力和异常写入之后。每名目标若因此退场，当前调用返回后再继续扫描余下格子。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
-wagan.wa	0x41556d	comment		0x4D 矩形扣策略值是最后一遍，重新读取占位与在场状态，已被扣兵清退的单位不会入选。发行指令末参数均为零。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
-wagan.wa	0x45aaa5	comment		0x45AA5C 按人物号重找首个匹配槽后检查状态 2，目标当前兵力无需为正。矩形分支也先取占位单位的人物号，再调用这里。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
-wagan.wa	0x45ac7e	comment		0x4D 类别 7 先取请求的低 16 位扣兵，并以当前兵力截断。扣后余量为 0 或 1 时改成 0。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
-wagan.wa	0x45acc2	comment		0x4D 写回扣后的兵力，并在返回前检查归零、写 EV[10] 及执行退场。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
-wagan.wa	0x45ad3b	comment		0x4D 类别 8 使用当前策略值低字节和扣减参数低字节。扣后余量小于等于 1 时写 1，所以当前为零也可被这条路径抬到 1。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
-wagan.wa	0x45ad7f	comment		0x4D 类别 8 最后通过带上限的策略值写入函数覆盖单位双字。0x78 字段 34 走独立的单字节写入分支。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
-wagan.wa	0x45af99	comment		0x4D 区域遍历取当前格的单位人物号，经共享入口再次按人物号解析目标。区域筛选用的是格上槽的颜色，实际写入用重新命中的首个槽。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
-wagan.wa	0x4d0653	comment		0x78 在字段写完后仅对方向低字节 1、字段低字节 33 做即时兵力检查。修改基础上限的字段 7、8 直接返回。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
-wagan.wa	0x4d0662	comment		0x78 写当前兵力后同步检查新值。1 兵力仍在场；小于等于 0 时走 0x4121B0 设退场信号，之后才读下一条指令。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
-wagan.wa	0x4d0869	label	ScriptTransferDecodeBaseMagic	字段 8 取人物记录 +0x20 的基础策略值字节。S_15 水辐射降低这里的值，刷新段另写战场当前策略值。	analysis/ghidra/EEX.md#s_15-辐射与当前兵力和策略值
-wagan.wa	0x4d67a9	comment		按人物号找到任意状态的首个槽后，有符号兵力小于等于零即设置 EV[10]。退场入口 0x441744 再检查状态 2。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
-wagan.wa	0x412134	comment		0x38 属性 7 的减法直接写无符号饱和差，余量 1 仍保留。归零后由 0x41217B 走共同的退场处理。	analysis/ghidra/EEX.md#剧本写回兵力与策略值
+wagan.wa	0x415305	comment		0x4D 模式 0 的人物参数 0x400 至 0x402 转为当前行动人物号，再进入按人物变更入口。发行模式 0 的直接人物参数均未使用这三个选择器。	analysis/ghidra/EEX.md#剧本写回血量与策略值
+wagan.wa	0x415327	comment		0x4D 模式 1 先检查参数指定的单位槽是否在场，再把该槽的人物号交给后续按人物操作。4563 条发行指令仅使用模式 0 和 2。	analysis/ghidra/EEX.md#剧本写回血量与策略值
+wagan.wa	0x41542d	comment		0x4D 矩形模式的第一遍作用为能力阶段修改。后续异常、扣血和扣策略值各有独立一遍矩形扫描。	analysis/ghidra/EEX.md#剧本写回血量与策略值
+wagan.wa	0x41549e	comment		0x4D 矩形模式先对整个区域施加或解除异常，再开始扣血。S_36 的 0x38CD8 先逐格置混乱（0x08），再逐格扣 120 点血量。	analysis/ghidra/EEX.md#剧本写回血量与策略值
+wagan.wa	0x415505	comment		0x4D 矩形扣血扫描在能力和异常写入之后。每名目标若因此退场，当前调用返回后再继续扫描余下格子。	analysis/ghidra/EEX.md#剧本写回血量与策略值
+wagan.wa	0x41556d	comment		0x4D 矩形扣策略值是最后一遍，重新读取占位与在场状态，已被扣血清退的单位不会入选。发行指令末参数均为零。	analysis/ghidra/EEX.md#剧本写回血量与策略值
+wagan.wa	0x45aaa5	comment		0x45AA5C 按人物号重找首个匹配槽后检查状态 2，目标当前血量无需为正。矩形分支也先取占位单位的人物号，再调用这里。	analysis/ghidra/EEX.md#剧本写回血量与策略值
+wagan.wa	0x45ac7e	comment		0x4D 类别 7 先取请求的低 16 位扣血，并以当前血量截断。扣后余量为 0 或 1 时改成 0。	analysis/ghidra/EEX.md#剧本写回血量与策略值
+wagan.wa	0x45acc2	comment		0x4D 写回扣后的血量，并在返回前检查归零、写 EV[10] 及执行退场。	analysis/ghidra/EEX.md#剧本写回血量与策略值
+wagan.wa	0x45ad3b	comment		0x4D 类别 8 使用当前策略值低字节和扣减参数低字节。扣后余量小于等于 1 时写 1，所以当前为零也可被这条路径抬到 1。	analysis/ghidra/EEX.md#剧本写回血量与策略值
+wagan.wa	0x45ad7f	comment		0x4D 类别 8 最后通过带上限的策略值写入函数覆盖单位双字。0x78 字段 34 走独立的单字节写入分支。	analysis/ghidra/EEX.md#剧本写回血量与策略值
+wagan.wa	0x45af99	comment		0x4D 区域遍历取当前格的单位人物号，经共享入口再次按人物号解析目标。区域筛选用的是格上槽的颜色，实际写入用重新命中的首个槽。	analysis/ghidra/EEX.md#剧本写回血量与策略值
+wagan.wa	0x4d0653	comment		0x78 在字段写完后仅对方向低字节 1、字段低字节 33 做即时血量检查。修改基础上限的字段 7、8 直接返回。	analysis/ghidra/EEX.md#剧本写回血量与策略值
+wagan.wa	0x4d0662	comment		0x78 写当前血量后同步检查新值。剩 1 点血量时仍在场；小于等于 0 时走 0x4121B0 设退场信号，之后才读下一条指令。	analysis/ghidra/EEX.md#剧本写回血量与策略值
+wagan.wa	0x4d0869	label	ScriptTransferDecodeBaseMagic	字段 8 取人物记录 +0x20 的基础策略值字节。S_15 水辐射降低这里的值，刷新段另写战场当前策略值。	analysis/ghidra/EEX.md#s_15-辐射与当前血量和策略值
+wagan.wa	0x4d67a9	comment		按人物号找到任意状态的首个槽后，有符号血量小于等于零即设置 EV[10]。退场入口 0x441744 再检查状态 2。	analysis/ghidra/EEX.md#剧本写回血量与策略值
+wagan.wa	0x412134	comment		0x38 属性 7 的减法直接写无符号饱和差，余量 1 仍保留。归零后由 0x41217B 走共同的退场处理。	analysis/ghidra/EEX.md#剧本写回血量与策略值

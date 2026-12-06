@@ -2,5 +2,5 @@ program	va	kind	name	comment	source
 wagan.wa	0x410617	comment		0x76 在非顶层执行后返回父块，父块用已改写的指针继续读取。S_45 两段妖风的 ELSE 回跳会再次读抽签指令；没有失败次数或空候选出口。	analysis/ghidra/RandomTargetAudit.md
 wagan.wa	0x436427	comment		特殊功能 0 把随机结果原地写回 EV[4088]。S_45 妖风在每轮先置上限 15，随后把结果乘 36、加战场槽表基址并解引用为人物号。	analysis/ghidra/RandomTargetAudit.md
 wagan.wa	0x45b5b1	comment		区域条件使用 0x401 时按槽 0–34 判同侧。S_45 妖风的事件头因此允许友军触发，正文抽签只从 0–14 号槽取人物。	analysis/ghidra/RandomTargetAudit.md
-wagan.wa	0x45b5db	comment		区域条件的直接人物号分支在状态与兵力检查后从占格槽读人物号。S_45 妖风命中此分支才执行扣兵、暂撤与返场。	analysis/ghidra/RandomTargetAudit.md
+wagan.wa	0x45b5db	comment		区域条件的直接人物号分支在状态与血量检查后从占格槽读人物号。S_45 妖风命中此分支才执行扣血、暂撤与返场。	analysis/ghidra/RandomTargetAudit.md
 wagan.wa	0x4d028a	comment		以参数后的读指针为基址应用相对位移。S_45 妖风1 从文件 0x17308 回跳至 0x16F1C，妖风2 从 0x1784B 回跳至 0x17473。两个跳转均越过各段开头已执行的旗标写入。S_24 的全歼正文从 0x1C605 跳到 0x1ADF4 的共用结算。	analysis/ghidra/RandomTargetAudit.md

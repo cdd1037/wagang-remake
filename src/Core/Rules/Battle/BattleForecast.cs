@@ -33,9 +33,13 @@ internal sealed partial class CampaignSession
             int id = pendingCommand.Id, value = ItemValue(id), type = ItemType(id);
             if (ItemGrowthRefusal(type,target) != null) return null;
             if (type == 75) return new(0,0,"等级上升",value/100,Support:true);
-            int hp = type == 63 ? Math.Min(target.MaxHP-target.HP,value == 255 ? target.MaxHP : value) : 0;
+            if (type == 63)
+            {
+                int hp = Math.Min(target.MaxHP-target.HP,value == 255 ? target.MaxHP : value);
+                return new(hp,0,World.ItemTypeName(type),hp,Support:true);
+            }
             int mp = type == 64 ? Math.Min(target.MaxMP-target.MP,value == 255 ? target.MaxMP : value) : 0;
-            return new(hp,mp,ItemEffect(id),Support:true);
+            return new(0,mp,ItemEffect(id),Support:true);
         }
         var spell = strategies[pendingCommand.Id];
         if (spell.Id == 14) return null; // 飓风 scans opposing slots without selecting an individual enemy.

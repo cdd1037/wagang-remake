@@ -7,7 +7,7 @@ wagan.wa	0x44d0ce	comment		读档后的重建入口先把战场运行态 +1 控�
 wagan.wa	0x44f75f	comment		从 S 档 +0x515 依次取 115 条 26 字节记录。目标为 0x4B2C50 起的 36 字节单位槽，按原槽号还原。	docs/presentation-and-campaign.md#战场读档的状态边界
 wagan.wa	0x44f78c	comment		从 S 档 +0x10C3 原样恢复 0x640 字节到地图缓冲 +0xC80。0x435884 以 Y×地图宽度＋X 直接读此层，FF 或格值超出槽号范围表示无占位。	docs/presentation-and-campaign.md#战场读档的状态边界
 wagan.wa	0x442e63	comment		S 档单位记录 +0x00 的两个字节按小端无符号拼成 dword，写战场槽 +0x00 的人物号。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x442e99	comment		S 档单位记录 +0x02 的 16 位兵力零扩展写到战场槽 +0x10。	docs/presentation-and-campaign.md#战场读档的状态边界
+wagan.wa	0x442e99	comment		S 档单位记录 +0x02 的 16 位血量零扩展写到战场槽 +0x10。	docs/presentation-and-campaign.md#战场读档的状态边界
 wagan.wa	0x442ed0	comment		S 档单位记录 +0x04 的 16 位策略值零扩展写到战场槽 +0x14。	docs/presentation-and-campaign.md#战场读档的状态边界
 wagan.wa	0x442f2b	comment		S 档单位记录 +0x0A、+0x0B 存 AI 目的地 X/Y，按原字节写战场槽 +0x09、+0x0A。	docs/presentation-and-campaign.md#战场读档的状态边界
 wagan.wa	0x442f53	comment		S 档单位记录 +0x0C 恢复战场槽 +0x08 的追踪目标槽号，FF 表示未指定目标。	docs/presentation-and-campaign.md#战场读档的状态边界

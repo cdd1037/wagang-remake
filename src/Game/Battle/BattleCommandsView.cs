@@ -222,7 +222,10 @@ public partial class GameShell
         else if (isItem)
         {
             foreach (int id in game.Consumables())
-                rows.Add((id,game.ItemName(id),game.ItemEffect(id),game.World.Inventory.Stacks[id],CampaignSession.CanUseItemType(id),game.ItemIcon(id)));
+            {
+                string effect = game.ItemType(id) == 63 ? OfficerData.ItemUse(id) : game.ItemEffect(id);
+                rows.Add((id,game.ItemName(id),effect,game.World.Inventory.Stacks[id],CampaignSession.CanUseItemType(id),game.ItemIcon(id)));
+            }
         }
         else
         {
