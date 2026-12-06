@@ -49,6 +49,19 @@ internal sealed partial class CampaignSession
     public bool HasPendingMove(BattleActor actor) => Input != PlayerInput.RepeatMove && Selected == actor && actor.Position != origin;
     public bool ShowsMovementRange => Input is PlayerInput.Move or PlayerInput.RepeatMove or PlayerInput.PreviewRange;
     public IEnumerable<Cell> MovementCells => ShowsMovementRange ? paths.Keys : Enumerable.Empty<Cell>();
+
+    internal IEnumerable<(Cell Cell,int? EntryCost,int TerrainPercent)> MovementCellDetails()
+    {
+        if (!ShowsMovementRange || Selected is not {} actor) yield break;
+
+        var mover = MovementFor(actor);
+        foreach (var (cell,path) in paths)
+        {
+            int? entryCost = path.Count == 0 ? null : movement.TerrainCost(Map,cell,mover);
+            yield return (cell,entryCost,TerrainPercent(actor,cell));
+        }
+    }
+
     public IEnumerable<Cell> AttackCells
     {
         get

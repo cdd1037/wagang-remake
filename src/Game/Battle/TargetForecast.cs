@@ -127,11 +127,18 @@ public partial class GameShell
 
     private void PositionForecast()
     {
-        if (hoveredUnit is not {} unit) { hoverDetails.Hide(); return; }
+        if (hoveredUnit is not {} unit)
+        {
+            hoverDetails.Hide();
+            board.SetMovementLabelOcclusion(null,null);
+            return;
+        }
         var bounds = board.UnitPanelBounds(unit,forecastSource,2);
-        forecastPanel.Position = board.GetGlobalTransform()*bounds.Position;
+        var transform = board.GetGlobalTransform();
+        forecastPanel.Position = transform*bounds.Position;
         forecastPanel.Scale = board.Scale;
         PositionHoverDetails(unit);
+        board.SetMovementLabelOcclusion(bounds,hoverDetails.Visible ? transform.AffineInverse()*hoverDetails.GetGlobalRect() : null);
     }
 
     private async Task ShowActionPreview(CampaignSession battle,BattleActor actor,

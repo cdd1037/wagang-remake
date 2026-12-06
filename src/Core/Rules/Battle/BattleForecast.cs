@@ -85,6 +85,8 @@ internal sealed partial class CampaignSession
         return amount > 0 ? new(-amount,0,"损伤",amount,hit) : new(0,0,spell.EffectName,HitChance:hit);
     }
 
-    public int TerrainPercent(BattleActor unit) =>
-        combat.TerrainPercent(unit.Data.BattleId,Terrain(unit.Position));
+    public int TerrainPercent(BattleActor unit) => TerrainPercent(unit,unit.Position);
+
+    private int TerrainPercent(BattleActor unit,Cell cell) =>
+        combat.TerrainPercent(unit.Data.BattleId,Terrain(cell));
 }

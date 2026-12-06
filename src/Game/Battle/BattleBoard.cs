@@ -26,6 +26,9 @@ public partial class BattleBoard : Control
     private readonly StyleBoxFlat attackRange = RangeStyle(Color.Color8(240, 38, 28, 128),
         Color.Color8(142, 40, 22), 1, inset: 1);
     private readonly StyleBoxFlat goalRange = RangeStyle(Color.Color8(247, 178, 32, 158));
+    private static readonly Color MovementLabelColor = new("f6c66b");
+    private static readonly Color FavorableTerrainColor = new("82e2db");
+    private static readonly Color UnfavorableTerrainColor = new("ff7066");
     private readonly record struct SheetKey(int Sprite, UnitSheet Kind = UnitSheet.Move,
         bool Acted = false, bool Poison = false, int Tone = 0, int MaskOffset = 0, bool MirrorMask = false);
     private sealed record ActionPreview(BattleActor Actor, IReadOnlyCollection<(int X,int Y)>? Movement,
@@ -56,6 +59,9 @@ public partial class BattleBoard : Control
     private ActorPose? animated;
     private ActionPreview? actionPreview;
     private bool goalVisible;
+    private Rect2? unitReportBounds, hoverDetailsBounds;
+
+    internal bool ShowMovementCellDetails { get; set; }
 
     public event Action<int, int, bool>? CellPressed;
     public event Action<int, int>? CellHovered;
@@ -259,9 +265,50 @@ public partial class BattleBoard : Control
                 DrawActor(actor);
         }
 
+        if (ShowMovementCellDetails && !presenting && animated == null && actionPreview == null)
+            DrawMovementCellDetails(session);
+
         DrawTechniqueShade();
         if (movingAboveShade != null) DrawActor(movingAboveShade);
         DrawPresentation();
+    }
+
+    internal void SetMovementLabelOcclusion(Rect2? report,Rect2? details)
+    {
+        if (unitReportBounds == report && hoverDetailsBounds == details) return;
+        (unitReportBounds,hoverDetailsBounds) = (report,details);
+        if (ShowMovementCellDetails && session?.ShowsMovementRange == true) QueueRedraw();
+    }
+
+    private void DrawMovementCellDetails(CampaignSession battle)
+    {
+        const int fontSize = 16;
+        var font = Chrome.SceneFont;
+        var visible = VisibleField;
+        foreach (var (cell,entryCost,terrainPercent) in battle.MovementCellDetails())
+        {
+            if (!visible.Intersects(RangeRect(cell))) continue;
+            var origin = Pixel(cell);
+            if (entryCost is int cost && cost != 1)
+                DrawValue(origin+new Vector2(5,22),cost.ToString(),MovementLabelColor);
+            if (terrainPercent != 100)
+            {
+                var color = terrainPercent > 100 ? FavorableTerrainColor : UnfavorableTerrainColor;
+                DrawValue(origin+new Vector2(5,39),$"{terrainPercent}%",color);
+            }
+        }
+
+        void DrawValue(Vector2 baseline,string value,Color color)
+        {
+            if (unitReportBounds.HasValue || hoverDetailsBounds.HasValue)
+            {
+                var top = baseline-new Vector2(0,font.GetAscent(fontSize));
+                var bounds = new Rect2(top,font.GetStringSize(value,fontSize:fontSize)).Grow(1);
+                if (unitReportBounds?.Intersects(bounds) == true || hoverDetailsBounds?.Intersects(bounds) == true) return;
+            }
+            DrawStringOutline(font,baseline,value,fontSize:fontSize,size:BattleChromeArt.OnePixelOutline,modulate:Colors.Black);
+            DrawString(font,baseline,value,fontSize:fontSize,modulate:color);
+        }
     }
 
     private void DrawTechniqueShade()

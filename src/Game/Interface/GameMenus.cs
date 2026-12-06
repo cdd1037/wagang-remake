@@ -283,6 +283,7 @@ public partial class GameShell
         waitForDialogue = options.WaitForDialogue;
         rerollOnLoad = options.RerollOnLoad;
         board.ShowUnitHealthBars = options.ShowUnitHealthBars;
+        board.ShowMovementCellDetails = options.ShowMovementCellDetails;
         directory = path;
         interfaceArt = art;
     }
