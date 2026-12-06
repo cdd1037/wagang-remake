@@ -52,14 +52,26 @@ internal static class AiRetreatChecks
         ally.AiMode = 3;
         battle.WriteLiveField(ally,31,0);
         battle.AdvancePhase();
+        battle.combat.LoseHealth(enemy.Data.BattleId,enemy.HP);
         foreach (int status in new[] { 8,0x40 })
         {
+            enemy.Presence = UnitPresence.OnMap;
             ally.Status = status;
-            Check(!battle.AutomaticOrder().Any(),"a disabled ally never enters the action event loop");
             battle.World.Memory.Set(10,1);
-            battle.PlanAndMove(ally);
-            Check(!ally.Acted && battle.World.Memory.Variable(10) == 1,"a skipped ally cannot start a tile action");
+            Check(battle.AutomaticOrder().Single() == ally && battle.PlanAiMovement(ally) == null &&
+                !ally.Acted && battle.World.Memory.Variable(10) == 0,"a disabled ally clears the defeat signal without acting");
+            foreach (var (section,casualty) in battle.CheckEventsWithRetirements(automaticActor:ally))
+            {
+                Check(section == null && casualty == enemy,"an action blocked by status only scans casualties");
+                battle.ApplyStep(new(SceneOp.Retire,casualty!.Data.BattleId));
+            }
+            Check(enemy.Presence == UnitPresence.Retired,"disabled dispatch still retires zero-HP occupants");
         }
+        battle.World.Memory.Set(10,1);
+        battle.WriteLiveField(ally,31,4);
+        Check(!battle.AutomaticOrder().Any() && battle.PlanAiMovement(ally) == null && battle.World.Memory.Variable(10) == 1,
+            "a unit with its movement bit set does not dispatch or clear the signal");
+        battle.WriteLiveField(ally,31,0);
         ally.Status = 0;
         using var order = battle.AutomaticOrder().GetEnumerator();
         Check(order.MoveNext() && order.Current == ally,"the recovered ally receives a turn");

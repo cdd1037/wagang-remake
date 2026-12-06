@@ -12,9 +12,9 @@ public partial class GameShell
     private bool SkipBattleScenePresentation() => skipIntroduction || board.SkipPresentation;
     private bool SkipScriptDialogue => SkipBattleScenePresentation() || fastStory;
 
-    private async Task ResolveEvents(BattleActor? cancelledCommand = null,BattleActor? automaticActor = null)
+    private async Task ResolveEvents(BattleActor? cancelledCommand = null,BattleActor? automaticActor = null,bool phaseEntry = false)
     {
-        foreach (var (section,retiring) in game!.CheckEventsWithRetirements(cancelledCommand,automaticActor))
+        foreach (var (section,retiring) in game!.CheckEventsWithRetirements(cancelledCommand,automaticActor,phaseEntry))
         {
             if (section != null) await PlayScene(section);
             else

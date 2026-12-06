@@ -19,8 +19,10 @@ internal sealed partial class CampaignSession
     public AiMovement? PlanAiMovement(BattleActor actor)
     {
         PlannedStrategy = null;
-        if (!CanActAutomatically(actor)) return null;
+        if (!CanDispatchAutomatically(actor)) return null;
+        // 0x43AD2B clears the previous defeat signal even if this dispatch cannot act.
         World.Memory.Set(10,0);
+        if (!CanExecuteAutomaticAction(actor)) return null;
         var target = World.AiTarget(actor);
         if (actor.Data.TargetPerson >= 0 && target?.Presence != UnitPresence.OnMap)
         {

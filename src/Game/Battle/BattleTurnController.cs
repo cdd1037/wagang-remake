@@ -77,7 +77,7 @@ public partial class GameShell
             if (game.Phase == BattlePhase.Player) game.SetAllyControl(controlAllies);
             Refresh();
             await StartActionPhase(game);
-            await ResolveEvents();
+            await ResolveEvents(phaseEntry:true);
             foreach (var change in game.StartPhaseEffects())
             {
                 if (change.Effect == PhaseEffect.Assassination)
@@ -98,26 +98,28 @@ public partial class GameShell
             foreach (var actor in game.AutomaticOrder())
             {
                 var battle = game;
-                if (battle.PlanAiMovement(actor) is not {} move) continue;
-                var origin = actor.Position;
-                bool moved = move.Path.Count > 0;
-                if (moved)
+                if (battle.PlanAiMovement(actor) is {} move)
                 {
-                    FocusCell(origin);
-                    if (move.MovementCells is {} cells) await ShowActionPreview(battle,actor,movement:cells);
-                }
-                var target = battle.CommitAiMovement(actor,move);
-                if (moved) await board.Walk(actor,move.Path,origin,followPath:true);
-                if (target != null)
-                {
-                    FocusCell(actor.Position);
-                    await ShowActionPreview(battle,actor,target:target,moved:moved);
-                    if (battle.PlannedStrategy != null)
+                    var origin = actor.Position;
+                    bool moved = move.Path.Count > 0;
+                    if (moved)
                     {
-                        if (battle.ExecutePlannedStrategy(actor,target) is { } cast)
-                            await PresentCast(actor,target,cast);
+                        FocusCell(origin);
+                        if (move.MovementCells is {} cells) await ShowActionPreview(battle,actor,movement:cells);
                     }
-                    else await Fight(actor,target,battle.CanAiSiege(actor,target));
+                    var target = battle.CommitAiMovement(actor,move);
+                    if (moved) await board.Walk(actor,move.Path,origin,followPath:true);
+                    if (target != null)
+                    {
+                        FocusCell(actor.Position);
+                        await ShowActionPreview(battle,actor,target:target,moved:moved);
+                        if (battle.PlannedStrategy != null)
+                        {
+                            if (battle.ExecutePlannedStrategy(actor,target) is { } cast)
+                                await PresentCast(actor,target,cast);
+                        }
+                        else await Fight(actor,target,battle.CanAiSiege(actor,target));
+                    }
                 }
                 await ResolveEvents(automaticActor:actor);
                 if (game.Stopped) return;

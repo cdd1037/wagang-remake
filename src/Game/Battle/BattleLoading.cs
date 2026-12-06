@@ -106,7 +106,7 @@ public partial class GameShell
             await PlayScene(battle.Events.Introduction);
             board.SetBattleBlackout(false);
             await StartActionPhase(battle,skipIntroduction);
-            await ResolveEvents();
+            await ResolveEvents(phaseEntry:true);
         }
         finally
         {

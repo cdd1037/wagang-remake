@@ -7,11 +7,15 @@ namespace Wagang.Rules;
 
 internal sealed partial class CampaignSession
 {
-    private bool CanTakeAutomaticTurn(BattleActor actor) => actor.Active && Map.Contains(actor.Position) &&
-        actor.AiMode != 7 && !AcceptsPlayerOrders(actor) && (actor.Status & (8|0x40)) == 0;
+    private bool IsAutomaticUnit(BattleActor actor) => actor.Presence == UnitPresence.OnMap &&
+        Map.Contains(actor.Position) && actor.AiMode != 7 && !AcceptsPlayerOrders(actor);
 
-    private bool CanActAutomatically(BattleActor actor) =>
-        CanTakeAutomaticTurn(actor) && (LiveField(actor,31).GetValueOrDefault() & 6) == 0;
+    private static bool CanExecuteAutomaticAction(BattleActor actor) => actor.HP > 0 && (actor.Status & (8|0x40)) == 0;
+
+    private bool CanTakeAutomaticTurn(BattleActor actor) => IsAutomaticUnit(actor) && CanExecuteAutomaticAction(actor);
+
+    private bool CanDispatchAutomatically(BattleActor actor) =>
+        IsAutomaticUnit(actor) && (LiveField(actor,31).GetValueOrDefault() & 6) == 0;
 
     public IEnumerable<BattleActor> AutomaticOrder()
     {
@@ -27,7 +31,7 @@ internal sealed partial class CampaignSession
             {
                 if (Stopped) yield break;
                 var actor = Actor(unit.Id);
-                if (CanActAutomatically(actor)) yield return actor;
+                if (CanDispatchAutomatically(actor)) yield return actor;
                 if (variables.GetValueOrDefault(ScriptWorld.ReorderAi) != 0) break;
             }
         } while (!Stopped && variables.GetValueOrDefault(ScriptWorld.ReorderAi) != 0);

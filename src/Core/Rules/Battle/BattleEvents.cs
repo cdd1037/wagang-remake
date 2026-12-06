@@ -233,7 +233,8 @@ internal sealed partial class CampaignSession
         }
     }
 
-    internal IEnumerable<(EexSection? Section,BattleActor? Retiring)> CheckEventsWithRetirements(BattleActor? cancelledCommand = null,BattleActor? automaticActor = null)
+    internal IEnumerable<(EexSection? Section,BattleActor? Retiring)> CheckEventsWithRetirements(
+        BattleActor? cancelledCommand = null,BattleActor? automaticActor = null,bool phaseEntry = false)
     {
         var actor = cancelledCommand ?? commandActor;
         commandActor = null;
@@ -268,7 +269,8 @@ internal sealed partial class CampaignSession
         bool changingAttackTarget = Input == PlayerInput.RepeatAttack;
         if (automaticActor == null || automaticActor.Acted)
             foreach (var section in Poll()) yield return (section,null);
-        if (Stopped || cancelledCommand != null) yield break;
+        // Phase entry polls once. Friend-phase cleanup belongs to the dispatch tail.
+        if (Stopped || cancelledCommand != null || phaseEntry && Phase == BattlePhase.Friend) yield break;
         // 0x44cc03 removes casualties still on the map after their scripted retreat events.
         bool removed = false;
         foreach (var unit in Actors.Where(u => u.Presence == UnitPresence.OnMap && u.HP == 0).OrderBy(u => u.Data.Slot))
@@ -276,7 +278,7 @@ internal sealed partial class CampaignSession
             yield return (null,unit);
             removed = true;
         }
-        if (!changingAttackTarget && (automaticActor?.Acted ?? (actor != null || removed)))
+        if (!phaseEntry && !changingAttackTarget && (automaticActor?.Acted ?? (actor != null || removed)))
             foreach (var section in Poll()) yield return (section,null);
     }
 }

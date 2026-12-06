@@ -8,6 +8,7 @@ internal static class BattleTimingChecks
     {
         MirrorAttacks(directory);
         StationaryCast(directory);
+        PhaseEntry(directory);
         ScriptMovement(directory);
         Radiation(directory);
         TownEvents(directory);
@@ -94,6 +95,37 @@ internal static class BattleTimingChecks
             b.ApplyStep(new(SceneOp.Retire,dead!.Data.BattleId));
         }
         Check(caster.Presence == UnitPresence.Retired,"idle AI cleanup removes zero-HP occupants");
+    }
+
+    private static void PhaseEntry(string directory)
+    {
+        var battle = new CampaignSession(directory,97,[new(0,15)]);
+        var casualty = battle.Actors.First(a => a.Data.Side == 2 && a.Data.PersonId >= 210 && battle.Map.Contains(a.Position));
+        foreach (var unit in battle.Actors.Where(a => a.Data.Slot >= 15)) unit.Presence = UnitPresence.Hidden;
+        battle.Actor(0).Presence = UnitPresence.OnMap;
+        casualty.Presence = UnitPresence.OnMap;
+        battle.combat.LoseHealth(casualty.Data.BattleId,casualty.HP);
+
+        void Settle(bool enteringPhase)
+        {
+            foreach (var (section,retiring) in battle.CheckEventsWithRetirements(phaseEntry:enteringPhase))
+                if (section != null) Play(battle,section,1);
+                else battle.ApplyStep(new(SceneOp.Retire,retiring!.Data.BattleId));
+        }
+
+        battle.AdvancePhase();
+        Settle(true);
+        Check(!battle.AutomaticOrder().Any() && casualty.Presence == UnitPresence.OnMap,
+            "S_48 leaves zero-HP occupants until a dispatch or the next phase entry");
+        battle.AdvancePhase();
+        Settle(true);
+        Check(casualty.Presence == UnitPresence.Retired && !battle.Flags.Contains(26),
+            "S_48 enemy entry polls before retiring the last unit and does not immediately poll again");
+        Check(!battle.StartPhaseEffects().Any(c => c.Actor.Data.Side == 2) && !battle.Flags.Contains(26),
+            "S_48 phase effects precede the second wave");
+        Settle(false);
+        Check(battle.Flags.Contains(26) && battle.Actors.Any(a => a.Data.Side == 2 && a.Active),
+            "S_48 next poll writes the flag and reveals the second wave");
     }
 
     private static void ScriptMovement(string directory)
