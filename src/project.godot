@@ -31,7 +31,12 @@ window/per_pixel_transparency/allowed=true
 project/assembly_name="Wagang"
 project/solution_directory=".."
 
+[physics]
+
+3d/physics_engine.template_release="Dummy"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.13, 0.15, 0.13, 1)

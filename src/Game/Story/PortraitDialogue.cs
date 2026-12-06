@@ -87,10 +87,10 @@ internal partial class ScriptMessageView
         else
         {
             var basis = BattleBasis(view,anchor,BattleMap.TileSize/canvas.Scale.X,out battleMark);
-            // Only move the assembled panel if an edge would clip it.
+            // Reversing the canvas scale can round the logical view below the panel size.
             float first = left ? -49 : 6, end = left ? 407 : 461;
-            basis.X = Mathf.Clamp(basis.X,-first,view.X-end);
-            basis.Y = Mathf.Clamp(basis.Y,31,view.Y-89);
+            basis.X = Mathf.Clamp(basis.X,-first,Math.Max(-first,view.X-end));
+            basis.Y = Mathf.Clamp(basis.Y,31,Math.Max(31,view.Y-89));
             portrait = basis+new Vector2(left ? -49 : 341,-31);
             band = basis+new Vector2(left ? 94 : 14,-2);
             name = new(Mathf.Floor((basis.X+(left ? 104 : 24))/8)*8,basis.Y+1);

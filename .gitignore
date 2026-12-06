@@ -1,5 +1,6 @@
 /wagang-godot/
 /game/
+/local/
 
 # 本机存档、探针运行目录和 Python 依赖
 /analysis/save-backups/

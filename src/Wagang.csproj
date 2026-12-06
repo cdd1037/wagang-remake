@@ -6,6 +6,15 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>Wagang</RootNamespace>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'ExportRelease'">
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <_EnableConsumingManagedCodeFromNativeHosting>true</_EnableConsumingManagedCodeFromNativeHosting>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'ExportRelease'">
+    <!-- Godot's native host loads the managed entry points and invokes scripts by name. -->
+    <TrimmerRootAssembly Include="Wagang;GodotSharp" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="Core/Wagang.Core.csproj" />
   </ItemGroup>

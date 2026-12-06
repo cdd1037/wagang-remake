@@ -18,6 +18,18 @@ godot --path src
 - **快捷键**。Esc 快进剧情，`1`–`4` 切换倍速，`Z` 开关超级加速。超级加速仍等待剧情选项、战场指令和存档确认。Tab 打开辅助页，可调整经验获取、存档限制、友军控制与敌军属性倍率。F1／F2 快速写入／读取 0 号档。
 - **开发入口**。`godot --path src -- --skip-opening` 直达首战我军回合。核对序章授枪、选择与旗标继承时，从标题开局。
 
+## 桌面导出
+
+在仓库根目录用 PowerShell 7 运行 `./tools/export-client.ps1`。默认导出 Windows x64，也可传入 `-Platform linux` 或 `-Platform macos`。如果 Godot 4.7.2 .NET 不在 PATH 中，用 `-GodotPath` 指定编辑器。
+
+脚本下载并校验 [4.7.2-slim.3 自定义 Release 模板](https://github.com/cdd1037/godot-template/releases/tag/4.7.2-slim.3) 的 SHA256。Release 导出启用 .NET 部分裁剪。Windows 和 Linux 将 PCK 与 .NET 文件嵌入可执行文件，macOS 输出 Apple Silicon 应用 ZIP。
+
+| 平台 | 产物（相对 `local/export/`） |
+| --- | --- |
+| Windows x64 | `windows-x64/Wagang.exe` |
+| Linux x64 | `linux-x64/Wagang.x86_64` |
+| macOS Apple Silicon | `macos-arm64/Wagang.zip` |
+
 ## 开发文档
 
 | 文档 | 内容 |
