@@ -23,6 +23,7 @@ internal sealed class EexMemory(Dictionary<int,int> values, Func<int,byte> readE
     }
 
     internal int Variable(int i) => values.GetValueOrDefault(Index(i,4096));
+    internal bool TryGetVariable(int i,out int value) => values.TryGetValue(Index(i,4096),out value);
     internal int MenuSelection
     {
         get => values.GetValueOrDefault(MenuSelectionAddress);

@@ -11,6 +11,15 @@ namespace Wagang.Game;
 
 public partial class GameShell
 {
+    private const int InitialAffection = 1050;
+    private static readonly (int Variable,string Name)[] AffectionEntries =
+    [
+        (1001,"鲁明星"), (1002,"王君珂"), (1003,"鲁明月"), (1004,"金成"),
+        (1005,"苏烈"), (1006,"秦琼"), (1007,"单雄信"), (1008,"谢映登"),
+        (1009,"柴绍"), (1010,"李氏"), (1011,"尉迟恭"), (1012,"罗成"),
+        (1013,"王伯当"), (1014,"魏征"), (1015,"瓦岗军民"), (1016,"裴元庆")
+    ];
+
     private async Task ShowReport(DialogLayout layout,bool hasCloseButton = true)
     {
         var dialog = new Window { Visible = false, Exclusive = true };
@@ -25,6 +34,54 @@ public partial class GameShell
             if (!ev.IsActionPressed("ui_cancel")) return;
             dialog.SetInputAsHandled();
             Close();
+        };
+        dialog.PopupCenteredOnOwner();
+        try { await done.Task; }
+        finally { dialog.Hide(); dialog.QueueFree(); }
+    }
+
+    private async Task ShowAffection()
+    {
+        var memory = (storyScene?.World ?? game!.World).Memory;
+        var dialog = new Window { Title = "好感度", Visible = false, Exclusive = true,
+            Theme = Theme, ContentScaleSize = new(380,390) };
+        AddChild(dialog);
+        var margins = new MarginContainer();
+        foreach (Side side in Enum.GetValues<Side>())
+            margins.AddThemeConstantOverride("margin_"+side.ToString().ToLowerInvariant(),8);
+        var list = new Tree { Columns = 3, HideRoot = true, ColumnTitlesVisible = true,
+            ScrollHorizontalEnabled = false, FocusMode = FocusModeEnum.None };
+        margins.AddChild(list);
+        DialogLayout.FrameWindow(dialog,margins,center:true);
+        StyleReport(list,trackPointer:false);
+        list.SetColumnTitle(0,"人物或群体");
+        list.SetColumnTitle(1,"当前值");
+        list.SetColumnTitle(2,"相对值");
+        list.SetColumnExpandRatio(0,4);
+        list.SetColumnExpandRatio(1,2);
+        list.SetColumnExpandRatio(2,2);
+        var root = list.CreateItem();
+        foreach (var (variable,name) in AffectionEntries)
+        {
+            bool initialized = memory.TryGetVariable(variable,out int stored);
+            uint value = (uint)stored;
+            var row = list.CreateItem(root);
+            row.SetText(0,name);
+            row.SetText(1,initialized ? value.ToString() : "未初始化");
+            row.SetText(2,initialized ? ((long)value-InitialAffection).ToString("+0;-0;0") : "—");
+            for (int column=0;column<list.Columns;column++) row.SetSelectable(column,false);
+            row.SetTextAlignment(1,HorizontalAlignment.Center);
+            row.SetTextAlignment(2,HorizontalAlignment.Center);
+            StripeRow(list,row,row.GetIndex());
+        }
+
+        var done = new TaskCompletionSource();
+        dialog.CloseRequested += () => done.TrySetResult();
+        dialog.WindowInput += input =>
+        {
+            if (!input.IsActionPressed("ui_cancel")) return;
+            dialog.SetInputAsHandled();
+            done.TrySetResult();
         };
         dialog.PopupCenteredOnOwner();
         try { await done.Task; }
