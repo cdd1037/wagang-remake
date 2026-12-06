@@ -12,7 +12,6 @@ internal sealed class BattleViewport : IDisposable
     private readonly Control surface, board, toolbar;
     private readonly TextureRect image;
     private readonly ScrollBar horizontal, vertical;
-    private float zoom = 1;
     private Vector2? cameraCenter;
     private Vector2 previousCameraSize;
     private bool updateQueued;
@@ -36,8 +35,7 @@ internal sealed class BattleViewport : IDisposable
 
     internal Vector2I FitClientSize(Vector2I limit,int headerHeight)
     {
-        var map = (Vector2I)(MapTexture.GetSize()*zoom);
-        int tile = Mathf.RoundToInt(Tile*zoom);
+        var map = (Vector2I)MapTexture.GetSize();
         var chrome = (Vector2I)scroll.GetThemeStylebox("panel").GetMinimumSize().Ceil()+new Vector2I(0,headerHeight);
         var available = (limit-chrome).Max(Vector2I.One);
         int barWidth = Mathf.CeilToInt(vertical.GetCombinedMinimumSize().X);
@@ -46,20 +44,8 @@ internal sealed class BattleViewport : IDisposable
         bool horizontalBar = map.X > available.X-(verticalBar ? barWidth : 0);
         verticalBar |= map.Y > available.Y-(horizontalBar ? barHeight : 0);
         var bars = new Vector2I(verticalBar ? barWidth : 0,horizontalBar ? barHeight : 0);
-        var tiles = ((available-bars).Min(map)/tile).Max(Vector2I.One);
-        return (tiles*tile+bars+chrome).Min(limit);
-    }
-
-    internal void SetZoom(float value)
-    {
-        if (zoom == value) return;
-        if (mapVisible)
-        {
-            cameraCenter ??= Center;
-            previousCameraSize = Vector2.Zero;
-        }
-        zoom = value;
-        if (mapVisible) UpdateSurface();
+        var tiles = ((available-bars).Min(map)/Tile).Max(Vector2I.One);
+        return (tiles*Tile+bars+chrome).Min(limit);
     }
 
     internal void SetMapVisible(bool mapVisible, Vector2? center)
@@ -77,28 +63,26 @@ internal sealed class BattleViewport : IDisposable
 
     private void UpdateSurface()
     {
-        surface.CustomMinimumSize = mapVisible ? MapTexture.GetSize()*zoom : Vector2.Zero;
+        surface.CustomMinimumSize = mapVisible ? MapTexture.GetSize() : Vector2.Zero;
         // Refresh the ScrollContainer's cached content extent before it lays out the scroll bars.
         scroll.GetCombinedMinimumSize();
         LayoutSurface();
         scroll.QueueSort();
     }
 
-    // Camera positions, focus targets and the minimap use original map pixels. Scroll bars use zoomed pixels.
     internal Vector2 Center => (Vector2)ScrollOffset+CameraSize/2;
 
     internal Vector2I ScrollOffset
     {
-        get => (Vector2I)(new Vector2(scroll.ScrollHorizontal,scroll.ScrollVertical)/zoom).Round();
+        get => new(scroll.ScrollHorizontal,scroll.ScrollVertical);
         set
         {
-            var offset = (Vector2I)((Vector2)value*zoom).Round();
-            scroll.ScrollHorizontal = offset.X;
-            scroll.ScrollVertical = offset.Y;
+            scroll.ScrollHorizontal = value.X;
+            scroll.ScrollVertical = value.Y;
         }
     }
 
-    internal Vector2 CameraSize => new Vector2((float)horizontal.Page, (float)vertical.Page).Min(surface.CustomMinimumSize)/zoom;
+    internal Vector2 CameraSize => new Vector2((float)horizontal.Page, (float)vertical.Page).Min(surface.CustomMinimumSize);
 
     internal void FocusCell(Cell cell) =>
         FocusPoint(new Vector2((cell.X+0.5f)*Tile,(cell.Y+0.5f)*Tile), CameraSize);
@@ -144,11 +128,10 @@ internal sealed class BattleViewport : IDisposable
     internal Vector2I EdgeScrollDirection(Vector2 point)
     {
         var local = point-DrawableBounds.Position;
-        float margin = Tile*zoom;
         int Axis(float point, ScrollBar bar)
         {
-            if (point < margin && bar.Value > bar.MinValue) return -1;
-            if (point >= bar.Page-margin && bar.Value < bar.MaxValue-bar.Page) return 1;
+            if (point < Tile && bar.Value > bar.MinValue) return -1;
+            if (point >= bar.Page-Tile && bar.Value < bar.MaxValue-bar.Page) return 1;
             return 0;
         }
         return new(Axis(local.X, horizontal), Axis(local.Y, vertical));
@@ -173,9 +156,7 @@ internal sealed class BattleViewport : IDisposable
     private void LayoutSurface()
     {
         var size = mapVisible ? MapTexture.GetSize() : (Vector2)GameLayout.StorySize;
-        var scale = mapVisible ? zoom : 1;
-        board.Scale = image.Scale = Vector2.One*scale;
-        board.Position = image.Position = ((surface.Size-size*scale).Max(Vector2.Zero)/2).Floor();
+        board.Position = image.Position = ((surface.Size-size).Max(Vector2.Zero)/2).Floor();
         image.Size = board.Size = size;
         board.QueueRedraw();
     }

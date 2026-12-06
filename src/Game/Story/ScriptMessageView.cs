@@ -33,7 +33,6 @@ internal partial class ScriptMessageView : Control
     private bool instant;
     internal int CursorFrame => pending != null && Named && shown >= pageChars && hold < 0
         ? 1 + (int)(elapsed / 0.3) % 2 : 0;
-    internal Func<float> MapScale { get; set; } = null!;
     internal Func<Rect2> Field { get; set; } = null!;
     internal Func<bool> FastForwarding { private get; set; } = null!;
     internal Action? Skip { get; set; }

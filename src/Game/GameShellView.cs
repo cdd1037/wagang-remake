@@ -27,7 +27,6 @@ public partial class GameShell
     {
         viewport = new BattleViewport(scroll,GetNode<Control>("%MapSurface"),GetNode<TextureRect>("%MapImage"),
             board,GetNode<Control>("Top"));
-        InitExtensionsMenu();
         board.Camera = viewport;
         GetNode<Control>("MenuBar").MinimumSizeChanged += () =>
         {
@@ -45,7 +44,6 @@ public partial class GameShell
     {
         currentView = view;
         bool battle = view == GameView.Battle;
-        UpdateExtensionAvailability();
         SetTownChrome(view is GameView.Title or GameView.Story);
         ApplyWindowLayout(fitBattleWindow);
         GetNode<TextureRect>("%TitlePicture").Visible = view == GameView.Title;

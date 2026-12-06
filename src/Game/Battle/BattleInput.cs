@@ -8,6 +8,10 @@ namespace Wagang.Game;
 
 public partial class GameShell
 {
+    private const string GameSpeedKey = "game_speed";
+    private const string SuperSpeedKey = "super_speed";
+    private const int SuperSpeedOption = 0;
+
     private bool ChangeGameSpeed(InputEvent input,Viewport receiver)
     {
         if (input is not InputEventKey { Pressed:true, Echo:false, CtrlPressed:false, AltPressed:false,
@@ -25,8 +29,27 @@ public partial class GameShell
         if (speed < 0) return false;
 
         receiver.SetInputAsHandled();
-        SelectGameSpeed(speed);
+        bool superSpeed = speed == SuperSpeedOption && !board.SkipPresentation;
+        if (speed == SuperSpeedOption) speed = (int)Engine.TimeScale;
+        using var config = ReadSettings();
+        SetGameSpeed(config,speed,superSpeed);
+        if (config.Save(SettingsFile) != Error.Ok) GD.PushWarning("无法保存游戏速度。");
         return true;
+    }
+
+    private void SetGameSpeed(ConfigFile config,int speed,bool superSpeed)
+    {
+        bool enableSuperSpeed = superSpeed && !board.SkipPresentation;
+        config.SetValue("display",GameSpeedKey,speed);
+        config.SetValue("display",SuperSpeedKey,superSpeed);
+        ApplyGameSpeed(speed,superSpeed);
+        if (enableSuperSpeed) messages.SkipPresentation();
+    }
+
+    private void ApplyGameSpeed(int speed,bool superSpeed)
+    {
+        Engine.TimeScale = speed;
+        board.SetSkipPresentation(superSpeed);
     }
 
     public override void _Input(InputEvent input)

@@ -8,6 +8,9 @@ namespace Wagang.Game;
 
 public partial class GameShell
 {
+    private const string SettingsFile = "user://settings.cfg";
+    private const string OverallScaleKey = "overall_scale";
+    private static readonly int[] OverallScaleLevels = [100,125,150,175,200];
     private const string AutoFitBattleWindowKey = "auto_maximize"; // Keep the existing preference on upgrade.
     private const string RerollOnLoadKey = "reroll_on_load";
     private const string UnitHealthBarsKey = "show_unit_health_bars";
@@ -16,10 +19,34 @@ public partial class GameShell
     private const string UnitBuffArrowsKey = "show_unit_buff_arrows";
     private bool rerollOnLoad;
     private bool showAttackForecastDetails;
+    private int overallScalePercent;
 
     private readonly record struct DisplayOptions(bool WaitForDialogue,bool Sound,bool Music,bool AutoFitBattleWindow,
         bool AutoMinimap,int MoveSpeed,int MessageSpeed,bool LevelDetail,int Skin,bool RerollOnLoad,bool ShowUnitHealthBars,
         bool ShowMovementCellDetails,bool ShowAttackForecastDetails,bool ShowUnitBuffArrows);
+
+    private static ConfigFile ReadSettings()
+    {
+        var config = new ConfigFile();
+        config.Load(SettingsFile);
+        return config;
+    }
+
+    private void InitDisplaySettings()
+    {
+        using var config = ReadSettings();
+        int defaultScale = OverallScaleLevels[0];
+        int savedScale = config.GetValue("display",OverallScaleKey,defaultScale).AsInt32();
+        SetOverallScale(OverallScaleLevels.Contains(savedScale) ? savedScale : defaultScale);
+        int speed = Math.Clamp(config.GetValue("display",GameSpeedKey,1).AsInt32(),1,4);
+        ApplyGameSpeed(speed,config.GetValue("display",SuperSpeedKey,false).AsBool());
+    }
+
+    private void SetOverallScale(int percent)
+    {
+        overallScalePercent = percent;
+        windowSizing.SetScale(percent/100f);
+    }
 
     private static DisplayOptions LoadDisplayOptions()
     {
@@ -37,17 +64,21 @@ public partial class GameShell
     {
         var art = interfaceArt!;
         var bytes = art.Engine.Read(5,"KANKYOU") ?? throw new InvalidDataException("缺少环境设定模板。");
-        // Trim the two 14-unit instruction rows. The options and buttons already explain how to use the dialog.
-        var layout = new DialogLayout(new Wagang.Original.DialogTemplate(bytes),cropTop: 28);
-        var extraHeight = new Vector2(0,Mathf.Round(36*DialogLayout.Unit.Y));
-        layout.Size += extraHeight;
+        const short rowHeight = 10, rowStep = 13;
+        const short generalY = 6, messageSpeedY = 87, moveSpeedY = 112, appearanceY = 140;
+        const short footerY = appearanceY+7*rowStep+5;
+        var layout = new DialogLayout(new Wagang.Original.DialogTemplate(bytes),decorate: false);
+        layout.Size = new(layout.Size.X,Mathf.Round((footerY+layout.Bounds(1).Height+9)*DialogLayout.Unit.Y));
         var dialog = new Window { Visible = false,Exclusive = true };
         AddChild(dialog);
         layout.SetUpWindow(dialog,Theme);
         var done = new TaskCompletionSource<bool>();
         void Cancel() => done.TrySetResult(false);
-        layout.Button(1,() => done.TrySetResult(true)).Position += extraHeight;
-        layout.Button(2,Cancel).Position += extraHeight;
+        var confirmButton = layout.Button(1,() => done.TrySetResult(true));
+        var cancelButton = layout.Button(2,Cancel);
+        float footerTop = Mathf.Round(footerY*DialogLayout.Unit.Y);
+        confirmButton.Position = new(confirmButton.Position.X,footerTop);
+        cancelButton.Position = new(cancelButton.Position.X,footerTop);
         dialog.CloseRequested += Cancel;
         dialog.WindowInput += e =>
         {
@@ -55,50 +86,70 @@ public partial class GameShell
             dialog.SetInputAsHandled();
             Cancel();
         };
-        CheckBox Check(int id,bool value,ButtonGroup? group = null)
+        CheckBox Check(int id,bool value,short y,ButtonGroup? group = null)
         {
             var item = layout.Item(id);
-            return layout.Place(item.Rect,new CheckBox { Text = item.Caption,ButtonGroup = group,ButtonPressed = value });
+            return layout.Place(item.Rect with { Y = y,Height = rowHeight },new CheckBox
+            {
+                Text = item.Caption,ButtonGroup = group,ButtonPressed = value
+            });
         }
-        var music = Check(1036,board.MusicEnabled);
-        var sound = Check(1037,board.SoundEffectsEnabled);
-        var fitBattleWindow = Check(1038,autoFitBattleWindow);
+        var music = Check(1036,board.MusicEnabled,generalY);
+        var sound = Check(1037,board.SoundEffectsEnabled,generalY+rowStep);
+        var fitBattleWindow = Check(1038,autoFitBattleWindow,generalY+2*rowStep);
         fitBattleWindow.Text = "战斗时，窗口自动适应地图";
-        var mini = Check(1005,autoMinimap);
-        var manual = Check(1006,waitForDialogue);
-        var growth = Check(1008,levelDetail);
-        var movementFrame = layout.Item(1016);
-        layout.Frame(movementFrame.Rect,movementFrame.Caption);
+        var mini = Check(1005,autoMinimap,generalY+3*rowStep);
+        var manual = Check(1006,waitForDialogue,generalY+4*rowStep);
+        var growth = Check(1008,levelDetail,generalY+5*rowStep);
+
+        layout.Frame(new(9,messageSpeedY,144,21),"讯息显示速度");
+        layout.Frame(new(9,moveSpeedY,144,21),layout.Item(1016).Caption);
         var msgGroup = new ButtonGroup();
         var moveGroup = new ButtonGroup();
-        var speeds = Enumerable.Range(0,3).Select(i => Check(art.Engine.IntAt(0x48b4f8+i*4),i == Math.Min(2,messageSpeed),msgGroup)).ToArray();
-        var moves = Enumerable.Range(0,3).Select(i => Check(art.Engine.IntAt(0x48b508+i*4),i == board.MoveSpeed,moveGroup)).ToArray();
-        var bounds = layout.Bounds(1488);
-        var skin = layout.Place(bounds with { Height = 9 },new DialogComboBox());
+        var speeds = Enumerable.Range(0,3).Select(i => Check(art.Engine.IntAt(0x48b4f8+i*4),
+            i == Math.Min(2,messageSpeed),messageSpeedY+9,msgGroup)).ToArray();
+        var moves = Enumerable.Range(0,3).Select(i => Check(art.Engine.IntAt(0x48b508+i*4),
+            i == board.MoveSpeed,moveSpeedY+9,moveGroup)).ToArray();
+
+        var comboBounds = layout.Bounds(1488) with { Height = rowHeight };
+        DialogComboBox Combo(string caption,short y)
+        {
+            layout.TextAt(new(9,y,(short)(comboBounds.X-9),rowHeight),caption);
+            return layout.Place(comboBounds with { Y = y },new DialogComboBox { AccessibilityName = caption });
+        }
+        var skin = Combo("对话框花色",appearanceY);
         foreach (string name in new[]{"花色１","花色２","花色３","花色４","无"}) skin.AddItem(name);
         skin.Select(dialogSkin);
         skin.ItemSelected += i => dialog.Theme = DialogLayout.PaperTheme(art.Graphics,(int)i);
-        var reroll = layout.Place(new(9,198,66,9),new CheckBox
+        var reroll = layout.Place(new(9,appearanceY+rowStep,66,rowHeight),new CheckBox
         {
             Text = "读档随机",ButtonPressed = rerollOnLoad,
             TooltipText = "战斗读档后，命中等结果可能变化。"
         });
-        var healthBars = layout.Place(new(79,198,74,9),new CheckBox
+        var healthBars = layout.Place(new(79,appearanceY+rowStep,74,rowHeight),new CheckBox
         {
             Text = "显示单位血条",ButtonPressed = board.ShowUnitHealthBars
         });
-        var movementDetails = layout.Place(new(9,209,144,9),new CheckBox
+        var movementDetails = layout.Place(new(9,appearanceY+2*rowStep,144,rowHeight),new CheckBox
         {
             Text = "显示移动格消耗与适性",ButtonPressed = board.ShowMovementCellDetails
         });
-        var attackDetails = layout.Place(new(9,220,144,9),new CheckBox
+        var attackDetails = layout.Place(new(9,appearanceY+3*rowStep,144,rowHeight),new CheckBox
         {
             Text = "简报显示连击、暴击与克制",ButtonPressed = showAttackForecastDetails
         });
-        var buffArrows = layout.Place(new(9,231,144,9),new CheckBox
+        var buffArrows = layout.Place(new(9,appearanceY+4*rowStep,144,rowHeight),new CheckBox
         {
             Text = "地图显示单位能力升降",ButtonPressed = board.ShowUnitBuffArrows
         });
+        var overallScale = Combo("缩放倍率",appearanceY+5*rowStep);
+        foreach (int percent in OverallScaleLevels) overallScale.AddItem($"{percent}%",percent);
+        overallScale.Select(Array.IndexOf(OverallScaleLevels,overallScalePercent));
+        var gameSpeed = Combo("游戏速度",appearanceY+6*rowStep);
+        gameSpeed.TooltipText = "数字键 1–4 调整速度，Z 切换超级加速。";
+        for (int speed=1;speed<=4;speed++) gameSpeed.AddItem($"{speed}×",speed);
+        gameSpeed.AddItem("超级加速 (Z)",SuperSpeedOption);
+        gameSpeed.Select(gameSpeed.GetItemIndex(board.SkipPresentation ? SuperSpeedOption : (int)Engine.TimeScale));
         dialog.PopupCenteredOnOwner();
         try
         {
@@ -116,6 +167,7 @@ public partial class GameShell
             dialogSkin = skin.Selected;
             Theme = dialog.Theme;
             if (officerWindow != null) officerWindow.Theme = Theme;
+            SetOverallScale(overallScale.GetSelectedId());
             using var config = ReadSettings();
             config.SetValue("display","manual_dialogue",waitForDialogue);
             config.SetValue("display","sound",board.SoundEffectsEnabled);
@@ -131,6 +183,10 @@ public partial class GameShell
             config.SetValue("display",MovementCellDetailsKey,board.ShowMovementCellDetails);
             config.SetValue("display",AttackForecastDetailsKey,showAttackForecastDetails);
             config.SetValue("display",UnitBuffArrowsKey,board.ShowUnitBuffArrows);
+            config.SetValue("display",OverallScaleKey,overallScalePercent);
+            int speedChoice = gameSpeed.GetSelectedId();
+            bool superSpeed = speedChoice == SuperSpeedOption;
+            SetGameSpeed(config,superSpeed ? (int)Engine.TimeScale : speedChoice,superSpeed);
             var error = config.Save(SettingsFile);
             if (error != Error.Ok) throw new IOException($"无法保存环境设定（{error}）。");
         }

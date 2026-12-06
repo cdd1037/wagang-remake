@@ -21,7 +21,7 @@ func expect(condition: bool, reason: String) -> bool:
 
 func view_center(view: ScrollContainer, board: Control) -> Vector2:
     var page := Vector2(view.get_h_scroll_bar().page,view.get_v_scroll_bar().page)
-    return Vector2(view.scroll_horizontal,view.scroll_vertical)/board.scale + (page/board.scale).min(board.size)/2
+    return Vector2(view.scroll_horizontal,view.scroll_vertical) + page.min(board.size)/2
 
 func header_rects(scene: Node) -> Array[Rect2]:
     var stretch := root.get_stretch_transform()
@@ -32,13 +32,56 @@ func header_rects(scene: Node) -> Array[Rect2]:
         rects.append(stretch * control.get_global_rect())
     return rects
 
-func battle_zoom_menu(scene: Node) -> PopupMenu:
-    for menu in scene.get_node("%Menus").get_children():
-        if menu is MenuButton and menu.text == "拓展配置":
-            var popup: PopupMenu = menu.get_popup()
-            for index in popup.item_count:
-                if popup.get_item_text(index) == "地图缩放倍率":
-                    return popup.get_node_or_null(NodePath(popup.get_item_submenu(index))) as PopupMenu
+func select_scale(settings: Button, previous: int, percent: int, previous_speed := 1, speed := 1) -> bool:
+    if not expect(settings != null and not settings.disabled, "Expected an enabled environment settings button"):
+        return false
+    settings.pressed.emit()
+    await frames(3)
+    var scale_option: OptionButton
+    var skin_option: OptionButton
+    var speed_option: OptionButton
+    for option in root.find_children("*","OptionButton",true,false):
+        if option.accessibility_name == "缩放倍率" and option.is_visible_in_tree():
+            scale_option = option
+        if option.accessibility_name == "对话框花色" and option.is_visible_in_tree():
+            skin_option = option
+        if option.accessibility_name == "游戏速度" and option.is_visible_in_tree():
+            speed_option = option
+    if not expect(scale_option != null and scale_option.get_selected_id() == previous,
+        "Expected the previously selected scale in environment settings"):
+        return false
+    if not expect(speed_option != null and speed_option.get_selected_id() == previous_speed and
+        speed_option.get_item_index(speed) >= 0, "Expected the game speed control with the current speed"):
+        return false
+    speed_option.select(speed_option.get_item_index(speed))
+    var dialog := scale_option.get_window()
+    var skin_label: Label
+    for label in dialog.find_children("*","Label",true,false):
+        if label.text == "对话框花色":
+            skin_label = label
+            break
+    if not expect(skin_label != null and skin_option != null and
+        absf(skin_label.get_rect().get_center().y - skin_option.get_rect().get_center().y) <= 0.5 and
+        skin_option.position.x == scale_option.position.x and skin_option.size.x == scale_option.size.x,
+        "Expected aligned skin label and dropdowns"):
+        return false
+    var levels: Array[int] = []
+    for index in scale_option.item_count:
+        levels.append(scale_option.get_item_id(index))
+    if not expect(levels == [100,125,150,175,200], "Expected all five scale settings"):
+        return false
+    scale_option.select(scale_option.get_item_index(percent))
+    var confirm := find_button(dialog,"确定")
+    if not expect(confirm != null, "Expected the environment settings confirmation"):
+        return false
+    confirm.pressed.emit()
+    await frames(5)
+    return true
+
+func toolbar_button(scene: Node, caption: String) -> Button:
+    for button in scene.get_node("%Tools").get_children():
+        if button is Button and button.tooltip_text == caption:
+            return button
     return null
 
 func window_frame(window: Window) -> Rect2i:
@@ -62,11 +105,7 @@ func check_owned_window(window: Window, centered: bool) -> bool:
 func check_scene_switch(scene: Node) -> void:
     var picture: TextureRect = scene.get_node("%TitlePicture")
     var board: Control = scene.get_node("%Board")
-    var start: Button
-    for button in scene.find_children("*", "Button", true, false):
-        if button.text == "新游戏":
-            start = button
-            break
+    var start := find_button(scene,"新游戏")
     if not expect(picture.visible and picture.texture != null and start != null,
         "Expected the title screen and its new game button"):
         return
@@ -83,6 +122,21 @@ func check_scene_switch(scene: Node) -> void:
         var menu: Window = start.get_window()
         if not check_owned_window(menu, true):
             return
+        var base_scale := root.get_stretch_transform().get_scale()
+        if not await select_scale(find_button(menu,"环境设定"),100,150):
+            return
+        start = find_button(scene,"新游戏")
+        var work_area := DisplayServer.screen_get_usable_rect(root.current_screen)
+        var limit := Vector2(work_area.size - (window_frame(root).size - root.size))
+        var canvas := Vector2(root.content_scale_size)
+        var expected := (canvas * (base_scale * 1.5).min(limit / canvas)).round()
+        if not expect(start != null and Vector2(root.size).distance_to(expected) <= 2 and
+            picture.size == Vector2(640,400), "Expected title art and header to scale together"):
+            return
+        if not check_owned_window(start.get_window(), true):
+            return
+        title_size = root.size
+        title_header = header_rects(scene)
 
     start.pressed.emit()
     await frames(3)
@@ -95,10 +149,16 @@ func check_scene_switch(scene: Node) -> void:
     if DisplayServer.get_name() != "headless" and not expect(board.size == picture.size,
         "The story should use the same 640×400 drawing area as the cover"):
         return
-    print("Passed shared title and story window size and header geometry.")
+    print("Passed shared title and story window scaling and header geometry.")
     scene.queue_free()
     await frames(3)
     quit()
+
+func find_button(parent: Node, caption: String) -> Button:
+    for button in parent.find_children("*","Button",true,false):
+        if button.text == caption and button.is_visible_in_tree():
+            return button
+    return null
 
 func run() -> void:
     var direct_battle := "--skip-opening" in OS.get_cmdline_user_args()
@@ -115,6 +175,9 @@ func run() -> void:
         root.size = Vector2i(960,720) if direct_battle else Vector2i(1440,1080)
     var scene := (load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene).instantiate()
     root.add_child(scene)
+    if not expect(scene.get_node("%Menus").get_children().map(func(menu): return menu.text) == ["文件","功能","情报"],
+        "Expected only the File, Function and Information menus"):
+        return
     if not direct_battle:
         await frames(5)
         await check_scene_switch(scene)
@@ -148,21 +211,32 @@ func run() -> void:
         "Resizing should expose more map around the same center at the same scale"):
         return
 
-    var zoom := battle_zoom_menu(scene)
-    if not expect(zoom != null,"Expected a battle map zoom menu"):
-        return
     var header := header_rects(scene)
-    zoom.id_pressed.emit(150)
-    await frames(5)
-    if not expect(board.scale == Vector2(1.5,1.5) and image.scale == board.scale and
-        header_rects(scene) == header and view_center(view,board).distance_to(center) <= 2,
-        "Map zoom should scale the tiles and units around the camera without scaling the header"):
+    var page := view.get_v_scroll_bar().page
+    var settings_button := toolbar_button(scene,"环境设定")
+    if not await select_scale(settings_button,100,175,1,3):
         return
-    zoom.id_pressed.emit(100)
-    await frames(5)
-
+    var settings := ConfigFile.new()
+    if not expect(settings.load("user://settings.cfg") == OK and settings.get_value("display","overall_scale") == 175,
+        "Expected to save the overall scale"):
+        return
+    if not expect(settings.get_value("display","game_speed") == 3 and
+        Engine.time_scale == 3, "Expected the game speed setting to apply and save 3×"):
+        return
+    if not expect(board.scale == Vector2.ONE and image.scale == Vector2.ONE and
+        root.get_stretch_transform().get_scale().is_equal_approx(scale * 1.75) and
+        header_rects(scene)[3].size.is_equal_approx(header[3].size * 1.75) and
+        view.get_v_scroll_bar().page < page and view_center(view,board).distance_to(center) <= 2,
+        "Overall scale should enlarge the map and toolbar together, keeping the camera center"):
+        return
     root.size = Vector2i(1200,1400)
     await frames(5)
+    if not await select_scale(settings_button,175,100,3,0):
+        return
+    if not expect(settings.load("user://settings.cfg") == OK and settings.get_value("display","super_speed") and
+        settings.get_value("display","game_speed") == 3 and Engine.time_scale == 3,
+        "Expected super speed to preserve the underlying game speed"):
+        return
     if not expect(image.position == ((view.size-image.size)/2).floor() and
         view.scroll_horizontal == 0 and view.scroll_vertical == 0 and
         not view.get_h_scroll_bar().visible and not view.get_v_scroll_bar().visible,
@@ -174,7 +248,7 @@ func run() -> void:
     if not expect(view_center(view,board).distance_to(Vector2(480,480)) <= 2,
         "Shrinking a full-map view should start from the center of the map"):
         return
-    print("Passed independent map zoom, window resizing, camera anchoring and full-map centering.")
+    print("Passed overall battle scaling, window resizing, camera anchoring and full-map centering.")
     quit()
 
 func check_native_battle(scene: Node) -> void:
@@ -212,6 +286,13 @@ func check_native_battle(scene: Node) -> void:
         Vector2(view.size.x - 8, 30)
     if not expect(Vector2(minimap.position + Vector2i(minimap.size.x, 0)).distance_to(anchor.round()) <= 2,
         "The native minimap should open at the top-right of the battle viewport"):
+        return
+    var settings_button := toolbar_button(scene,"环境设定")
+    if not await select_scale(settings_button,100,125):
+        return
+    if not check_owned_window(minimap, false):
+        return
+    if not await select_scale(settings_button,125,100):
         return
     root.size = Vector2i(Vector2(root.size) * 0.8).max(root.min_size)
     await frames(5)
@@ -298,7 +379,15 @@ func pick_first_save_slot(scene: Node, tool: String, confirm: String) -> bool:
     if not expect(lists.size() == 1, "Expected the %s slot list" % tool):
         return false
     var slots: Tree = lists[0]
-    slots.get_root().get_first_child().select(0)
+    var slot := slots.get_root().get_first_child()
+    if tool == "读取":
+        while slot != null and slot.get_text(0) != "手动存档":
+            slot = slot.get_next()
+        if slot != null:
+            slot = slot.get_next()
+    if not expect(slot != null and slot.is_selectable(0), "Expected a selectable manual save slot"):
+        return false
+    slot.select(0)
     slots.item_activated.emit()
     await frames(4)
     for button in scene.find_children("*", "Button", true, false):
@@ -322,16 +411,21 @@ func check_auto_fit_battle() -> void:
     if not check_map_fit(scene) or not await pick_first_save_slot(scene, "保存", "OK"):
         return
 
-    var zoom := battle_zoom_menu(scene)
-    if not expect(zoom != null, "Expected a battle map zoom menu"):
+    var base_scale := root.get_stretch_transform().get_scale().x
+    if not await select_scale(toolbar_button(scene,"环境设定"),100,200):
         return
-    zoom.id_pressed.emit(200)
     root.mode = Window.MODE_MAXIMIZED
     await frames(5)
     var image: TextureRect = scene.get_node("%MapImage")
     var previous := image.texture
-    if not await pick_first_save_slot(scene, "读取", "是") or not expect(image.texture != previous and
-        image.scale == Vector2(2,2), "Expected to reload the battle at the selected map zoom") or not check_map_fit(scene):
+    if not await pick_first_save_slot(scene, "读取", "是") or not check_map_fit(scene):
+        return
+    var work_area := DisplayServer.screen_get_usable_rect(root.current_screen)
+    var limit := Vector2(work_area.size - (window_frame(root).size - root.size))
+    var expected := minf(2 * base_scale,minf(limit.x / 640,limit.y / 440))
+    if not expect(image.texture != previous and image.scale == Vector2.ONE and
+        is_equal_approx(root.get_stretch_transform().get_scale().x,expected),
+        "Expected to reload the battle at the selected overall scale"):
         return
     print("Passed automatic map fitting on first entry and in-battle save loading.")
     scene.queue_free()

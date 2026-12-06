@@ -19,7 +19,8 @@ internal sealed class GameWindow : IDisposable
     private GameLayout? activeLayout;
     private Window.ModeEnum battleMode;
     private bool updating;
-    internal float DisplayScale { get; private set; } = 1;
+    private float scale = 1;
+    internal float DisplayScale => window.GetStretchTransform().Scale.X;
 
     internal GameWindow(Window window, Node host)
     {
@@ -45,6 +46,13 @@ internal sealed class GameWindow : IDisposable
         displayTimer = new Timer { WaitTime = 0.5, Autostart = true, IgnoreTimeScale = true };
         displayTimer.Timeout += RefreshDisplay;
         host.AddChild(displayTimer);
+    }
+
+    internal void SetScale(float value)
+    {
+        if (scale == value) return;
+        scale = value;
+        RefreshDisplay();
     }
 
     // Hosted windows share the logical layout. Only standalone windows own their desktop placement.
@@ -92,14 +100,20 @@ internal sealed class GameWindow : IDisposable
                 window.Mode = battleMode;
             }
         }
-        finally
-        {
-            DisplayScale = BattleDisplayScale();
-            updating = false;
-        }
+        finally { updating = false; }
     }
 
-    private float BattleDisplayScale() => DisplayServer.GetName() == "headless" ? 1 : WindowLayout.MonitorScale(window.CurrentScreen);
+    private float MonitorScale() => DisplayServer.GetName() == "headless" ? 1 : WindowLayout.MonitorScale(window.CurrentScreen);
+
+    private float BattleDisplayScale()
+    {
+        float requested = MonitorScale()*scale;
+        if (!ownsPlacement) return requested;
+        var workArea = WindowLayout.WorkArea(window);
+        if (!workArea.HasArea()) return requested;
+        var limit = WindowLayout.ClientLimit(window,workArea);
+        return Mathf.Min(requested,Mathf.Min((float)limit.X/MinimumClient.X,(float)limit.Y/MinimumClient.Y));
+    }
 
     private void RefreshDisplay()
     {
@@ -107,11 +121,11 @@ internal sealed class GameWindow : IDisposable
         updating = true;
         try
         {
-            DisplayScale = BattleDisplayScale();
             if (activeLayout is { Compact:false })
             {
                 if (ownsPlacement && window.Mode != Window.ModeEnum.Minimized) battleMode = window.Mode;
-                if (!Mathf.IsEqualApprox(window.ContentScaleFactor,DisplayScale)) window.ContentScaleFactor = DisplayScale;
+                float displayScale = BattleDisplayScale();
+                if (!Mathf.IsEqualApprox(window.ContentScaleFactor,displayScale)) window.ContentScaleFactor = displayScale;
             }
             if (!ownsPlacement || window.Mode != Window.ModeEnum.Windowed) return;
             var workArea = WindowLayout.WorkArea(window);
@@ -129,7 +143,7 @@ internal sealed class GameWindow : IDisposable
     private bool ResizeCompact(Rect2I workArea)
     {
         var canvas = window.ContentScaleSize;
-        var size = WindowLayout.ScaledClientSize(window,canvas,WindowLayout.MonitorScale(window.CurrentScreen),workArea);
+        var size = WindowLayout.ScaledClientSize(window,canvas,MonitorScale()*scale,workArea);
         if (window.Size == size) return false;
         window.Size = size;
         return true;
@@ -169,15 +183,15 @@ internal sealed class GameWindow : IDisposable
     {
         if (screen != window.CurrentScreen) window.CurrentScreen = screen;
         var workArea = WindowLayout.WorkArea(window);
-        float dpi = BattleDisplayScale();
+        float displayScale = BattleDisplayScale();
         var limit = fitBattleWindow && workArea.HasArea() ? WindowLayout.ClientLimit(window,workArea)
             : PreferredClientLimit(workArea);
-        var preferred = fitClientSize((Vector2I)((Vector2)limit/dpi).Floor());
+        var preferred = fitClientSize((Vector2I)((Vector2)limit/displayScale).Floor());
         battleMinimum = MinimumClient.Min(preferred);
         SetBattleMinimum(workArea);
         // Round a fresh grid outward so a fractional DPI cannot clip its last row or column.
-        var size = !fitBattleWindow && normalPlacement.LogicalClientSize is { } logicalSize ? WindowLayout.ScaleSize(logicalSize,dpi)
-            : (Vector2I)((Vector2)preferred*dpi).Ceil();
+        var size = !fitBattleWindow && normalPlacement.LogicalClientSize is { } logicalSize ? WindowLayout.ScaleSize(logicalSize,MonitorScale())
+            : (Vector2I)((Vector2)preferred*displayScale).Ceil();
         size = size.Max(window.MinSize);
         if (workArea.HasArea()) size = size.Min(WindowLayout.ClientLimit(window, workArea));
         window.Size = size;
@@ -205,10 +219,10 @@ internal sealed class GameWindow : IDisposable
     private void SetBattleMinimum(Rect2I workArea)
     {
         var minimum = WindowLayout.ScaleSize(battleMinimum,BattleDisplayScale());
-        if (workArea.HasArea()) minimum = minimum.Min(PreferredClientLimit(workArea));
+        if (workArea.HasArea()) minimum = minimum.Min(WindowLayout.ClientLimit(window,workArea));
         if (window.MinSize != minimum) window.MinSize = minimum;
     }
 
     private void CaptureNormalPlacement() => normalPlacement = new(window.GetPositionWithDecorations(),
-        WindowLayout.ScaleSize(window.Size, 1/WindowLayout.MonitorScale(window.CurrentScreen)));
+        WindowLayout.ScaleSize(window.Size, 1/MonitorScale()));
 }

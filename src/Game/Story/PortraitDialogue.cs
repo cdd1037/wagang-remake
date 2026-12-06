@@ -86,8 +86,8 @@ internal partial class ScriptMessageView
         }
         else
         {
-            var basis = BattleBasis(view,anchor,48*MapScale()/canvas.Scale.X,out battleMark);
-            // Only move the assembled panel if an edge would clip it. The dialogue uses UI pixels even when the map is zoomed.
+            var basis = BattleBasis(view,anchor,BattleMap.TileSize/canvas.Scale.X,out battleMark);
+            // Only move the assembled panel if an edge would clip it.
             float first = left ? -49 : 6, end = left ? 407 : 461;
             basis.X = Mathf.Clamp(basis.X,-first,view.X-end);
             basis.Y = Mathf.Clamp(basis.Y,31,view.Y-89);

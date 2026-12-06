@@ -50,7 +50,8 @@ public partial class GameShell : VBoxContainer
         InitForecast();
         InitCommandButtons();
         InitViewLayout();
-        messages = new ScriptMessageView { Field = board.MessageField, SpeakerPosition = board.SpeakerPosition, MapScale = () => board.Scale.X,
+        InitDisplaySettings();
+        messages = new ScriptMessageView { Field = board.MessageField, SpeakerPosition = board.SpeakerPosition,
             FastForwarding = () => board.SkipPresentation, Skip = () =>
         {
             if (playingIntroduction) skipIntroduction = true;
