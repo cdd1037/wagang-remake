@@ -45,6 +45,15 @@ internal sealed class ScriptTables
     internal byte Read(int address) => (byte)changes.GetValueOrDefault(address,original[address]);
     internal int MovementClass(int family) => Read(Families+family);
     internal int ClassAttackArea(int cls) => Read(AttackAreas+cls);
+
+    // 0x44D158 selects the spirit bonuses by deployment slot, including a separate friendly slot group.
+    internal int BattleStatPercent(int slot,byte stage) => stage switch
+    {
+        > 3 => slot < 15 && (byte)changes.GetValueOrDefault(3000) != 0 ? (byte)changes.GetValueOrDefault(3001) : 120,
+        < 3 => slot >= 35 && (byte)changes.GetValueOrDefault(3002) != 0 ? (byte)changes.GetValueOrDefault(3003) : 80,
+        _ => 100
+    };
+
     internal bool SecondStrike { get => changes.GetValueOrDefault(ScriptWorld.AttackSlots+0x608) != 0; set => SetSecondStrike(value,false); }
     internal void SetSecondStrike(bool value,bool siegeHelper) =>
         changes[(siegeHelper ? ScriptWorld.HelperAttackSlots : ScriptWorld.AttackSlots)+0x608] = value ? 1 : 0;

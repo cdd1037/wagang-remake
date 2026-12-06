@@ -450,7 +450,7 @@ internal sealed partial class CombatEngine
         public int ScaleStat(int value) => Deployment.Side >= 2
             ? (int)((long)value*combat.EnemyStatPercent/100) : value;
         public int StatBeforeDifficulty(int stat) => Math.Min(9999, BaseStat(stat)
-            * (Buffs[stat] > 3 ? 120 : Buffs[stat] < 3 ? 80 : 100) / 100);
+            * combat.scriptTables.BattleStatPercent(Deployment.Slot,(byte)Buffs[stat]) / 100);
         public int Stat(int stat) => ScaleStat(StatBeforeDifficulty(stat));
         private int CalibratedStat(int stat) => Gear.Effect(54).HasValue
             ? Math.Max(StatBeforeDifficulty(CombatEngine.Attack),StatBeforeDifficulty(2)) : StatBeforeDifficulty(stat);
