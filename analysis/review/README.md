@@ -1,6 +1,6 @@
 # 原版与 Godot 参考仓库对照
 
-本文归档独立参考仓库 `wagang-godot/` 的历史差异。下表区分基线复现与参考仓库的修后结果。主库 C# 的修正和待验收范围另见[实现进度](../../docs/implementation.md)。
+这里记录独立参考仓库 `wagang-godot/` 的历史差异。当前 .NET 重制的状态见[实现进度与待办](../../docs/implementation.md)。
 
 ## 对照基线
 
@@ -10,35 +10,16 @@
 | Godot 参考仓库 | 基线为 [`bb4237d`](https://github.com/seedds/wagang-godot/tree/bb4237d1ecf651dbda1041c66223d6fd45e7ddae)。专题中的行号和探针输出以各自记录的版本为准。 |
 | Windows 界面 | 模板尺寸用 DLU，原生窗口和截图测量用像素。原版模板探针、反汇编和完整客户端回放在各专题内分别说明。 |
 
-游戏内容按[战场事件](#部署策略和事件)、[队伍与装备](#队伍库存和图鉴)查找。显示与输入查[界面](#窗口输入与画面)，音频查[脚步](#战场移动音效)和[其他音效](#其他音效与背景音乐)。复查前先核对[剧本版本](#剧本版本差异)。
+## 专题索引
 
-## 部署、策略和事件
+<a name="部署策略和事件"></a><a name="队伍库存和图鉴"></a><a name="窗口输入与画面"></a>
 
-| 样本 | 核对重点 |
+| 范围 | 证据 |
 | --- | --- |
-| `S_00` 伏兵 | 苏烈隐藏时原版槽位坐标为 `(255,255)`，参考实现提前写入 `(9,15)`。登场会重读部署表，缺少最终站位偏移的实证。[部署与登场](round4/deployment/findings.md) |
-| 毒烟、瘴雾、陷阱、濠壑 | 参考仓库已改为分别判定状态与伤害，普通敌人可只中毒或麻痹，也可只扣血。[策略结算](round4/skills/findings.md) |
-| `S_44` 血手飞钹 | 原版跳过倒序矩形。参考仓库保留端点重排，其第六回合探针复测通过。当前 .NET 使用已确认的发行数据补丁。[原版与参考仓库对照](round3/battle/findings.md) · [参考仓库复测](fixes/S44/engine.log) · [.NET 补丁](../../src/Core/Original/ScenarioCorrections.cs) |
-| `S_41`、`S_11` 归零与退场 | `S_41` 隐藏单位归零会设置 `EV[10]`，`S_11` 的致命写入路径会在下一条演出前完成撤退。参考仓库修正了这两条路径。[隐藏单位](round2/events/findings.md) · [致命写入](round3/vm/findings.md) |
-| `0x0D` 切场 | 原版清零城镇交互字段 `GS+2`。参考仓库保留旧值，已核对 `S_44` 战前过渡及 `R_04` 离开牛头沟的后续读取。[转场与字段](round4/scenario/findings.md) |
-| `R_34` 骰点 | 原版以乘数 `0x41c64e6d`、增量 `0x3039` 更新状态，取 15 位再求余。修正后，种子 1 的 12 次骰点与原版公式一致。[骰点与反汇编](round3/random/findings.md) |
-
-`0x36` 的其他属性测试差异只在构造输入触发。`0x37` 的资源类型 1 读取 `GS[7] / 2`，发行剧本没有这种参数组合。[条件和资源核对](round2/events/findings.md) · [解释器核对](round3/vm/findings.md)
-
-## 队伍、库存和图鉴
-
-- **入队配装。** 参考仓库修正了管毅换枪后漏甲、程咬金两条学斧路线漏武器的问题，并复测了 `R_13` 暂存、恢复和出战。[Issue 3](issue-3/README.md) · [修正后日志](fixes/R11/engine.log)
-- **离队与剧情扣物。** 原版返仓保留武具等级和经验，满仓逐件处理。剧情扣物只查仓库和我军。参考仓库已修正这两条路径。[库存与离队](round2/inventory/findings.md)
-- **剧情装备与图鉴。** 参考仓库按城镇和战场分别解释卸装参数，给我军直接配发宝物时登记图鉴，战场奖励的 `0x403` 读取独立记录的角色。[装备指令和记录](round3/equipment/findings.md) · [装备回归](../../wagang-godot/game/src/debug/t_equip.gd)
-
-## 窗口、输入与画面
-
-| 范围 | 核对重点 |
-| --- | --- |
-| 标题、设置、商店 | 标题菜单模板 193 的四个按钮、客户区和花色已测量。设置窗口的焦点和 Esc 顺序保留静态对照。Windows `GBK` 编码名的失败样本及 `GB2312` 对照见日志。[标题](round2/title/findings.md) · [对话框与中文输入](dialogs/findings.md) |
-| 存读档 | 原版模板 337、338 显示 100 行，手动保存允许写 5–99。空槽或取消确认保留列表。参考仓库后来通过 CP936 的中文与扩展字回归。[存读档界面](round2/save-ui/findings.md) · [存档回归](../../wagang-godot/game/src/debug/t_save.gd) |
-| 对白、出征、工具栏 | 原版剧情对白有四种头像落点，出征已选区使用完整的 50×64 槽，位置预览用独立窗口。比对的六张工具栏／城镇按钮位图尺寸和 RGB 一致。[对白和出征](dialogue/findings.md) · [工具栏](toolbar/findings.md) |
-| 首战画面 | 管毅匹配 139 号兵模，另一组士兵匹配 056、020。参考仓库的着色器重复乘色，取样蓝色从 `(17,96,157)` 变为 `(1,36,97)`。[兵模识别](round4/first-battle/hero.md) · [取色与着色器](round4/first-battle/colour.md) |
+| 部署与战斗 | [隐藏槽位](round4/deployment/findings.md) · [策略伤害与异常](round4/skills/findings.md) · [飞钹倒序矩形](round3/battle/findings.md) |
+| 剧本解释器 | [隐藏单位归零与属性条件](round2/events/findings.md) · [扣血退场与资源读取](round3/vm/findings.md) · [切场字段](round4/scenario/findings.md) · [骰点](round3/random/findings.md) |
+| 队伍、装备与图鉴 | [入队配装](issue-3/README.md) · [离队与扣物](round2/inventory/findings.md) · [配装指令和图鉴](round3/equipment/findings.md) |
+| 窗口与画面 | [标题](round2/title/findings.md) · [对话框与输入](dialogs/findings.md) · [存读档](round2/save-ui/findings.md) · [对白与出征](dialogue/findings.md) · [工具栏](toolbar/findings.md) · [首战兵模](round4/first-battle/hero.md) · [首战取色](round4/first-battle/colour.md) |
 
 ## 战斗命令窗如何避开选中的单位
 
