@@ -91,10 +91,57 @@ internal static class ScenarioChecks
         CheckCombatMemory(directory);
         CheckLateStory(directory,session);
         CheckPalaceChoices(directory,session);
+        CheckStoryDuelEndurance(directory);
         CheckFruitOffering(directory,session);
         CheckShortSortie(directory,session);
         CheckBattleResults(directory);
         Console.WriteLine($"Decoded {files} scenario files, {sections} sections, {jumps} jumps ({cross} across sections).");
+    }
+
+    private static void CheckStoryDuelEndurance(string directory)
+    {
+        EexInstruction[] PlayBlock(EexSection section,int index,int wins)
+        {
+            int first = index+1;
+            var body = section.Body[first..section.Body[index].SkipTo];
+            for (int branch = 0; branch < body.Length; branch++)
+                if (body[branch].SkipTo >= 0) body[branch] = body[branch] with { SkipTo = body[branch].SkipTo-first };
+            return EexMachine.Run(new(section.Title,[],body),new(),op =>
+                op.Args.All(flag => flag >= 1210 && flag <= 1200+wins) &&
+                !op.FlagsOff!.Any(flag => flag >= 1210 && flag <= 1200+wins)).ToArray();
+        }
+
+        int[] thresholds = [10,25,40,60,80];
+        int blocks = 0;
+        foreach (int number in new[] {0,8,12,14,16,18})
+        foreach (var section in EexScenario.Load(directory,number).Scenes.SelectMany(scene => scene))
+        for (int index = 0; index < section.Body.Length; index++)
+        {
+            if (section.Body[index] is not { Code: 2, Text: "我方双层血格", SkipTo: >= 0 }) continue;
+            blocks++;
+            foreach (int wins in new[] {0,9,10,19,20,24,25,29,30,39,40,49,50,59,60,79,80})
+            {
+                int expected = thresholds.Count(threshold => wins >= threshold);
+                var steps = PlayBlock(section,index,wins);
+                Check(steps.Where(op => op is { Code: 0x0b, Args: [>= 111 and <= 115,1] })
+                    .Select(op => op.Args[0]).Distinct().Count() == expected &&
+                    steps.Where(op => op.Code == 0x30).Select(op => op.Args[1]).Distinct().Count() == expected,
+                    $"{EexScenario.FileName(number)} {section.Title} endurance at {wins} wins");
+            }
+        }
+        Check(blocks == 26,"legacy player endurance openings");
+
+        var chase = EexScenario.Load(directory,18).Scenes[0].Single(section => section.Title == "宇文成都追命");
+        int chaseHealth = Array.FindIndex(chase.Body,op => op.Offset == 0x18fe);
+        Check(PlayBlock(chase,chaseHealth,20).Any(op => op is { Code: 0x0b, Args: [116,1] }) &&
+            !PlayBlock(chase,chaseHealth,19).Any(op => op is { Code: 0x0b, Args: [116,1] }),
+            "R_09 Yuwen Chengdu keeps the separate 20-win health gate");
+
+        var farewell = EexScenario.Load(directory,28).Scenes.SelectMany(scene => scene)
+            .Single(section => section.Body.Any(op => op.Offset == 0x4173f));
+        int farewellHealth = Array.FindIndex(farewell.Body,op => op.Offset == 0x4173f);
+        Check(PlayBlock(farewell,farewellHealth,80).Single() is { Code: 0x0b, Args: [95,1] },
+            "R_14 fixed player health opening");
     }
 
     private static void CheckFirePatches(string directory)

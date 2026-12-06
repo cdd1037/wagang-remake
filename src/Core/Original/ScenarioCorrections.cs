@@ -30,6 +30,7 @@ internal static class ScenarioCorrections
 
     internal static void ApplyScriptPatches(int scenarioNumber,EexSection[][] scenes)
     {
+        if ((scenarioNumber & 1) == 0) FixStoryDuelEndurance(scenes);
         if (scenes.Length < 2) return;
         switch (scenarioNumber)
         {
@@ -40,6 +41,49 @@ internal static class ScenarioCorrections
             case 89: FixS44Cymbals(scenes[1]); break;
         }
     }
+
+    private static void FixStoryDuelEndurance(EexSection[][] scenes)
+    {
+        foreach (var scene in scenes)
+        foreach (var section in scene)
+        {
+            var body = section.Body;
+            for (int index = 0; index < body.Length; index++)
+            {
+                if (body[index] is not { Code: 2, Text: "我方双层血格", SkipTo: var end } ||
+                    end <= index || !HasLegacyEnduranceChecks(body,index+1,end)) continue;
+
+                // The same gates decide both how many cells appear and where to place each cell.
+                for (int branch = index+1; branch < end; branch++)
+                {
+                    var op = body[branch];
+                    if (op.Code != 5) continue;
+                    var required = op.Args is [var on] && UpdatedEnduranceFlag(on) is int newOn ? [newOn] : op.Args;
+                    var excluded = op.FlagsOff is [var off] && UpdatedEnduranceFlag(off) is int newOff ? [newOff] : op.FlagsOff;
+                    if (required != op.Args || excluded != op.FlagsOff)
+                        body[branch] = op with { Args = required, FlagsOff = excluded };
+                }
+                index = end-1;
+            }
+        }
+    }
+
+    private static bool HasLegacyEnduranceChecks(EexInstruction[] body,int index,int end)
+    {
+        ReadOnlySpan<int> legacyFlags = [1250,1240,1230,1220,1210];
+        foreach (int flag in legacyFlags)
+        {
+            if (index >= end || body[index] is not { Code: 5, Args: [var required], FlagsOff: [], SkipTo: var next } ||
+                required != flag || next <= index) return false;
+            index = next;
+        }
+        return index < end && body[index] is { Code: 5, Args: [], FlagsOff: [1210], SkipTo: var last } && last == end-1;
+    }
+
+    private static int? UpdatedEnduranceFlag(int flag) => flag switch
+    {
+        1220 => 1225, 1230 => 1240, 1240 => 1260, 1250 => 1280, _ => null
+    };
 
     private static void FixS15Radiation(EexSection[] events)
     {
