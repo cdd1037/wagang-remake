@@ -17,6 +17,8 @@ public partial class GameShell
         next.combat.EnemyStatPercent = enemyStatPercent;
         board.Bind(next, MovementSprites.Open(path), path, options.MoveSpeed, options.Sound);
         game = next;
+        readyTurn = next.Turn;
+        lastReadySlot = -1;
         next.combat.SuppressCharacterExperience = suppressCharacterExperience;
         next.SetAllyControl(controlAllies);
         board.LevelReport = ShowLevelGain;

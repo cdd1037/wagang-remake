@@ -34,7 +34,7 @@ public partial class GameShell
     private Window smallWindow = null!;
     private PanelContainer miniatureFrame = null!;
     private BattleMiniature miniature = null!;
-    private int weatherKind = -1, weatherFrame, readyIndex, readyTurn;
+    private int weatherKind = -1, weatherFrame;
     private int? castingWeather;
     private bool autoMinimap,autoFitBattleWindow,levelDetail;
     private int dialogSkin;
@@ -331,7 +331,6 @@ public partial class GameShell
         GetNode<TextureRect>("%TurnProgress").Texture=chromeArt.ProgressBand;
         miniature.Bind(chromeArt,battle,viewport,board.OnPresentedMap,() => !busy && !battle.Stopped && battle.Phase == BattlePhase.Player);
         smallWindow.Hide();
-        readyTurn=-1;
         weatherKind=-1;
         UpdateWeather();
     }
@@ -386,7 +385,6 @@ public partial class GameShell
             }
         }
         if (game == null || chromeArt == null) return;
-        if (readyTurn != game.Turn) { readyIndex=0; readyTurn=game.Turn; }
         // 0x47631D uses MulDiv(turn,128,limit) and clips the result to the 122-pixel child.
         int limit=Math.Max(game.TurnLimit,1);
         int fill=Math.Clamp((128*game.Turn + limit/2)/limit,0,122);

@@ -24,6 +24,7 @@ internal sealed class OfficerReading
     internal string Name => World.PersonDisplayName(Id);
     internal int ClassId => Field(17);
     internal int Family => ClassId < 39 ? ClassId/3 : ClassId-26;
+    internal int ClassSortWeight => World.ClassSortWeight(ClassId,Family);
     internal int Level => Field(18);
     internal int Experience => Field(19);
     internal int Status => Unit?.Status ?? 0;
@@ -145,4 +146,12 @@ internal sealed partial class ScriptWorld
 
     internal CombatGear PartyGear(int id) => new(battle.Data.Items,f => Field(id,20+f)!.Value);
     internal int ClassMovement(int cls) => battle.Data.Classes[cls][0];
+
+    internal int ClassSortWeight(int cls,int family)
+    {
+        // 0x40788F ranks the family first, then the promotion tier.
+        int index = 0;
+        while (index < 27 && native.ByteAt(0x486408+index) != family) index++;
+        return (27-index)*3+(cls < 39 ? cls%3 : 0);
+    }
 }

@@ -55,13 +55,12 @@ public partial class GameShell
             tree.SetColumnTitleAlignment(i,i == 0 ? HorizontalAlignment.Left : i is 1 or 4 or 5 ? HorizontalAlignment.Center : HorizontalAlignment.Right);
         }
         StyleReport(tree);
-        int[] families = Enumerable.Range(0,27).Select(i => (int)chromeArt.Engine.ByteAt(0x486408+i)).ToArray();
         int sortColumn = 0;
         bool reversed = false;
         int SortValue(OfficerReading a) => sortColumn switch
         {
             0 => a.Id,
-            1 => Array.IndexOf(families,a.Family)*3 - (a.ClassId < 39 ? a.ClassId%3 : 0),
+            1 => -a.ClassSortWeight,
             2 => -a.Level, 3 => -a.Experience, 4 => -a.HP, 5 => -a.MP, _ => -a.Stat(sortColumn-6)
         };
         void Fill()

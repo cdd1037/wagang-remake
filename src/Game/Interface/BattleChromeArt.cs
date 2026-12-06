@@ -153,7 +153,7 @@ internal sealed class BattleChromeArt
     public Texture2D SortieArt(OfficerRecords records,int id,int width,int height)
     {
         if (!sortieArt.TryGetValue(id,out var texture))
-            sortieArt[id] = texture = Indexed(records.Indexed("Qusi.wa",id,width*height+2),width,height);
+            sortieArt[id] = texture = Indexed(records.Indexed("Qusi.wa",id,width*height+2),width,height,keyIndexZero:id is >= 0 and <= 2);
         return texture;
     }
 
@@ -271,17 +271,21 @@ internal sealed class BattleChromeArt
 
     internal static int FactionColorIndex(int side) => side switch { 0 => 0x2a, 1 => 0xad, _ => 0xac };
 
-    private Texture2D Indexed(ReadOnlySpan<byte> source, int width, int height)
+    private Texture2D Indexed(ReadOnlySpan<byte> source,int width,int height,bool keyIndexZero = false)
     {
-        var rgb = new byte[width*height*3];
-        for(int i=0; i<width*height; i++)
+        int channels = keyIndexZero ? 4 : 3;
+        var pixels = new byte[width*height*channels];
+        for (int i=0;i<width*height;i++)
         {
-            int p=source[i]*3;
-            rgb[i*3] = palette[p+1];
-            rgb[i*3+1] = palette[p+2];
-            rgb[i*3+2] = palette[p];
+            int index = source[i];
+            if (keyIndexZero && index == 0) continue;
+            int src = index*3, dst = i*channels;
+            pixels[dst] = palette[src+1];
+            pixels[dst+1] = palette[src+2];
+            pixels[dst+2] = palette[src];
+            if (keyIndexZero) pixels[dst+3] = 255;
         }
-        using var image = Image.CreateFromData(width,height,false,Image.Format.Rgb8,rgb);
+        using var image = Image.CreateFromData(width,height,false,keyIndexZero ? Image.Format.Rgba8 : Image.Format.Rgb8,pixels);
         return ImageTexture.CreateFromImage(image);
     }
 }

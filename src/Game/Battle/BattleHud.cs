@@ -6,6 +6,8 @@ namespace Wagang.Game;
 
 public partial class GameShell
 {
+    private int readyTurn, lastReadySlot = -1;
+
     private void OpenMinimap()
     {
         if (chromeArt==null) return;
@@ -31,18 +33,29 @@ public partial class GameShell
 
     private async Task FindReadyUnit()
     {
-        var ready=game!.UnitsAwaitingOrders.ToArray();
-        if (ready.Length==0 || game.Stopped)
+        var battle = game!;
+        if (battle.Stopped) return;
+        if (readyTurn != battle.Turn)
         {
-            if (game.Stopped) return;
+            readyTurn = battle.Turn;
+            lastReadySlot = -1;
+        }
+        var ready = battle.UnitsAwaitingOrders.OrderBy(unit => unit.Data.Slot).ToArray();
+        if (ready.Length == 0)
+        {
+            if (battle.HasUnactedPlayerUnits)
+            {
+                await Dialog("检索未执行部队","还有未行动部队，但当前因混乱或迷失无法下令。");
+                return;
+            }
             await Dialog("检索未执行部队","没有可以行动的部队。");
             await EndOrRestart();
             return;
         }
-        readyIndex=(readyIndex+1)%ready.Length;
-        var actor=ready[readyIndex];
+        var actor = ready.FirstOrDefault(unit => unit.Data.Slot > lastReadySlot) ?? ready[0];
+        lastReadySlot = actor.Data.Slot;
         FocusCell(actor.Position);
-        var center=new Vector2(actor.Position.X*48+24,actor.Position.Y*48+24);
+        var center = new Vector2(actor.Position.X*48+24,actor.Position.Y*48+24);
         board.WarpMouse(center);
     }
 }

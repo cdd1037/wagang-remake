@@ -17,10 +17,19 @@ public partial class GameShell
         var window = new Window { Visible = false,Exclusive = true };
         AddChild(window);
         layout.SetUpWindow(window,Theme);
+        var sort = layout.Place(new(178,209,88,10),new DialogComboBox { TooltipText = "候选排序" });
+        foreach (string label in new[] {"按兵种","按等级","按攻击","按精神","按防御"}) sort.AddItem(label);
+        sort.Select(0);
         var result = new TaskCompletionSource<int[]?>();
         void Cancel() => result.TrySetResult(null);
         window.CloseRequested += Cancel;
-        window.WindowInput += input => { if (input.IsActionPressed("ui_cancel")) { window.SetInputAsHandled(); Cancel(); } };
+        window.WindowInput += input =>
+        {
+            if (!input.IsActionPressed("ui_cancel")) return;
+            window.SetInputAsHandled();
+            if (sort.GetPopup().Visible) sort.GetPopup().Hide();
+            else Cancel();
+        };
         var selected = new List<int>();
         var confirm = layout.Button(1,() => result.TrySetResult(selected.ToArray()));
         layout.Button(2,Cancel);
@@ -46,7 +55,9 @@ public partial class GameShell
         });
         var people = plan.Forced.Concat(plan.Optional).Distinct().ToDictionary(id => id,id => new OfficerReading(world,id));
         var sprites = people.ToDictionary(p => p.Key,p => board.OfficerSprite(p.Value));
-        var grid = ArtArea(1087,3,400,296);
+        var candidates = people.Values.OrderByDescending(person => person.Level).ToArray();
+        int gridHeight = Math.Max(296,8+(candidates.Length+6)/7*72);
+        var grid = ArtArea(1087,3,400,296,gridHeight);
         var strip = ArtArea(1089,4,400,128);
         var tiles = new Dictionary<int,Button>();
         DialogLayout? details = null;
@@ -92,7 +103,7 @@ public partial class GameShell
             for (int i=0;i<plan.Maximum;i++)
             {
                 Vector2 at = new(i%8*50,i/8*64);
-                var frame = new TextureRect { Position = at,MouseFilter = MouseFilterEnum.Ignore,
+                var frame = new TextureRect { Position = at+new Vector2(0,13),MouseFilter = MouseFilterEnum.Ignore,
                     Texture = chrome.SortieArt(OfficerData,i < plan.Forced.Length ? 2 : i < slots.Length ? 1 : 0,50,50) };
                 strip.AddChild(frame);
                 if (i < slots.Length) PersonButton(strip,slots[i],at,new(50,64),false);
@@ -132,26 +143,39 @@ public partial class GameShell
             };
             return button;
         }
-        Control ArtArea(int id,int entry,int w,int h)
+        Control ArtArea(int id,int entry,int w,int h,int? displayHeight = null)
         {
             var slot = layout.Place(layout.Bounds(id),new Control { MouseFilter = MouseFilterEnum.Ignore });
-            var area = new TextureRect { Texture = chrome.SortieArt(OfficerData,entry,w,h),MouseFilter = MouseFilterEnum.Ignore };
-            float scale = Math.Min(slot.Size.X/w,slot.Size.Y/h);
+            var size = new Vector2(w,displayHeight ?? h);
+            var area = new TextureRect { Texture = chrome.SortieArt(OfficerData,entry,w,h),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,Size = size,MouseFilter = MouseFilterEnum.Ignore };
+            float scale = Math.Min(slot.Size.X/size.X,slot.Size.Y/size.Y);
             area.Scale = Vector2.One*scale;
-            area.Position = ((slot.Size-new Vector2(w,h)*scale)/2).Round();
+            area.Position = ((slot.Size-size*scale)/2).Round();
             slot.AddChild(area);
             return area;
         }
 
-        int cell = 0;
-        foreach (int id in people.Keys)
+        void SortCandidates(long key)
         {
-            var at = new Vector2(8+cell%7*56,8+cell/7*72);
-            tiles.Add(id,PersonButton(grid,id,at,new(56,72),true));
-            cell++;
+            candidates = candidates.OrderByDescending(person => key switch
+            {
+                0 => person.ClassSortWeight, 1 => person.Level,
+                2 => person.Stat(0), 3 => person.Stat(2), _ => person.Stat(1)
+            }).ToArray();
+            for (int i=0;i<candidates.Length;i++)
+            {
+                var tile = tiles[candidates[i].Id];
+                tile.Position = new(8+i%7*56,8+i/7*72);
+                grid.MoveChild(tile,i);
+            }
         }
+        foreach (var person in candidates)
+            tiles.Add(person.Id,PersonButton(grid,person.Id,Vector2.Zero,new(56,72),true));
+        sort.ItemSelected += SortCandidates;
+        SortCandidates(sort.Selected);
         RefreshSlots();
-        Describe(people.Values.First());
+        Describe(candidates[0]);
         window.PopupCenteredOnOwner();
         try { return await result.Task; }
         finally { window.Hide(); window.QueueFree(); }

@@ -33,10 +33,13 @@ internal sealed partial class CampaignSession
 
     private bool HasScriptedMove(BattleActor actor) => (LiveField(actor,31).GetValueOrDefault() & 0x80) != 0;
 
-    internal bool CanActManually(BattleActor actor) => actor.Active && Map.Contains(actor.Position) &&
-        !actor.Acted && (actor.Status & (8|0x40)) == 0 && AcceptsPlayerOrders(actor);
+    private bool AwaitsPlayerOrder(BattleActor actor) =>
+        actor.Active && Map.Contains(actor.Position) && !actor.Acted && AcceptsPlayerOrders(actor);
+
+    internal bool CanActManually(BattleActor actor) => AwaitsPlayerOrder(actor) && (actor.Status & (8|0x40)) == 0;
 
     internal IEnumerable<BattleActor> UnitsAwaitingOrders => Actors.Where(CanActManually);
+    internal bool HasUnactedPlayerUnits => Actors.Any(AwaitsPlayerOrder);
 
     internal void StartPlayerCommand()
     {
