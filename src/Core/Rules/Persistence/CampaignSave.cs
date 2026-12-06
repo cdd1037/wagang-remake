@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using Wagang.Original;
-using Cell = (int X,int Y);
 
 namespace Wagang.Rules;
 
@@ -51,62 +50,14 @@ internal sealed partial class CampaignSession
     private void WritePayload(BinaryWriter w,SavePoint point)
     {
         w.Write((byte)point);
-        w.Write(BattleNumber);
-        w.Write(sortie.Length);
-        foreach (var member in sortie) { w.Write(member.Person); w.Write(member.Level); }
-        w.Write(originalDigest);
-        w.Write(deployment.EntryFlags);
-        foreach (int value in deployment.EntryVariables) w.Write(value);
-        if (deployment.EntryRandomState is uint seed) w.Write(seed);
-        w.Write(Turn);
-        w.Write(TurnLimit);
-        w.Write(currentWeatherLevel);
-        w.Write(Music);
-        w.Write(Gold);
-        w.Write(Conditions);
-        w.Write(Goal);
-        w.Write(RepeatGoalFlash);
-        w.Write(Flags.Count);
-        foreach (int flag in Flags.Order()) w.Write(flag);
-        void Map(Dictionary<int,int> values)
-        {
-            w.Write(values.Count);
-            foreach (var (k,v) in values.OrderBy(p => p.Key)) { w.Write(k); w.Write(v); }
-        }
-        Map(variables);
-        Map(World.Inventory.Stacks);
-        World.Inventory.WriteEquipment(w);
-        w.Write(ExitCells.Count);
-        foreach (var (x,y) in ExitCells.Order()) { w.Write(x); w.Write(y); }
-        w.Write(TerrainChanges.Count);
-        foreach (var change in TerrainChanges)
-        {
-            w.Write(change.Cell.X); w.Write(change.Cell.Y);
-            w.Write(change.Patch); w.Write(change.Before); w.Write(change.After);
-        }
-        w.Write(Chronicle.Count);
-        foreach (var entry in Chronicle) { w.Write(entry.Id); w.Write(entry.Category); w.Write(entry.Text); }
-        w.Write(Actors.Count);
-        foreach (var a in Actors)
-        {
-            w.Write(a.Data.PersonId);
-            w.Write(a.Position.X);
-            w.Write(a.Position.Y);
-            w.Write(a.Facing);
-            w.Write(a.Status);
-            w.Write(a.Portrait);
-            w.Write(a.Acted);
-            w.Write((byte)a.Presence);
-            w.Write(a.AiMode);
-            w.Write(a.Destination.HasValue);
-            if (a.Destination is {} target) { w.Write(target.X); w.Write(target.Y); }
-            combat.WriteUnit(w,a.Data.BattleId);
-        }
-        w.Write(combat.RandomState);
-        w.Write((byte)Outcome);
-        w.Write((byte)Phase);
-        if (Outcome == BattleOutcome.Victory) w.Write(VictoryText ?? "战斗胜利");
-        Story.Write(w);
+        WriteDeployment(w);
+        WriteBattleProgress(w);
+        WriteScriptState(w);
+        WriteInventory(w);
+        WriteBattleMap(w);
+        WriteChronicle(w);
+        WriteCombatState(w);
+        WriteCheckpoint(w);
     }
 
     public static CampaignSession FromSave(string directory,string path) => LoadSave(directory,path).Session;
@@ -117,6 +68,37 @@ internal sealed partial class CampaignSession
         using var r = new BinaryReader(stream);
         var point = (SavePoint)r.ReadByte();
         if (!Enum.IsDefined(point)) throw new InvalidDataException("战役存档的恢复位置无效。");
+        var next = ReadDeployment(r,directory);
+        next.ReadBattleProgress(r);
+        next.ReadScriptState(r);
+        next.ReadInventory(r);
+        next.ReadBattleMap(r);
+        next.ReadChronicle(r);
+        next.ReadCombatState(r);
+        next.ReadCheckpoint(r);
+        if (stream.Position != stream.Length) throw new InvalidDataException("战役存档尾部数据无效。");
+        if (!next.CanSaveAt(point,ignoreScriptPermission:true) || point == SavePoint.Town && !next.BeginStory(directory).WaitsForInput)
+            throw new InvalidDataException("存档中的战役阶段与恢复位置不符。");
+        if (next.SavingPermission != 1) next.SetScriptSaving(1); // Native load hook 0x4D0C29.
+        // The generator ignores the high bit. Change a low bit after restoring the saved deployment.
+        if (rerollOnLoad && point == SavePoint.Battle && !next.Stopped)
+            next.combat.RandomState ^= (uint)RandomNumberGenerator.GetInt32(1,int.MaxValue);
+        return new(next,point);
+    }
+
+    private void WriteDeployment(BinaryWriter w)
+    {
+        w.Write(BattleNumber);
+        w.Write(sortie.Length);
+        foreach (var member in sortie) { w.Write(member.Person); w.Write(member.Level); }
+        w.Write(originalDigest);
+        w.Write(deployment.EntryFlags);
+        foreach (int value in deployment.EntryVariables) w.Write(value);
+        if (deployment.EntryRandomState is uint seed) w.Write(seed);
+    }
+
+    private static CampaignSession ReadDeployment(BinaryReader r,string directory)
+    {
         int number = r.ReadInt32(), count = r.ReadInt32();
         if ((number is < 1 or >= 200 || (number & 1) == 0) || count < 0 || count >= ScriptWorld.SortieEntries || (count == 0) != (number == 1))
             throw new InvalidDataException("存档出战队列无效。");
@@ -132,146 +114,92 @@ internal sealed partial class CampaignSession
         if (!r.ReadBytes(32).AsSpan().SequenceEqual(OriginalDigest(directory,number)))
             throw new InvalidDataException("存档使用的战场剧本或原版规则数据与当前目录不同。");
         var events = BattleScenario.LoadCampaign(directory,number);
-        var next = new CampaignSession(directory,number,party,events,formation:events.Deployment!.Restore(r));
-        next.ReadState(r);
-        next.Outcome = (BattleOutcome)r.ReadByte();
-        next.Phase = (BattlePhase)r.ReadByte();
-        if (!Enum.IsDefined(next.Outcome) || !Enum.IsDefined(next.Phase))
-            throw new InvalidDataException("存档中的战役阶段无效。");
-        if (next.Outcome == BattleOutcome.Victory) next.VictoryText = r.ReadString();
-        next.Story = StoryCheckpoint.Read(r);
-        if (stream.Position != stream.Length) throw new InvalidDataException("战役存档尾部数据无效。");
-        if (!next.CanSaveAt(point,ignoreScriptPermission:true) || point == SavePoint.Town && !next.BeginStory(directory).WaitsForInput)
-            throw new InvalidDataException("存档中的战役阶段与恢复位置不符。");
-        if (next.SavingPermission != 1) next.SetScriptSaving(1); // Native load hook 0x4D0C29.
-        // The generator ignores the high bit. Change a low bit after restoring the saved deployment.
-        if (rerollOnLoad && point == SavePoint.Battle && !next.Stopped)
-            next.combat.RandomState ^= (uint)RandomNumberGenerator.GetInt32(1,int.MaxValue);
-        return new(next,point);
+        return new CampaignSession(directory,number,party,events,formation:events.Deployment!.Restore(r));
     }
 
-    private void ReadState(BinaryReader r)
+    private void WriteScriptState(BinaryWriter w)
     {
-        int Number(int min,int max)
-        {
-            int value = r.ReadInt32();
-            return value >= min && value <= max ? value : throw new InvalidDataException("战场存档数值超出范围。");
-        }
-        Cell ReadCell() => (Number(0,Map.Columns-1),Number(0,Map.Rows-1));
-        Turn = Number(1,9999);
-        TurnLimit = Number(Turn,9999);
-        currentWeatherLevel = Number(0,5);
-        Music = Number(0,65535);
-        Gold = Number(0,9999999);
-        Conditions = r.ReadString();
-        Goal = r.ReadString();
-        RepeatGoalFlash = r.ReadBoolean();
-        int flags = Number(0,65536);
+        w.Write(Flags.Count);
+        foreach (int flag in Flags.Order()) w.Write(flag);
+        WriteIntMap(w,variables);
+    }
+
+    private void ReadScriptState(BinaryReader r)
+    {
+        int flags = ReadIntInRange(r,0,65536);
         for (int i = 0; i < flags; i++) Flags.Add(r.ReadInt32());
-        void ReadMap(Dictionary<int,int> values)
-        {
-            int count = Number(0,65536);
-            values.Clear();
-            for (int i = 0; i < count; i++) values.Add(r.ReadInt32(),r.ReadInt32());
-        }
-        ReadMap(variables);
+        ReadIntMap(r,variables);
         if (!variables.ContainsKey(3980)) throw new InvalidDataException("存档缺少舍命持有者记录。");
+    }
+
+    private void WriteInventory(BinaryWriter w)
+    {
+        WriteIntMap(w,World.Inventory.Stacks);
+        World.Inventory.WriteEquipment(w);
+    }
+
+    private void ReadInventory(BinaryReader r)
+    {
         var stacks = World.Inventory.Stacks;
-        ReadMap(stacks);
+        ReadIntMap(r,stacks);
         foreach (var (id,count) in stacks)
         {
             if (id is < 87 or >= 104 || count < 0)
                 throw new InvalidDataException("存档中的库存记录无效。");
         }
         World.Inventory.ReadEquipment(r);
-        int exits = Number(0,Map.Columns*Map.Rows);
-        for (int i = 0; i < exits; i++) ExitCells.Add(ReadCell());
-        int changes = Number(0,65536);
-        var oldFireTerrain = new Dictionary<Cell,byte>();
-        for (int i = 0; i < changes; i++)
-        {
-            var cell = ReadCell();
-            byte patch = r.ReadByte(), before = r.ReadByte(), after = r.ReadByte();
-            if (oldFireTerrain.Remove(cell,out byte previous) && before == previous) before = FireTerrain;
-            if (patch == 0 && after != FireTerrain)
-            {
-                oldFireTerrain.Add(cell,after);
-                after = FireTerrain;
-            }
-            TerrainChanges.Add(new(cell,patch,before,after));
-        }
-        foreach (var (cell,oldTerrain) in oldFireTerrain)
-            if (Terrain(cell) == oldTerrain) World.SetTerrain(cell.X,cell.Y,FireTerrain);
-        // Older saves can contain multiple fire records for one cell. Keep the latest write.
-        var fireCells = new HashSet<Cell>();
-        TerrainChanges.Reverse();
-        TerrainChanges.RemoveAll(change => change.Patch == 0 && !fireCells.Add(change.Cell));
-        TerrainChanges.Reverse();
-        int lines = Number(0,65536);
+    }
+
+    private void WriteChronicle(BinaryWriter w)
+    {
+        w.Write(Chronicle.Count);
+        foreach (var entry in Chronicle) { w.Write(entry.Id); w.Write(entry.Category); w.Write(entry.Text); }
+    }
+
+    private void ReadChronicle(BinaryReader r)
+    {
+        int lines = ReadIntInRange(r,0,65536);
         for (int i = 0; i < lines; i++) Chronicle.Add(new(r.ReadInt32(),r.ReadByte(),r.ReadString()));
-        Number(Actors.Count,Actors.Count);
-        foreach (var a in Actors)
+    }
+
+    private void WriteCheckpoint(BinaryWriter w)
+    {
+        w.Write((byte)Outcome);
+        w.Write((byte)Phase);
+        if (Outcome == BattleOutcome.Victory) w.Write(VictoryText ?? "战斗胜利");
+        Story.Write(w);
+    }
+
+    private void ReadCheckpoint(BinaryReader r)
+    {
+        Outcome = (BattleOutcome)r.ReadByte();
+        Phase = (BattlePhase)r.ReadByte();
+        if (!Enum.IsDefined(Outcome) || !Enum.IsDefined(Phase))
+            throw new InvalidDataException("存档中的战役阶段无效。");
+        if (Outcome == BattleOutcome.Victory) VictoryText = r.ReadString();
+        Story = StoryCheckpoint.Read(r);
+    }
+
+    private static void WriteIntMap(BinaryWriter w,Dictionary<int,int> values)
+    {
+        w.Write(values.Count);
+        foreach (var (key,value) in values.OrderBy(pair => pair.Key))
         {
-            Number(a.Data.PersonId,a.Data.PersonId);
-            Cell position = (r.ReadInt32(),r.ReadInt32());
-            a.Position = position;
-            a.Facing = Number(0,3);
-            a.Status = Number(0,255);
-            a.Portrait = Number(0,65535);
-            a.Acted = r.ReadBoolean();
-            a.Presence = (UnitPresence)r.ReadByte();
-            if (!Enum.IsDefined(a.Presence)) throw new InvalidDataException("存档单位出场状态无效。");
-            // Some deployments start off-map. A retired slot can also retain scripted byte coordinates.
-            if (position != (a.Data.X,a.Data.Y) && !Map.Contains(position) &&
-                !(a.Presence == UnitPresence.Retired && (uint)position.X <= 255 && (uint)position.Y <= 255))
-                throw new InvalidDataException("存档中的单位位置超出地图范围。");
-            a.AiMode = Number(0,255);
-            a.Destination = r.ReadBoolean() ? ReadCell() : null;
-            combat.ReadUnit(r,a.Data.BattleId);
-            World.RefreshActor(a);
-            // Older S_15 saves can contain the interval between the base reduction and the delayed refresh.
-            if (BattleNumber == 31 && a.Data.PersonId == 1 && Flags.Contains(24) && !Flags.Contains(25))
-            {
-                if (a.HP > a.MaxHP) WriteLiveField(a,33,a.MaxHP);
-                if (a.MP > a.MaxMP) WriteLiveField(a,34,a.MaxMP);
-            }
+            w.Write(key);
+            w.Write(value);
         }
-        combat.RandomState = r.ReadUInt32();
-    }
-}
-
-internal sealed partial class CombatEngine
-{
-    internal uint RandomState { get => randomState; set => randomState = value; }
-
-    internal void WriteUnit(BinaryWriter w,int person)
-    {
-        var u = units[person];
-        w.Write(u.Level);
-        w.Write(u.Experience);
-        w.Write(u.BaseHealth);
-        w.Write(u.BaseMagic);
-        w.Write(u.Health);
-        w.Write(u.Magic);
-        foreach (int value in u.Raw) w.Write(value);
-        foreach (int value in u.Stats) w.Write(value);
-        foreach (int value in u.Buffs) w.Write(value);
-        u.Gear.Write(w);
     }
 
-    internal void ReadUnit(BinaryReader r,int person)
+    private static void ReadIntMap(BinaryReader r,Dictionary<int,int> values)
     {
-        var u = units[person];
-        u.Level = r.ReadInt32();
-        u.Experience = r.ReadInt32();
-        u.BaseHealth = r.ReadInt32();
-        u.BaseMagic = r.ReadInt32();
-        u.Health = r.ReadInt32();
-        u.Magic = r.ReadInt32();
-        foreach (var values in new[] {u.Raw,u.Stats,u.Buffs})
-            for (int i = 0; i < values.Length; i++) values[i] = r.ReadInt32();
-        u.Gear.Read(r);
-        if (u.Level is < 1 or > 70 || u.Health < 0 || u.Magic is < 0 or > 255)
-            throw new InvalidDataException("存档中的武将能力无效。");
+        int count = ReadIntInRange(r,0,65536);
+        values.Clear();
+        for (int i = 0; i < count; i++) values.Add(r.ReadInt32(),r.ReadInt32());
+    }
+
+    private static int ReadIntInRange(BinaryReader r,int min,int max)
+    {
+        int value = r.ReadInt32();
+        return value >= min && value <= max ? value : throw new InvalidDataException("战场存档数值超出范围。");
     }
 }

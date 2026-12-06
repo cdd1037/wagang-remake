@@ -23,6 +23,7 @@ internal sealed partial class CombatEngine
     private readonly RecordTable families;
     private readonly Dictionary<int, Combatant> units = new();
     private uint randomState;
+    internal uint RandomState { get => randomState; set => randomState = value; }
     private readonly ScriptTables scriptTables;
     internal int EnemyStatPercent { get; set; } = DefaultEnemyStatPercent;
     internal ScriptWorld? World { get; set; }
