@@ -131,12 +131,13 @@ internal sealed class CombatGear
     public int Bonus(int stat) => ItemBonus(ids[0],levels[0],0,stat) + ItemBonus(ids[1],levels[1],1,stat)
         + ItemBonus(ids[2],levels[2],2,stat);
 
-    public int EquippedStat(int stat,int baseValue)
+    internal int StatBonus(int stat,int baseValue)
     {
         int bonus = Bonus(stat);
-        if (stat is 3 or 4) bonus = baseValue*bonus/100;
-        return Math.Clamp(unchecked(baseValue+bonus),0,9999);
+        return stat is 3 or 4 ? baseValue*bonus/100 : bonus;
     }
+
+    public int EquippedStat(int stat,int baseValue) => Math.Clamp(unchecked(baseValue+StatBonus(stat,baseValue)),0,9999);
 
     public int ScaleExperience(int points) => points*(byte)(100+Bonus(8))/100;
 

@@ -34,18 +34,44 @@ internal sealed class OfficerReading
     internal int MP => Unit?.MP ?? MaxMP;
     internal int BaseMovement => Unit?.BaseMovement ?? World.MountedMovement(Id,Equipment(2),gear!.Movement(World.ClassMovement(ClassId)));
     internal int Buff(int i) => Unit?.Buff(i) ?? 3;
-    internal int BaseStat(int i)
+    internal int BaseStat(int statIndex)
     {
-        if (Unit != null) return Unit.BaseStat(i);
-        int stat = Field(2+i);
-        if (i == 0 && Id == 24 && World.InStory && (uint)World.Memory.Variable(3223) >= 3)
+        if (Unit != null) return Unit.BaseStat(statIndex);
+        int baseValue = Field(2+statIndex);
+        if (statIndex == 0 && Id == 24 && World.InStory && (uint)World.Memory.Variable(3223) >= 3)
         {
             // 0x4DB93E uses base MP, with a separate adjustment for the two MP accessories.
             int mp = Field(8) + (Equipment(2) switch { 67 => 15, 68 => 30, _ => 0 });
             uint scaled = unchecked((uint)mp * (uint)World.Memory.Variable(3257)) / 100;
-            stat = unchecked(stat + (int)scaled - World.Memory.Variable(3451));
+            baseValue = unchecked(baseValue + (int)scaled - World.Memory.Variable(3451));
         }
-        return World.PairedStat(Id,i,gear!.EquippedStat(i,stat));
+        // Equipment percentages use the original attribute, before the town spirit adjustment.
+        int equipped = World.InStory && TownSpiritStat(statIndex,baseValue) is int adjusted
+            ? Math.Min(9999,unchecked(adjusted+gear!.StatBonus(statIndex,baseValue)))
+            : gear!.EquippedStat(statIndex,baseValue);
+        return World.PairedStat(Id,statIndex,equipped);
+    }
+
+    private int? TownSpiritStat(int stat,int baseValue)
+    {
+        (int Slot,int Item,int Offering,int Coefficient,int PreviousBonus) spirit = (Id,stat) switch
+        {
+            (0,>= 0 and <= 4) => (0,0x17,3184,3204,3416+stat),
+            (1,1) => (0,0x19,3185,3205,3422),
+            (8,0) => (0,0x18,3181,3201,3401),
+            (13,4) => (1,0x2e,3182,3202,0),
+            (19,3) => (0,0x1a,3189,3209,0),
+            (21,2) => (0,0x23,3186,3206,0),
+            _ => (-1,0,0,0,0)
+        };
+        if (spirit.Slot < 0 || Equipment(spirit.Slot) != spirit.Item || (byte)World.Memory.Variable(spirit.Offering) == 0)
+            return null;
+
+        // 0x4DB5FD and the other town stat hooks divide the low 32 bits as unsigned.
+        int previous = spirit.PreviousBonus == 0 ? 0 : World.Memory.Variable(spirit.PreviousBonus);
+        int multiplier = unchecked(100+(byte)EquipmentLevel(spirit.Slot)*World.Memory.Variable(spirit.Coefficient));
+        uint product = unchecked((uint)((baseValue-previous)*multiplier));
+        return unchecked((int)(product/100)+previous);
     }
     internal int Stat(int i) => Unit?.Stat(i) ?? BaseStat(i);
     internal int RawStat(int i) => Field(9+i);

@@ -38,9 +38,51 @@ internal static class OfficerTalentChecks
         }
     }
 
+    private static void CheckTownSpiritStats(string directory)
+    {
+        var battle = new CampaignSession(directory);
+        var town = battle.World.Fork([]);
+        (int Person,int Stat,int EquipmentField,int Item,int Offering,int Coefficient,int PreviousBonus)[] cases =
+        [
+            (0,0,20,0x17,3184,3204,3416), (0,1,20,0x17,3184,3204,3417), (0,2,20,0x17,3184,3204,3418),
+            (0,3,20,0x17,3184,3204,3419), (0,4,20,0x17,3184,3204,3420), (1,1,20,0x19,3185,3205,3422),
+            (8,0,20,0x18,3181,3201,3401), (13,4,23,0x2e,3182,3202,0), (19,3,20,0x1a,3189,3209,0),
+            (21,2,20,0x23,3186,3206,0)
+        ];
+        foreach (var (person,stat,field,item,offering,coefficient,previousBonus) in cases)
+        {
+            foreach (int equipmentField in new[] {20,23,26}) town.SetField(person,equipmentField,255);
+            town.SetField(person,field,item);
+            town.SetField(person,field+1,8);
+            town.SetField(person,2+stat,400);
+            if (person == 13) town.SetField(person,20,0x18); // 20% morale gear uses the original 400.
+            town.Memory.Set(coefficient,1);
+            if (previousBonus != 0) town.Memory.Set(previousBonus,20);
+
+            var officer = new OfficerReading(town,person);
+            town.Memory.Set(offering,0x100);
+            int ordinary = officer.Stat(stat);
+            town.Memory.Set(offering,1);
+            int expected = ordinary+(previousBonus == 0 ? 32 : 30);
+            Check(officer.Stat(stat) == expected && town.Field(person,2+stat) == 400 &&
+                (previousBonus == 0 || town.Memory.Variable(previousBonus) == 20),
+                $"town spirit stat for person {person}, ability {stat} uses the equipped level without writing back");
+
+            town.SetField(person,field,255);
+            int unequipped = new OfficerReading(town,person).Stat(stat);
+            Check(unequipped == (person == 13 ? 480 : 400),"town spirit stat requires the matching equipment slot");
+        }
+
+        town.SetField(0,20,0x17);
+        town.SetField(0,21,8);
+        town.Memory.Set(3416,500);
+        Check(new OfficerReading(town,0).Stat(0) == 9999,"town spirit math divides the low 32 bits as unsigned before capping");
+    }
+
     internal static void Run(string directory)
     {
         CheckShanOffering(directory);
+        CheckTownSpiritStats(directory);
         var game = new CampaignSession(directory,7,[new(0,10),new(2,10),new(9,10),new(12,10),new(29,10)]);
         var world = game.World;
         var hero = game.Actor(0);
