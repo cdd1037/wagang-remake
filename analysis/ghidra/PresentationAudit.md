@@ -29,6 +29,7 @@
 
 | 项目 | 原版证据与重制处理 |
 | --- | --- |
+| 战场镜头逐步卷图（暂缓） | 原版居中 `0x45503F` 和将单位带入视野的入口共用 `0x454CEF`。横纵轴各按剩余格距推进 1–4 格，每步重绘。重制直接更新滚动偏移，`0x5B` 闪区已使用整格落点。逐步卷动暂缓，后续在战场镜头层统一处理。[原版镜头标注](annotations/battle-reports.tsv#L69) · [重制视区](../../src/Game/Battle/BattleViewport.cs#L88) · [区域闪烁](../../docs/presentation-and-campaign.md#胜败条件提示的区域闪烁) |
 | 战备成功附片 | `0x423B11` 先播主片 Xben `0x1D`。`0x4227E7` 清移动、行动位后再播 `0x2C`，随后等待 8 拍。重制的战备成功时也先恢复行动，再播附片并停留，移除了主片的「再次行动」浮字。[原版逐目标演出](annotations/graphics.tsv) · [重制施策](../../src/Game/Battle/BattlePresentation.cs#L1115) |
 | 逐目标附片后的停顿 | `0x422AE8` 在结果数值为零时转入 `0x422D40`。实际播放过附片才在 `0x422D51` 等待 8 拍（400 毫秒）。重制补上这段停留，涵盖能力升降、战备、解除异常、无数值的异常生效和失败附片。有血量或 MP 变化的结果走变化框。[逐目标等待](annotations/graphics.tsv) · [重制施策](../../src/Game/Battle/BattlePresentation.cs#L1115) |
 | 施法技名 | `0x421C5B` 以样式 2 进入 `0x42F699 → 0x42F433`，在画面中部绘制带底框的策略名。重制复用战场纹理底框，沿用 48 像素框高、按原版字节数计算的框宽、色表 `0xAC` 和一秒停留。[原版提示框](annotations/dialogs.tsv) · [重制技名](../../src/Game/Battle/BattlePresentation.cs) |

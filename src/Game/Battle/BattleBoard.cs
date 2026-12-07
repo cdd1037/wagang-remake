@@ -25,7 +25,6 @@ public partial class BattleBoard : Control
     private readonly StyleBoxFlat attackRim = RangeStyle(Colors.Transparent, Color.Color8(244, 117, 98), 1);
     private readonly StyleBoxFlat attackRange = RangeStyle(Color.Color8(240, 38, 28, 128),
         Color.Color8(142, 40, 22), 1, inset: 1);
-    private readonly StyleBoxFlat goalRange = RangeStyle(Color.Color8(247, 178, 32, 158));
     private readonly StyleBoxFlat strategyAreaCursor = RangeStyle(Colors.Transparent, Color.Color8(18, 142, 64), 2);
     private readonly StyleBoxFlat strategyAreaCursorInner = RangeStyle(Colors.Transparent, Color.Color8(109, 241, 144), 2, inset: 2);
     private static readonly Color MovementLabelColor = new("f6c66b");
@@ -263,10 +262,13 @@ public partial class BattleBoard : Control
             }
         }
 
-        if (goalVisible)
-            foreach (var exit in session.ExitCells)
-                DrawStyleBox(goalRange, RangeRect(exit));
         DrawTerrainMarks(this,Vector2.Zero);
+        if (goalVisible)
+        {
+            var stipple = Chrome.Dither(0x28);
+            foreach (var exit in session.ExitCells)
+                DrawTextureRect(stipple,new(Pixel(exit),TileSize),true);
+        }
         if (!presenting && animated == null)
         {
             if (actionPreview is {} preview) DrawTexture(cursor,Pixel(preview.Actor.Position));

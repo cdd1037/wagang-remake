@@ -87,7 +87,7 @@ internal sealed class BattleViewport : IDisposable
     internal void FocusCell(Cell cell) =>
         FocusPoint(new Vector2((cell.X+0.5f)*Tile,(cell.Y+0.5f)*Tile), CameraSize);
 
-    internal void FocusDialogue(Cell cell)
+    internal void FocusCellOnTileGrid(Cell cell)
     {
         var tiles = (Vector2I)(CameraSize/Tile);
         ScrollOffset = (new Vector2I(cell.X, cell.Y)-tiles/2)*Tile;

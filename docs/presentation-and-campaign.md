@@ -74,6 +74,16 @@ Esc 快进整段演出，选项仍等待玩家确认。快进照常执行开场�
 - **界面术语。** 血量在武将情报、部队一览、出战选人和装备面板中沿用原版标签「HP」。详细升级报告沿用原版 `wagan.wa:0x555600` 的「HP MAX」。装备功效和原版说明按资源原文显示。[原版对话框模板](../analysis/ghidra/annotations/ui-resources.tsv) · [成长报告](../src/Game/Battle/BattleTurnController.cs)
 - **战况。** 开场和阶段切换使用棋盘格遮罩。胜利条件逐行出现，最后显示回合上限。战果先显示酬金，再依次显示物品。[简报与战况标注](../analysis/ghidra/annotations/battle-reports.tsv)
 
+### 胜败条件提示的区域闪烁
+
+`0x19` 保存菜单里的胜败条件正文，`0x1A` 播放全屏胜利条件简报，`0x5B` 单独指定并闪烁地图上的区域。首战 `S_00`「尚师徒援军出现」依次在 `0x7D2E`、`0x7D87`、`0x7DA2` 执行这三条指令。最后一条传入 `(19,6)–(19,10)` 和参数 `0`，镜头对准 `(19,8)`，闪烁最右列的五格。`S_26:0x16444` 的闪区和 `0x18E69` 的「敌军攻入虎牢关」败北判定使用同一个矩形 `(19,1)–(25,16)`。[首战剧本](../game/S_00.wagan) · [虎牢关剧本](../game/S_26.wagan) · [原版指令](../analysis/ghidra/annotations/opcodes.tsv)
+
+原版 `wagan.wa:0x416CBB` 每次覆盖上次保存的矩形。第五参数为 `0`（`0xFFFF` 也按 `0` 处理）时，关闭「情报 → 胜利条件」弹窗会重放最后保存的区域。非零参数只在剧本执行当下播放，例如 `S_41:0x12A9B` 的血手飞钹提示。`S_13:0x39BE–0x3A18` 连续闪四个出口，菜单回看只闪第四个。[战况入口与区域状态](../analysis/ghidra/annotations/battle-reports.tsv) · [S_13 剧本](../game/S_13.wagan) · [S_41 剧本](../game/S_41.wagan)
+
+`0x45A0CE` 先把闭区间的四个端点各自限制在地图内。裁切后任一轴起点大于终点就跳过。每轴跨 1–3 格选起点，跨 4 格以上选向大坐标取整的中点。镜头按整格滚到目标后，`0x451C2A` 为每格生成 48×48 棋盘点阵，偶数 `x+y` 用当场色表的 `0x28`，奇数位置透明。`0x45218F` 在光标和兵模下方叠绘点阵。亮、灭各十个 50 毫秒的引擎拍，共三轮，镜头到位后约三秒。[原版镜头与绘制](../analysis/ghidra/annotations/battle-reports.tsv) · [原版计时](../analysis/ghidra/annotations/interpreter.tsv)
+
+重制在地形标记上、光标和兵模下叠绘同样的整格点阵。镜头直接移到按整格计算的位置，再闪烁三轮。超级加速会跳过等待。[区域状态](../src/Core/Rules/Battle/BattleEvents.cs#L166) · [播放入口](../src/Game/GameShell.cs#L215) · [镜头](../src/Game/Battle/BattleViewport.cs#L90) · [绘制](../src/Game/Battle/BattleBoard.cs#L265) · [计时](../src/Game/Battle/BattlePresentation.cs#L641)
+
 ## 地图、兵模与镜头
 
 以首战为例，`Yun.wa[0]` 提供地形和 20×20 格尺寸，`Fei.WA[0]` 提供色表，`HM00.wa` 按 48×48 格存索引像素。地图和 `face.wa` 的兵模共用当场色表，重制保留完整通道精度，原版取各通道高四位。光标和异常图标取自 `Kao.wa`。待机、中毒变色与异常图标分别按拍更新，暗杀倒数非零时加入图标候选。移动逐格播放脚步声。鼠标停在地图边缘一格内时，每 180 毫秒卷动一格。[原版地图与色表](../analysis/ghidra/annotations/graphics.tsv) · [兵模显示核查](../analysis/ghidra/PresentationAudit.md#战场兵模与兵种页) · [原版卷图](../analysis/ghidra/annotations/battle.tsv)

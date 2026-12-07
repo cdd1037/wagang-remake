@@ -224,8 +224,8 @@ public partial class GameShell : VBoxContainer
         var cells = game!.ExitCells;
         if (cells.Count == 0) return;
         static int FocusAxis(int min, int max) => max - min < 3 ? min : (min + max + 1) / 2;
-        FocusCell((FocusAxis(cells.Min(c => c.X), cells.Max(c => c.X)),
-                   FocusAxis(cells.Min(c => c.Y), cells.Max(c => c.Y))));
+        viewport.FocusCellOnTileGrid((FocusAxis(cells.Min(c => c.X),cells.Max(c => c.X)),
+                                      FocusAxis(cells.Min(c => c.Y),cells.Max(c => c.Y))));
         await board.FlashGoal();
     }
 

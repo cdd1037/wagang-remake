@@ -261,7 +261,7 @@ public partial class GameShell
         if (person >= 0 && storyScene == null && !offMap)
         {
             if (actor == null || (!retreat && !board.OnPresentedMap(actor))) return Task.CompletedTask;
-            viewport.FocusDialogue(board.PresentedPosition(actor));
+            viewport.FocusCellOnTileGrid(board.PresentedPosition(actor));
         }
         string name = person < 0 ? "" : (storyScene?.World ?? game.World).PersonDisplayName(person);
         double hold = waitForDialogue || messageSpeed == 3 ? -1 : messageSpeed switch { 0 => 1.5, 1 => 1, 2 => 2, _ => 0 };

@@ -89,7 +89,7 @@ wagan.wa	0x411bdd	comment		单格条件 0x25 对低字人物号只接受 0 至 0
 wagan.wa	0x4166eb	function	ScriptOp58ChangeTerrain	剧本 0x58。设置战场地形或撤销已记录的改动。	wagang-godot/docs/eex.md
 wagan.wa	0x41688b	function	ScriptOp59GiveBattleRewards	剧本 0x59。显示战后奖励，计算金钱并处理最多三件物品。	wagang-godot/docs/eex.md
 wagan.wa	0x416c97	function	ScriptOp5AShowBattleStart	剧本 0x5A。在压暗的地图上显示“开始作战”。	wagang-godot/docs/eex.md
-wagan.wa	0x416cbb	function	ScriptOp5BHighlightTargetArea	剧本 0x5B。记录战场目标区域，将镜头移至该区域并闪烁提示。	wagang-godot/docs/eex.md
+wagan.wa	0x416cbb	function	ScriptOp5BHighlightTargetArea	剧本 0x5B。将四个坐标的低字节覆盖写入目标区，随即调用 0x45A0CE。第五参数为 0 或 FFFF 时，关闭胜利条件弹窗后还会重放该区域。	docs/presentation-and-campaign.md#胜败条件提示的区域闪烁
 wagan.wa	0x416dfa	function	ScriptOp6AShowGameOver	剧本 0x6A。显示游戏结束画面并询问再玩。确认经 0x4D6290 通知启动器创建新的引擎进程，并走共用尾段退出当前进程。拒绝经 0x42B5F0 通知启动器关闭后退出。	docs/presentation-and-campaign.md#败北后返回标题
 wagan.wa	0x416e17	function	ScriptOp5CBlinkBattleUnit	剧本 0x5C。将镜头移到指定的在场单位并闪烁提示。	wagang-godot/docs/eex.md
 wagan.wa	0x416fd8	function	ScriptOp20SetPortraitBits	剧本 0x20。更新 GS+0x11 的剧情外观位；低字节为 0xFF 时清除低五位。	wagang-godot/docs/engine_notes.md
