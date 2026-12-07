@@ -60,6 +60,6 @@
 | Godot 检查 | 构建后的运行命令 |
 | --- | --- |
 | 开场音频 | `godot --headless --path src --fixed-fps 60 --script ../tests/opening_audio.gd -- --battle-opening` |
-| 战场界面与预测 | `godot --path src --fixed-fps 60 --script ../tests/presentation.gd -- --skip-opening` |
+| 战场界面与预测 | `godot --path src --fixed-fps 60 --script ../tests/presentation.gd -- --skip-opening`。部队简报和预测按正常战场窗口尺寸验证。 |
 | 标题与序章窗口 | `godot --path src --fixed-fps 60 --script ../tests/window_layout.gd` |
 | 战场窗口、缩小图与镜头 | `godot --path src --fixed-fps 60 --script ../tests/window_layout.gd -- --skip-opening`。加 `--headless` 可单独检查缩放、尺寸和镜头。 |
