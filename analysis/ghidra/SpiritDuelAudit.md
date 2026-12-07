@@ -23,7 +23,7 @@
 | 谢映登 | 北极箭主动击破时按 MP 上限恢复 50%／100%。实跑一阶 MP 40→90 | MP +55、MP +67、贯石按当前 MP 的 40% 加攻击且受物理伤耗 MP。城镇贯石与受击已有回归 | 司羿之魂行动后追加射击，按扣费前的当前 MP 伤害并消耗 10 MP。实跑待机后射击、名将格挡及击破三种相关行为，格挡照常扣费，击破时另给四阶尉迟恭回 2 MP |
 | 裴元庆 | 八棱梅花锤主动攻击抽移动强化，门槛 10%／20%。三阶成功后才加抽怯力，`S_36` 比率是 2/5 × 双方原始士气比。实跑移动状态由普通变为强化 | 防御 +19、反应 +15 点、士气 +15% | 莲花之魄每个我军阶段首次满足条件时恢复 8% 最大 HP。实跑 600 上限回 48 |
 
-战场触发可从 `S_36` 的「暗杀」段追踪，段体从 `0xFCFC` 起。秦琼追加伤害 `0x12599`，王伯当 `0x1409B`，柴绍 `0x154F8`，魏征 `0x15833`，徐茂功 `0x15DC8`，罗成 `0x166D4`，单雄信 `0x17565`，谢映登 `0x19010`，裴元庆回复 `0x1B385`。程咬金复活入口为 `0x449C1`。秦琼和谢映登追加击破另结算辰屑和尉迟恭回气，见 `0x130C5`、`0x19827`。[发行 S_36](../../game/S_36.wagan) · [命令击破奖](../../src/Core/Rules/Combat/BattleKillRewards.cs) · [攻防倍率回归](../../tests/Combat/StatStrategyChecks.cs) · [成长钩子](annotations/growth.tsv#L103) · [轩辕神枪](../../docs/battle-rules.md#轩辕神枪的未命中麻痹) · [绝招回归](../../tests/Combat/SpecialMoveChecks.cs) · [贯石回归](../../tests/Combat/RecoveryChecks.cs)
+战场触发可从 `S_36` 的「暗杀」段追踪，段体从 `0xFCFC` 起。秦琼追加伤害 `0x12599`，王伯当 `0x1409B`，柴绍 `0x154F8`，魏征 `0x15833`，徐茂功 `0x15DC8`，罗成 `0x166D4`，单雄信 `0x17565`，谢映登 `0x19010`，裴元庆回复 `0x1B385`。程咬金复活入口为 `0x449C1`。秦琼和谢映登追加击破另结算辰屑和尉迟恭回气，见 `0x130C5`、`0x19827`。[发行 S_36](../../game/S_36.wagan) · [命令击破奖](../../src/Core/Rules/Combat/BattleKillRewards.cs) · [攻防倍率回归](../../tests/Combat/Strategies/StatStrategyChecks.cs) · [成长钩子](annotations/growth.tsv#L103) · [轩辕神枪](../../docs/battle-rules.md#轩辕神枪的未命中麻痹) · [绝招回归](../../tests/Combat/Physical/SpecialMoveChecks.cs) · [贯石回归](../../tests/Combat/RecoveryChecks.cs)
 
 ### 供养三阶的天、地、人奖励
 

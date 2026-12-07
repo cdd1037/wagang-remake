@@ -17,7 +17,7 @@
 
 ## 施法镜头与结果表
 
-`0x421999` 读取策略上下文 `+0x254` 的本轮通用结果类别。高两位同为 1 时跳过施法姿势前的移镜头。`0x4258E9` 对八阵图写 `0xFF`，`0x425900` 对晴天、阴天、豪雨写 `0xC0`。同一发行文件的 `StrategyEffectIds` 分别为 104、255，具体结果另在 `+0x255` 起按目标存放。主库现按策略区分施法姿势前的居中：八阵图和三种天气策略跳过，普通策略仍居中到首目标。后续 Xben 特效的居中独立处理。[策略判定](../../src/Core/Rules/Combat/BattleStrategies.cs) · [非图形回归](../../tests/Combat/EightFormationsChecks.cs) · [策略演出](annotations/graphics.tsv) · [客户端施法](../../src/Game/Battle/BattlePresentation.cs#L960)
+`0x421999` 读取策略上下文 `+0x254` 的本轮通用结果类别。高两位同为 1 时跳过施法姿势前的移镜头。`0x4258E9` 对八阵图写 `0xFF`，`0x425900` 对晴天、阴天、豪雨写 `0xC0`。同一发行文件的 `StrategyEffectIds` 分别为 104、255，具体结果另在 `+0x255` 起按目标存放。主库现按策略区分施法姿势前的居中：八阵图和三种天气策略跳过，普通策略仍居中到首目标。后续 Xben 特效的居中独立处理。[策略判定](../../src/Core/Rules/Combat/BattleStrategies.cs) · [非图形回归](../../tests/Combat/Strategies/EightFormationsChecks.cs) · [策略演出](annotations/graphics.tsv) · [客户端施法](../../src/Game/Battle/BattlePresentation.cs#L960)
 
 `0x421693` 对有效 Xben 再次请求居中，接下来 `0x401C88` 从动态视区中筛选格中心可见的目标。中心左闭右开、上闭下开，格左上角由 `0x44FA7E` 得到，客户区地图起始 Y=56。视口中没有可登记目标时，`0x4216DB` 跳过播放器，但保留结果表并按全表计时。后续仍逐目标结算。阶段光环也共用限屏登记，状态或数值由上游先写入。当前客户端同样在排完滚动后按目标中心裁剪，通用 Xben 入口自身没有重复聚焦，位移是否重合取决于调用者已做的聚焦。[阶段光环](annotations/phase.tsv) · [客户端特效](../../src/Game/Battle/BattlePresentation.cs#L1199)
 

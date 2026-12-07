@@ -78,4 +78,50 @@ internal static class RecoveryChecks
             enemy.Presence == UnitPresence.Retired && game.World.Memory.Variable(10) == 1,
             "scripted loss down to one HP retreats immediately and signals EV[10]");
     }
+
+    internal static void CheckMingjing(CampaignSession battle)
+    {
+        var wei = battle.Actor(23);
+        var hero = battle.Actor(0);
+        foreach (var actor in battle.Actors)
+        {
+            if (actor != wei && actor != hero) actor.Presence = UnitPresence.Hidden;
+            actor.Status = 0;
+            for (int stat = 0; stat < 6; stat++) battle.combat.SetBuff(actor.Data.PersonId,stat,3);
+        }
+        wei.Position = (5,5);
+        hero.Position = (4,4);
+        hero.Status = 0x7f;
+        int hp = hero.HP;
+        var seed = battle.combat.RandomState;
+        using (var changes = battle.StartPhaseEffects().GetEnumerator())
+        {
+            Check(changes.MoveNext() && changes.Current == new PhaseChange(hero,PhaseEffect.Mingjing,0x7e)
+                && hero.Status == 0x7f,"Mingjing shows the cure on the diagonal ally before clearing ailments");
+            while (changes.MoveNext())
+                Check(changes.Current.Effect != PhaseEffect.Poison,"Mingjing prevents the poison tick");
+        }
+        Check(hero.Status == 1 && hero.HP >= hp && battle.combat.RandomState == seed,
+            "Mingjing preserves bit zero and bypasses natural recovery rolls");
+
+        bool Cured(BattleActor target)
+        {
+            target.Status = 0x7e;
+            return battle.StartPhaseEffects().ToArray().Any(c => c.Effect == PhaseEffect.Mingjing && c.Actor == target);
+        }
+        Check(!Cured(wei),"Wei Zheng cannot cure himself");
+        hero.Position = (3,5);
+        Check(!Cured(hero),"Mingjing excludes units two cells away");
+        hero.Position = (5,4);
+        hero.Data = hero.Data with { Side = 1, Slot = 34 };
+        Check(Cured(hero),"Mingjing includes allied guests");
+        hero.Data = hero.Data with { Slot = 35 };
+        Check(!Cured(hero),"Mingjing excludes the opposite deployment group");
+        hero.Data = hero.Data with { Slot = 34 };
+        wei.Presence = UnitPresence.Hidden;
+        Check(!Cured(hero),"hidden Wei Zheng cannot cure allies");
+        wei.Presence = UnitPresence.OnMap;
+        battle.DefeatForCheck(23);
+        Check(!Cured(hero),"zero-HP Wei Zheng cannot cure allies before retirement");
+    }
 }

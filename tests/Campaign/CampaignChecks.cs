@@ -286,7 +286,7 @@ internal static class CampaignChecks
                 var restoredFourth = CampaignSession.FromSave(directory,copyPath);
                 Check(restoredFourth.BattleNumber == 7 && restoredFourth.Goal == fourth.Goal &&
                     restoredFourth.World.ReadSortie().SequenceEqual(selectedParty),"S_03 checkpoint");
-                fourth.CheckMingjing();
+                RecoveryChecks.CheckMingjing(fourth);
                 foreach (var (route,commander) in new[] { (restoredFourth,10),(south,6) })
                 {
                     route.DefeatForCheck(commander);

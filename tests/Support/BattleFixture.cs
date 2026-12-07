@@ -47,4 +47,6 @@ internal static class BattleFixture
         }
         return steps;
     }
+
+    internal static void DefeatForCheck(this CampaignSession battle, int person) => battle.combat.LoseHealth(person,battle.Actor(person).HP);
 }

@@ -34,7 +34,7 @@
 
 | 行动模式 | 寻路与目标 |
 | --- | --- |
-| AI 低血量回撤 | 行动模式 0、1、3 的负伤部队会向本方主将靠拢。友军认部署槽 0，敌军认在场的槽 35。人物号小于 1024 时血量降到 40% 即触发，其余按 20% 和兵种例外判定。寻路计入地形消耗、敌军控制区与装备。落点仍比较回复地形、普攻和策略的收益。敌方主将、固守、只移动和剧本强制通行各自保留原有行动方式。[原版负伤判定](../analysis/ghidra/annotations/movement.tsv#L36) · [重制行动选择](../src/Core/Rules/Battle/BattleAiMovement.cs) · [回撤专项检查](../tests/Battle/AiRetreatChecks.cs) |
+| AI 低血量回撤 | 行动模式 0、1、3 的负伤部队会向本方主将靠拢。友军认部署槽 0，敌军认在场的槽 35。人物号小于 1024 时血量降到 40% 即触发，其余按 20% 和兵种例外判定。寻路计入地形消耗、敌军控制区与装备。落点仍比较回复地形、普攻和策略的收益。敌方主将、固守、只移动和剧本强制通行各自保留原有行动方式。[原版负伤判定](../analysis/ghidra/annotations/movement.tsv#L36) · [重制行动选择](../src/Core/Rules/Battle/BattleAiMovement.cs) · [回撤专项检查](../tests/Battle/Ai/AiRetreatChecks.cs) |
 | AI 追击、护送与定点移动 | 按原版部署槽与地形移动代价寻找可攻击的位置。追击和护送以目标武将的当前位置为准；跟随者会给前方单位的目的地让路。目标退场后转为主动行动。到达指定地点后转为被动迎敌，逃跑单位也能在抵达当次攻击身旁的敌人。剧本强制通行可以穿过敌军封锁，不结算普通行动落点事件。[原版指定目标分支](../analysis/ghidra/annotations/movement.tsv#L49) · [原版抵达判定](../analysis/ghidra/annotations/movement.tsv#L61) · [重制实现](../src/Core/Rules/Battle/BattleAiMovement.cs) |
 
 友军、敌军行动前依次预览起点的移动与攻击范围、落点的攻击或施策射程，再高亮目标并显示预测。每段约 0.4 秒，鼠标左右键可跳过。剧本强制移动只聚焦起点。[回合调度](../src/Game/Battle/BattleTurnController.cs)
@@ -44,8 +44,8 @@
 | 普攻及策略选点 | 估伤用移动起点的地形，候选落点决定射程及守方能否反击。普攻同分时优先取射程格序靠前者。策略先按射程格序遍历候选，再逐一评分和抽样。同一策略同分时保留先评分的目标。[估伤](../src/Core/Rules/Combat/PhysicalAttackArea.cs) · [候选抽样](../analysis/ghidra/RemakeFeasibility.md#ai-选策的候选抽样顺序) |
 | 单体治疗与暗算 | 对负伤主目标，「医疗」「痊愈」「救护」分别得 50、55、60 分。`S_18` 裴仁基余 17 MP 选痊愈，余 6 MP 选医疗。暗算预计不能击破，且施术者血量未满时加 5 分，达到负伤门槛再加 10 分。[评分入口](../analysis/ghidra/annotations/movement.tsv#L45) |
 | 陷阱、濠壑 | 非相邻加 10 分。原版按出发格判断，重制按候选落脚格判断。`S_23` 谢天豹从距杨广两格走到相邻格，重制取消这 10 分。[策略评分](../src/Core/Rules/Battle/BattleAiActions.cs) |
-| 战备、开导、诫谕 | 读取目标部署槽的行动位，同名其他槽独立。重制 AI 仅对可自动行动的队友用战备，避免在混乱或迷失者身上消耗 56 MP。[战备回归](../tests/Combat/ReactivationChecks.cs) |
-| 暗杀 | 玩家可重新施放并将倒数重设为 2。重制 AI 等待有效标记兑现，原施术者退场、标记失效后允许重新施放。[暗杀回归](../tests/Combat/AssassinationChecks.cs) |
+| 战备、开导、诫谕 | 读取目标部署槽的行动位，同名其他槽独立。重制 AI 仅对可自动行动的队友用战备，避免在混乱或迷失者身上消耗 56 MP。[战备回归](../tests/Combat/Strategies/ReactivationChecks.cs) |
+| 暗杀 | 玩家可重新施放并将倒数重设为 2。重制 AI 等待有效标记兑现，原施术者退场、标记失效后允许重新施放。[暗杀回归](../tests/Combat/Strategies/AssassinationChecks.cs) |
 
 ### AI 的范围回复评分
 
@@ -69,7 +69,7 @@
 
 效果编号相同的装备共用战斗规则。普通效果按武器、防具、辅助的顺序取最后一件匹配装备的数值，宝物特效值取低字节。金纂提炉枪和铉铁枪头同时装备时，远距攻击以辅助槽的射程码为准。攻击、防御、血量上限等属性加成按槽累加，宝物乘算后的特效值以完整数值参与累加。[原版查询](../analysis/ghidra/annotations/growth.tsv#L30) · [重制装备规则](../src/Core/Rules/Combat/CombatGear.cs)
 
-阵谱（效果 54）在战斗取攻击、精神时，使用施加强化或弱化后两者中的较高值。物理攻击、策略命中、策略伤害、治疗与「智将」共用这条规则。墨阳剑（效果 85）命中时直接取装备的固定伤害，一级为 60，十级为 168，反击也使用同一数值。随后结算人物异术、暴击，并按目标剩余血量封顶。[原版能力校准](../analysis/ghidra/annotations/combat.tsv#L208) · [原版固定伤害](../analysis/ghidra/annotations/inventory.tsv#L82) · [伤害回归](../tests/Combat/CombatChecks.cs)
+阵谱（效果 54）在战斗取攻击、精神时，使用施加强化或弱化后两者中的较高值。物理攻击、策略命中、策略伤害、治疗与「智将」共用这条规则。墨阳剑（效果 85）命中时直接取装备的固定伤害，一级为 60，十级为 168，反击也使用同一数值。随后结算人物异术、暴击，并按目标剩余血量封顶。[原版能力校准](../analysis/ghidra/annotations/combat.tsv#L208) · [原版固定伤害](../analysis/ghidra/annotations/inventory.tsv#L82) · [伤害回归](../tests/Combat/Physical/PhysicalDamageChecks.cs)
 
 回合开始时，紫霞神绶（效果 18）按血量上限和装备效果值回复血量，易筋经（效果 19）按装备效果值回复 MP。[回合恢复结算](../src/Core/Rules/Combat/CombatGrowth.cs)
 
@@ -77,7 +77,7 @@
 
 ### 装备经验
 
-**重制规则。** 九级宝物武器或防具通过物理战斗或策略获得经验时，每笔正收益固定为 1 点。范围策略只给施术者结算一次武器经验，空放「飓风」仍为 0。回合开始时，轩辕宝鉴（效果 22）给武器经验，天闻录（效果 23）给防具经验，两者均按装备效果和经验倍率结算，通常为 3 点。九级升十级需要 250 点。[经验结算](../src/Core/Rules/Combat/CombatGrowth.cs) · [升级门槛](../analysis/ghidra/annotations/growth.tsv#L34) · [针对性检查](../tests/Combat/ElementStrategyChecks.cs)
+**重制规则。** 九级宝物武器或防具通过物理战斗或策略获得经验时，每笔正收益固定为 1 点。范围策略只给施术者结算一次武器经验，空放「飓风」仍为 0。回合开始时，轩辕宝鉴（效果 22）给武器经验，天闻录（效果 23）给防具经验，两者均按装备效果和经验倍率结算，通常为 3 点。九级升十级需要 250 点。[经验结算](../src/Core/Rules/Combat/CombatGrowth.cs) · [升级门槛](../analysis/ghidra/annotations/growth.tsv#L34) · [针对性检查](../tests/Combat/Strategies/ElementStrategyChecks.cs)
 
 **原版疑似遗漏。** 本地发行版 `wagan.wa` 的物理攻防会执行九级限为 1 点的判断。程序也保留了策略武器、防具对应的判断（`0x4E00C5`、`0x4E01C5`），但施策结算跳过了这两段。原版实测中，管毅用「旋风」后，九级轩辕神枪的经验从 0 升到 2。佩戴轩辕宝鉴后，下回合又从 2 升到 5。重制启用策略的九级限制，并保留回合辅助全额发放的行为。现有代码不足以确认作者希望回合奖励也限制为 1 点。[物理经验分支](../analysis/ghidra/annotations/growth.tsv#L106) · [保留的策略分支](../wagang-godot/docs/mod_patches.md#L130) · [回合奖励分支](../analysis/ghidra/annotations/phase.tsv#L21)
 
@@ -171,15 +171,15 @@
 
 ### 魏征与徐茂功的宿痕倍率
 
-战场五维通常按增益 120%、减益 80% 计算。魏征解锁「左辅之德」后，剧本写 `EV[3000]=1`、`EV[3001]=130`，槽 0–14 的单位增益用 130%。徐茂功解锁「右弼之智」后，剧本写 `EV[3002]=1`、`EV[3003]=60`，槽 35–114 的单位减益用 60%。原版按槽号及变量低字节取值，槽 15–34 的友军沿用默认倍率。两项都作用于攻、防、精神、反应、士气，机动继续按自己的阶段规则计算。[原版倍数入口](../analysis/ghidra/annotations/combat.tsv#L162) · [解锁剧本与跨关读档回归](../tests/Combat/StatStrategyChecks.cs)
+战场五维通常按增益 120%、减益 80% 计算。魏征解锁「左辅之德」后，剧本写 `EV[3000]=1`、`EV[3001]=130`，槽 0–14 的单位增益用 130%。徐茂功解锁「右弼之智」后，剧本写 `EV[3002]=1`、`EV[3003]=60`，槽 35–114 的单位减益用 60%。原版按槽号及变量低字节取值，槽 15–34 的友军沿用默认倍率。两项都作用于攻、防、精神、反应、士气，机动继续按自己的阶段规则计算。[原版倍数入口](../analysis/ghidra/annotations/combat.tsv#L162) · [解锁剧本与跨关读档回归](../tests/Combat/Strategies/StatStrategyChecks.cs)
 
 ### 战备与行动重排
 
-战备命中后清目标的移动位与行动位。AI 施放后立即重排本阵营，从顺位 0 重新检查，原先已行动者可在本阶段补动。回归在敌军阶段开始后设置行动位，覆盖重排、单次施放限制和读档后的使用次数。[原版重排入口](../analysis/ghidra/annotations/phase.tsv) · [战备回归](../tests/Combat/ReactivationChecks.cs)
+战备命中后清目标的移动位与行动位。AI 施放后立即重排本阵营，从顺位 0 重新检查，原先已行动者可在本阶段补动。回归在敌军阶段开始后设置行动位，覆盖重排、单次施放限制和读档后的使用次数。[原版重排入口](../analysis/ghidra/annotations/phase.tsv) · [战备回归](../tests/Combat/Strategies/ReactivationChecks.cs)
 
 ### 天气与暗杀
 
-「阴雨」「晴明」「叆叇」按战场气候改变天气等级，影响随后能否使用火系策略。即使显示的天气相同，只要等级不同仍可成功。目标等级与当前完全相同则播放失败效果，照常扣费并按基础值授予 20 点人物经验与 3 点武器经验。[原版天气处理](../analysis/ghidra/annotations/combat.tsv#L92) · [天气命令回归](../tests/Combat/WeatherStrategyChecks.cs)
+「阴雨」「晴明」「叆叇」按战场气候改变天气等级，影响随后能否使用火系策略。即使显示的天气相同，只要等级不同仍可成功。目标等级与当前完全相同则播放失败效果，照常扣费并按基础值授予 20 点人物经验与 3 点武器经验。[原版天气处理](../analysis/ghidra/annotations/combat.tsv#L92) · [天气命令回归](../tests/Combat/Strategies/WeatherStrategyChecks.cs)
 
 「暗杀」命中时在目标身上留下标记，武将情报可见。友军阶段不推进倒数。我军阶段推进敌方目标，敌军阶段推进我方目标。倒数两次后目标降至 1 点血量，并写入 `EV[10]`。目标退场会清除标记。施术者先退场时，所施标记继续倒数到零，届时不扣血。[原版倒数与退场](../analysis/ghidra/annotations/phase.tsv#L7)
 
@@ -215,7 +215,7 @@
 | 改变攻击范围或次数 | 宇文成都「凤舞九天」以全额伤害波及主目标八邻格内的敌军。新文礼「横推八马倒」按攻击方向波及主目标两侧，穿透装备可覆盖其范围。尉迟恭「血战」以「煞」为战斗技名，双方存活且对方持续反击时最多进行三轮攻防。李元霸「盖马三锤」从自身八邻格的敌军中有放回抽取三次，各击可连击或波及，敌军无法反击。最后给四格内敌军施加怯力、穷计，小乖可防。 |
 | 抢攻与破围 | 姜松「抽屉枪」守方抢攻成功时可连击。定彦平、东方伯主动发动「双雷引」时先让能打到自己的对手出手，再以连击反击。首击只在目标装备效果 55 的命中分支扣 26 点。三人的守方抢攻可打断围攻，协攻者保留行动。只靠先手攻击装备通过判定且没有对应人物技名时，围攻继续，守方失去末次反击。[原版攻防交换](../wagang-godot/docs/mod_patches.md#L310) · [围攻判定](../src/Core/Rules/Combat/BattleSiege.cs) |
 
-「怒目」在格挡时仍能造成 MP 损失。只要实际损失血量或 MP，就按造成伤害结算装备经验与附加异常。[原版怒目结算](../wagang-godot/docs/mod_patches.md#L874) · [专项检查](../tests/Combat/AttackTechniqueChecks.cs)
+「怒目」在格挡时仍能造成 MP 损失。只要实际损失血量或 MP，就按造成伤害结算装备经验与附加异常。[原版怒目结算](../wagang-godot/docs/mod_patches.md#L874) · [专项检查](../tests/Combat/Physical/AttackTechniqueChecks.cs)
 
 围攻的主攻与协攻分别写入原版两组战斗数据，共享的最近我方出手人物仍逐次更新。[原版协攻上下文](../analysis/ghidra/annotations/commands.tsv#L87) · [围攻结算](reward-events.md#围攻协攻的资格和行动位)
 
@@ -233,14 +233,14 @@
 | 云袖、仙乐、魔功 | 鲁明月给八邻格同侧部队回复自身等级 + 50 的血量。柳周臣回复自身等级除以 4 取整再加 1 的 MP。杨素使八邻格敌军中毒。[阶段光环](../src/Core/Rules/Battle/PhaseAuras.cs) |
 | 逐影随行咒、房谋、杜断 | 苏烈非全图策略用四格射程。房玄龄使相邻同侧者施策费用折半，至少 1 MP。杜断在命中预测时检查施术者是否邻接同侧杜如晦，实际投命中时检查目标。[AI 射程差异](#苏烈的-ai-选策射程) · [策略实现](../src/Core/Rules/Combat/BattleStrategies.cs) |
 | 秘计、金刚 | 徐茂功使策略 20–37 中有伤害的效果增加 50%。杜伏威抵消需要判命中的策略，包括友军增益与解除异常。回复血量和对自身的「聚气」「豪气」各走专用处理。[策略分派](../analysis/ghidra/annotations/combat.tsv#L84) |
-| 烈魔 | `EV[3985..3988]` 决定持有者。范围码 0、1、2 各加一，其余变为 6。码 3 的光标含四个两格端点，实际只收中心和八邻。伤害及指定异常首轮写回后按地图行、列顺序重算第二轮，只扣一次 MP、结算一次施术经验。回复血量仅扩大范围。[烈魔回归](../tests/Combat/RepeatedStrategyChecks.cs) |
+| 烈魔 | `EV[3985..3988]` 决定持有者。范围码 0、1、2 各加一，其余变为 6。码 3 的光标含四个两格端点，实际只收中心和八邻。伤害及指定异常首轮写回后按地图行、列顺序重算第二轮，只扣一次 MP、结算一次施术经验。回复血量仅扩大范围。[烈魔回归](../tests/Combat/Strategies/RepeatedStrategyChecks.cs) |
 | 烈魔的击破与吸收 | 两轮结束按实际倒下的敌军计奖。「暗算」「暗鬼」取末轮排序后的首项目标，首项已在第一轮倒下时回收量为零。目标护具可在两轮间升级。[护具升级样本](#烈魔两轮之间的防具升级) · [吸收结算](../analysis/ghidra/annotations/combat.tsv#L75) |
 
 ### 物攻、移动与成长
 
 | 异术 | 触发与结算 |
 | --- | --- |
-| 舍命、智将、贯石 | `R_02` 授王伯当舍命。当前血量严格低于血量上限的 60%（门槛向下取整）时物伤加 30%。罗成即使未命中也追加精神的 15%，随后才算暴击。谢映登解锁贯石后受非致死物伤扣等量 MP，最低为零；战场取变量低字节，城镇攻击显示用完整变量。[物伤回归](../tests/Combat/CombatChecks.cs) · [贯石字段](../analysis/ghidra/annotations/character-skills.tsv#L60) |
+| 舍命、智将、贯石 | `R_02` 授王伯当舍命。当前血量严格低于血量上限的 60%（门槛向下取整）时物伤加 30%。罗成即使未命中也追加精神的 15%，随后才算暴击。谢映登解锁贯石后受非致死物伤扣等量 MP，最低为零；战场取变量低字节，城镇攻击显示用完整变量。[物伤回归](../tests/Combat/Physical/PhysicalDamageChecks.cs) · [贯石字段](../analysis/ghidra/annotations/character-skills.tsv#L60) |
 | 长缨奔破、枪母子、梦魇 | 文士弘可贯穿主目标身后两格，穿透装备可覆盖范围。张善相普攻射程 1–3 格，地图号 34 及以前攻击附毒，格挡和小乖也可中毒。李世民本击至少一个目标受伤且未装备小乖时，从主目标起依序施加迷失，遇等级高于自己者即止。[波及](../analysis/ghidra/annotations/combat.tsv#L189) · [人物附效](../wagang-godot/docs/mod_patches.md#L804) |
 | 连理、并蒂 | 连理读 `EV[3970/3971]`。鲁明星靠近管毅加攻击、靠近鲁明月加士气；鲁明月靠近管毅加防御、靠近鲁明星加反应。双方在场时，曼哈顿距离 1–4 格依次加 20%、15%、10%、5%。并蒂在管毅与持有者均在场时统计主目标承受的普攻，格挡也计数。阶段恢复写 `EV[3968]`，管毅每受击一次给持有者加 8% 攻击，我军恢复时清累计。最近打开移动范围的是管毅时，持有者围攻可必暴，首次反击除外。[能力计算](../src/Core/Rules/Campaign/OfficerTalents.cs) · [并蒂计数](../wagang-godot/docs/mod_patches.md#L847) |
 | 水军、飞将军 | 丁天庆在浅滩、沼泽、大河移动消耗为 1，适性为 110%。神羿骑张公瑾减少地形消耗，普攻射程 2–4 格。[原版异术规则](../wagang-godot/docs/rules.md#12-character-skills-mod-c) |

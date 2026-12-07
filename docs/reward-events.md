@@ -15,7 +15,7 @@
 | `S_47`、`S_48` 辰屑 | 原版的秘藏 2、3 与全歼同轮时，胜利段可跳过加料和旗标。重制先结算行动者脚下的秘藏，再进入胜利段，玩家和电脑友军均有回归覆盖。 |
 | `S_40/S_41` 与 `S_11` | 单色清场、子块内胜利也先结算一次性拾取。`S_41` 在 (27,27) 先发印绶、写 24，再写 641。[16 个落点的对照](../analysis/ghidra/EventOrderAudit.md) |
 
-普攻的波及目标与主目标共用击破判定。例如箭车可以越过空格，只击破主目标身后第五格的敌军，仍会写入退场事件变量 `EV[10]`。剧本指令 `0x4D` 扣血后的余量为 1 或更低时也会归零，写入同一变量，在下一条指令前处理退场。[拾取与切场用例](../tests/Battle/PickupChecks.cs) · [波及击破](../tests/Combat/CombatChecks.cs) · [剧本扣血边界](../tests/Combat/RecoveryChecks.cs)
+普攻的波及目标与主目标共用击破判定。例如箭车可以越过空格，只击破主目标身后第五格的敌军，仍会写入退场事件变量 `EV[10]`。剧本指令 `0x4D` 扣血后的余量为 1 或更低时也会归零，写入同一变量，在下一条指令前处理退场。[拾取与切场用例](../tests/Battle/PickupChecks.cs) · [波及击破](../tests/Combat/Physical/PhysicalAttackChecks.cs) · [剧本扣血边界](../tests/Combat/RecoveryChecks.cs)
 
 ### 胜负条件与跨关旗标
 
@@ -67,9 +67,9 @@
 
 ## AI 改令与行动落点
 
-友军和敌军各自在阶段开始时排定行动次序。混乱、迷失或原地待命且没有目标的单位跳过普通落点拾取。中途登场者等下一次排序，施放「战备」会立即重排。这个门槛关系到 `S_03` 的 `(12,3)` 秘藏，站在格上的守备友军只有实际完成相应行动才会领到装备 90、置旗标 20。[原版行动位](../analysis/ghidra/annotations/movement.tsv) · [战备](../tests/Combat/ReactivationChecks.cs)
+友军和敌军各自在阶段开始时排定行动次序。混乱、迷失或原地待命且没有目标的单位跳过普通落点拾取。中途登场者等下一次排序，施放「战备」会立即重排。这个门槛关系到 `S_03` 的 `(12,3)` 秘藏，站在格上的守备友军只有实际完成相应行动才会领到装备 90、置旗标 20。[原版行动位](../analysis/ghidra/annotations/movement.tsv) · [战备](../tests/Combat/Strategies/ReactivationChecks.cs)
 
-目标退场时，追踪该槽且模式为 0 或 4 的单位立即转主动，隐藏的追踪者也会改令。`S_06` 武魁和四名随从依次退场，事件最后写旗标 18。剧本改发地点命令会清旧的人物目标，改追人物时保留原地点，无效目标沿用原值。读档恢复目标人物与地点两项状态。[原版退场](../analysis/ghidra/annotations/census.tsv) · [护送与改令](../tests/Battle/AiObjectiveChecks.cs)
+目标退场时，追踪该槽且模式为 0 或 4 的单位立即转主动，隐藏的追踪者也会改令。`S_06` 武魁和四名随从依次退场，事件最后写旗标 18。剧本改发地点命令会清旧的人物目标，改追人物时保留原地点，无效目标沿用原值。读档恢复目标人物与地点两项状态。[原版退场](../analysis/ghidra/annotations/census.tsv) · [护送与改令](../tests/Battle/Ai/AiObjectiveChecks.cs)
 
 ## 能力奖励与秘藏
 
@@ -96,7 +96,7 @@
 
 ### 击破经验
 
-普攻和策略击破主将时经验翻倍，多目标取本次最高值，再应用经验加成。「八阵」让敌人实际回血至满也可能依原版公式得到击破经验，退场仍按实际血量判断。[经验结算](../src/Core/Rules/Combat/CombatGrowth.cs) · [八阵](../tests/Combat/EightFormationsChecks.cs)
+普攻和策略击破主将时经验翻倍，多目标取本次最高值，再应用经验加成。「八阵」让敌人实际回血至满也可能依原版公式得到击破经验，退场仍按实际血量判断。[经验结算](../src/Core/Rules/Combat/CombatGrowth.cs) · [八阵](../tests/Combat/Strategies/EightFormationsChecks.cs)
 
 ## 库存、酬金与系统记录
 
