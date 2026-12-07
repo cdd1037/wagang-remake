@@ -89,6 +89,7 @@ public partial class GameShell
             false,Image.Format.Rgb8,map.RenderRgb());
         viewport.MapTexture = ImageTexture.CreateFromImage(image);
         ShowView(GameView.Battle, fitBattleWindow: autoFitBattleWindow);
+        LayoutMinimap(place:true);
         if (autoMinimap) Callable.From(() =>
         {
             if (currentView == GameView.Battle) OpenMinimap();

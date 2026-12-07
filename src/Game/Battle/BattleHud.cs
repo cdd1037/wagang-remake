@@ -12,11 +12,31 @@ public partial class GameShell
     {
         if (chromeArt==null) return;
         if (smallWindow.Visible) { smallWindow.GrabFocus(); return; }
-        smallWindow.Theme = Theme;
-        smallWindow.ContentScaleSize = (Vector2I)miniatureFrame.GetCombinedMinimumSize().Ceil();
-        smallWindow.ShowAtTopRight(scroll,new(8,30));
+        LayoutMinimap(place:false);
+        smallWindow.Show();
         smallWindow.SetWindowsOwner(GetWindow());
         miniature.QueueRedraw();
+    }
+
+    private void LayoutMinimap(bool place)
+    {
+        var owner = GetWindow();
+        var workArea = WindowLayout.WorkArea(owner);
+        smallWindow.Theme = Theme;
+        smallWindow.ContentScaleSize = (Vector2I)miniatureFrame.GetCombinedMinimumSize().Ceil();
+        smallWindow.Size = WindowLayout.ClientSize(smallWindow,owner,workArea);
+        if (!place) return;
+
+        if (smallWindow.IsEmbedded())
+        {
+            smallWindow.Position = new(Mathf.Max(0,(int)owner.GetVisibleRect().Size.X-smallWindow.Size.X),0);
+            return;
+        }
+
+        // The borderless minimap uses its outer top-left on the owner's client edge (wagan.wa 0x44A971).
+        var position = owner.Position + new Vector2I(owner.Size.X,0);
+        if (workArea.HasArea()) position.X = Mathf.Min(position.X,workArea.End.X-smallWindow.Size.X);
+        smallWindow.Position = position;
     }
 
     private async Task FindReadyUnit()

@@ -78,28 +78,6 @@ internal static class WindowLayout
         };
     }
 
-    internal static void ShowAtTopRight(this Window window,Control area,Vector2 inset)
-    {
-        var owner = area.GetWindow();
-        var workArea = WorkArea(owner);
-        var transform = area.GetGlobalTransformWithCanvas();
-        if (!window.IsEmbedded())
-            transform = owner.GetFinalTransform()*transform;
-        var origin = window.IsEmbedded() ? Vector2.Zero : (Vector2)owner.Position;
-        var anchor = origin+transform*new Vector2(area.Size.X-inset.X,inset.Y);
-        Vector2I Position(Vector2I size) => (Vector2I)new Vector2(
-            Mathf.Max(origin.X+transform.Origin.X,anchor.X-size.X),anchor.Y).Round();
-
-        window.Size = ClientSize(window,owner,workArea);
-        window.Position = Position(window.Size);
-        window.Show();
-        if (window.IsEmbedded()) return;
-        // Native decoration dimensions are available once the window is shown.
-        window.Size = ClientSize(window,owner,workArea);
-        var frameOffset = window.GetPositionWithDecorations()-window.Position;
-        PlaceFrame(window,Position(window.Size)+frameOffset,workArea);
-    }
-
     internal static void SetWindowsOwner(this Window window,Window owner)
     {
         if (!OperatingSystem.IsWindows() || window.IsEmbedded() || DisplayServer.GetName() == "headless") return;
@@ -120,12 +98,12 @@ internal static class WindowLayout
         var workArea = WorkArea(owner);
         var size = ClientSize(window, owner, workArea, logicalSize);
         if (window.Size != size) window.Size = size;
-        if (!window.Visible) return;
+        if (!center || !window.Visible) return;
         var frame = Frame(window);
-        PlaceFrame(window, center ? ClientCenter(owner)-frame.Size/2 : frame.Position, workArea);
+        PlaceFrame(window, ClientCenter(owner)-frame.Size/2, workArea);
     }
 
-    private static Vector2I ClientSize(Window window, Window owner, Rect2I workArea, Vector2I? requestedSize = null)
+    internal static Vector2I ClientSize(Window window, Window owner, Rect2I workArea, Vector2I? requestedSize = null)
     {
         var logicalSize = requestedSize ?? window.ContentScaleSize;
         if (logicalSize.X <= 0 || logicalSize.Y <= 0) return window.Size;

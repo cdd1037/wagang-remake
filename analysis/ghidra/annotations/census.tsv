@@ -3,7 +3,7 @@ wagan.wa	0x4019a4	function	AppendCenteredXbenTargets	将坐标减去帧宽和帧
 wagan.wa	0x40cf6a	function	PackPersistentStateFields	按字段拆为小端字节依次写出。两组各五项的 32 位字段在档内取低 16 位，随后复制 200 条三字节记录及 17 个尾字节，返回下一写入位置。	analysis/ghidra/Coverage.md#重制相关的入口和已验证差异
 wagan.wa	0x42739b	function	ScanStoryMapForActorsAndMarkers	遍历每层地图。参数 1 从低字节非 FF 的地图格生成地图演员，剧情恢复路径先重建存档演员再传 1。未读档的城镇入口传 0，仅重建格高字节 F1 至 F8 指定的地图标记；参数 1 也收集这些标记。	docs/presentation-and-campaign.md#城镇存读档
 wagan.wa	0x42db06	label	RenderPagedDialogueTail	沿用调用方栈帧。对话按每页行数分页，普通速度设置 0、1、2 的页尾等待分别为 1.5、1、2 秒，可跳过。全局位 0x800 强制改用输入等待。尾部还原暂存图块并清人像对话状态。	analysis/ghidra/Coverage.md#重制相关的入口和已验证差异
-wagan.wa	0x44a971	function	LoadBattleMiniMapAndPositionWindow	用战场像素尺寸换算缩小图客户区，按主窗右侧和桌面右边界定位。窗口最低可用高度不足时加一行字体高度。再从 Xixi.wa 按当前场景号取数据。	analysis/ghidra/Coverage.md#重制相关的入口和已验证差异
+wagan.wa	0x44a971	function	LoadBattleMiniMapAndPositionWindow	进战或读档时将主窗客户区的 (战场视区宽, 0) 转为屏幕坐标，作为缩小图外框左上角。外框越过桌面工作区右缘才向左平移。客户区高度不足时加一行字体高度，再从 Xixi.wa 读取当前场景数据。	analysis/ghidra/UI.md#原版战场缩小图定位
 wagan.wa	0x44c38b	function	ChooseBattleFocusCell	按槽位顺序优先取状态为 2 的我军。无我军时，参数零先找敌军再找友军，参数非零先找友军再找敌军。三组都无在场单位时返回原点。	analysis/ghidra/Coverage.md#重制相关的入口和已验证差异
 wagan.wa	0x45e3f9	function	PaintSortieSortButtons	还原排序栏底图，并按当前排序键、是否悬停绘制两枚排序按钮的文字和偏移阴影。	analysis/ghidra/Coverage.md#重制相关的入口和已验证差异
 wagan.wa	0x465d46	label	PopulateStrategyListTail	补丁续段沿用原策略窗栈帧。扫描 0 至 67 的策略并按习得位填名单，最后刷新数值和剩余 MP，并用共用的菜单定位函数调整窗口与控件。	analysis/ghidra/Coverage.md#重制相关的入口和已验证差异

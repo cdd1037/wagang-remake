@@ -25,7 +25,7 @@ wagan.wa	0x449c7a	function	IsForecastMpRecoveryStrategy	检查是否为友方预
 wagan.wa	0x449c9f	function	TickBattleWeatherPanel	天气面板的定时刷新入口，使用全局战场对象调用 0x44A2FC 绘制并推进一帧。	wagang-godot/docs/rules.md
 wagan.wa	0x449cae	function	RequestPlayerPhaseEnd	战场菜单入口：战场模式下以参数 6 调用 0x40BE20 记录请求，再调用 0x453E32 清理地图显示。本入口不直接打开结束回合询问框。	wagang-godot/docs/rules.md
 wagan.wa	0x449cec	function	ShowVictoryConditionsFromMenu	战场模式且战斗编号小于 58 时取胜利条件。空串或长度超过 249 时改用「现在无法显示」，显示后再调用 0x45A0CE，由目标区域状态决定是否闪烁。	wagang-godot/docs/rules.md
-wagan.wa	0x449d96	function	OpenOrRaiseBattleMinimap	战场菜单命令 108。已显示则 BringWindowToTop；否则先合成地图，ShowWindow(SW_SHOW) 后再合成。	wagang-godot/docs/rules.md
+wagan.wa	0x449d96	function	OpenOrRaiseBattleMinimap	战场菜单命令 108 与战场剧情选项共用。已显示时调用 BringWindowToTop，隐藏时合成地图、ShowWindow(SW_SHOW) 后再合成。关闭再打开沿用窗口坐标。	analysis/ghidra/UI.md#原版战场缩小图定位
 wagan.wa	0x449eca	function	RefreshBattleTurnCounter	玩家阶段开始前读取上限 +3 和零基回合 +2，以回合加一和上限作为参数更新原版回合栏。	wagang-godot/docs/rules.md
 wagan.wa	0x449f91	function	UpdateBattleWeatherLevel	先取 rand(8)。参数低字节小于 6 时直接设等级，否则将等级加一并向随机值走一步，再在六档间循环。仅显示天气改变时停计时器 999，运行 Xben[52+天气]，读 Xthree[天气]，重新设置 500 ms 计时器。	wagang-godot/docs/rules.md
 wagan.wa	0x44a1d4	function	GetDisplayedBattleWeather	用战场对象 +0x11 的气候行和 +4 的天气等级查 0x48E100，每行六档，返回显示天气编号。	wagang-godot/docs/rules.md

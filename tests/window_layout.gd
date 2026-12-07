@@ -87,7 +87,7 @@ func toolbar_button(scene: Node, caption: String) -> Button:
 func window_frame(window: Window) -> Rect2i:
     return Rect2i(window.get_position_with_decorations(), window.get_size_with_decorations())
 
-func check_owned_window(window: Window, centered: bool) -> bool:
+func check_owned_window(window: Window, centered: bool, within_work_area := true) -> bool:
     var frame := window_frame(window)
     var work_area := DisplayServer.screen_get_usable_rect(root.current_screen)
     var scale := root.get_stretch_transform().get_scale()
@@ -97,7 +97,7 @@ func check_owned_window(window: Window, centered: bool) -> bool:
     var expected := (preferred * fit).round()
     var content_size := Vector2(window.content_scale_size) * window.get_stretch_transform().get_scale()
     return expect(content_size.distance_to(expected) <= 2 and
-        work_area.encloses(frame) and (not centered or
+        (not within_work_area or work_area.encloses(frame)) and (not centered or
         frame.get_center().distance_to(root.position + root.size / 2) <= 2),
         "Owned window %s has content %s, expected %s, with frame %s and work area %s" %
         [window.title, content_size, expected, frame, work_area])
@@ -304,16 +304,17 @@ func check_native_battle(scene: Node) -> void:
     if not expect(titles.size() == 1 and titles[0].text == minimap.title and close != null and close.is_visible_in_tree() and
         minimap.content_scale_size == Vector2i(122,146), "Expected the title and close button above the full 120×120 map"):
         return
-    var view: ScrollContainer = scene.get_node("%Viewport")
-    var anchor := Vector2(root.position) + root.get_final_transform() * view.get_global_transform_with_canvas() * \
-        Vector2(view.size.x - 8, 30)
-    if not expect(Vector2(minimap.position + Vector2i(minimap.size.x, 0)).distance_to(anchor.round()) <= 2,
-        "The native minimap should open at the top-right of the battle viewport"):
+    var work_area := DisplayServer.screen_get_usable_rect(root.current_screen)
+    var anchor := root.position + Vector2i(root.size.x, 0)
+    anchor.x = mini(anchor.x, work_area.end.x - minimap.size.x)
+    var minimap_position := minimap.position
+    if not expect(minimap_position.distance_to(anchor) <= 2,
+        "The native minimap should open beside the main client area or against the work area right edge"):
         return
     var settings_button := toolbar_button(scene,"环境设定")
     if not await select_scale(settings_button,100,125):
         return
-    if not check_owned_window(minimap, false):
+    if not check_owned_window(minimap, false, false):
         return
     if not await select_scale(settings_button,125,100):
         return
@@ -331,7 +332,8 @@ func check_native_battle(scene: Node) -> void:
         return
     minimap_button.pressed.emit()
     await frames(4)
-    if not expect(minimap.visible, "Expected the minimap to reopen after closing") or not check_owned_window(minimap, false):
+    if not expect(minimap.visible and minimap.position == minimap_position,
+        "The minimap should keep its position after resizing the owner, closing and reopening") or not check_owned_window(minimap, false):
         return
 
     var size := root.size
