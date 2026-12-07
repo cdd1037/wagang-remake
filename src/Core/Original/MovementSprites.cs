@@ -21,9 +21,8 @@ internal sealed class MovementSprites
         this.palette = palette;
     }
 
-    public static MovementSprites Open(string directory)
+    public static MovementSprites Open(string directory, byte[] palette)
     {
-        byte[] palette = StoredArchive.ReadEntry(OriginalFiles.Resolve(directory, "Fei.WA"), 0, 768);
         if (palette.Length != 768)
             throw new InvalidDataException("Fei.WA 战场色表应包含 256 项。");
 

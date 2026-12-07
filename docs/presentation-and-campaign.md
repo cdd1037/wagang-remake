@@ -76,9 +76,15 @@ Esc 快进整段演出，选项仍等待玩家确认。快进照常执行开场�
 
 ## 地图、兵模与镜头
 
-以首战为例，`Yun.wa[0]` 提供地形和 20×20 格尺寸，`Fei.WA[0]` 提供色表，`HM00.wa` 按 48×48 格存索引像素。重制保留色表完整通道精度，原版取各通道高四位。兵模直接取自 `face.wa` 的 MOV 档，光标取自 `Kao.wa`，逐格播放脚步声。待机、中毒变色与混乱问号分别按拍更新。鼠标停在地图边缘一格内时，每 180 毫秒卷动一格。[原版地图与色表](../analysis/ghidra/annotations/graphics.tsv) · [原版卷图](../analysis/ghidra/annotations/battle.tsv) · [首战取色](../analysis/review/round4/first-battle/colour.md)
+以首战为例，`Yun.wa[0]` 提供地形和 20×20 格尺寸，`Fei.WA[0]` 提供色表，`HM00.wa` 按 48×48 格存索引像素。地图和 `face.wa` 的兵模共用当场色表，重制保留完整通道精度，原版取各通道高四位。光标和异常图标取自 `Kao.wa`。待机、中毒变色与异常图标分别按拍更新，暗杀倒数非零时加入图标候选。移动逐格播放脚步声。鼠标停在地图边缘一格内时，每 180 毫秒卷动一格。[原版地图与色表](../analysis/ghidra/annotations/graphics.tsv) · [兵模显示核查](../analysis/ghidra/PresentationAudit.md#战场兵模与兵种页) · [原版卷图](../analysis/ghidra/annotations/battle.tsv)
 
 原版用 `Kao.wa` 的绿色点阵框标出策略波及格。重制沿用攻击预览框的双层圆角样式，以外深绿、内亮绿的描边标出中心以外的波及格。红底表示可选目标范围。[战场光标绘制](../src/Game/Battle/BattleBoard.cs)
+
+### 大河上的兵模
+
+逻辑地形为 13（大河）时，`wagan.wa:0x45151A` 用 `Kao.wa` 遮罩擦去兵模下部，`0x451745` 再叠 48×48 的船身。遮罩和船身随战场动画拍切换两帧，向右时镜像左向素材。64×64 的攻击帧使用对应尺寸的遮罩，船身居中叠绘。重制在待机、移动和战场动作中使用这套素材，移动时按当前步的起始格判断地形。[原版合成标注](../analysis/ghidra/annotations/graphics.tsv) · [重制船身绘制](../src/Game/Battle/BattleBoard.cs)
+
+本仓库的瓦岗发行版在这两处只比较地图格的地形号，装备黄骠马或具有「水军」异术的丁天庆在大河上仍显示船身。曹操传另有「破浪履」补丁，将「恶路移动」改成「凌波微步」，使具有该特效的单位在大河上省去船身。[瓦岗地形规则标注](../analysis/ghidra/annotations/movement.tsv) · [曹操传补丁作者说明](https://www.xycq.org.cn/forum/viewthread.php?action=printable&tid=59356)
 
 ## 城镇、商店与环境设定
 

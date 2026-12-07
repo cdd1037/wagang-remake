@@ -11,7 +11,8 @@ namespace Wagang.Game;
 
 public partial class BattleBoard
 {
-    private readonly record struct StagePose(UnitSheet Sheet, int Frame, bool Mirror, int Tone = 0, int ClipHeight = int.MaxValue, float Alpha = 1, int OffsetY = 0, int OffsetX = 0);
+    private readonly record struct StagePose(UnitSheet Sheet, int Frame, bool Mirror, int Tone = 0,
+        int ClipHeight = int.MaxValue, float Alpha = 1, int OffsetY = 0, int OffsetX = 0, int? Facing = null);
     private readonly Dictionary<BattleActor, StagePose> staged = [];
     private readonly Dictionary<BattleActor,CombatReading> strikeReadings = [];
     private readonly Dictionary<BattleActor,int> strikeStatuses = [];
@@ -135,7 +136,7 @@ public partial class BattleBoard
                         await Hold(kind == 6 ? 0.05 : 0.1);
                     }
                 }
-                EndPose(unit);
+                if (kind == 7) EndPose(unit);
                 break;
             case 8:
                 foreach (int facing in new[] {1,3,0,2})
@@ -143,11 +144,11 @@ public partial class BattleBoard
                     if (facing is 1 or 0) PlaySound(6);
                     for (int beat = 0; beat < 4; beat++)
                     {
-                        staged[unit] = new(UnitSheet.Move,(facing switch { 0 => 2, 2 => 0, _ => 4 }) + beat%2,facing == 1);
+                        staged[unit] = new(UnitSheet.Move,(facing switch { 0 => 2, 2 => 0, _ => 4 }) + beat%2,
+                            facing == 1,Facing:facing);
                         await Hold(0.1);
                     }
                 }
-                EndPose(unit);
                 break;
             case 9:
                 PlaySound(8);
@@ -176,8 +177,9 @@ public partial class BattleBoard
                 break;
             default: throw new InvalidDataException($"未支持的战场动作 {kind}。");
         }
-        QueueRedraw();
         if (post && kind is not (0 or 11)) await Hold(0.4);
+        if (kind is 6 or 8) EndPose(unit);
+        QueueRedraw();
     }
 
     private void BindPresentation(string directory, byte[] palette)
@@ -663,25 +665,25 @@ public partial class BattleBoard
         int width = MovementSprites.Width(pose.Sheet);
         int height = Math.Min(width,pose.ClipHeight);
         if (height <= 0) return;
-        byte terrain = session!.Map.TerrainAt(PresentedPosition(actor).X,PresentedPosition(actor).Y);
-        var sheet = ActorSheet(actor,pose.Sheet,terrain,pose.Mirror,tone:pose.Tone);
+        var cell = PresentedPosition(actor);
+        byte terrain = session!.Map.TerrainAt(cell.X,cell.Y);
+        var boat = RiverBoatPose(terrain,pose.Facing ?? PresentedFacing(actor),width);
+        var sheet = ActorSheet(actor,pose.Sheet,terrain,pose.Mirror,tone:pose.Tone,boat:boat);
         if (sheet == null) return;
-        var cellOrigin = Pixel(PresentedPosition(actor));
+        var cellOrigin = Pixel(cell);
         var origin = cellOrigin + Vector2.One * ((Tile-width)/2);
         origin += new Vector2(pose.OffsetX,pose.OffsetY);
-        if (pose.Mirror) origin.X += width;
-        DrawSetTransform(origin,0,new Vector2(pose.Mirror ? -1 : 1,1));
-        DrawTextureRectRegion(sheet,new Rect2(0,0,width,height),new Rect2(0,pose.Frame*width,width,height),new Color(1,1,1,pose.Alpha));
-        DrawSetTransform(Vector2.Zero);
+        DrawBattleUnitFrame(sheet,origin,new Rect2(0,pose.Frame*width,width,height),pose.Mirror,boat,
+            new Color(1,1,1,pose.Alpha));
         DrawUnitHealthBar(actor,cellOrigin);
     }
 
     private void Stand(BattleActor unit, int facing) =>
-        staged[unit] = new(UnitSheet.Move, facing switch { 0 => 7, 2 => 6, _ => 8 }, facing == 1);
+        staged[unit] = new(UnitSheet.Move, facing switch { 0 => 7, 2 => 6, _ => 8 }, facing == 1,Facing:facing);
 
     private void AttackPose(BattleActor unit, int facing, int frame, int tone = 0) =>
         staged[unit] = new(UnitSheet.Attack, (facing switch { 0 => 4, 2 => 0, _ => 8 })+frame,
-            facing == 1,tone);
+            facing == 1,tone,Facing:facing);
 
     private void React(BattleActor unit, int facing, bool hurt, int tone = 0,int recoil = 0) =>
         staged[unit] = new(UnitSheet.Special,hurt ? 3 : facing switch { 0 => 1, 2 => 0, _ => 2 },

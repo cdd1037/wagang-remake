@@ -47,6 +47,8 @@ wagan.wa	0x433575	comment		盖马三锤多次抽中同一目标时，零血量�
 wagan.wa	0x4d4fd1	comment		云袖、仙乐、神将、雄师的目标演出入口先读取首目标槽。有目标时无条件调用 0x45503F 将镜头居中，再回到 0x4D486D 播放目标特效。	docs/presentation-and-campaign.md#战斗与角色技能演出
 wagan.wa	0x421f04	function	RedrawXbenStrategyTargets	0x401E5C 在 Xben 特定记录标志下调用。遍历策略上下文 +0x0D 的目标槽，读 ~kvr.db 兵模帧；单位同时已移且已行动时压暗索引图，再按目标坐标交给 0x45137C 绘制。	game/wagan.wa
 wagan.wa	0x45137c	function	CompositeBattleUnitSprite	战场兵模共用合成。按部队动作、朝向和绘制标志组合索引色兵模与遮罩，再交 0x451913 裁剪绘制。副目标反应、移动、用道具、施策和返场都会调用。	game/wagan.wa
+wagan.wa	0x45151a	comment		逻辑地形为 13（大河）时按记录朝向和战场动画计数低位选两帧遮罩。Kao.wa 的上、下、左遮罩起点，48×48 为 0x109C0、0xF7C0、0x11BC0，64×64 为 0x14DC0、0x12DC0、0x16DC0。向右镜像左向遮罩。0x451713 擦除遮罩非零处的兵模像素。	docs/presentation-and-campaign.md#大河上的兵模
+wagan.wa	0x451745	comment		大河兵模绘完后叠原色船身。上、下、左的 48×48 双帧起点为 Kao.wa 的 0xD3C0、0xC1C0、0xE5C0，向右镜像左向船身。0x4518E6 将船身居中绘在兵模框内。船地形 27 不走这个分支。	docs/presentation-and-campaign.md#大河上的兵模
 wagan.wa	0x452898	function	MarkBattleHighlightPatternCells	以地图视区对象 +0x1B86 为中心，按模式选格形状，逐格通过 0x453840 写标记；越界格由该助手跳过。由目标预览等路径经 0x4539DC 调用，负责绘制准备。	game/wagan.wa
 wagan.wa	0x4d7a40	function	MarkOuterManhattanRangeRings	高亮表 0x453800 的模式 7、8、9 分别传入 2、3、1。按四个对称方向标出中心曼哈顿距离 3 至 n+2 的格，再由 0x453840 裁剪地图边界。	analysis/ghidra/Coverage.md#未注释入口的静态对照
 wagan.wa	0x4539dc	function	PrepareBattleHighlightOverlay	记录高亮显示模式和中心格，清零 0x4AF4A8 所指的 0x640 字节格掩码。模式 FF 只清除，否则调用 0x452898 按形状参数标记格子。	game/wagan.wa

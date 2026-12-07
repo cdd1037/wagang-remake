@@ -217,7 +217,8 @@ internal partial class OfficerWindow : Window
                 break;
             case 3:
                 pageLayout.Picture(1018,chrome.UnitBackdrop);
-                pageLayout.Picture(1018,board.OfficerSprite(officer));
+                var (sprite, mirror) = board.OfficerSprite(officer);
+                pageLayout.Picture(1018,sprite).FlipH = mirror;
                 pageLayout.Text(1016,records.ClassName(cls));
                 string[] kinds = ["近战系","突刺系","远射系","劈斫系","重击系","计略系","法术系"];
                 int weapon = Enumerable.Range(0,7).FirstOrDefault(i => records.ClassValue(cls,9+i*2) != 0,-1);

@@ -32,18 +32,26 @@ public partial class BattleBoard : Control
     private static readonly Color FavorableTerrainColor = new("82e2db");
     private static readonly Color UnfavorableTerrainColor = new("ff7066");
     private readonly record struct SheetKey(int Sprite, UnitSheet Kind = UnitSheet.Move,
-        bool Acted = false, bool Poison = false, int Tone = 0, int MaskOffset = 0, bool MirrorMask = false);
+        bool Darkened = false, bool Poison = false, int Tone = 0, int MaskOffset = 0, bool MirrorMask = false);
+    private readonly record struct BoatPose(Texture2D Hull, int MaskOffset, bool Mirror);
+    // Kao.wa pairs selected by 0x45137C, in up, down, and left order. Right mirrors left.
+    private static readonly (int Hull, int Mask48, int Mask64)[] RiverBoatOffsets =
+        [(0xd3c0,0x109c0,0x14dc0), (0xc1c0,0xf7c0,0x12dc0), (0xe5c0,0x11bc0,0x16dc0)];
+    private readonly Texture2D[,] riverBoatHulls = new Texture2D[RiverBoatOffsets.Length,2];
     private sealed record ActionPreview(BattleActor Actor, IReadOnlyCollection<(int X,int Y)>? Movement,
         IReadOnlyList<(int X,int Y)>? Range, int? Facing);
     private readonly Dictionary<SheetKey, Texture2D> sheets = [];
     private readonly Dictionary<int,Texture2D> terrainPatches = [];
     private string mapDirectory = "";
     private byte[] battleAtlas = [];
-    // Unit status bits, in the native emblem selection order at 0x43ECCD.
+    private const int AssassinationEmblem = 0x100;
+    private const int AssassinationIconOffset = 0x1c7e0;
+    // 0x43ECCD lists the five ailments, then adds the separate assassination countdown.
     private static readonly (int Bit, int Offset)[] StatusMarks =
-        [(2,0x1a4c0), (4,0x1a3c0), (8,0x1a2c0), (0x20,0x197c0), (0x40,0x196c0)];
+        [(2,0x1a4c0), (4,0x1a3c0), (8,0x1a2c0), (0x20,0x197c0), (0x40,0x196c0),
+         (AssassinationEmblem,AssassinationIconOffset)];
     private readonly Texture2D[] statusIcons = new Texture2D[StatusMarks.Length];
-    private readonly Dictionary<int,(long Beat,int Status,int Icon)> visibleMarks = [];
+    private readonly Dictionary<int,(long Beat,int Marks,int Icon)> visibleMarks = [];
     // Sampled from the indexed Xben buff animations, in the same order as BuffEffects.
     private static readonly (Vector2 Offset,int PaletteIndex)[] BuffMarks =
         [(new(0,2),0x23),(new(0,17),0x35),(new(0,31),0x23),
@@ -83,14 +91,15 @@ public partial class BattleBoard : Control
         AddChild(musicPlayer);
     }
 
-    internal void Bind(CampaignSession session, MovementSprites sprites, string directory, int moveSpeed, bool soundEnabled)
+    internal void Bind(CampaignSession session, string directory, int moveSpeed, bool soundEnabled)
     {
         byte[] palette = StoredArchive.ReadEntry(
             OriginalFiles.Resolve(directory, "Fei.WA"), session.Setup.MapId, 256 * 3);
         byte[] atlas = File.ReadAllBytes(OriginalFiles.Resolve(directory, "Kao.wa"));
-        if (palette.Length != 256 * 3 || atlas.Length < 0x1a4c0 + 16 * 16)
-            throw new InvalidDataException("战场光标图块或色表不完整。");
+        if (atlas.Length < AssassinationIconOffset + 16 * 16)
+            throw new InvalidDataException("战场图块不完整。");
 
+        var sprites = MovementSprites.Open(directory,palette);
         var loadedSheets = new Dictionary<int, Texture2D>();
         foreach (int sprite in session.Actors.Where(actor => actor.Active).Select(actor => actor.Data.Sprite).Distinct())
         {
@@ -104,6 +113,9 @@ public partial class BattleBoard : Control
         cursor = AtlasTile(atlas, palette, 0x1ec0);
         for (int i = 0; i < StatusMarks.Length; i++)
             statusIcons[i] = AtlasTile(atlas, palette, StatusMarks[i].Offset, 16);
+        for (int direction = 0; direction < RiverBoatOffsets.Length; direction++)
+            for (int frame = 0; frame < 2; frame++)
+                riverBoatHulls[direction,frame] = AtlasTile(atlas,palette,RiverBoatOffsets[direction].Hull + frame*Tile*Tile);
         visibleMarks.Clear();
         idleElapsed = 0;
         idleBeat = 0;
@@ -458,39 +470,71 @@ public partial class BattleBoard : Control
         QueueRedraw();
     }
 
+    private BoatPose? RiverBoatPose(byte terrain, int facing, int width)
+    {
+        if (terrain != 13) return null;
+        int direction = facing switch { 0 => 0, 2 => 1, _ => 2 };
+        int frame = (int)(idleBeat & 1);
+        var offsets = RiverBoatOffsets[direction];
+        int mask = width == Tile ? offsets.Mask48 : offsets.Mask64;
+        return new(riverBoatHulls[direction,frame],mask + frame*width*width,facing == 1);
+    }
+
     private Texture2D? ActorSheet(BattleActor actor, UnitSheet kind = UnitSheet.Move, byte terrain = 0,
-        bool mirror = false, bool acted = false, bool poison = false, int tone = 0)
+        bool mirror = false, bool darkened = false, bool poison = false, int tone = 0, BoatPose? boat = null)
     {
         int width = MovementSprites.Width(kind);
-        int offset = MovementSprites.MaskOffset(terrain,width);
+        int offset = boat?.MaskOffset ?? MovementSprites.MaskOffset(terrain,width);
         int sprite = promoting is {} previous && previous.Unit == actor ? previous.Sprite : actor.Data.Sprite;
-        var key = new SheetKey(sprite,kind,acted,poison,tone,offset,offset != 0 && mirror);
+        // Apply the mask in the hull's orientation after the unit frame is mirrored.
+        bool mirrorMask = offset != 0 && (mirror ^ (boat?.Mirror ?? false));
+        return UnitSheetTexture(new(sprite,kind,darkened,poison,tone,offset,mirrorMask));
+    }
+
+    private Texture2D? UnitSheetTexture(SheetKey key)
+    {
         if (!sheets.TryGetValue(key, out var sheet))
         {
             if (movementSprites == null)
                 return null;
+            int width = MovementSprites.Width(key.Kind);
+            int offset = key.MaskOffset;
             var mask = offset == 0 ? ReadOnlySpan<byte>.Empty : battleAtlas.AsSpan(offset,width*width);
-            var pixels = movementSprites.ReadRgba(sprite,kind,mask,key.MirrorMask);
-            if (acted) effects.ShiftSpritePalette(pixels,-4,-4,-4);
-            if (poison) effects.ShiftSpritePalette(pixels,-6,2,-6);
-            if (tone != 0) effects.TintSprite(pixels,tone);
-            sheet = MakeTexture(width,MovementSprites.Height(kind),pixels);
+            var pixels = movementSprites.ReadRgba(key.Sprite,key.Kind,mask,key.MirrorMask);
+            if (key.Darkened) effects.ShiftSpritePalette(pixels,-4,-4,-4);
+            if (key.Poison) effects.ShiftSpritePalette(pixels,-6,2,-6);
+            if (key.Tone != 0) effects.TintSprite(pixels,key.Tone);
+            sheet = MakeTexture(width,MovementSprites.Height(key.Kind),pixels);
             sheets.Add(key, sheet);
         }
         return sheet;
     }
 
-    internal AtlasTexture? OfficerSprite(OfficerReading person)
+    internal (AtlasTexture? Texture, bool Mirror) OfficerSprite(OfficerReading person)
     {
-        int sprite = person.Sprite;
-        var key = new SheetKey(sprite);
-        if (!sheets.TryGetValue(key,out var sheet))
-        {
-            if (movementSprites == null) return null;
-            sheets[key] = sheet = MakeTexture(Tile,MovementSprites.SheetHeight,movementSprites.ReadRgba(sprite));
-        }
-        int frame = (person.Unit?.Facing ?? 2) switch { 0 => 7, 1 or 3 => 8, _ => 6 };
-        return sheet == null ? null : new AtlasTexture { Atlas = sheet, Region = new Rect2(0,frame*Tile,Tile,Tile) };
+        var sheet = UnitSheetTexture(new(person.Sprite));
+        if (sheet == null) return default;
+        var (frame, mirror, _) = person.Unit is {} unit
+            ? IdleUnitFrame(unit,PresentedFacing(unit),(int)(idleBeat & 7),unit.Status)
+            : (6,false,false);
+        return (new AtlasTexture { Atlas = sheet, Region = new Rect2(0,frame*Tile,Tile,Tile) },mirror);
+    }
+
+    private static int MovementDirectionIndex(int facing) => facing switch { 0 => 1, 1 or 3 => 2, _ => 0 };
+
+    private (int Frame, bool Mirror, bool Darkened) IdleUnitFrame(BattleActor actor, int facing, int phase, int status,
+        bool preview = false)
+    {
+        int flags = session!.LiveField(actor,31).GetValueOrDefault();
+        int action = preview ? 0 : flags & 6;
+        bool still = action != 0 || session.HasPendingMove(actor);
+        bool weak = (flags & 0x20) != 0 || (strikeReadings.TryGetValue(actor,out var reading)
+            ? reading.HP < reading.MaxHP/5 : actor.HP < actor.MaxHP/5);
+        int direction = MovementDirectionIndex(facing);
+        // 0x43E572 uses either action bit to stop animating. 0x43EB9F requires both to darken.
+        int frame = weak ? 9 : still ? 6 + direction : 2 * direction;
+        if (!still) frame += (status & 2) != 0 ? phase / 4 : phase & 1;
+        return (frame,facing == 1 && !weak,action == 6);
     }
 
     private void DrawActor(BattleActor actor)
@@ -509,33 +553,40 @@ public partial class BattleBoard : Control
         bool idle = pose.Step < 0;
         int status = strikeStatuses.TryGetValue(actor,out int displayed) ? displayed : actor.Status;
         bool poison = idle && (status & 0x10) != 0 && (phase & 2) != 0;
-        int direction = pose.Facing switch { 0 => 1, 1 or 3 => 2, _ => 0 };
-        bool weak = idle && (strikeReadings.TryGetValue(actor,out var reading)
-            ? reading.HP < reading.MaxHP/5 : actor.HP < actor.MaxHP/5);
-        bool mirror = pose.Facing == 1 && !weak;
-        bool acted = actor.Acted && preview == null;
-        var sheet = ActorSheet(actor,terrain:pose.Terrain,mirror:mirror,acted:idle && acted,poison:poison);
+        var (frame, mirror, darkened) = idle
+            ? IdleUnitFrame(actor,pose.Facing,phase,status,preview != null)
+            : (2 * MovementDirectionIndex(pose.Facing) + pose.Step,pose.Facing == 1,false);
+        var boat = RiverBoatPose(pose.Terrain,pose.Facing,Tile);
+        var sheet = ActorSheet(actor,terrain:pose.Terrain,mirror:mirror,darkened:darkened,poison:poison,boat:boat);
         if (sheet == null) return;
-        bool still = idle && (acted || session!.HasPendingMove(actor));
-        // 0x43E572 selects the weak pair before the still/directional rows.
-        int frame = weak ? 9 : still ? 6 + direction : 2 * direction;
-        if (!idle) frame += pose.Step;
-        else if (!still) frame += (status & 2) != 0 ? phase / 4 : phase & 1;
         var source = new Rect2(0, frame * Tile, Tile, Tile);
-        if (mirror)
-        {
-            DrawSetTransform(pose.Pixel + new Vector2(Tile, 0), 0, new Vector2(-1, 1));
-            DrawTextureRectRegion(sheet, new Rect2(Vector2.Zero, TileSize), source);
-            DrawSetTransform(Vector2.Zero);
-        }
-        else
-        {
-            DrawTextureRectRegion(sheet, new Rect2(pose.Pixel, TileSize), source);
-        }
+        DrawBattleUnitFrame(sheet,pose.Pixel,source,mirror,boat,Colors.White);
         bool showBuffArrows = ShowUnitBuffArrows && !presenting && storyGraphics == null && actor.Active;
         if (idle) DrawStatusMark(actor,pose.Pixel,phase,status,showBuffArrows);
         if (showBuffArrows) DrawUnitBuffArrows(actor,pose.Pixel);
         DrawUnitHealthBar(actor,pose.Pixel);
+    }
+
+    private void DrawBattleUnitFrame(Texture2D sheet, Vector2 origin, Rect2 source, bool mirror, BoatPose? boat, Color modulate)
+    {
+        DrawUnitFrame(sheet,origin,source,mirror,modulate);
+        if (boat is not {} river) return;
+        // The native compositor centers the 48×48 hull under wider attack frames.
+        float inset = (source.Size.X-Tile)/2;
+        float height = Math.Min(Tile,source.Size.Y-inset);
+        if (height > 0)
+            DrawUnitFrame(river.Hull,origin + Vector2.One*inset,new Rect2(0,0,Tile,height),river.Mirror,modulate);
+    }
+
+    private void DrawUnitFrame(Texture2D texture, Vector2 origin, Rect2 source, bool mirror, Color modulate)
+    {
+        if (mirror)
+        {
+            DrawSetTransform(origin + new Vector2(source.Size.X,0),0,new Vector2(-1,1));
+            DrawTextureRectRegion(texture,new Rect2(Vector2.Zero,source.Size),source,modulate);
+            DrawSetTransform(Vector2.Zero);
+        }
+        else DrawTextureRectRegion(texture,new Rect2(origin,source.Size),source,modulate);
     }
 
     private void DrawUnitBuffArrows(BattleActor actor,Vector2 origin)
@@ -590,14 +641,16 @@ public partial class BattleBoard : Control
     private void DrawStatusMark(BattleActor actor, Vector2 origin, int phase,int status,bool showBuffArrows)
     {
         int id = actor.Data.BattleId;
-        if (!visibleMarks.TryGetValue(id,out var mark) || mark.Beat != idleBeat || mark.Status != status)
+        int marks = status & 0xff;
+        if (session!.World.AssassinationTurns(actor.Data.Slot) != 0) marks |= AssassinationEmblem;
+        if (!visibleMarks.TryGetValue(id,out var mark) || mark.Beat != idleBeat || mark.Marks != marks)
         {
             Span<int> choices = stackalloc int[StatusMarks.Length];
             int count = 0;
             for (int i = 0; i < StatusMarks.Length; i++)
-                if ((status & StatusMarks[i].Bit) != 0) choices[count++] = i;
+                if ((marks & StatusMarks[i].Bit) != 0) choices[count++] = i;
             int icon = count switch { 0 => -1, 1 => choices[0], _ => choices[Random.Shared.Next(count)] };
-            visibleMarks[id] = mark = (idleBeat,status,icon);
+            visibleMarks[id] = mark = (idleBeat,marks,icon);
         }
         if (mark.Icon < 0) return;
         int side = phase & 1;

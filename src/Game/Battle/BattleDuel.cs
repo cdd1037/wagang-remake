@@ -311,7 +311,7 @@ public partial class BattleBoard
             {
                 int width = MovementSprites.Width(kind);
                 bool mirror = f.FaceForward && f.Direction > 0;
-                var sheet = ActorSheet(f.Actor,kind,mirror:mirror,acted:f.Grey,tone:f.Bright);
+                var sheet = ActorSheet(f.Actor,kind,mirror:mirror,darkened:f.Grey,tone:f.Bright);
                 if (sheet == null) return;
                 int offset = width-Tile;
                 var position = new Vector2(x-offset+(mirror ? 2*width : 0),144-offset);

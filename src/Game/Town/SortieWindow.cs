@@ -15,7 +15,7 @@ public partial class GameShell
         var chrome = chromeArt!;
         var layout = chrome.Layout(236,decorate:false);
         var people = plan.Forced.Concat(plan.Optional).Distinct().ToDictionary(id => id,id => new OfficerReading(world,id));
-        var sprites = people.ToDictionary(p => p.Key,p => board.OfficerSprite(p.Value));
+        var sprites = people.ToDictionary(p => p.Key,p => board.OfficerSprite(p.Value).Texture);
         var candidates = people.Values.OrderByDescending(person => person.Level).ToArray();
         const int areaWidth = 400, candidateHeight = 296, slotHeight = 128;
         int gridHeight = Math.Max(candidateHeight,8+(candidates.Length+6)/7*72);

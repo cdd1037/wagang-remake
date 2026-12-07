@@ -2,6 +2,19 @@
 
 本轮沿已有的施策、玩家输入与 UI 入口，在现有 `wagan.wa` 数据库中核对调用、指令和数据读取。以下地址均为该程序的虚拟地址。[新增地址与注释](annotations/presentation-audit.tsv)
 
+## 战场兵模与兵种页
+
+以下四项对照了原版分支和 Godot 定点画面。表中保留修复前的复现结果，原版地址对应仓库发行版。
+
+| 差异 | 原版与重制的表现 |
+| --- | --- |
+| 战场缺少暗杀标记 | `0x43ED66` 读取目标槽的暗杀倒数，非零就把 `Kao.wa+0x1C7E0` 的 16×16 图标加入异常图标候选。修复前将同一单位的暗杀倒数从 0 写为 2，Godot 战场画面逐字节相同。修复后以原版图块比对标记像素，并在同一待机拍内验证标记清除。[原版标注](annotations/code-doc-backfill.tsv#L29) · [战场图标](../../src/Game/Battle/BattleBoard.cs) |
+| 移动位与行动位的姿势和灰显不同 | `0x43E572` 在任一位设置时选静止帧，常规灰显 `0x43EB9F` 要求两位均设置。修复前，单移动位 `0x04` 和无标志画面相同，单行动位 `0x02` 和两位同置 `0x06` 都画暗。修复后定点比对四种组合，确认单置任一位时站定，双置时在同一轮廓上压暗。AI 原地行动可只设置行动位。[原版选帧](annotations/officer-info.tsv) · [AI 移动收尾](../../src/Core/Rules/Battle/BattleAiMovement.cs) |
+| 少数兵模像素取错地图色表 | `0x44D5A9` 按战场地图编号载入 `Fei.WA`，原版直接绘索引帧。`S_01/HM01` 李建成的 MOV 条目 73、帧 4（均从零计）在 `(33,45)` 使用索引 186。重制修复前从 `Fei.WA[0]` 取 RGB `(91,133,91)`，修复后实测从当前地图取 `(75,117,75)`。原版把该色值量化为 `(64,112,64)`。张大宾和张大新也命中同一索引。[重制兵模色表](../../src/Core/Original/MovementSprites.cs) · [原版色表流程](../../wagang-godot/docs/gfx.md#12-palettes-feiwa--niuqunwa--dedewa) |
+| 兵种页向右时仍画左向 | `0x477F98` 直接取 `0x43E572` 选中的战场缓存帧，向右时朝向帧已于 `0x43FD34` 镜像。修复前重制的左右两向都取向左站姿。修复后兵种页与战场共用待机选帧，验证了向左、向右、行动后的静止帧及低血量帧。[原版兵种页](annotations/officer-info.tsv) · [重制兵种页兵模](../../src/Game/Battle/BattleBoard.cs) |
+
+`S_00:0x1E72/0x2169` 分别给苏烈、管毅请求单挥和踏步。原版 `0x45829B`、`0x45889C` 进入共用后等待，期间保留最后一帧。修复前重制提前恢复待机姿势。修复后在定点画面核对末帧停留、停顿结束和快进时清理动作。[原版动作标注](annotations/graphics.tsv#L26) · [重制剧本动作](../../src/Game/Battle/BattlePresentation.cs)
+
 ## 施法镜头与结果表
 
 `0x421999` 读取策略上下文 `+0x254` 的本轮通用结果类别。高两位同为 1 时跳过施法姿势前的移镜头。`0x4258E9` 对八阵图写 `0xFF`，`0x425900` 对晴天、阴天、豪雨写 `0xC0`。同一发行文件的 `StrategyEffectIds` 分别为 104、255，具体结果另在 `+0x255` 起按目标存放。主库现按策略区分施法姿势前的居中：八阵图和三种天气策略跳过，普通策略仍居中到首目标。后续 Xben 特效的居中独立处理。[策略判定](../../src/Core/Rules/Combat/BattleStrategies.cs) · [非图形回归](../../tests/Combat/EightFormationsChecks.cs) · [策略演出](annotations/graphics.tsv) · [客户端施法](../../src/Game/Battle/BattlePresentation.cs#L960)
