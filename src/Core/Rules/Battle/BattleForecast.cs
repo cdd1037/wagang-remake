@@ -17,14 +17,13 @@ internal sealed partial class CampaignSession
         var source = Selected;
         var target = At(cell);
         if (source == null || target == null) return null;
-        bool special = Input == PlayerInput.CommandTarget && pendingCommand?.Kind == BattleCommandKind.Special;
-        if (Input is PlayerInput.Target or PlayerInput.RepeatAttack || special)
-        {
-            if (special ? target.Data.Side < 2 || !InCommandRange(source,pendingCommand!,cell) : !CanAttack(source,target)) return null;
-            return ForecastPhysicalAttack(source,target,special,includePhysicalDetails);
-        }
+        if (ShowsMovementRange || Input is PlayerInput.Command or PlayerInput.Target or PlayerInput.RepeatAttack)
+            return (source.Data.Side >= 2) != (target.Data.Side >= 2)
+                ? ForecastPhysicalAttack(source,target,false,includePhysicalDetails) : null;
         if (Input != PlayerInput.CommandTarget || pendingCommand == null || !InCommandRange(source,pendingCommand,cell))
             return null;
+        if (pendingCommand.Kind == BattleCommandKind.Special)
+            return target.Data.Side >= 2 ? ForecastPhysicalAttack(source,target,true,includePhysicalDetails) : null;
         if (pendingCommand.Kind == BattleCommandKind.Handover)
             return target.Data.Side < 2 ? new(0,0,World.ItemTypeName(ItemType(pendingCommand.Id)),Support:true) : null;
         if (pendingCommand.Kind == BattleCommandKind.Item)

@@ -123,9 +123,10 @@ public partial class GameShell
     {
         if (actionPreviewWait != null) return;
         var unit = !busy && storyScene == null && game is { Stopped:false, Phase:BattlePhase.Player }
-            && game.Input != PlayerInput.Command && forecastCell.X >= 0 ? game.At(forecastCell) : null;
+            && forecastCell.X >= 0 ? game.At(forecastCell) : null;
         var action = unit != null && (!pickingSiege || game!.CanSiege(game.Selected!,unit))
             ? game!.ForecastAt(forecastCell,showAttackForecastDetails) : null;
+        if (game?.Input == PlayerInput.Command && action == null) unit = null;
         ShowUnitReport(unit,action,action == null ? null : game!.Selected);
     }
 
