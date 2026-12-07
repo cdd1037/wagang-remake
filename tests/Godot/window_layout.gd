@@ -1,5 +1,5 @@
 extends SceneTree
-## Run after building with --headless --path src --fixed-fps 60 --script ../tests/window_layout.gd.
+## Run after building with --headless --path src --fixed-fps 60 --script ../tests/Godot/window_layout.gd.
 ## Add -- --skip-opening to check battle camera resizing.
 ## Remove --headless to also check native dialogs, minimap sizing, saved placement and automatic map fitting.
 

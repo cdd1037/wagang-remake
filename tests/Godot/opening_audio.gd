@@ -1,5 +1,5 @@
 extends SceneTree
-## Run with Godot .NET after building: --headless --path src --fixed-fps 60 --script ../tests/opening_audio.gd -- --battle-opening
+## Run with Godot .NET after building: --headless --path src --fixed-fps 60 --script ../tests/Godot/opening_audio.gd -- --battle-opening
 ## Uses the bundled S_00 opening with sound enabled in the original settings.
 
 func _initialize() -> void:

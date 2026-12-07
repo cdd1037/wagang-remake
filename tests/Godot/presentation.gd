@@ -1,5 +1,5 @@
 extends SceneTree
-## Run after building with --path src --script ../tests/presentation.gd -- --skip-opening.
+## Run after building with --path src --script ../tests/Godot/presentation.gd -- --skip-opening.
 var scene: Node
 var toolbar := {}
 
