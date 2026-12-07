@@ -112,6 +112,9 @@ wagan.wa	0x42b5f0	function	ShutdownEngineAndNotifyLauncher	常规退出经 0x475
 wagan.wa	0x42bf8a	function	RunTitleAndScenarioLoop	分配及重置剧本缓冲，0x42BFB5 清读取器游标，0x42BFBA 打开标题菜单。仅新游戏经 0x42C016 再清游标，0x42C01B 开始轮询序章。战斗败北确认再玩会回到 0x42BF97，重走同一标题循环。	docs/presentation-and-campaign.md
 wagan.wa	0x42c06d	comment		场景结果与 0x60 相交时调用游戏结束画面。答复为零退出循环，非零经 0x42C858(1)、0x4759BC(0) 和 0x42BD60 回标题。这个分支没有自行读取档位或指定下一关。	docs/presentation-and-campaign.md
 wagan.wa	0x42c0a2	function	PresentGameOverScreen	显示游戏结束图 GHAI 7 并处理再次游玩提示，配合音效 40 和渐显。返回选择结果，由 0x42BF8A 和剧本指令 0x6A 各自处理。	docs/presentation-and-campaign.md
+wagan.wa	0x42c111	comment		停 CD 背景音乐和当前 WAV 后请求一次 SE 40，随后恢复固定场景窗口尺寸，切换到常规工具栏。	analysis/ghidra/PresentationAudit.md#战场败北与游戏结束
+wagan.wa	0x42c1c8	comment		0x42C1BC 调色表淡入后，从这里启动 0x32 个 50 毫秒拍的等待。0x42C1CD 循环处理窗口消息直到到期，普通点击不会提前结束。	analysis/ghidra/PresentationAudit.md#战场败北与游戏结束
+wagan.wa	0x42c1d9	comment		图仍显示时，以样式 1 弹出「再玩一次吗？」。0x474B0F 使用资源 340，标题为「瓦岗山异闻录」，默认按钮为「是」，只有选「是」返回 1。关闭对话框后才清画面。	analysis/ghidra/PresentationAudit.md#战场败北与游戏结束
 wagan.wa	0x42c223	function	DispatchSceneModes	按场景模式进入图片、头像、房间或战场驱动。返回的请求位与 0x6C 有交集才退出总循环，单独的位 2 仅触发重新分派。战斗结果 3 转为请求位 0x20。	wagang-godot/game/src/story/story_stage.gd
 wagan.wa	0x42c3e4	label	SceneModeDispatchTable	0～4 的五项代码分支表。0 走背景图，1 走头像场景，2 走房间逐帧驱动，3 走战斗，4 清标志后轮询剧本。	wagang-godot/docs/eex.md
 wagan.wa	0x42c3f8	label	BattleSceneResultDispatchTable	场景模式 3 的战斗驱动返回值按 1 至 5 分派。结果 2 调 0x4759BC，结果 3 加请求位 0x20，结果 4 加 0x40，结果 5 加 0x08。0x42BF8A 按最终请求位处理。	docs/presentation-and-campaign.md

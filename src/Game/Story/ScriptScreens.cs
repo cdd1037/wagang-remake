@@ -11,6 +11,7 @@ namespace Wagang.Game;
 public partial class BattleBoard
 {
     private const int MovieScreen = -1;
+    private const int GameOverPicture = 7;
     private bool scriptScreenVisible, compactBattleCard;
     private Texture2D? screenPicture;
     private string screenText = "";
@@ -23,6 +24,11 @@ public partial class BattleBoard
         if (!view.HasArea()) return;
         DrawRect(view,Colors.Black);
         var tint = new Color(1,1,1,screenAlpha);
+        if (screenId == GameOverPicture && screenPicture is {} gameOver)
+        {
+            DrawTexture(gameOver,Vector2.Zero,tint);
+            return;
+        }
         if (compactBattleCard && screenPicture is {} picture)
         {
             var clipped = view.Intersection(new Rect2(Vector2.Zero,picture.GetSize()));
@@ -105,13 +111,45 @@ public partial class BattleBoard
         ScriptSound(0,255);
     }
 
+    private Texture2D LoadScreenPicture(int id)
+    {
+        var graphics = storyGraphics ?? new StoryGraphics(soundDirectory);
+        using var image = Image.CreateFromData(StoryGraphics.Width,StoryGraphics.Height,false,Image.Format.Rgb8,graphics.Screen(id));
+        return ImageTexture.CreateFromImage(image);
+    }
+
+    internal async Task<bool> ShowGameOver(Func<bool> fast,Func<Task<bool>> confirmReplay)
+    {
+        StopStoryAudio();
+        if (!fast()) PlaySound(40);
+        screenId = GameOverPicture;
+        screenAlpha = 0;
+        scriptScreenVisible = true;
+        try
+        {
+            try { screenPicture = LoadScreenPicture(GameOverPicture); }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                GD.PushWarning($"读取游戏结束画面失败：{ex.Message}");
+            }
+            await FadeScreen(true,fast);
+            screenAlpha = 1;
+            QueueRedraw();
+            if (!fast()) await Hold(2.5);
+            return await confirmReplay();
+        }
+        finally
+        {
+            StopSound();
+            ClearScriptScreen();
+        }
+    }
+
     internal async Task ShowScriptScreen(int id,string title,Func<bool> fast,bool compactBattleCard = false)
     {
         if (id != 4) StopStoryAudio();
         if (fast()) return;
-        var graphics = storyGraphics ?? new StoryGraphics(soundDirectory);
-        using var image = Image.CreateFromData(StoryGraphics.Width,StoryGraphics.Height,false,Image.Format.Rgb8,graphics.Screen(id));
-        screenPicture = ImageTexture.CreateFromImage(image);
+        screenPicture = LoadScreenPicture(id);
         screenId = id;
         screenText = title;
         this.compactBattleCard = compactBattleCard;
@@ -128,16 +166,15 @@ public partial class BattleBoard
             }
             else
             {
-                if (id == 7) PlaySound(40);
                 await FadeScreen(true,fast);
-                await ScreenWait(id == 7 ? 2.5 : 5,fast);
-                if (id == 6) await ScreenWait(20,fast,true);
+                await ScreenWait(5,fast);
+                await ScreenWait(20,fast,true);
                 await FadeScreen(false,fast);
             }
         }
         finally
         {
-            if (id is 4 or 7) ScriptSound(0,255);
+            if (id == 4) ScriptSound(0,255);
             ClearScriptScreen();
         }
     }

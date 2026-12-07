@@ -3,7 +3,7 @@ using Wagang.Original;
 
 namespace Wagang.Game;
 
-internal enum GameView { Title, OpeningMovie, Story, BattleLoading, Battle }
+internal enum GameView { Title, OpeningMovie, Story, BattleLoading, Battle, GameOver }
 
 internal readonly record struct GameLayout(bool Compact,Vector2I Canvas,int ToolbarHeight)
 {
@@ -44,7 +44,7 @@ public partial class GameShell
     {
         currentView = view;
         bool battle = view == GameView.Battle;
-        SetTownChrome(view is GameView.Title or GameView.OpeningMovie or GameView.Story);
+        SetTownChrome(view is not (GameView.BattleLoading or GameView.Battle));
         ApplyWindowLayout(fitBattleWindow);
         GetNode<TextureRect>("%TitlePicture").Visible = view == GameView.Title;
         scroll.Visible = board.Visible = view != GameView.Title;

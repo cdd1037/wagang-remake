@@ -47,7 +47,7 @@ public partial class GameShell
     {
         var battle = game!;
         bool minimap = smallWindow.Visible;
-        bool gameOver = false;
+        StoryExit exit = StoryExit.Continue;
         var previousView = currentView;
         Vector2? previousCenter = previousView == GameView.Battle ? viewport.Center : null;
         try
@@ -87,11 +87,16 @@ public partial class GameShell
                     if (optional == null) continue;
                 }
                 int previous = storyScene.Progress.Scene;
-                gameOver = await PlayStorySection(battle,storyScene,clicked,optional);
+                bool gameOver = await PlayStorySection(battle,storyScene,clicked,optional);
                 if (storyScene.Finished)
                 {
                     storyScene.Progress.View = board.CaptureTown();
                     battle.FinishStory(storyScene);
+                }
+                if (gameOver)
+                {
+                    exit = await ConfirmGameOver(SkipStoryPresentation) ? StoryExit.Title : StoryExit.Quit;
+                    break;
                 }
                 if (storyScene.AutomaticContinuation(directory) is {} next)
                 {
@@ -113,17 +118,27 @@ public partial class GameShell
             storyScene = null;
             fastStory = false;
             board.EndStoryView();
-            ShowView(previousView,cameraCenter:previousCenter);
-            if (previousView == GameView.Battle && minimap)
+            if (exit == StoryExit.Continue)
             {
-                await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-                OpenMinimap();
+                ShowView(previousView,cameraCenter:previousCenter);
+                if (previousView == GameView.Battle && minimap)
+                {
+                    await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+                    OpenMinimap();
+                }
             }
         }
-        if (!gameOver) return StoryExit.Continue;
-        if (await Dialog("游戏结束","再玩一次吗？",confirm:true)) return StoryExit.Title;
-        GetTree().Quit();
-        return StoryExit.Quit;
+        if (exit == StoryExit.Quit) GetTree().Quit();
+        return exit;
+    }
+
+    private Task<bool> ConfirmGameOver(Func<bool> fast)
+    {
+        smallWindow.Hide();
+        officerWindow?.Hide();
+        GetNode<StoryHeader>("%StoryHeader").SetContent(null);
+        ShowView(GameView.GameOver);
+        return board.ShowGameOver(fast,() => Dialog("瓦岗山异闻录","再玩一次吗？",confirm:true));
     }
 
     private const int LeaveTownView = -2, SortieAction = -3, BuyAction = -4, SellAction = -5, EquipAction = -6;
@@ -178,9 +193,11 @@ public partial class GameShell
                     answer = await scene.ChooseOption(op,() => ScriptChoice(op.Args[1],op.Text,false),
                         warning => Dialog("提供仙果",warning,confirm:true));
                     break;
-                case 0x6a: case 0x0f:
-                    gameOver = op.Code == 0x6a;
-                    await board.ShowScriptScreen(op.Code == 0x6a ? 7 : 6,"",SkipStoryPresentation);
+                case 0x6a:
+                    gameOver = true;
+                    break;
+                case 0x0f:
+                    await board.ShowScriptScreen(6,"",SkipStoryPresentation);
                     break;
                 case 0x22:
                     await board.ShowScriptMovie(directory,op.Args[0],SkipStoryPresentation);

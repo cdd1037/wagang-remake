@@ -90,11 +90,6 @@ public partial class GameShell
                     if (!skipIntroduction) await board.ShowSpoils(spoils);
                     foreach (var piece in game.DistributeSpoils(spoils)) await ShowOverflowShop(game.World,piece);
                     break;
-                case SceneOp.Defeat:
-                    game.ApplyStep(step);
-                    board.PlayMusic(255);
-                    if (step.Text.Length == 0) await Dialog("战斗失败",game.VictoryText!);
-                    return;
                 case SceneOp.DuelSetup:
                     var left = game.Actor(step.Person);
                     var right = game.Actor(step.X);

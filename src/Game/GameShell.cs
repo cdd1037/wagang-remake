@@ -195,7 +195,20 @@ public partial class GameShell : VBoxContainer
         if (busy) return;
         busy = true;
         Refresh();
-        try { await action(); }
+        try
+        {
+            await action();
+            // The battle action and all script steps must finish before the session is replaced.
+            while (game is { Outcome:BattleOutcome.Defeat })
+            {
+                if (!await ConfirmGameOver(() => board.SkipPresentation))
+                {
+                    GetTree().Quit();
+                    break;
+                }
+                await OpenTitle(directory);
+            }
+        }
         finally { busy = false; Refresh(); }
     }
 
