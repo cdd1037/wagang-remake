@@ -15,7 +15,6 @@ internal static class ReactivationChecks
         ally.Position = (6,6);
         enemy.Position = (4,5);
         var spell = battle.strategies[57];
-        spell.LearningLevels[caster.Data.ClassId] = 1;
         battle.World.SetField(0,8,200);
         battle.combat.ChangeMagic(0,200);
         int mp = caster.MP, cost = battle.StrategyCost(caster,spell,caster.Position);
@@ -25,11 +24,16 @@ internal static class ReactivationChecks
         battle.Select(caster);
         battle.PickDestination(caster.Position);
         var command = new BattleCommand(BattleCommandKind.Strategy,57);
-        Check(battle.SelectCommand(command) == null && Flags(battle,slotFlag) == 0,"战备 starts unused");
-        var self = battle.UseCommand(caster.Position);
-        Check(self.ReopenStrategies && self.Text == "不能对自己使用。" && Flags(battle,slotFlag) == 0 &&
-            caster.MP == mp && battle.Input == PlayerInput.Command,"self refusal reopens the list without spending a use");
-        Check(battle.SelectCommand(command) == null && !battle.UseCommand(enemy.Position).Completed &&
+        foreach (int id in new[] { 44,45,57 })
+        {
+            battle.strategies[id].LearningLevels[caster.Data.ClassId] = 1;
+            Check(battle.SelectCommand(new(BattleCommandKind.Strategy,id)) == null,$"strategy {id} can open its target picker");
+            var self = battle.UseCommand(caster.Position);
+            Check(self is { Completed:false, ReopenStrategies:true, RefusalSound:2, Text:"不能对自己使用。" } &&
+                Flags(battle,slotFlag) == 0 && caster.MP == mp && battle.Input == PlayerInput.Command,
+                $"strategy {id} requests SE 2 and reopens the list without spending a use");
+        }
+        Check(battle.SelectCommand(command) == null && battle.UseCommand(enemy.Position) is { Completed:false, RefusalSound:null } &&
             battle.CanCastAt(caster,caster.Position,spell,ally),"player may choose an unspent ally, including diagonally");
         battle.World.SetField(ally.Data.PersonId,31,0x46);
         var cast = battle.UseCommand(ally.Position).Cast;

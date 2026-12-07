@@ -336,6 +336,7 @@ public partial class GameShell
         var result = game.UseCommand(pos,deferItem:true);
         if (!result.Completed)
         {
+            if (result.RefusalSound is int sound) board.PlaySound(sound);
             await Dialog("命令",result.Text);
             if (result.ReopenStrategies) await PickCommand(BattleCommandKind.Strategy);
             return true;

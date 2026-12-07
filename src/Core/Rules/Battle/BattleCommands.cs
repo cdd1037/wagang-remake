@@ -10,7 +10,7 @@ internal enum BattleCommandKind { Item, Strategy, Special, Handover }
 internal sealed record BattleCommand(BattleCommandKind Kind, int Id = -1);
 internal sealed record CommandResult(bool Completed, string Text, SpecialAttack? Special = null,
     StrategyCast? Cast = null, int? ItemId = null, string ItemOutcome = "",
-    bool ReopenStrategies = false, int? HandoverItemId = null, Action? SettleItem = null);
+    bool ReopenStrategies = false, int? HandoverItemId = null, Action? SettleItem = null, int? RefusalSound = null);
 
 internal sealed partial class CampaignSession
 {
@@ -157,7 +157,7 @@ internal sealed partial class CampaignSession
                 if (spell.Id is 44 or 45 or 57 && actor == target)
                 {
                     Cancel();
-                    return new(false,"不能对自己使用。",ReopenStrategies:true);
+                    return new(false,"不能对自己使用。",ReopenStrategies:true,RefusalSound:2);
                 }
                 if (!SkipsStrategyPicker(spell.Id) && !SuitableStrategyTerrain(actor,spell,target))
                 {
