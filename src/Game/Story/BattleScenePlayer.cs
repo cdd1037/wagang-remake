@@ -222,13 +222,15 @@ public partial class GameShell
 
     private async Task<int> ScriptChoice(int person,string text,bool useMinimap = true)
     {
-        bool mapWasVisible = useMinimap && ShowChoiceMinimap();
+        bool openMinimap = useMinimap && !smallWindow.Visible;
         try
         {
-            if (useMinimap) GetWindow().GrabFocus();
-            return await messages.Choose(text,PersonFace(person == 0xffff ? 0 : person));
+            // Show the prompt first so its focus handler configures the minimap before Windows creates it.
+            var answer = messages.Choose(text,PersonFace(person == 0xffff ? 0 : person));
+            if (openMinimap) OpenMinimap();
+            return await answer;
         }
-        finally { if (useMinimap) RestoreChoiceMinimap(mapWasVisible); }
+        finally { if (openMinimap) smallWindow.Hide(); }
     }
 
     private readonly Dictionary<(int Face,bool KeyBlack),Texture2D> portraitTextures = new();

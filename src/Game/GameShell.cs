@@ -61,12 +61,16 @@ public partial class GameShell : VBoxContainer
         GetNode<CanvasLayer>("CommandLayer").AddChild(messages);
         messages.VisibilityChanged += () =>
         {
-            // An already focused embedded minimap keeps the keyboard grab until it is hidden.
-            bool reopen = messages.Visible && smallWindow.Visible && smallWindow.HasFocus();
-            if (reopen) smallWindow.Hide();
-            smallWindow.Unfocusable = messages.Visible;
-            if (reopen) smallWindow.Show();
-            if (messages.Visible) GetWindow().GrabFocus();
+            bool showing = messages.Visible;
+            if (smallWindow.Unfocusable != showing)
+            {
+                // An already focused embedded minimap keeps the keyboard grab until it is hidden.
+                bool reopen = showing && smallWindow.Visible && smallWindow.IsEmbedded() && smallWindow.HasFocus();
+                if (reopen) smallWindow.Hide();
+                smallWindow.Unfocusable = showing;
+                if (reopen) smallWindow.Show();
+            }
+            if (showing) GetWindow().GrabFocus();
         };
         var folder = GetNode<FileDialog>("%Folder");
         GetNode<Button>("%ChooseDirectory").Pressed += () => folder.PopupCenteredRatio(0.7f);

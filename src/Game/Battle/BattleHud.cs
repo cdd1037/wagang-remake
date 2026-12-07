@@ -19,18 +19,6 @@ public partial class GameShell
         miniature.QueueRedraw();
     }
 
-    private bool ShowChoiceMinimap()
-    {
-        bool visible=smallWindow.Visible;
-        OpenMinimap();
-        return visible;
-    }
-
-    private void RestoreChoiceMinimap(bool wasVisible)
-    {
-        if (!wasVisible) smallWindow.Hide();
-    }
-
     private async Task FindReadyUnit()
     {
         var battle = game!;
