@@ -337,7 +337,15 @@ public partial class BattleBoard
                 f.WalkFrame = (step%4) switch { 1 => 1, 3 => 2, _ => 0 };
                 if (step+1 == path.Count) { f.WalkFrame = 0; f.Facing = end < 4 ? end : 0; }
             }
-            if (!fast()) await Hold(0.055);
+            if (fast()) continue;
+            // 0x429908 uses 50 ms ticks and adds no timed wait at speed 0.
+            int speed = MoveSpeed;
+            if (speed > 0) await Hold(speed*0.05);
+            else
+            {
+                QueueRedraw();
+                await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            }
         }
         foreach (var (f,end,path) in paths)
             if (path.Count == 0) f.Facing = end < 4 ? end : 0;
