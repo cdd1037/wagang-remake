@@ -12,19 +12,20 @@ internal partial class BattleMiniature : Control
     private BattleChromeArt art = null!;
     private CampaignSession battle = null!;
     private BattleViewport camera = null!;
-    private Func<BattleActor,bool> onMap = null!;
+    private Func<BattleActor,(int X,int Y)?> presentedPosition = null!;
     private Func<bool> canDrag = null!;
     private bool dragging;
     private Vector2I press;
     private Rect2I initial, preview;
 
-    internal void Bind(BattleChromeArt art, CampaignSession battle, BattleViewport camera, Func<BattleActor,bool> onMap, Func<bool> canDrag)
+    internal void Bind(BattleChromeArt art, CampaignSession battle, BattleViewport camera,
+        Func<BattleActor,(int X,int Y)?> presentedPosition, Func<bool> canDrag)
     {
         this.art = art;
         this.battle = battle;
         this.camera = camera;
         this.canDrag = canDrag;
-        this.onMap = onMap;
+        this.presentedPosition = presentedPosition;
         dragging = false;
         CustomMinimumSize = art.Miniature.GetSize();
         TextureFilter = TextureFilterEnum.Nearest;
@@ -45,8 +46,8 @@ internal partial class BattleMiniature : Control
         DrawTexture(art.Miniature,Vector2.Zero);
         foreach (var actor in battle.Actors)
         {
-            if (!onMap(actor)) continue;
-            var point = new Vector2(actor.Position.X,actor.Position.Y)*MiniatureTile;
+            if (presentedPosition(actor) is not {} cell) continue;
+            var point = new Vector2(cell.X,cell.Y)*MiniatureTile;
             var index = BattleChromeArt.FactionColorIndex(actor.Data.Side);
             DrawRect(new Rect2(point,new Vector2(5,5)),art.PaletteColor(index));
             if (actor.Acted && (actor.Data.Side == 0 || actor.Data.Side == 1 && battle.AcceptsPlayerOrders(actor)))

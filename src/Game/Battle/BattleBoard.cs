@@ -530,8 +530,8 @@ public partial class BattleBoard : Control
         int flags = session!.LiveField(actor,31).GetValueOrDefault();
         int action = preview ? 0 : flags & 6;
         bool still = action != 0 || session.HasPendingMove(actor);
-        bool weak = (flags & 0x20) != 0 || (strikeReadings.TryGetValue(actor,out var reading)
-            ? reading.HP < reading.MaxHP/5 : actor.HP < actor.MaxHP/5);
+        var (hp,maxHp) = gauge?.Unit == actor ? (gauge.Reading.HP,gauge.Reading.MaxHP) : PresentedHealth(actor);
+        bool weak = (flags & 0x20) != 0 || hp < maxHp/5;
         int direction = MovementDirectionIndex(facing);
         // 0x43E572 uses either action bit to stop animating. 0x43EB9F requires both to darken.
         int frame = weak ? 9 : still ? 6 + direction : 2 * direction;

@@ -73,13 +73,15 @@ public partial class BattleBoard
 
     internal Texture2D ResourceIcon(int row) => gaugeIcons[row];
 
+    private (int HP,int MaxHP) PresentedHealth(BattleActor unit) =>
+        presentedHealth.TryGetValue(unit,out var health) ? health : (unit.HP,unit.MaxHP);
+
     private void DrawUnitHealthBar(BattleActor unit,Vector2 cellOrigin)
     {
         if (!ShowUnitHealthBars || unit.Presence != UnitPresence.OnMap || storyGraphics != null) return;
 
         var panel = gauge?.Unit == unit ? gauge : null;
-        var (hp,maxHp) = panel != null ? (panel.TargetHP,panel.Reading.MaxHP) :
-            strikeReadings.TryGetValue(unit,out var reading) ? (reading.HP,reading.MaxHP) : (unit.HP,unit.MaxHP);
+        var (hp,maxHp) = panel != null ? (panel.TargetHP,panel.Reading.MaxHP) : PresentedHealth(unit);
         if (maxHp <= 0 || hp >= maxHp) return;
 
         const int width = 40, height = 4;
@@ -147,7 +149,7 @@ public partial class BattleBoard
         var resources = after.Level == before.Level ? after : before;
         int exp = before.Level == after.Level ? after.Experience-before.Experience : 100-before.Experience;
         await ShowGauge(unit,other,start,resources.HP,resources.MP,exp,change.WeaponGain,change.ArmorGain,true);
-        if (strikeReadings.ContainsKey(unit)) strikeReadings[unit] = after;
+        if (presentedHealth.ContainsKey(unit)) presentedHealth[unit] = (after.HP,after.MaxHP);
         await ShowGrowthReports(unit,before,after);
     }
 

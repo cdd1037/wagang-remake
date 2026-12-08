@@ -166,9 +166,9 @@ public partial class GameShell
     private async Task PresentStrikes(IReadOnlyList<AttackRound> rounds,SpecialAttack? special = null,
         bool showSiege = false,bool siegeSound = false)
     {
-        board.BeginStrikeFacings(rounds.SelectMany(round => round.Hits));
         try
         {
+            board.BeginStrikes(rounds,special);
             if (siegeSound) board.PlaySound(5);
             if (showSiege) await messages.Talk("围攻",true,1,SkipCaption,isNotice:true);
             foreach (var round in rounds)
@@ -178,7 +178,7 @@ public partial class GameShell
                         await Speak(game!.Actor(hit.Attacker).Data.PersonId,OfficerData.Text(text).Replace("\\n","\n"));
                 },(actor,line) => Speak(actor.Data.PersonId,line),round.Barrage);
         }
-        finally { board.EndStrikeFacings(); }
+        finally { board.EndStrikes(); }
     }
 
     private async Task ShowLevelGain(BattleActor actor,int level)
