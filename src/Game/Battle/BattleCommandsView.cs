@@ -276,11 +276,9 @@ public partial class GameShell
             list.SetColumnExpandRatio(i,i == 2 ? 1 : 2);
         }
         var root = list.CreateItem();
-        int rowIndex = 0;
         foreach (var row in rows)
         {
-            var item = list.CreateItem(root);
-            StripeRow(list,item,rowIndex++);
+            var item = DialogLayout.AddReportRow(root);
             item.SetText(0,row.Name);
             if ((isItem ? itemIcons : spellIcons) is {} resources)
                 item.SetIcon(0,OriginalArt.Bitmap(resources.Read(2,100+row.Icon*2),keyIndexZero:isItem));

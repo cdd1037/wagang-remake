@@ -42,27 +42,6 @@ public partial class BattleBoard
         finally { battleFade = 0; }
     }
 
-    private void DrawVictorySummary()
-    {
-        var field = VisibleField;
-        DrawRect(field,Colors.Black);
-        string[] lines = (session!.VictoryText ?? "").Split('\n',StringSplitOptions.RemoveEmptyEntries);
-        var pos = field.GetCenter()+new Vector2(0,-16*lines.Length);
-        if (session.Story.Scene > 0)
-        {
-            DrawCaption(session.Story.ScriptNumber == 2 ? "盟定贾家楼" : "战后剧情",pos,32,Colors.Gold);
-            pos.Y += 36;
-            DrawCaption($"战后剧情　{session.Story.Scene} / {session.Story.SceneCount}",pos,19,Colors.White);
-            return;
-        }
-        DrawCaption($"{session.BattleLabel}　胜利",pos,32,Colors.Gold);
-        foreach (var line in lines)
-        {
-            pos.Y += 32;
-            DrawCaption(line,pos,20,Colors.White);
-        }
-    }
-
     private void BindGaugeArt(byte[] atlas, byte[] palette)
     {
         gaugeIcons = [AtlasTile(atlas,palette,0x180,24), AtlasTile(atlas,palette,0x3c0,24),
@@ -385,12 +364,10 @@ public partial class BattleBoard
     {
         var view = VisibleField;
         float width = view.Size.X*wipe/2;
-        if (!showLoot)
-        {
-            var mask = Chrome.Dither(0x1f);
-            DrawTextureRect(mask,new(view.Position,new Vector2(width,view.Size.Y)),true);
-            DrawTextureRect(mask,new(view.End.X-width,view.Position.Y,width,view.Size.Y),true);
-        }
+        // 0x44BA6B disables the map mask after the loot page returns.
+        var mask = Chrome.Dither(0x1f);
+        DrawTextureRect(mask,new(view.Position,new Vector2(width,view.Size.Y)),true);
+        DrawTextureRect(mask,new(view.End.X-width,view.Position.Y,width,view.Size.Y),true);
         if (wipe < 1) return;
         var center = view.GetCenter();
         int size = view.Size.X < 720 ? 48 : 64;

@@ -56,7 +56,7 @@ public partial class GameShell
                 if (SkipBattleScenePresentation() || step.Kind != SceneOp.FadeFromBlack) board.SetBattleBlackout(false);
             }
             if (skipIntroduction && step.Kind is not (SceneOp.Move or SceneOp.Music or SceneOp.DuelClose or SceneOp.Choice
-                or SceneOp.CellEffect or SceneOp.Reward or SceneOp.Spoils))
+                or SceneOp.CellEffect or SceneOp.Reward or SceneOp.Spoils or SceneOp.Victory))
             {
                 game.ApplyStep(step);
                 continue;
@@ -199,8 +199,11 @@ public partial class GameShell
                     break;
                 case SceneOp.Victory:
                     game!.ApplyStep(step);
-                    board.QueueRedraw();
-                    if (await Dialog("瓦岗山异闻录","保存过关进度吗？",true)) await ChooseCampaignSave(true);
+                    smallWindow.Hide();
+                    officerWindow?.Hide();
+                    ShowView(GameView.BattleClear);
+                    if (await Dialog("瓦岗山异闻录","保存进度吗？",true)) await ChooseCampaignSave(true);
+                    continueAfterBattle = true;
                     return;
                 default:
                     game!.ApplyStep(step);

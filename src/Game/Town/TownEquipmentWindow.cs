@@ -98,9 +98,8 @@ public partial class GameShell
             }
             foreach (var (index,piece) in bag.OccupiedSlots.OrderBy(row => row.Piece.Id))
             {
-                var row = tree.CreateItem(root);
+                var row = DialogLayout.AddReportRow(root);
                 row.SetMetadata(0,index);
-                StripeRow(tree,row,row.GetIndex());
                 bool wearable = officer != null && scene.CanWear(officer.Id,piece);
                 bool grows = world.ItemSlot(piece.Id) < 2;
                 string[] cells = [OfficerData.ItemName(piece.Id),OfficerData.ItemKind(piece.Id),grows ? piece.Level.ToString() : "--",

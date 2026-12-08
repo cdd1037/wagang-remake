@@ -693,7 +693,6 @@ public partial class BattleBoard
     private void DrawPresentation()
     {
         if (storyGraphics != null) { DrawStory(); return; }
-        if (session?.Outcome == BattleOutcome.Victory) { DrawVictorySummary(); return; }
         if (battleFade > 0) { DrawRect(VisibleField,new Color(0,0,0,battleFade)); return; }
         if (duelists.Length != 0) { DrawDuel(); return; }
         if (itemPicture != null)
@@ -701,7 +700,7 @@ public partial class BattleBoard
         foreach (var (actor,caption) in captions)
         {
             var point = Pixel(PresentedPosition(actor)) + new Vector2(Tile/2,6);
-            DrawCaption(caption.Text,point,16,caption.Color);
+            DrawCaption(caption.Text,point,caption.Color);
         }
         foreach (var (actor,amount) in damageNumbers)
         {
@@ -743,9 +742,10 @@ public partial class BattleBoard
         Chrome.DrawBattleText(this,text,new Vector2(textX,origin.Y+16),0xac);
     }
 
-    private void DrawCaption(string text, Vector2 center, int size, Color color)
+    private void DrawCaption(string text, Vector2 center, Color color)
     {
-        var font = size >= 32 ? headingFont : Chrome.SceneFont;
+        const int size = 16;
+        var font = Chrome.SceneFont;
         center.X -= font.GetStringSize(text,fontSize:size).X/2;
         DrawStringOutline(font,center,text,fontSize:size,size:BattleChromeArt.OnePixelOutline,modulate:Colors.Black);
         DrawString(font,center,text,fontSize:size,modulate:color);

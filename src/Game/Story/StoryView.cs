@@ -60,8 +60,9 @@ public partial class BattleBoard
             captionShade = caption.Length == 0 ? 0 : 0.72f;
             fade = view.Dark ? 1 : 0;
             foreach (var f in view.Figures) figures[f.Person] = new(f.Sprite,f.X,f.Y,f.Facing,f.Pose);
-            foreach (var p in view.Portraits)
-                portraits[p.Person] = (ClassicFace(face(p.Person)),new(p.X,p.Y));
+            if (backgroundKind == 1)
+                foreach (var p in view.Portraits)
+                    portraits[p.Person] = (ClassicFace(face(p.Person)),new(p.X,p.Y));
             storyMusic = view.Music;
             PlayMusic(storyMusic);
         }
@@ -106,6 +107,8 @@ public partial class BattleBoard
         using var image = Image.CreateFromData(StoryGraphics.Width,StoryGraphics.Height,false,Image.Format.Rgb8,storyGraphics!.Background(entry));
         storyBackground = ImageTexture.CreateFromImage(image);
         storyGrid = kind == 2 ? storyGraphics.Grid(img) : null;
+        // A new background replaces the small portraits drawn into the previous scene.
+        portraits.Clear();
         backgroundKind = kind;
         backgroundImage = img;
     }
@@ -122,7 +125,8 @@ public partial class BattleBoard
                 return (GetGlobalTransform()*FigurePosition(f),f.Facing);
             return null;
         }
-        return session?.ScriptActor(person) is {} actor ? (GetGlobalTransform()*(Pixel(actor.Position)+TileSize/2),null) : null;
+        return session?.ScriptActor(person) is { Presence:UnitPresence.OnMap } actor
+            ? (GetGlobalTransform()*(Pixel(actor.Position)+TileSize/2),null) : null;
     }
 
     private bool HandleTownClick(InputEvent input)
@@ -369,11 +373,7 @@ public partial class BattleBoard
             case 0x27:
                 SetStoryBackground(a[0],a[1+a[0]]);
                 captionShade = 0;
-                if (a[0] == 1)
-                {
-                    portraits.Clear();
-                    dimNextCaption = true;
-                }
+                if (a[0] == 1) dimNextCaption = true;
                 place = caption = "";
                 UpdateStoryHeader();
                 break;

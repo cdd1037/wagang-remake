@@ -71,7 +71,7 @@ public partial class GameShell
         layout.Size = new(layout.Size.X,Mathf.Round((footerY+layout.Bounds(1).Height+9)*DialogLayout.Unit.Y));
         var dialog = new Window { Visible = false,Exclusive = true };
         AddChild(dialog);
-        layout.SetUpWindow(dialog,Theme);
+        layout.SetUpWindow(dialog,Theme,useTemplateFont:false);
         var done = new TaskCompletionSource<bool>();
         void Cancel() => done.TrySetResult(false);
         var confirmButton = layout.Button(1,() => done.TrySetResult(true));

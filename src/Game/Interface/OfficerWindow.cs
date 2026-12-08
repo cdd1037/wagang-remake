@@ -258,14 +258,13 @@ internal partial class OfficerWindow : Window
         const int minimumRowHeight = 17;
         foreach (var strategy in learned)
         {
-            var row = spells.CreateItem(root);
+            var row = DialogLayout.AddReportRow(root);
             row.CustomMinimumHeight = minimumRowHeight;
             row.SetText(0,strategy.Name);
             row.SetText(1,battle.BaseStrategyCost(strategy).ToString());
             row.SetTextAlignment(1,HorizontalAlignment.Right);
             int icon = records.StrategyIcon(strategy.Id);
             row.SetIcon(0,Texture("spell",icon,() => OriginalArt.Bitmap(records.StrategyIcons.Read(2,100+2*icon))));
-            DialogLayout.StripeRow(spells,row,row.GetIndex());
         }
 
         // 0x4649AF continues the bands below the last strategy without adding selectable rows.

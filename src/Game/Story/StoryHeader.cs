@@ -9,7 +9,6 @@ internal readonly record struct StoryHeaderContent(string Title,string Place,int
 
 internal partial class StoryHeader : Control
 {
-    private Control actions = null!;
     private StoryHeaderContent? content;
 
     private BattleChromeArt? art;
@@ -25,13 +24,6 @@ internal partial class StoryHeader : Control
         QueueRedraw();
     }
 
-    internal void BindActions(Control townActions)
-    {
-        actions = townActions;
-        actions.VisibilityChanged += QueueRedraw;
-        actions.Resized += QueueRedraw;
-    }
-
     internal void SetContent(StoryHeaderContent? value)
     {
         content = value;
@@ -40,8 +32,7 @@ internal partial class StoryHeader : Control
 
     public override void _Draw()
     {
-        // The header starts at toolbar x=264. Reserve the right edge for town commands.
-        float available = Size.X-(actions.Visible ? actions.Size.X : 0);
+        float available = Size.X;
         if (available <= 0) return;
         DrawSlot(new Rect2(6,2,160,17),content?.Title);
         DrawSlot(new Rect2(183,2,176,17),content?.Place);

@@ -42,8 +42,7 @@ public partial class GameShell
 
         TreeItem Row(Tree list,int id,params ReadOnlySpan<string> values)
         {
-            var item = list.CreateItem(list.GetRoot());
-            StripeRow(list,item,item.GetIndex());
+            var item = DialogLayout.AddReportRow(list.GetRoot());
             item.SetMetadata(0,id);
             item.SetText(0,records.ItemName(id));
             int icon = records.ItemIcon(id);

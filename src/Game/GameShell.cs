@@ -17,8 +17,7 @@ public partial class GameShell : VBoxContainer
     private CampaignSession? game;
     private BattleBoard board = null!;
     private ScrollContainer scroll = null!;
-    private Button end = null!;
-    private bool busy, playingIntroduction, skipIntroduction;
+    private bool busy, playingIntroduction, skipIntroduction, continueAfterBattle;
     private bool pickingSiege;
     private OfficerWindow? officerWindow;
     private OfficerRecords? officerRecords;
@@ -46,7 +45,6 @@ public partial class GameShell : VBoxContainer
         windowSizing = new GameWindow(window, this);
         pointerInWindow = window.GuiGetHoveredControl() != null ||
             DisplayServer.GetWindowAtScreenPosition(DisplayServer.MouseGetPosition()) == window.GetWindowId();
-        end = GetNode<Button>("%End");
         InitChrome();
         InitForecast();
         InitCommandButtons();
@@ -80,9 +78,6 @@ public partial class GameShell : VBoxContainer
                 await OpenTitle(selected,rememberDirectory:true);
         });
         GetNode<Button>("%Goal").Pressed += () => Run(ShowConditions);
-        end.Pressed += () => Run(EndOrRestart);
-        GetNode<Button>("%ContinueStory").Pressed += () => Run(EndOrRestart);
-        GetNode<Button>("%TownReturn").Pressed += () => townInput?.TrySetResult(LeaveTownView);
         GetNode<Button>("%TownSortie").Pressed += () => townInput?.TrySetResult(SortieAction);
         GetNode<Button>("%Undo").Pressed += () => Run(Cancel);
         GetNode<Button>("%Wait").Pressed += () => Run(CompleteAction);
@@ -199,6 +194,11 @@ public partial class GameShell : VBoxContainer
         {
             await action();
             // The battle action and all script steps must finish before the session is replaced.
+            while (continueAfterBattle)
+            {
+                continueAfterBattle = false;
+                await EndOrRestart();
+            }
             while (game is { Outcome:BattleOutcome.Defeat })
             {
                 if (!await ConfirmGameOver(() => board.SkipPresentation))
@@ -264,11 +264,6 @@ public partial class GameShell : VBoxContainer
         board.QueueRedraw();
         GetNode<Button>("%ChooseDirectory").Disabled = busy;
         GetNode<Button>("%Goal").Disabled = busy || game == null;
-        end.Disabled = busy || game == null || game.Input != PlayerInput.SelectUnit;
-        end.Text = game?.CanEnterBattle == true ? "进入下一战" : game?.CanContinueStory == true ? "继续剧情" : game?.Stopped == true ? "重新开始" : "结束回合";
-        var proceed = GetNode<Button>("%ContinueStory");
-        proceed.Visible = !busy && game != null && (game.CanContinueStory || game.CanEnterBattle);
-        proceed.Text = end.Text;
         var commands = GetNode<Control>("%Commands");
         commands.Visible = !busy && game?.Input == PlayerInput.Command;
         if (commands.Visible) GetNode<Button>("%Attack").Disabled = !game!.Actors.Any(a => game.CanAttack(game.Selected!,a));
@@ -321,7 +316,7 @@ public partial class GameShell : VBoxContainer
             buttons.Add(extra);
         }
         var body = layout.Text(1332,message.Trim().Replace("\r",""),wrap:true);
-        // 0x46F335 measures the text, grows the client and distributes the buttons in the remaining width.
+        // 0x46F335 measures the message in the same nine-point YaHei used to draw it.
         var font = Theme.DefaultFont;
         int size = Theme.DefaultFontSize;
         var measured = font.GetMultilineStringSize(body.Text,fontSize:size);
@@ -343,7 +338,7 @@ public partial class GameShell : VBoxContainer
         }
         var dialog = new Window { Visible = false,Exclusive = true };
         AddChild(dialog);
-        layout.SetUpWindow(dialog,Theme,title);
+        layout.SetUpWindow(dialog,Theme,title,useTemplateFont:false);
         dialog.CloseRequested += () => answer.TrySetResult(false);
         dialog.WindowInput += e =>
         {

@@ -21,17 +21,18 @@ public partial class GameShell
 
     private async Task<StoryExit> ContinueStory()
     {
-        while (game is {} session)
+        while (game is { CanContinueStory:true } session)
         {
             var previous = session.Story;
             var exit = await PlayStoryScene();
             if (pendingTownLoad is {} saved)
             {
                 pendingTownLoad = null;
-                if (!await BindSavedCampaign(saved) || saved.Point != SavePoint.Town) return StoryExit.Continue;
+                if (!await BindSavedCampaign(saved)) return StoryExit.Continue;
                 continue;
             }
-            if (exit != StoryExit.Continue || !session.InPrologue) return exit;
+            if (exit != StoryExit.Continue) return exit;
+            if (!session.InPrologue) break;
             if (session.FinishPrologue())
             {
                 await PlayBattleIntroduction(session);
@@ -40,6 +41,7 @@ public partial class GameShell
             }
             if (ReferenceEquals(session.Story,previous) || !session.CanContinueStory) return StoryExit.Title;
         }
+        if (game?.CanEnterBattle == true) await LoadBattle(directory,entering:true);
         return StoryExit.Continue;
     }
 
@@ -86,7 +88,8 @@ public partial class GameShell
                     optional = await ChooseSortie(plan,storyScene.World,storyScene.Progress.ScriptNumber/2);
                     if (optional == null) continue;
                 }
-                int previous = storyScene.Progress.Scene;
+                int previousScript = storyScene.Progress.ScriptNumber;
+                int previousScene = storyScene.Progress.Scene;
                 bool gameOver = await PlayStorySection(battle,storyScene,clicked,optional);
                 if (storyScene.Finished)
                 {
@@ -104,9 +107,18 @@ public partial class GameShell
                     await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
                     continue;
                 }
-                if (!storyScene.HasTownActions || !battle.CanContinueStory || battle.Story.Scene != previous) break;
+                if (!battle.CanContinueStory) break;
+                var checkpoint = battle.Story;
+                bool advanced = storyScene.Finished && (checkpoint.NextFile.HasValue ||
+                    checkpoint.ScriptNumber != previousScript || checkpoint.Scene != previousScene);
+                if (!storyScene.HasTownActions && !advanced) break;
                 fastStory = false;
                 storyScene = battle.BeginStory(directory);
+                if (advanced && checkpoint.NextFile.HasValue)
+                {
+                    board.EndStoryView();
+                    board.BeginStoryView(directory,storyScene.Progress.View,storyScene.World.Portrait,storyScene.Progress.Alignment);
+                }
             }
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
@@ -148,9 +160,7 @@ public partial class GameShell
     {
         var choices = scene.ClickablePeople();
         townInput = new();
-        var controls = GetNode<Control>("%TownActions");
         board.ShowTownCommands(scene.TownToolbar,scene.HasSortie,scene.Flags);
-        controls.Show();
         RefreshChrome();
         board.TownClicked = person => { if (!townReport && choices.Contains(person)) townInput?.TrySetResult(person); };
         board.TownOfficerClicked = figure =>
@@ -167,7 +177,6 @@ public partial class GameShell
             officerWindow?.Hide();
             townInput = null;
             GetNode<Control>("%TownCommandRow").Hide();
-            controls.Hide();
             RefreshChrome();
         }
     }

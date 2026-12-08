@@ -53,9 +53,20 @@ internal partial class DialogLayout : Control
     {
         int top = bounds.Y-cropTop;
         var position = Pixels(bounds.X,top);
+        var size = unit.HasValue ? Pixels(bounds.Width,bounds.Height) : Pixels(bounds.X+bounds.Width,top+bounds.Height)-position;
         AddChild(child);
         child.Position = position;
-        child.Size = unit.HasValue ? Pixels(bounds.Width,bounds.Height) : Pixels(bounds.X+bounds.Width,top+bounds.Height)-position;
+        child.Size = size;
+        // Detached template labels can be clamped by the default font before inheriting the window theme.
+        if (child is Label label && !IsInsideTree() && label.Size != size)
+        {
+            var clampedSize = label.Size;
+            label.Ready += () =>
+            {
+                if (label.Size == clampedSize) label.Size = size;
+            };
+        }
+        if (child is Button button && child is not OptionButton) StyleButtonInk(button);
         if (child is CheckBox choice)
         {
             // The latched choice and the brief physical press are separate states.
@@ -91,6 +102,56 @@ internal partial class DialogLayout : Control
         var button = Place(item.Rect,new Button { Text = caption ?? item.Caption, ClipText = true });
         button.Pressed += action;
         return button;
+    }
+
+    internal static bool HighlightsText(Control control) => control.GetThemeConstant("highlight_text","DialogInk") != 0;
+
+    internal static void StyleButtonInk(Button button)
+    {
+        button.ThemeTypeVariation = button is CheckBox ? "PaperCheckBox" : "PaperButton";
+        button.Draw += () =>
+        {
+            if (button.Text.Length == 0 || (!button.Disabled && !HighlightsText(button))) return;
+            string state = button.GetDrawMode() switch
+            {
+                BaseButton.DrawMode.Pressed => "pressed",
+                BaseButton.DrawMode.Hover => "hover",
+                BaseButton.DrawMode.HoverPressed => "hover_pressed",
+                BaseButton.DrawMode.Disabled => "disabled",
+                _ => "normal"
+            };
+            var style = button.GetThemeStylebox(state);
+            var inset = style.GetOffset();
+            var available = button.Size-style.GetMinimumSize();
+            if (button is CheckBox)
+            {
+                // The original reserves 13 px for the choice mark and 5 px before the caption.
+                inset.X += 18;
+                available.X -= 18;
+            }
+            if (available.X < 1) return;
+            var font = button.GetThemeFont("font");
+            int size = button.GetThemeFontSize("font_size");
+            using var text = new TextParagraph
+            {
+                Alignment = button.Alignment,
+                Width = Mathf.Ceil(available.X),
+                TextOverrunBehavior = button.ClipText ? TextServer.OverrunBehavior.TrimChar : button.TextOverrunBehavior,
+                BreakFlags = TextServer.LineBreakFlag.Mandatory | (button.AutowrapMode switch
+                {
+                    TextServer.AutowrapMode.Arbitrary => TextServer.LineBreakFlag.GraphemeBound,
+                    TextServer.AutowrapMode.Word => TextServer.LineBreakFlag.WordBound,
+                    TextServer.AutowrapMode.WordSmart => TextServer.LineBreakFlag.WordBound | TextServer.LineBreakFlag.Adaptive,
+                    _ => 0
+                })
+            };
+            text.AddString(button.Text,font,size,button.Language);
+            if (button.Alignment == HorizontalAlignment.Center) inset.X += (available.X-text.Width)/2;
+            inset.Y += (available.Y-text.GetSize().Y)/2;
+            var canvas = button.GetCanvasItem();
+            text.Draw(canvas,inset+Vector2.One,Colors.White);
+            text.Draw(canvas,inset,button.Disabled ? DisabledText : Colors.Black);
+        };
     }
 
     internal void Frame(DialogRect bounds,string title = "")
@@ -164,7 +225,7 @@ internal partial class DialogLayout : Control
         }
     }
 
-    internal void SetUpWindow(Window window,Theme theme,string? title = null,bool useTemplateFont = true)
+    internal void SetUpWindow(Window window,Theme theme,string? title = null,bool useTemplateFont = true,Window? centerOnFrame = null)
     {
         window.Title = title ?? template.Title;
         if (useTemplateFont && (template.Font != "微软雅黑" || template.PointSize != 9))
@@ -175,12 +236,13 @@ internal partial class DialogLayout : Control
         }
         window.Theme = theme;
         var panel = new Panel { CustomMinimumSize = Size };
-        FrameWindow(window,panel,center: true);
+        FrameWindow(window,panel,center:true,centerOnFrame:centerOnFrame);
         panel.AddChild(this);
         window.ContentScaleSize = (Vector2I)Size + new Vector2I(2*FrameBorder,TitleBarHeight+2*FrameBorder);
     }
 
-    internal static PanelContainer FrameWindow(Window window,Control content,bool center,bool clipTitle = true)
+    internal static PanelContainer FrameWindow(Window window,Control content,bool center,bool clipTitle = true,
+        Window? centerOnFrame = null)
     {
         window.ForceNative = true;
         window.Borderless = true;
@@ -203,7 +265,7 @@ internal partial class DialogLayout : Control
         contents.AddChild(CreateTitleBar(window,clipTitle));
         content.SizeFlagsVertical = SizeFlags.ExpandFill;
         contents.AddChild(content);
-        window.FollowOwnerScale(center);
+        window.FollowOwnerScale(center,centerOnFrame);
         return frame;
     }
 
@@ -298,10 +360,57 @@ internal partial class DialogLayout : Control
         };
     }
 
-    internal static void StripeRow(Tree tree,TreeItem row,int index)
+    internal static TreeItem AddReportRow(TreeItem parent,int? stripeIndex = null)
     {
-        if ((index & 1) == 0) return;
-        for (int i=0;i<tree.Columns;i++) row.SetCustomBgColor(i,ReportRowShade);
+        var row = parent.CreateChild();
+        var tree = parent.GetTree();
+        bool shaded = ((stripeIndex ?? row.GetIndex()) & 1) != 0;
+        for (int column=0;column<tree.Columns;column++)
+        {
+            if (shaded) row.SetCustomBgColor(column,ReportRowShade);
+            StyleListCellInk(tree,row,column);
+        }
+        return row;
+    }
+
+    internal static void StyleListCellInk(Tree tree,TreeItem row,int column)
+    {
+        row.SetCellMode(column,TreeItem.TreeCellMode.Custom);
+        row.SetCustomDrawCallback(column,Callable.From<TreeItem,Rect2>((item,rect) =>
+        {
+            string caption = item.GetText(column);
+            var ink = item.GetCustomColor(column);
+            bool disabled = ink == Colors.Gray;
+            if (caption.Length == 0 || (!disabled && (!HighlightsText(tree) || ink == Colors.White ||
+                (ink == Colors.Black && item.IsSelected(column))))) return;
+
+            float iconWidth = 0;
+            if (item.GetIcon(column) is {} icon)
+            {
+                var region = item.GetIconRegion(column);
+                int limit = item.GetIconMaxWidth(column);
+                iconWidth = region.HasArea() ? region.Size.X : icon.GetWidth();
+                if (limit > 0) iconWidth = Math.Min(iconWidth,limit);
+                iconWidth += tree.GetThemeConstant("icon_h_separation");
+            }
+            if (iconWidth >= rect.Size.X) return;
+            var font = item.GetCustomFont(column) ?? tree.GetThemeFont("font");
+            int size = item.GetCustomFontSize(column);
+            if (size <= 0) size = tree.GetThemeFontSize("font_size");
+            using var text = new TextLine { Width = rect.Size.X-iconWidth,TextOverrunBehavior = item.GetTextOverrunBehavior(column) };
+            text.AddString(caption,font,size);
+            var textSize = text.GetSize();
+            var emptyWidth = Math.Max(0,text.Width-textSize.X);
+            float alignment = item.GetTextAlignment(column) switch
+            {
+                HorizontalAlignment.Center => Mathf.Floor(emptyWidth/2),
+                HorizontalAlignment.Right => emptyWidth,
+                _ => 0
+            };
+            var position = rect.Position+new Vector2(iconWidth+alignment,Mathf.Floor((rect.Size.Y-textSize.Y)/2));
+            // Godot draws the normal foreground and icon after this callback.
+            text.Draw(tree.GetCustomDrawingCanvasItem(),position+Vector2.One,Colors.White);
+        }));
     }
 
     internal static void TrackReportPointer(Tree list)
@@ -414,6 +523,15 @@ internal partial class DialogLayout : Control
             foreach (string state in new[]{"font_color","font_focus_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_selected_color","font_unselected_color","font_outline_color"})
                 theme.SetColor(state,type,Colors.Black);
             theme.SetColor("font_disabled_color",type,Colors.Gray);
+        }
+        theme.SetConstant("highlight_text","DialogInk",skin == 1 ? 1 : 0);
+        foreach (var (variation,type) in new[]{ ("PaperButton","Button"), ("PaperCheckBox","CheckBox") })
+        {
+            theme.SetTypeVariation(variation,type);
+            theme.SetColor("font_disabled_color",variation,Colors.Transparent);
+            if (skin == 1)
+                foreach (string key in new[]{ "font_color","font_focus_color","font_hover_color","font_pressed_color","font_hover_pressed_color" })
+                    theme.SetColor(key,variation,Colors.Transparent);
         }
         theme.SetColor("font_hovered_color","TabBar",Colors.Black);
         theme.SetColor("font_hovered_color","TabContainer",Colors.Black);

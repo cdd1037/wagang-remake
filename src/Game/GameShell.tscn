@@ -120,10 +120,6 @@ vertical_alignment = 1
 unique_name_in_owner = true
 visible = false
 
-[node name="End" type="Button" parent="Top"]
-unique_name_in_owner = true
-visible = false
-
 [node name="ChooseDirectory" type="Button" parent="Top"]
 unique_name_in_owner = true
 visible = false
@@ -158,17 +154,12 @@ stretch_mode = 2
 unique_name_in_owner = true
 script = ExtResource("2")
 
-[node name="ContinueStory" type="Button" parent="."]
+[node name="BattleClear" type="ColorRect" parent="."]
 unique_name_in_owner = true
 visible = false
-text = "继续剧情"
-
-[node name="TownActions" type="HBoxContainer" parent="Top"]
-unique_name_in_owner = true
-visible = false
-anchor_left = 1.0
-anchor_right = 1.0
-grow_horizontal = 0
+size_flags_vertical = 3
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
 
 [node name="TownCommandRow" type="HBoxContainer" parent="Viewport/MapSurface/Board"]
 unique_name_in_owner = true
@@ -180,10 +171,6 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(50,50)
 tooltip_text = "出征"
 text = "出征"
-
-[node name="TownReturn" type="Button" parent="Top/TownActions"]
-unique_name_in_owner = true
-text = "返回战果"
 
 [node name="CommandLayer" type="CanvasLayer" parent="."]
 layer = 1

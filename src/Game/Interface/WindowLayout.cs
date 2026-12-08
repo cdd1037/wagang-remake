@@ -47,10 +47,10 @@ internal static class WindowLayout
         if (position != frame.Position) window.Position += position-frame.Position;
     }
 
-    internal static void PopupCenteredOnOwner(this Window window, Vector2I? logicalSize = null)
+    internal static void PopupCenteredOnOwner(this Window window, Vector2I? logicalSize = null, Window? centerOnFrame = null)
     {
         var owner = window.GetParent().GetWindow();
-        var workArea = WorkArea(owner);
+        var workArea = WorkArea(centerOnFrame ?? owner);
         var size = ClientSize(window, owner, workArea, logicalSize);
         if (window.IsEmbedded())
         {
@@ -58,16 +58,16 @@ internal static class WindowLayout
             return;
         }
 
-        window.Popup(new Rect2I(ClientCenter(owner)-size/2, size));
-        LayoutNativeChild(window, owner, center: true, logicalSize);
+        window.Popup(new Rect2I(PopupCenter(owner,centerOnFrame)-size/2, size));
+        LayoutNativeChild(window,owner,center:true,logicalSize,centerOnFrame);
     }
 
-    internal static void FollowOwnerScale(this Window window, bool center)
+    internal static void FollowOwnerScale(this Window window, bool center, Window? centerOnFrame = null)
     {
         var owner = window.GetParent().GetWindow();
         void Update()
         {
-            if (window.Visible && !window.IsEmbedded()) LayoutNativeChild(window, owner, center);
+            if (window.Visible && !window.IsEmbedded()) LayoutNativeChild(window,owner,center,centerOnFrame:centerOnFrame);
         }
         owner.SizeChanged += Update;
         owner.DpiChanged += Update;
@@ -93,14 +93,15 @@ internal static class WindowLayout
         if (previousOwner == 0 && error != 0) GD.PushWarning($"Could not assign the native window owner (Win32 error {error}).");
     }
 
-    private static void LayoutNativeChild(Window window, Window owner, bool center, Vector2I? logicalSize = null)
+    private static void LayoutNativeChild(Window window, Window owner, bool center, Vector2I? logicalSize = null,
+        Window? centerOnFrame = null)
     {
-        var workArea = WorkArea(owner);
+        var workArea = WorkArea(centerOnFrame ?? owner);
         var size = ClientSize(window, owner, workArea, logicalSize);
         if (window.Size != size) window.Size = size;
         if (!center || !window.Visible) return;
         var frame = Frame(window);
-        PlaceFrame(window, ClientCenter(owner)-frame.Size/2, workArea);
+        PlaceFrame(window,PopupCenter(owner,centerOnFrame)-frame.Size/2,workArea);
     }
 
     internal static Vector2I ClientSize(Window window, Window owner, Rect2I workArea, Vector2I? requestedSize = null)
@@ -113,5 +114,6 @@ internal static class WindowLayout
         return ScaledClientSize(window,logicalSize,Mathf.Min(stretch.X,stretch.Y),workArea);
     }
 
-    private static Vector2I ClientCenter(Window window) => window.Position+window.Size/2;
+    private static Vector2I PopupCenter(Window owner,Window? centerOnFrame) => centerOnFrame == null
+        ? owner.Position+owner.Size/2 : Frame(centerOnFrame).GetCenter();
 }

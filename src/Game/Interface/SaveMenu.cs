@@ -189,7 +189,7 @@ public partial class GameShell
                 var file = new FileInfo(SlotPath(folder,i));
                 bool exists = file.Exists;
                 if (!showEmpty && !exists) continue;
-                var row = list.CreateItem(root);
+                var row = DialogLayout.AddReportRow(root,count++);
                 row.SetText(0,$"No.{i,2}");
                 row.SetText(2,exists ? file.Name : unused);
                 row.SetSelectable(0,writing || exists);
@@ -202,7 +202,6 @@ public partial class GameShell
                     if (exists) row.SetText(timestampColumn,file.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss",CultureInfo.InvariantCulture));
                 }
                 if (exists) occupied.Add((row,file.FullName));
-                StripeRow(list,row,count++);
             }
             if (count == 0)
             {

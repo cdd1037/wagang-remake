@@ -38,7 +38,6 @@ public partial class GameShell
         BuildMenu("功能", [107,110,109]);
         BuildMenu("情报", [105,40147,40150,40151,AffectionReport,106,108,0,40073]);
         var storyHeader = GetNode<StoryHeader>("%StoryHeader");
-        storyHeader.BindActions(GetNode<Control>("%TownActions"));
         board.StoryHeaderChanged += storyHeader.SetContent;
         var rail = GetNode<HBoxContainer>("%Tools");
         var raised=ChromeBevel(false);
@@ -114,8 +113,6 @@ public partial class GameShell
         tree.Theme = Theme;
         DialogLayout.StyleReport(tree,trackPointer);
     }
-
-    private static void StripeRow(Tree tree,TreeItem row,int index) => DialogLayout.StripeRow(tree,row,index);
 
     private static string ChromeCaption(int id) => id switch
     {

@@ -57,6 +57,7 @@ public partial class GameShell
         var cancel = layout.Button(2,Cancel);
         var count = layout.Text(1388,"");
         count.Position = new(4,326+extraHeight);
+        var mainWindow = GetWindow();
         Window? preview = null;
         var positionButton = layout.Button(1001,() =>
         {
@@ -67,13 +68,13 @@ public partial class GameShell
                 map.Size = image.GetSize();
                 preview = new Window { Visible = false };
                 window.AddChild(preview);
-                map.SetUpWindow(preview,Theme);
+                map.SetUpWindow(preview,Theme,centerOnFrame:mainWindow);
                 var picture = new TextureRect { Texture = image,MouseFilter = MouseFilterEnum.Ignore };
                 map.AddChild(picture);
                 preview.CloseRequested += preview.Hide;
                 preview.WindowInput += ev => { if (ev.IsActionPressed("ui_cancel")) { preview.SetInputAsHandled(); preview.Hide(); } };
             }
-            preview.PopupCenteredOnOwner();
+            preview.PopupCenteredOnOwner(centerOnFrame:mainWindow);
         });
         foreach (var button in new[] {confirm,cancel,positionButton}) button.Position += new Vector2(0,extraHeight);
         var tiles = new Dictionary<int,(Button Button,TextureRect Sprite,Label Caption,Label Level)>();

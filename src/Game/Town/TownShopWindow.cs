@@ -54,6 +54,7 @@ public partial class GameShell
         var refreshItems = BuildItemShop(items,shop,ShowCash);
         tabs.TabChanged += tab => { if (tab == 0) refreshEquipment(); else refreshItems(); };
         var close = new Button { Text = shop.Incoming.HasValue ? "放弃新武具" : "结束",SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
+        DialogLayout.StyleButtonInk(close);
         body.AddChild(close);
         close.Pressed += Close;
         refreshEquipment();
@@ -90,6 +91,7 @@ public partial class GameShell
         var total = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         footer.AddChild(total);
         var confirm = new Button { Text = shop.Buying ? "确认买进" : "确认卖出" };
+        DialogLayout.StyleButtonInk(confirm);
         footer.AddChild(confirm);
         int selected = -1;
         void UpdateTotal()
@@ -118,8 +120,7 @@ public partial class GameShell
             TreeItem? selection = null;
             foreach (int id in shop.Items)
             {
-                var row = list.CreateItem(root);
-                StripeRow(list,row,row.GetIndex());
+                var row = DialogLayout.AddReportRow(root);
                 row.SetMetadata(0,id);
                 row.SetText(0,OfficerData.ItemName(id));
                 row.SetText(1,OfficerData.ItemUse(id));
@@ -184,6 +185,7 @@ public partial class GameShell
         body.AddChild(summary);
         body.AddChild(status);
         var confirm = new Button { Text = shop.Buying ? "确认买进并装备" : "确认卖出",SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
+        DialogLayout.StyleButtonInk(confirm);
         body.AddChild(confirm);
         int selected = shop.Incoming.HasValue ? TownShop.IncomingSlot : -1;
         StoredItem piece = StoredItem.Empty;
@@ -228,12 +230,11 @@ public partial class GameShell
                 string cost = price < 0 ? "---" : price.ToString();
                 string[] cells = shop.Buying ? [name,kind,fits ? "○" : "×",magnitude,held.ToString(),(held+worn!.GetValueOrDefault(id)).ToString(),cost]
                     : [name,kind,grows ? item.Level.ToString() : "--",grows ? item.Experience == 255 ? "MAX" : item.Experience.ToString() : "--",magnitude,cost];
-                var row = list.CreateItem(root);
+                var row = DialogLayout.AddReportRow(root);
                 row.SetMetadata(0,key);
                 row.SetMetadata(1,id);
                 row.SetMetadata(2,item.Level);
                 row.SetMetadata(3,item.Experience);
-                StripeRow(list,row,row.GetIndex());
                 for (int i=0;i<cells.Length;i++)
                 {
                     row.SetText(i,cells[i]);

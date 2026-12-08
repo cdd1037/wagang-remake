@@ -327,7 +327,7 @@ public partial class BattleBoard
             var f = duelists[side];
             var face = side == 0 ? new Vector2(16,24) : new Vector2(526,280);
             if (f.Portrait != null) DrawTextureRect(f.Portrait,new Rect2(face,Vector2.One*80),false);
-            DrawCaption(f.Actor.Data.Name,face+new Vector2(40,96),16,Colors.White);
+            DrawCaption(f.Actor.Data.Name,face+new Vector2(40,96),Colors.White);
             if (f.Speech.Length == 0) continue;
             var bubble = side == 0 ? new Vector2(120,32) : new Vector2(184,288);
             DrawRect(new Rect2(bubble,new Vector2(320,64)),Colors.White);

@@ -78,7 +78,7 @@ public partial class GameShell
 
     private async Task<StoryExit> RestoreCampaign(LoadedCampaign saved)
     {
-        return await BindSavedCampaign(saved) && saved.Point == SavePoint.Town
+        return await BindSavedCampaign(saved)
             ? await ContinueStory() : StoryExit.Continue;
     }
 

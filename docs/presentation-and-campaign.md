@@ -74,6 +74,8 @@ Esc 快进整段演出，选项仍等待玩家确认。快进照常执行开场�
 - **界面术语。** 血量在武将情报、部队一览、出战选人和装备面板中沿用原版标签「HP」。详细升级报告沿用原版 `wagan.wa:0x555600` 的「HP MAX」。装备功效和原版说明按资源原文显示。[原版对话框模板](../analysis/ghidra/annotations/ui-resources.tsv) · [成长报告](../src/Game/Battle/BattleTurnController.cs)
 - **战况。** 开场和阶段切换使用棋盘格遮罩。胜利条件逐行出现，最后显示回合上限。战果先显示酬金，再依次显示物品。[简报与战况标注](../analysis/ghidra/annotations/battle-reports.tsv)
 
+酬金和战利品共用色号 `0x1F` 的战场棋盘格遮罩。原版在战利品入口 `0x44B100` 重画战场时仍保留遮罩，待战利品画面结束后才在 `0x44BA6B` 解除。没有战利品时，酬金画面结束即解除。[重制战果绘制](../src/Game/Battle/BattleOutcomeView.cs#L363)
+
 ### 胜败条件提示的区域闪烁
 
 `0x19` 保存菜单里的胜败条件正文，`0x1A` 播放全屏胜利条件简报，`0x5B` 单独指定并闪烁地图上的区域。首战 `S_00`「尚师徒援军出现」依次在 `0x7D2E`、`0x7D87`、`0x7DA2` 执行这三条指令。最后一条传入 `(19,6)–(19,10)` 和参数 `0`，镜头对准 `(19,8)`，闪烁最右列的五格。`S_26:0x16444` 的闪区和 `0x18E69` 的「敌军攻入虎牢关」败北判定使用同一个矩形 `(19,1)–(25,16)`。[首战剧本](../game/S_00.wagan) · [虎牢关剧本](../game/S_26.wagan) · [原版指令](../analysis/ghidra/annotations/opcodes.tsv)
@@ -147,6 +149,10 @@ Esc 快进整段演出，选项仍等待玩家确认。快进照常执行开场�
 载入回合末档时保留存档的我军阶段和已行动标记，只有下一次结束我军阶段才按剧本许可轮换自动槽。[原版阶段入口](../analysis/ghidra/annotations/phase.tsv) · [重制自动存档回归](../tests/Persistence/AutosaveChecks.cs)
 
 ### 剧本保存许可与过关提示
+
+原版在战果和战后剧本收尾后清空主画面，再切到模式 4 显示「保存进度吗？」。`wagan.wa:0x44ED5B` 仅在点「是」时打开存档列表，返回 `0x44ED52` 后两条路径都继续轮询剧本。重制在黑底上弹出提示，拒绝保存或退出保存流程后接续剧情。读取过关档时也从已保存的剧本位置直接接续。[原版战斗收尾](../analysis/ghidra/annotations/phase.tsv#L65) · [重制存档提示](../src/Game/Story/BattleScenePlayer.cs#L200) · [重制读档接续](../src/Game/Battle/BattleLoading.cs#L79)
+
+战果演出播放 CD 第 9 曲。发行版 58 份战场剧本的第三场会在过关提示之前执行 `0x24 [255]` 停止背景音乐。首战的停曲指令位于 `S_00:0xC837`，在淡出之前执行。存档提示沿用此时的声音状态，下一段剧情按自己的剧本换曲。[原版战果演出](../analysis/ghidra/annotations/battle-reports.tsv#L45) · [原版音乐指令](../analysis/ghidra/annotations/audio.tsv#L10) · [重制音乐分派](../src/Game/Story/BattleScenePlayer.cs#L150)
 
 `0x74` 控制保存许可。原版手动菜单检查整个许可，自动存档只查低字节，过关提示可直接打开保存列表。重制的过关写档也检查许可。发行参数都是 0 或 1，当前已定位的 `S_15` 胜利路径会恢复许可。[原版许可入口](../analysis/ghidra/annotations/engine-save-permission.tsv) · [重制许可](../src/Core/Rules/Persistence/CampaignSave.cs)
 

@@ -36,8 +36,7 @@ public partial class GameShell
     private async Task EndOrRestart()
     {
         if (game == null) return;
-        if (game.CanEnterBattle) { await LoadBattle(directory,entering:true); return; }
-        if (game.CanContinueStory)
+        if (game.CanContinueStory || game.CanEnterBattle)
         {
             if (await ContinueStory() == StoryExit.Title) await OpenTitle(directory);
             return;

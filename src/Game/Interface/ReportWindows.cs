@@ -65,14 +65,13 @@ public partial class GameShell
         {
             bool initialized = memory.TryGetVariable(variable,out int stored);
             uint value = (uint)stored;
-            var row = list.CreateItem(root);
+            var row = DialogLayout.AddReportRow(root);
             row.SetText(0,name);
             row.SetText(1,initialized ? value.ToString() : "未初始化");
             row.SetText(2,initialized ? ((long)value-InitialAffection).ToString("+0;-0;0") : "—");
             for (int column=0;column<list.Columns;column++) row.SetSelectable(column,false);
             row.SetTextAlignment(1,HorizontalAlignment.Center);
             row.SetTextAlignment(2,HorizontalAlignment.Center);
-            StripeRow(list,row,row.GetIndex());
         }
 
         var done = new TaskCompletionSource();
@@ -143,7 +142,7 @@ public partial class GameShell
             int count = 0;
             foreach (var actor in actors)
             {
-                var row = tree.CreateItem(root);
+                var row = DialogLayout.AddReportRow(root,count++);
                 row.SetMetadata(0,actor.Id);
                 row.SetText(0,actor.Name); row.SetText(1,OfficerData.ClassName(actor.ClassId));
                 row.SetText(2,actor.Level.ToString()); row.SetText(3,actor.Experience == 255 ? "MAX" : actor.Experience.ToString());
@@ -155,15 +154,13 @@ public partial class GameShell
                 }
                 if ((actor.Status & 16) != 0) row.SetCustomColor(4,Colors.Red);
                 if ((actor.Status & 4) != 0) row.SetCustomColor(5,Colors.Red);
-                StripeRow(tree,row,count++);
                 for (int i=1;i<11;i++) row.SetTextAlignment(i,i is 1 or 4 or 5 ? HorizontalAlignment.Center : HorizontalAlignment.Right);
             }
             // The native list paints the bands and column dividers below the final occupied row.
             while (count < 17)
             {
-                var empty = tree.CreateItem(root);
+                var empty = DialogLayout.AddReportRow(root,count++);
                 for (int i=0;i<11;i++) empty.SetSelectable(i,false);
-                StripeRow(tree,empty,count++);
             }
         }
         tree.ColumnTitleClicked += (column,button) =>
@@ -206,6 +203,7 @@ public partial class GameShell
         var terrainImages=new NativeResources(OriginalFiles.Resolve(directory,"Mapatr.dll"));
         int[] ids = [0,5,15,10];
         var elements = ids.Select(id => OriginalArt.Bitmap(OfficerData.StrategyIcons.Read(2,100+2*game!.strategies[id].Icon),keyIndexZero:true)).ToArray();
+        var numberFont = new SystemFont { FontNames = ["Microsoft YaHei","微软雅黑","Noto Sans CJK SC"],FontWeight = 700 };
         foreach(bool costs in new[]{ false,true })
         {
             var tree=new Tree { Name=costs ? "消耗机动力":"地形效果", HideRoot=true,ColumnTitlesVisible=true,Columns=28 };
@@ -245,7 +243,11 @@ public partial class GameShell
                         RenderingServer.CanvasItemAddRect(canvas,tree.GetItemAreaRect(item,0),DialogLayout.ReportRowShade);
                     var origin = rect.Position;
                     terrainImage?.Draw(canvas,origin+Vector2.Right);
-                    tree.GetThemeDefaultFont().DrawString(canvas,origin+new Vector2(53,19),name,fontSize:12,modulate:Colors.Black);
+                    var font = tree.GetThemeDefaultFont();
+                    var nameAt = origin+new Vector2(53,19);
+                    if (DialogLayout.HighlightsText(tree))
+                        font.DrawString(canvas,nameAt+Vector2.One,name,fontSize:12,modulate:Colors.White);
+                    font.DrawString(canvas,nameAt,name,fontSize:12,modulate:Colors.Black);
                     var iconAt = origin+new Vector2(50,32);
                     for (int i=0;i<ids.Length;i++)
                     {
@@ -256,15 +258,19 @@ public partial class GameShell
                 }));
                 for(int family=0;family<27;family++)
                 {
+                    int column = family+1;
+                    DialogLayout.StyleListCellInk(tree,row,column);
                     var familyData = families[family];
                     int cost=familyData[terrain+30];
                     int effect=Math.Clamp((int)familyData[terrain],8,12);
                     bool unavailable=cost==255 || (!costs && familyData[terrain]==0);
-                    row.SetText(family+1,unavailable ? "--" : (costs ? cost : effect).ToString());
+                    row.SetText(column,unavailable ? "--" : (costs ? cost : effect).ToString());
+                    row.SetCustomFont(column,numberFont);
+                    row.SetCustomFontSize(column,14);
                     int index=unavailable ? 0x1e : costs ? cost switch
                         { 1=>0x3d, 2=>0x5b, 3=>0x26, _=>0x1e }
                         : effect switch { 12=>0x24, 11=>0x26, 10=>0x5b, 9=>0x3d, _=>0x75 };
-                    row.SetCustomColor(family+1,art.PaletteColor(index));
+                    row.SetCustomColor(column,art.PaletteColor(index));
                 }
             }
             int lastColumn = 0;
