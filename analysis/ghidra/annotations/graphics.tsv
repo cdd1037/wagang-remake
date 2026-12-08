@@ -176,7 +176,7 @@ wagan.wa	0x428857	function	LoadStoryWalkGrid	从 Buha 读取当前剧情场景�
 wagan.wa	0x4297ca	function	InitializeStoryViewport	清理剧情区的重绘与取图状态，0x429828 起将初始镜头 X/Y 设为 60/25（8 像素为一单位），以 Y*200+X 个字偏移初始化场景视图的图块指针。	wagang-godot/docs/gfx.md
 wagan.wa	0x429d71	function	PickStoryActorUnderPointer	逆向遍历上一轮绘制名单，跳过 ID 高四位为 3 的记录及保存左上角为 (0xFFFF,0xFFFF) 的记录。按含端点的 left..left+48、top..top+64 矩形命中，不查像素透明度；命中后解析角色并结束。重制 actor_at 内缩 4 像素，按屏幕 Y 取命中者。	wagang-godot/docs/gfx.md
 wagan.wa	0x42ac90	function	ReadStoryActorFullIdentifier	读演员槽 +0x3A 的完整标识字。鼠标命中后先按完整标识找活动槽，派发剧情点击时才取低 12 位作人物编号。	analysis/ghidra/RemakeFeasibility.md#房间事件随机种子与辰屑交易
-wagan.wa	0x426923	function	FormatPickedStoryActorName	标识高四位为 1 时按低 12 位找人物并格式化姓名，其他类别走默认文字。返回值用于鼠标悬停反馈。	analysis/ghidra/RemakeFeasibility.md#房间事件随机种子与辰屑交易
+wagan.wa	0x426923	function	FormatPickedStoryActorName	标识高四位为 1 时按低 12 位查人物表并经 0x407757 去掉 ASCII 数字，入口图标也走此分支。其他类别返回默认文字地址。结果供房间悬停名称小窗使用。	analysis/ghidra/UI.md#据点入口的悬停提示
 wagan.wa	0x42a2c4	function	BlitStoryActorFrame	将窗口左下锚点 Y 减 64，保存前次与当前左上角，取帧后交 0x47E09B 绘 48×64，并调用 0x42789D 登记矩形。X 的 16 位最高位置位时，向绘制函数传入 u16(X)−65535，保存的原坐标不做此调整。	wagang-godot/docs/gfx.md
 wagan.wa	0x42ae60	function	SetStoryActorDrawOrigin	将本次贴图左上角的两个 16 位窗口坐标写到角色 +0x1E/+0x20；0x429D71 的点选矩形读回这组数。	wagang-godot/docs/gfx.md
 wagan.wa	0x42ae90	function	GetStoryActorDrawOrigin	把角色记录 +0x1E/+0x20 的 16 位贴图左上角写入两个输出地址。鼠标遍历用这些坐标进行矩形命中判定。	wagang-godot/docs/gfx.md
@@ -304,7 +304,10 @@ wagan.wa	0x47c9d1	comment		立即提交的 RGBQUAD 构建循环。剧本影片�
 wagan.wa	0x42c600	function	DrainPresentationClickActions	重复轮询左右键动作。每次有已受理动作则泵一条窗口消息，再轮询。第一次没有动作时退出。剧本影片外层在刚进入时调用。	docs/presentation-and-campaign.md#原版影片跳过
 wagan.wa	0x42c615	function	WaitForFreshPresentationClick	先清现有点击，再逐条泵消息等待下一次左键或右键动作。结束前再次清积压动作，保留本次轮询的类别返回值。	docs/presentation-and-campaign.md#原版影片跳过
 wagan.wa	0x555060	label	MovieFilenameSlots	128 个文件名，每项 8 字节。编号 0～3 为 LOG.avi、OPE.avi、END.wmv、PRE.wmv，4～43 为 001～040.wmv，44～127 为 041～124.avi。文件名表与本地实际提供的影片数量不同。	wagang-godot/docs/gfx.md
+wagan.wa	0x429f30	function	UpdateStoryHoverFeedback	房间帧按上一轮绘制名单的命中结果刷新悬停名称小窗和鼠标。未命中时隐藏小窗并请求普通箭头。命中后将格式化名称和演员槽传给 0x460936。	analysis/ghidra/UI.md#据点入口的悬停提示
 wagan.wa	0x429fcf	comment		房间逐帧命中有效演员，且该槽不等于主角槽、GS+2 非零时请求光标槽 1（组 127、RT_CURSOR 12 的手型），否则请求槽 0。未查询该人物是否有可触发的 0x2D 剧本段。	analysis/ghidra/UI.md#据点人物手型鼠标
+wagan.wa	0x460936	function	ShowStoryActorHoverLabel	将演员坐标投影为小窗锚点。名称为空、交互字为零、锚点超出有效范围或鼠标轮询返回 1 时隐藏。通常在演员右上方显示，靠右时移到左侧，贴近顶部时限制小窗位置。已有小窗且锚点在 8 像素容差内且文字相同时保持位置。	analysis/ghidra/UI.md#据点入口的悬停提示
+wagan.wa	0x460b9e	function	HideStoryActorHoverLabel	若名称小窗当前处于显示状态，调用 ShowWindow(SW_HIDE) 并置隐藏标志。鼠标离开命中框、派发点击事件及进入战场时均可调用。	analysis/ghidra/UI.md#据点入口的悬停提示
 wagan.wa	0x4d64d0	comment		技名按客户区居中绘制，墨色 0x12，两层描色 0x24、0x2A。等待 20 拍并刷新缩小图后只禁用遮罩，已画出的战场像素要等相应区域重绘才变化。	docs/presentation-and-campaign.md#绝招阴影与解除
 wagan.wa	0x4d3aa8	comment		苍龙过阵枪在 0x4D3AA3 通过 0x4D3581 重新启用遮罩并击打。血量与经验面板返回后在此逐列恢复，再从 0x4D3ABB 开始处理施招者及目标的能力变化。	docs/presentation-and-campaign.md#绝招阴影与解除
 wagan.wa	0x401fc6	comment		Xben 每条记录在绘制后轮询鼠标。左键或右键使本段余下记录跳过计时等待，帧绘制、回调和音效逻辑继续执行。	analysis/ghidra/PresentationAudit.md#战斗演出差异

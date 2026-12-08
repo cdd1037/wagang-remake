@@ -156,6 +156,22 @@ public partial class GameShell
     private const int LeaveTownView = -2, SortieAction = -3, BuyAction = -4, SellAction = -5, EquipAction = -6;
     private TaskCompletionSource<int>? townInput;
 
+    private bool UpdateTownHover(bool overBoard)
+    {
+        if (overBoard && !townReport && townInput is { Task.IsCompleted:false } &&
+            storyScene is { World.TownInteractionEnabled:true } scene &&
+            board.TownFigureAt(board.GetLocalMousePosition()) is {} figure)
+        {
+            string name = (uint)figure.Person < game!.Data.People.Count
+                ? scene.World.PersonDisplayName(figure.Person) : "";
+            board.SetTownHoverLabel(name,figure.Position);
+            return figure.Person > 0;
+        }
+
+        board.SetTownHoverLabel();
+        return false;
+    }
+
     private async Task<int> PickTownAction(StoryScene scene)
     {
         var choices = scene.ClickablePeople();
@@ -174,6 +190,7 @@ public partial class GameShell
         {
             board.TownClicked = null;
             board.TownOfficerClicked = null;
+            board.SetTownHoverLabel();
             officerWindow?.Hide();
             townInput = null;
             GetNode<Control>("%TownCommandRow").Hide();

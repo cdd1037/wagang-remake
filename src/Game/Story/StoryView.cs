@@ -25,6 +25,7 @@ public partial class BattleBoard
     private float portraitAlpha = 1;
     private readonly Dictionary<int,(Texture2D Texture,Vector2 Position)> portraits = [];
     private string place = "", title = "", caption = "";
+    private (string Name,Vector2 Origin)? townHoverLabel;
     private float fade;
     private int townAlignment, captionClicks;
     private RouteMeterFlash meterFlash;
@@ -77,6 +78,7 @@ public partial class BattleBoard
         storyMusic = 255;
         TownClicked = null;
         TownOfficerClicked = null;
+        townHoverLabel = null;
         townCommands?.Hide();
         townCommands = null;
         meterFlash = RouteMeterFlash.None;
@@ -140,30 +142,43 @@ public partial class BattleBoard
             MouseButton.Right => TownOfficerClicked,
             _ => null
         };
-        if (action != null && TownFigureAt(click.Position) is int person) action(person);
+        if (action != null && TownFigureAt(click.Position) is {} figure)
+        {
+            SetTownHoverLabel();
+            action(figure.Person);
+        }
         return true;
     }
 
-    internal int? TownFigureAt(Vector2 boardPosition)
+    internal (int Person,Vector2 Position)? TownFigureAt(Vector2 boardPosition)
     {
         if (backgroundKind != 2) return null;
         var pos = boardPosition.Floor();
         if (!new Rect2(Vector2.Zero,GameLayout.StorySize).HasPoint(pos)) return null;
 
         // Last painted wins, including ties. The native hit box includes both far edges.
-        int? hit = null;
+        (int Person,Vector2 Position)? hit = null;
         (int Depth,int Y) top = (int.MinValue,int.MinValue);
         foreach (var (id,f) in figures)
         {
             if (f.Pose == 18 || (id & 0x3000) == 0x3000) continue;
-            var delta = pos-FigurePosition(f);
+            var position = FigurePosition(f);
+            var delta = pos-position;
             if (delta.X < 0 || delta.X > 48 || delta.Y < 0 || delta.Y > 64) continue;
             var order = (f.X+f.Y,f.Y);
             if (order.CompareTo(top) < 0) continue;
             top = order;
-            hit = id;
+            hit = (id,position);
         }
         return hit;
+    }
+
+    internal void SetTownHoverLabel(string name = "",Vector2 origin = default)
+    {
+        (string Name,Vector2 Origin)? label = name.Length == 0 ? null : (name,origin);
+        if (townHoverLabel == label) return;
+        townHoverLabel = label;
+        QueueRedraw();
     }
 
     internal void ShowTownCommands(bool visible,bool canSortie,IReadOnlySet<int> flags)
@@ -310,6 +325,23 @@ public partial class BattleBoard
             }
         }
         if (fade > 0) DrawRect(new Rect2(Vector2.Zero,GameLayout.StorySize),new Color(0,0,0,fade));
+        if (townHoverLabel is {} label && fade == 0) DrawTownHoverLabel(view,label.Name,label.Origin);
+    }
+
+    private void DrawTownHoverLabel(Rect2 field,string name,Vector2 origin)
+    {
+        var padding = new Vector2(8,2);
+        var size = new Vector2(BattleChromeArt.TextWidth(name),16)+2*padding;
+        if (size.X > field.Size.X || size.Y > field.Size.Y) return;
+
+        // 0x460936 positions the label by the actor, flipping it to the left near the right edge.
+        float x = origin.X+32;
+        if (x+size.X >= field.End.X) x = origin.X-size.X-8;
+        var position = new Vector2(x,origin.Y-8).Clamp(field.Position,field.End-size).Floor();
+        var box = new Rect2(position,size);
+        DrawRect(box,Chrome.PaletteColor(0x3a));
+        DrawRect(box.Grow(-1),Chrome.PaletteColor(0x12));
+        Chrome.DrawSceneText(this,name,position+padding,Chrome.PaletteColor(0x1f));
     }
 
     internal async Task WalkFigures(IReadOnlyList<EexInstruction> moves,Func<bool> fast)

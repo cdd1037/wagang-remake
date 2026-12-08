@@ -127,8 +127,7 @@ public partial class GameShell : VBoxContainer
             ResetFieldCursor();
             return;
         }
-        bool townHand = townInput != null && !townReport && storyScene!.World.TownInteractionEnabled &&
-            hovered == board && board.TownFigureAt(board.GetLocalMousePosition()) is > 0;
+        bool townHand = UpdateTownHover(hovered == board);
         int narrationFrame = board.NarrationCursorFrame;
         int cursorFrame = narrationFrame == 0 ? messages.CursorFrame : narrationFrame;
         ApplyFieldCursor(CursorImage(townHand ? 3 : cursorFrame));
@@ -164,7 +163,11 @@ public partial class GameShell : VBoxContainer
         ResetFieldCursor();
     }
 
-    private void ResetFieldCursor() => ApplyFieldCursor(null);
+    private void ResetFieldCursor()
+    {
+        board.SetTownHoverLabel();
+        ApplyFieldCursor(null);
+    }
 
     private void ApplyFieldCursor(Image? cursor)
     {
