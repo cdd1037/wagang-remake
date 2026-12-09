@@ -142,9 +142,9 @@ public partial class GameShell
 
     private void BindCommandArt(string path)
     {
-        var icons = new NativeResources(OriginalFiles.Resolve(path,"Cmdicon.dll"));
-        itemIcons = new NativeResources(OriginalFiles.Resolve(path,"Itemicon.dll"));
-        spellIcons = new NativeResources(OriginalFiles.Resolve(path,"Mgcicon.dll"));
+        var icons = new NativeResources(OriginalFiles.Resolve(path,"Cmdicon.dll"), buffered: false);
+        itemIcons = new NativeResources(OriginalFiles.Resolve(path,"Itemicon.dll"), buffered: false);
+        spellIcons = new NativeResources(OriginalFiles.Resolve(path,"Mgcicon.dll"), buffered: false);
         for (int i=0;i<commandIcons.Length;i++)
         {
             var icon = OriginalArt.Bitmap(icons.Read(2,100+i),keyIndexZero:true);

@@ -81,7 +81,7 @@ internal sealed class BattleChromeArt
     private readonly byte[] palette;
     private readonly AtlasTexture[][] weather = new AtlasTexture[5][];
 
-    public BattleChromeArt(string directory, CampaignSession battle,InterfaceArt interfaceArt)
+    public BattleChromeArt(string directory, CampaignSession battle,InterfaceArt interfaceArt,ReadOnlySpan<byte> kao)
     {
         this.directory = directory;
         this.interfaceArt = interfaceArt;
@@ -102,7 +102,6 @@ internal sealed class BattleChromeArt
         if (palette.Length != 768) throw new InvalidDataException("战场色表尺寸有误。");
         RouteLeft = OriginalArt.Bitmap(Engine.Read(2,350),keyIndexZero:true);
         RouteRight = OriginalArt.Bitmap(Engine.Read(2,351),keyIndexZero:true);
-        byte[] kao = File.ReadAllBytes(OriginalFiles.Resolve(directory,"Kao.wa"));
         if (kao.Length < 0x1b550 + 144) throw new InvalidDataException("战场状态栏底纹不完整。");
         // The original displays scene palette entry 0x12 at 4-bit channel precision.
         var dialoguePalette = (byte[])palette.Clone();
@@ -111,10 +110,10 @@ internal sealed class BattleChromeArt
         RightDialogueTail = BattleBoard.AtlasTile(kao,dialoguePalette,0x199c0,16);
         TownSpeakerLeft = BattleBoard.AtlasTile(kao,palette,0xa80,24);
         TownSpeakerRight = BattleBoard.AtlasTile(kao,palette,0x840,24);
-        UnitBackdrop = Indexed(kao.AsSpan(0x18dc0,48*48),48,48);
+        UnitBackdrop = Indexed(kao.Slice(0x18dc0,48*48),48,48);
         ChoiceLeft = BattleBoard.AtlasTile(kao,dialoguePalette,0x19ac0,16,64);
         ChoiceRight = BattleBoard.AtlasTile(kao,dialoguePalette,0x19ec0,16,64);
-        for (int i=0;i<Bars.Length;i++) Bars[i] = Indexed(kao.AsSpan(i*64,64),8,8);
+        for (int i=0;i<Bars.Length;i++) Bars[i] = Indexed(kao.Slice(i*64,64),8,8);
         var gray = (byte[])palette.Clone();
         for (int i=0;i<256;i++)
         {
@@ -128,8 +127,8 @@ internal sealed class BattleChromeArt
             Elements[i,0] = BattleBoard.AtlasTile(kao,gray,0x1a5c0+i*256,16);
             Elements[i,1] = BattleBoard.AtlasTile(kao,palette,0x1a5c0+i*256,16);
         }
-        TitleBand = Indexed(kao.AsSpan(0x1b4c0,144),8,18);
-        ProgressBand = Indexed(kao.AsSpan(0x1b550,144),8,18);
+        TitleBand = Indexed(kao.Slice(0x1b4c0,144),8,18);
+        ProgressBand = Indexed(kao.Slice(0x1b550,144),8,18);
         int width = battle.Map.Columns * 6, height = battle.Map.Rows * 6;
         byte[] small = StoredArchive.ReadEntry(OriginalFiles.Resolve(directory,"Xixi.wa"),map,width*height+2);
         // The shipped map zero is missing its final index.

@@ -1,6 +1,6 @@
 var options = args.Where(arg => arg.StartsWith("--", StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal);
 string[] paths = args.Where(arg => !arg.StartsWith("--", StringComparison.Ordinal)).ToArray();
-string[] suites = ["--battle", "--combat", "--scenarios", "--campaign", "--saves", "--all"];
+string[] suites = ["--battle", "--combat", "--scenarios", "--campaign", "--saves", "--assets", "--all"];
 string usage = $"Usage: Wagang.Tests [game-directory] [{string.Join(" | ", suites)}]... [--help]";
 if (paths.Length > 1 || options.Any(option => option != "--help" && !suites.Contains(option)))
 {
@@ -38,6 +38,7 @@ if (Includes("--battle"))
     AiStrategyChecks.Run(directory);
 }
 if (Includes("--combat")) CombatChecks.Run(directory);
+if (Includes("--assets")) OriginalAssetChecks.Run(directory);
 if (Includes("--saves"))
 {
     SystemRecordChecks.Run(directory);

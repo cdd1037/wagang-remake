@@ -90,7 +90,9 @@ public partial class BattleBoard : Control
         AddChild(musicPlayer);
     }
 
-    internal void Bind(CampaignSession session, string directory, int moveSpeed, bool soundEnabled)
+    internal ReadOnlySpan<byte> BattleAtlas => battleAtlas;
+
+    internal void Bind(CampaignSession session, string directory, int moveSpeed, bool soundEnabled,NativeResources engine)
     {
         byte[] palette = StoredArchive.ReadEntry(
             OriginalFiles.Resolve(directory, "Fei.WA"), session.Setup.MapId, 256 * 3);
@@ -135,7 +137,7 @@ public partial class BattleBoard : Control
         hovered = (-1, -1);
         animated = null;
         actionPreview = null;
-        BindPresentation(directory, palette);
+        BindPresentation(directory,palette,engine);
         goalVisible = false;
         QueueRedraw();
     }
@@ -717,7 +719,7 @@ public partial class BattleBoard : Control
         return style;
     }
 
-    internal static Texture2D AtlasTile(byte[] atlas, byte[] palette, int offset, int size = Tile, int? height = null)
+    internal static Texture2D AtlasTile(ReadOnlySpan<byte> atlas, byte[] palette, int offset, int size = Tile, int? height = null)
     {
         int rows = height ?? size;
         byte[] rgba = new byte[size * rows * 4];

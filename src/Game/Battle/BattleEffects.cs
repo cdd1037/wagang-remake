@@ -1,5 +1,4 @@
 using System;
-using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using Godot;
@@ -7,13 +6,13 @@ using Wagang.Original;
 
 namespace Wagang.Game;
 
-internal sealed class BattleEffects(string directory, byte[] palette)
+internal sealed class BattleEffects(string directory, byte[] palette,NativeResources engine)
 {
     internal sealed record Frame(Texture2D Image, Texture2D? Mask, byte P2, byte P3, byte Control,bool OwnPalette);
     internal sealed record Animation(double Delay, int Sound, Frame[] Frames);
     private readonly Dictionary<int, Animation> animations = [];
     private readonly Dictionary<int, Texture2D> items = [];
-    public readonly NativeResources Engine = new(OriginalFiles.Resolve(directory, "wagan.wa"));
+    public NativeResources Engine => engine;
     private readonly byte[] lookupRgb = MakeLookup(palette);
     public Texture2D Lookup => field ??= LookupTexture(lookupRgb);
 
@@ -55,48 +54,34 @@ internal sealed class BattleEffects(string directory, byte[] palette)
     {
         if (animations.TryGetValue(id, out var cached)) return cached;
         string name = id >= 100 ? $"Mcall{id-100:D2}.wa" : $"Xben[{id}]";
-        byte[] raw = id >= 100 ? File.ReadAllBytes(OriginalFiles.Resolve(directory,name)) : Entry("Xben.wa",id,4*1024*1024);
-        int Word(int at) => BinaryPrimitives.ReadInt32LittleEndian(raw.AsSpan(at));
-        if (raw.Length < 20) throw new InvalidDataException("Xben 演出头不完整。");
-        int width = Word(8), height = Word(12), delay = Word(4);
-        int records = raw[0], imageCount = raw[1], maskCount = raw[2];
-        int offset = 20 + 20 * records;
-        if (width <= 0 || height <= 0 || delay <= 0 || records == 0 || imageCount == 0 || raw[3] > 1 ||
-            offset + (long)width * height * (imageCount + maskCount) + raw[3]*768L > raw.Length)
-            throw new InvalidDataException($"{name} 的画面范围或调色板无效。");
-        int count = width * height;
-        var images = new Texture2D[imageCount];
-        var masks = new Texture2D[maskCount];
-        Texture2D[]? alternate = null;
-        byte[]? ownPalette = null;
-        if (raw[3] == 1)
+        using Stream stream = id >= 100 ? File.OpenRead(OriginalFiles.Resolve(directory,name)) :
+            new MemoryStream(Entry("Xben.wa",id,4*1024*1024),writable:false);
+        var art = new OriginalAnimation(stream,name);
+        var images = new Texture2D?[art.Images];
+        var masks = new Texture2D?[art.Masks];
+        var alternate = art.Palette == null ? null : new Texture2D?[art.Images];
+        var plane = GC.AllocateUninitializedArray<byte>(art.Pixels);
+        Texture2D PictureFor(int index,bool own)
         {
-            ownPalette = raw.AsSpan(offset+count*(imageCount+maskCount),768).ToArray();
-            for (int i = 0; i < ownPalette.Length; i++) ownPalette[i] = (byte)(ownPalette[i]*17);
-            alternate = new Texture2D[imageCount];
+            var cache = own ? alternate! : images;
+            if (cache[index] is {} found) return found;
+            art.ReadPlane(index,plane);
+            return cache[index] = Picture(plane,art.Width,art.Height,own ? art.Palette : palette);
         }
-        for (int i=0; i<imageCount; i++, offset+=count)
+        Texture2D MaskFor(int index)
         {
-            images[i] = Picture(raw.AsSpan(offset,count),width,height);
-            alternate?[i] = Picture(raw.AsSpan(offset,count),width,height,ownPalette);
+            if (masks[index] is {} found) return found;
+            art.ReadPlane(art.Images+index,plane);
+            using var img = Image.CreateFromData(art.Width,art.Height,false,Image.Format.L8,plane);
+            return masks[index] = ImageTexture.CreateFromImage(img);
         }
-        for (int i=0; i<maskCount; i++, offset+=count)
+        var frames = new Frame[art.Frames.Length];
+        for (int i=0;i<frames.Length;i++)
         {
-            using var img = Image.CreateFromData(width,height,false,Image.Format.L8,raw.AsSpan(offset,count).ToArray());
-            masks[i] = ImageTexture.CreateFromImage(img);
+            var f = art.Frames[i];
+            frames[i] = new(PictureFor(f.Image,f.OwnPalette),f.Masked ? MaskFor(f.P2) : null,f.P2,f.P3,f.Control,f.OwnPalette);
         }
-        var frames = new Frame[records];
-        for (int i=0; i<records; i++)
-        {
-            int at = 20+i*20;
-            bool masked = Word(at+4) != 0;
-            byte image = raw[at], p2 = raw[at+2];
-            if (image >= images.Length || (masked && p2 >= masks.Length))
-                throw new InvalidDataException($"Xben 条目 {id} 引用的图层不存在。");
-            bool own = alternate != null && raw[at+1] < 40;
-            frames[i] = new(own ? alternate![image] : images[image],masked ? masks[p2] : null,p2,raw[at+3],raw[at+16],own);
-        }
-        return animations[id] = new(delay/1000.0,100+raw[16],frames);
+        return animations[id] = new(art.Milliseconds/1000.0,art.Sound,frames);
     }
 
     // 0x42FB10 searches palette indices 10..245. Equal candidates replace the previous match.

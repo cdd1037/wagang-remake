@@ -182,10 +182,10 @@ public partial class BattleBoard
         QueueRedraw();
     }
 
-    private void BindPresentation(string directory, byte[] palette)
+    private void BindPresentation(string directory, byte[] palette,NativeResources engine)
     {
         loadedMapEffect = -1;
-        effects = new BattleEffects(directory,palette);
+        effects = new BattleEffects(directory,palette,engine);
         BindGaugePanel();
         ClearPresentation();
     }

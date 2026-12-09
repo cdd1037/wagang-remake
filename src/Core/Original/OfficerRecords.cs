@@ -8,7 +8,7 @@ internal sealed class OfficerRecords
 {
     private readonly NativeResources engine;
     private readonly OriginalData data;
-    private readonly byte[] descriptions;
+    private readonly string descriptions;
     private readonly string directory;
     internal readonly NativeResources Faces, ItemIcons, StrategyIcons;
 
@@ -16,11 +16,11 @@ internal sealed class OfficerRecords
     {
         this.data = data;
         directory = data.Directory;
-        descriptions = File.ReadAllBytes(OriginalFiles.Resolve(directory, "Fhua.wa"));
+        descriptions = OriginalFiles.Resolve(directory, "Fhua.wa");
         this.engine = engine;
-        Faces = new NativeResources(OriginalFiles.Resolve(directory, "sge.wa"));
-        ItemIcons = new NativeResources(OriginalFiles.Resolve(directory, "Itemicon.dll"));
-        StrategyIcons = new NativeResources(OriginalFiles.Resolve(directory, "Mgcicon.dll"));
+        Faces = new NativeResources(OriginalFiles.Resolve(directory, "sge.wa"), buffered: false);
+        ItemIcons = new NativeResources(OriginalFiles.Resolve(directory, "Itemicon.dll"), buffered: false);
+        StrategyIcons = new NativeResources(OriginalFiles.Resolve(directory, "Mgcicon.dll"), buffered: false);
     }
 
     private static string Decode(ReadOnlySpan<byte> chars)
@@ -28,15 +28,19 @@ internal sealed class OfficerRecords
         return OriginalText.ReadField(chars).Replace("\r", "");
     }
 
-    public string Text(int id) => Decode(descriptions.AsSpan(id * 200, 200));
-    public static string BattleName(string directory,int map)
+    public string Text(int id) => ReadDescription(descriptions,id);
+    public static string BattleName(string directory,int map) =>
+        ReadDescription(OriginalFiles.Resolve(directory,"Fhua.wa"),250L+map);
+
+    private static string ReadDescription(string path,long id)
     {
-        using var file = File.OpenRead(OriginalFiles.Resolve(directory,"Fhua.wa"));
-        file.Position = (250L+map)*200;
+        using var file = File.OpenRead(path);
+        file.Position = id*200;
         Span<byte> record = stackalloc byte[200];
         file.ReadExactly(record);
         return Decode(record);
     }
+
     // 0x4075A7 resolves the runtime face before 0x4092A4 adds the large-bitmap base.
     // R_00 / S_00 start with the story portrait flags clear.
     public static int Portrait(int person, int stored, byte storyFlags = 0)

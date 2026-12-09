@@ -200,7 +200,7 @@ public partial class GameShell
 
     private void BindChrome(CampaignSession battle)
     {
-        chromeArt = new BattleChromeArt(directory,battle,interfaceArt!);
+        chromeArt = new BattleChromeArt(directory,battle,interfaceArt!,board.BattleAtlas);
         board.Chrome = chromeArt;
         fieldMaterial.SetShaderParameter("palette_lookup",board.PaletteLookup);
         // Native slots 0, 10, 11 and 1: arrow, two page-advance frames, town hand.

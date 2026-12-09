@@ -200,7 +200,7 @@ public partial class GameShell
         var art=chromeArt!;
         var tabs=new TabContainer();
         var families = game!.Data.Families;
-        var terrainImages=new NativeResources(OriginalFiles.Resolve(directory,"Mapatr.dll"));
+        var terrainImages=new NativeResources(OriginalFiles.Resolve(directory,"Mapatr.dll"), buffered: false);
         int[] ids = [0,5,15,10];
         var elements = ids.Select(id => OriginalArt.Bitmap(OfficerData.StrategyIcons.Read(2,100+2*game!.strategies[id].Icon),keyIndexZero:true)).ToArray();
         var numberFont = new SystemFont { FontNames = ["Microsoft YaHei","微软雅黑","Noto Sans CJK SC"],FontWeight = 700 };
