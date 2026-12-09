@@ -94,6 +94,7 @@ public partial class BattleBoard : Control
     {
         movementSprites?.Dispose();
         movementSprites = null;
+        ReleaseAudio();
     }
 
     internal ReadOnlySpan<byte> BattleAtlas => battleAtlas;

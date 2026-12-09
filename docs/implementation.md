@@ -48,6 +48,7 @@
 
 ```powershell
 .\test.ps1 --combat                   # 只验证战斗计算
+.\test.ps1 --assets                   # 原版按条目读取与解码
 .\test.ps1                            # 首战快检
 .\test.ps1 --combat --saves           # 按改动组合测试组
 .\test.ps1 --all                      # 完整核心回归
@@ -55,6 +56,8 @@
 ```
 
 快检覆盖首战部署、单挑经验和开场状态。`--battle`、`--combat`、`--scenarios`、`--campaign`、`--saves` 分别检查战场、战斗计算、剧本、战役和存档，可组合使用。也可直接运行 `dotnet run --project tests/Wagang.Tests.csproj -- --all`。[参数分派](../tests/Program.cs)
+
+原版资源改动用 `--assets`。它对照头像、宝物和策略图片的逐条读取，核对兵模表及演出的内容。兵模外层 ZIP 采用整段 deflate，读取靠后的条目仍须解压前缀；前缀按需缓存，不重复解压。地图等确实要使用的整张画面仍一次解码。
 
 战场 AI 用例在 [`tests/Battle/Ai`](../tests/Battle/Ai/)，物攻与策略用例分别在 [`tests/Combat/Physical`](../tests/Combat/Physical/) 和 [`tests/Combat/Strategies`](../tests/Combat/Strategies/)。共享夹具与临时存档工具见 [`tests/Support`](../tests/Support/)，图形和音频检查见 [`tests/Godot`](../tests/Godot/)。
 

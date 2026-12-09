@@ -55,7 +55,7 @@ public partial class BattleBoard
         soundPlayer.Stop();
     }
 
-    public override void _ExitTree()
+    private void ReleaseAudio()
     {
         PlayMusic(255);
         StopSound();
