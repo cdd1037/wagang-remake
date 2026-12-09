@@ -90,6 +90,12 @@ public partial class BattleBoard : Control
         AddChild(musicPlayer);
     }
 
+    public override void _ExitTree()
+    {
+        movementSprites?.Dispose();
+        movementSprites = null;
+    }
+
     internal ReadOnlySpan<byte> BattleAtlas => battleAtlas;
 
     internal void Bind(CampaignSession session, string directory, int moveSpeed, bool soundEnabled,NativeResources engine)
@@ -101,12 +107,16 @@ public partial class BattleBoard : Control
             throw new InvalidDataException("战场图块不完整。");
 
         var sprites = MovementSprites.Open(directory,palette);
-        var loadedSheets = new Dictionary<int, Texture2D>();
-        foreach (int sprite in session.Actors.Where(actor => actor.Active).Select(actor => actor.Data.Sprite).Distinct())
+        var loadedSheets = new Dictionary<int,Texture2D>();
+        try
         {
-            loadedSheets.Add(sprite, MakeTexture(
-                MovementSprites.FrameSize, MovementSprites.SheetHeight, sprites.ReadRgba(sprite)));
+            foreach (int sprite in session.Actors.Where(actor => actor.Active).Select(actor => actor.Data.Sprite).Distinct())
+                loadedSheets.Add(sprite,MakeTexture(
+                    MovementSprites.FrameSize,MovementSprites.SheetHeight,sprites.ReadRgba(sprite)));
         }
+        catch { sprites.Dispose(); throw; }
+        movementSprites?.Dispose();
+        movementSprites = sprites;
 
         mapDirectory = directory;
         terrainPatches.Clear();
@@ -133,7 +143,6 @@ public partial class BattleBoard : Control
 
         this.session = session;
         this.moveSpeed = moveSpeed;
-        movementSprites = sprites;
         hovered = (-1, -1);
         animated = null;
         actionPreview = null;

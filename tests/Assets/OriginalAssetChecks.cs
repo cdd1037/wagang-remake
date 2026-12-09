@@ -55,7 +55,7 @@ internal static class OriginalAssetChecks
         }
 
         using var zip = new ZipArchive(new MemoryStream(original,false));
-        var sprites = MovementSprites.Open(directory,palette);
+        using var sprites = MovementSprites.Open(directory,palette);
         int sheets = 0;
         foreach (var (kind,name) in new[]
         {
@@ -66,6 +66,17 @@ internal static class OriginalAssetChecks
             using var member = new MemoryStream();
             source.CopyTo(member);
             byte[] raw = member.GetBuffer();
+            using var progressive = new SpriteArchiveStream(zip.GetEntry(name)!.Open(),member.Length);
+            byte[] prefix = new byte[32];
+            progressive.Position = 0x110;
+            progressive.ReadExactly(prefix);
+            long loaded = progressive.BufferedLength;
+            Check(prefix.AsSpan().SequenceEqual(raw.AsSpan(0x110,prefix.Length)) && loaded<=65536 && loaded<member.Length,name);
+            progressive.Position = 0;
+            progressive.ReadExactly(prefix);
+            Check(prefix.AsSpan().SequenceEqual(raw.AsSpan(0,prefix.Length)) && progressive.BufferedLength==loaded,
+                  "backwards seek does not decompress again");
+
             int n = (int)((BinaryPrimitives.ReadUInt32BigEndian(raw.AsSpan(0x118))-0x110)/12);
             int width = MovementSprites.Width(kind), height = MovementSprites.Height(kind);
             int pixels = width*height;

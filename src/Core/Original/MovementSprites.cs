@@ -1,19 +1,23 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.IO.Compression;
 
 namespace Wagang.Original;
 
 internal enum UnitSheet { Move, Attack, Special }
 
-internal sealed class MovementSprites
+internal sealed class MovementSprites : IDisposable
 {
     public const int FrameSize = 48;
     public const int FrameCount = 11;
     public const int SheetHeight = FrameSize * FrameCount;
     private static readonly string[] Names = ["~zl1g.dat", "~gtl.dll", "~kvr.db"];
     private readonly string path;
-    private readonly byte[]?[] archives = new byte[]?[Names.Length];
+    private readonly SpriteArchiveStream?[] archives = new SpriteArchiveStream?[Names.Length];
+    private readonly Dictionary<(UnitSheet,int),byte[]> decoded = [];
+    private readonly Queue<(UnitSheet,int)> decodeOrder = [];
+    private ZipArchive? zip;
     private readonly byte[] palette;
 
     private MovementSprites(string path, byte[] palette)
@@ -30,21 +34,39 @@ internal sealed class MovementSprites
         return new MovementSprites(OriginalFiles.Resolve(directory, "face.wa"),palette);
     }
 
-    private byte[] Archive(UnitSheet kind)
+    private Stream Archive(UnitSheet kind)
     {
         int i = (int)kind;
         if (archives[i] is {} cached) return cached;
-        // The outer ZIP deflates each Ls12 archive as one stream; it cannot seek inside
-        // that member. Inflate only the requested kind once, then seek individual sheets.
-        using var file = new SpriteZipStream(File.OpenRead(path));
-        using var zip = new ZipArchive(file);
+        if (zip == null)
+        {
+            var file = new SpriteZipStream(File.OpenRead(path));
+            try { zip = new ZipArchive(file); }
+            catch { file.Dispose(); throw; }
+        }
         var entry = zip.GetEntry(Names[i]) ?? throw new InvalidDataException($"face.wa 缺少 {Names[i]}。");
         if (entry.Length < 0x110 || entry.Length > 32 * 1024 * 1024)
             throw new InvalidDataException($"兵模档案 {Names[i]} 的长度无效。");
-        byte[] data = GC.AllocateUninitializedArray<byte>((int)entry.Length);
-        using var compressed = entry.Open();
-        compressed.ReadExactly(data);
-        return archives[i] = data;
+        return archives[i] = new SpriteArchiveStream(entry.Open(),entry.Length);
+    }
+
+    private byte[] Indices(UnitSheet kind,int id,int pixels)
+    {
+        var key = (kind,id);
+        if (decoded.TryGetValue(key,out var cached)) return cached;
+        byte[] data = StoredArchive.ReadEntry(Archive(kind),Names[(int)kind],id,pixels+2,allowCompression:true);
+        if (data.Length != pixels && data.Length != pixels+2)
+            throw new InvalidDataException($"{kind} 条目 {id} 的兵模尺寸无效。");
+        // Variants of one sheet use the same indices with different terrain masks.
+        if (decoded.Count == 32) decoded.Remove(decodeOrder.Dequeue());
+        decodeOrder.Enqueue(key);
+        return decoded[key] = data;
+    }
+
+    public void Dispose()
+    {
+        foreach (var archive in archives) archive?.Dispose();
+        zip?.Dispose();
     }
 
     public static int Width(UnitSheet kind) => kind == UnitSheet.Attack ? 64 : FrameSize;
@@ -67,11 +89,7 @@ internal sealed class MovementSprites
         ReadOnlySpan<byte> mask = default, bool mirrorMask = false)
     {
         int pixels = Width(kind) * Height(kind);
-        using var stream = new MemoryStream(Archive(kind), writable: false);
-        byte[] indexed = StoredArchive.ReadEntry(stream, Names[(int)kind], entry, pixels + 2, allowCompression: true);
-        // Some sheets have two bytes after the final row.
-        if (indexed.Length != pixels && indexed.Length != pixels + 2)
-            throw new InvalidDataException($"{kind} 条目 {entry} 的兵模尺寸无效。");
+        byte[] indexed = Indices(kind,entry,pixels);
 
         var rgba = new byte[pixels * 4];
         int width = Width(kind);
