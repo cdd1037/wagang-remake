@@ -49,16 +49,18 @@ internal partial class DialogLayout : Control
     internal DialogItem Item(int id) => template.Items.First(i => i.Id == id);
     internal DialogRect Bounds(int id) => Item(id).Rect;
 
-    internal T Place<T>(DialogRect bounds,T child) where T : Control
+    internal T Place<T>(DialogRect bounds,T child) where T : Control => Place(bounds,child,this);
+
+    private T Place<T>(DialogRect bounds,T child,Control parent) where T : Control
     {
         int top = bounds.Y-cropTop;
         var position = Pixels(bounds.X,top);
         var size = unit.HasValue ? Pixels(bounds.Width,bounds.Height) : Pixels(bounds.X+bounds.Width,top+bounds.Height)-position;
-        AddChild(child);
-        child.Position = position;
+        parent.AddChild(child);
+        child.Position = ReferenceEquals(parent,this) ? position : Vector2.Zero;
         child.Size = size;
         // The detached default theme can clamp the requested size before the window theme is inherited.
-        if ((child is Label or global::Godot.Button) && !IsInsideTree() && child.Size != size)
+        if ((child is Label or global::Godot.Button) && !parent.IsInsideTree() && child.Size != size)
         {
             var clampedSize = child.Size;
             child.Ready += () =>
@@ -197,11 +199,18 @@ internal partial class DialogLayout : Control
             float Width(int v) => Mathf.Floor(track.Size.X*Math.Clamp(v,0,maximum)/Math.Max(1,maximum));
             if (baseline is int other && other != value)
             {
-                var secondary = chrome.Bars[value < other ? 0 : 4];
-                control.DrawTextureRect(secondary,new(track.Position,new(Width(Math.Max(other,value)),track.Size.Y)),false);
+                DrawFill(value < other ? 0 : 4,Width(Math.Max(other,value)));
             }
             float fill = Width(Math.Min(value,baseline ?? value));
-            if (fill > 0) control.DrawTextureRect(chrome.Bars[tile],new(track.Position,new(fill,track.Size.Y)),false);
+            DrawFill(tile,fill);
+
+            void DrawFill(int style,float width)
+            {
+                if (width <= 0 || track.Size.Y <= 0) return;
+                int height = Math.Max(1,Mathf.RoundToInt(track.Size.Y));
+                control.DrawTextureRect(chrome.MeterBarTexture(style,height),
+                    new(track.Position,new(width,track.Size.Y)),false);
+            }
         };
         return control;
     }
@@ -212,16 +221,16 @@ internal partial class DialogLayout : Control
         if (!showNumber) return;
         string caption = tile == 5 && value == 255 && id is 1381 or 1422 or 1423 ? "MAX" :
             baseline.HasValue ? $"{value}/{baseline}" : maximum == 800 ? value.ToString() : $"{value}/{maximum}";
-        var number = Text(id,caption,align:HorizontalAlignment.Right);
+        Text(id,caption,align:HorizontalAlignment.Right);
         if (tile is 2 or 5 or 3)
         {
             // 0x46146F draws the same right-aligned number in contrasting ink inside the filled region.
             var clip = Place(Bounds(id),new Control { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore });
             clip.Size = new(Mathf.Floor(control.Size.X*Math.Clamp(Math.Min(value,baseline ?? value),0,maximum)/Math.Max(1,maximum)),control.Size.Y);
-            var lit = new Label { Text = caption, Size = number.Size, HorizontalAlignment = HorizontalAlignment.Right,
+            var lit = new Label { Text = caption, HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center, ClipText = true };
             lit.AddThemeColorOverride("font_color",Colors.White);
-            clip.AddChild(lit);
+            Place(Bounds(id),lit,clip);
         }
     }
 

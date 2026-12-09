@@ -72,7 +72,10 @@ internal sealed class BattleChromeArt
     public Texture2D UnitBackdrop { get; }
     public Texture2D ChoiceLeft { get; }
     public Texture2D ChoiceRight { get; }
+    private const int BarTileSize = 8;
     public Texture2D[] Bars { get; } = new Texture2D[6];
+    private readonly byte[] barIndices;
+    private readonly Dictionary<(int Tile,int Height),Texture2D> meterBars = [];
     public Texture2D[,] Elements { get; } = new Texture2D[4,2];
     private readonly Texture2D digits;
     private readonly InterfaceArt interfaceArt;
@@ -114,7 +117,10 @@ internal sealed class BattleChromeArt
         UnitBackdrop = Indexed(kao.AsSpan(0x18dc0,48*48),48,48);
         ChoiceLeft = BattleBoard.AtlasTile(kao,dialoguePalette,0x19ac0,16,64);
         ChoiceRight = BattleBoard.AtlasTile(kao,dialoguePalette,0x19ec0,16,64);
-        for (int i=0;i<Bars.Length;i++) Bars[i] = Indexed(kao.AsSpan(i*64,64),8,8);
+        int barTileArea = BarTileSize*BarTileSize;
+        barIndices = kao.AsSpan(0,Bars.Length*barTileArea).ToArray();
+        for (int i=0;i<Bars.Length;i++)
+            Bars[i] = Indexed(barIndices.AsSpan(i*barTileArea,barTileArea),BarTileSize,BarTileSize);
         var gray = (byte[])palette.Clone();
         for (int i=0;i<256;i++)
         {
@@ -136,6 +142,24 @@ internal sealed class BattleChromeArt
         if (map == 0 && small.Length == width*height-1) Array.Resize(ref small,width*height);
         if (small.Length < width*height) throw new InvalidDataException("战场缩小图数据不完整。");
         Miniature = Indexed(small,width,height);
+    }
+
+    internal Texture2D MeterBarTexture(int tile,int height)
+    {
+        if (height == BarTileSize) return Bars[tile];
+        var key = (tile,height);
+        if (meterBars.TryGetValue(key,out var texture)) return texture;
+
+        // Sample source rows at each logical pixel center with an explicit tie rule.
+        // A 17-pixel meter lands exactly between the middle rows of the 8-pixel tile.
+        var pixels = new byte[BarTileSize*height];
+        int start = tile*BarTileSize*BarTileSize;
+        for (int y=0;y<height;y++)
+        {
+            int row = (2*y+1)*BarTileSize/(2*height);
+            barIndices.AsSpan(start+row*BarTileSize,BarTileSize).CopyTo(pixels.AsSpan(y*BarTileSize));
+        }
+        return meterBars[key] = Indexed(pixels,BarTileSize,height);
     }
 
     public DialogLayout Layout(int id,bool decorate = true) => interfaceArt.Layout(id,decorate);
