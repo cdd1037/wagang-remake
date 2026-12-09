@@ -235,7 +235,7 @@ public partial class GameShell
     private Texture2D? SmallPortrait(BattleActor actor)
     {
         int face = game!.World.Portrait(actor.Data.PersonId);
-        return OriginalArt.Bitmap(OfficerData.Faces.Read(2,2301+face),keyBlack:true);
+        return OriginalArt.Bitmap(chromeArt!.Portraits.Read(2301+face),keyBlack:true);
     }
 
     private Texture2D? PersonFace(int person)
@@ -249,7 +249,7 @@ public partial class GameShell
         var key = (face,keyBlack);
         if (!portraitTextures.TryGetValue(key,out var image))
         {
-            image = OriginalArt.Bitmap(OfficerData.Faces.Read(2,301+face),keyBlack:keyBlack);
+            image = OriginalArt.Bitmap(chromeArt!.Portraits.Read(301+face),keyBlack:keyBlack);
             if (image != null) portraitTextures.Add(key,image);
         }
         return image;

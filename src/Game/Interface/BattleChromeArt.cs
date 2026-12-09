@@ -77,6 +77,7 @@ internal sealed class BattleChromeArt
     private readonly Texture2D digits;
     private readonly InterfaceArt interfaceArt;
     public NativeResources Engine => interfaceArt.Engine;
+    public NativeBitmapArchive Portraits => interfaceArt.Portraits;
     private readonly string directory;
     private readonly byte[] palette;
     private readonly AtlasTexture[][] weather = new AtlasTexture[5][];

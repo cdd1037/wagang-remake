@@ -48,6 +48,7 @@
 
 ```powershell
 .\test.ps1 --combat                   # 只验证战斗计算
+.\test.ps1 --assets                   # 对照头像与三类战斗兵模
 .\test.ps1                            # 首战快检
 .\test.ps1 --combat --saves           # 按改动组合测试组
 .\test.ps1 --all                      # 完整核心回归

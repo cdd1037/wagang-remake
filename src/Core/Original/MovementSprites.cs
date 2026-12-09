@@ -12,10 +12,10 @@ internal sealed class MovementSprites
     public const int FrameCount = 11;
     public const int SheetHeight = FrameSize * FrameCount;
     private static readonly string[] Names = ["~zl1g.dat", "~gtl.dll", "~kvr.db"];
-    private readonly byte[][] archives;
+    private readonly Lazy<byte[]>[] archives;
     private readonly byte[] palette;
 
-    private MovementSprites(byte[][] archives, byte[] palette)
+    private MovementSprites(Lazy<byte[]>[] archives, byte[] palette)
     {
         this.archives = archives;
         this.palette = palette;
@@ -32,17 +32,27 @@ internal sealed class MovementSprites
             for (int i = 0; i < 200; i++)
                 (data[i],data[0x400+i]) = (data[0x400+i],data[i]);
         using var zip = new ZipArchive(new MemoryStream(data, false));
-        var archives = new byte[Names.Length][];
+        var archives = new Lazy<byte[]>[Names.Length];
         for (int i = 0; i < Names.Length; i++)
         {
-            var entry = zip.GetEntry(Names[i]) ?? throw new InvalidDataException($"face.wa 缺少 {Names[i]}。");
+            string name = Names[i];
+            var entry = zip.GetEntry(name) ?? throw new InvalidDataException($"face.wa 缺少 {name}。");
             if (entry.Length < 0x110 || entry.Length > int.MaxValue)
-                throw new InvalidDataException($"兵模档案 {Names[i]} 的长度无效。");
-            archives[i] = new byte[(int)entry.Length];
-            using var compressed = entry.Open();
-            compressed.ReadExactly(archives[i]);
+                throw new InvalidDataException($"兵模档案 {name} 的长度无效。");
+            using var compressed = entry.Open(); // Validate the ZIP member before binding the battle.
+            archives[i] = new Lazy<byte[]>(() => Inflate(data,name));
         }
         return new MovementSprites(archives, palette);
+    }
+
+    private static byte[] Inflate(byte[] zipBytes,string name)
+    {
+        using var zip = new ZipArchive(new MemoryStream(zipBytes,writable:false));
+        var entry = zip.GetEntry(name)!; // Open validated the directory of this byte array.
+        byte[] archive = new byte[(int)entry.Length];
+        using var compressed = entry.Open();
+        compressed.ReadExactly(archive);
+        return archive;
     }
 
     public static int Width(UnitSheet kind) => kind == UnitSheet.Attack ? 64 : FrameSize;
@@ -65,7 +75,7 @@ internal sealed class MovementSprites
         ReadOnlySpan<byte> mask = default, bool mirrorMask = false)
     {
         int pixels = Width(kind) * Height(kind);
-        using var stream = new MemoryStream(archives[(int)kind], writable: false);
+        using var stream = new MemoryStream(archives[(int)kind].Value, writable: false);
         byte[] indexed = StoredArchive.ReadEntry(stream, Names[(int)kind], entry, pixels + 2, allowCompression: true);
         // Some sheets have two bytes after the final row.
         if (indexed.Length != pixels && indexed.Length != pixels + 2)

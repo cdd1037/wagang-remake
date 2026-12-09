@@ -8,6 +8,9 @@ namespace Wagang.Game;
 
 internal sealed class InterfaceArt
 {
+    private readonly string directory;
+    private NativeBitmapArchive? portraits;
+    public NativeBitmapArchive Portraits => portraits ??= new(OriginalFiles.Resolve(directory,"sge.wa"));
     public NativeResources Engine { get; }
     public StoryGraphics Graphics { get; }
     public Texture2D? Toolbar { get; }
@@ -15,6 +18,7 @@ internal sealed class InterfaceArt
 
     public InterfaceArt(string directory)
     {
+        this.directory = directory;
         Graphics = new StoryGraphics(directory);
         Engine = new NativeResources(OriginalFiles.Resolve(directory, "wagan.wa"));
         // The main and SmallMap window classes both register RT_GROUP_ICON 137.

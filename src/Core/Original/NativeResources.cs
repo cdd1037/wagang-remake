@@ -25,13 +25,15 @@ internal sealed class NativeResources
         root = rva == 0 ? -1 : Offset(rva, 16);
     }
 
-    private int Offset(long rva, int size)
+    private int Offset(long rva, int size) => FileOffset(headers,bytes.Length,rva,size);
+
+    internal static int FileOffset(PEHeaders headers,long length,long rva,int size)
     {
         foreach (var section in headers.SectionHeaders)
         {
             long delta = rva - section.VirtualAddress;
             long at = section.PointerToRawData + delta;
-            if (delta >= 0 && size >= 0 && delta + size <= section.SizeOfRawData && at + size <= bytes.Length)
+            if (delta >= 0 && size >= 0 && delta + size <= section.SizeOfRawData && at + size <= length)
                 return checked((int)at);
         }
         throw new InvalidDataException($"原版模块的数据地址超出文件范围 (0x{rva:X})。");

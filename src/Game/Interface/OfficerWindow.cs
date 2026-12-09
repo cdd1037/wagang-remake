@@ -83,7 +83,7 @@ internal partial class OfficerWindow : Window
         previous.Disabled = index <= 0;
         next.Disabled = index < 0 || index+1 >= roster.Length;
         int face = actor.World.Portrait(id);
-        layout.Picture(1076,Texture("face",face,() => OriginalArt.Bitmap(records.Faces.Read(2,301+face))));
+        layout.Picture(1076,Texture("face",face,() => OriginalArt.Bitmap(chrome.Portraits.Read(301+face))));
         layout.Text(1002,actor.Name);
         if (actor.Unit != null) layout.Text(1015,actor.Unit.Data.Side switch {0 => "[ 我军 ]",1 => "[ 友军 ]",_ => "[ 敌军 ]"});
         layout.Text(1016,records.ClassName(actor.ClassId));

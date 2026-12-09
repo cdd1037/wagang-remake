@@ -7,13 +7,13 @@ using Wagang.Original;
 
 namespace Wagang.Game;
 
-internal sealed class BattleEffects(string directory, byte[] palette)
+internal sealed class BattleEffects(string directory,byte[] palette,NativeResources engine)
 {
     internal sealed record Frame(Texture2D Image, Texture2D? Mask, byte P2, byte P3, byte Control,bool OwnPalette);
     internal sealed record Animation(double Delay, int Sound, Frame[] Frames);
     private readonly Dictionary<int, Animation> animations = [];
     private readonly Dictionary<int, Texture2D> items = [];
-    public readonly NativeResources Engine = new(OriginalFiles.Resolve(directory, "wagan.wa"));
+    public readonly NativeResources Engine = engine;
     private readonly byte[] lookupRgb = MakeLookup(palette);
     public Texture2D Lookup => field ??= LookupTexture(lookupRgb);
 

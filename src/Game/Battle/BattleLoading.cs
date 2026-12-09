@@ -15,7 +15,7 @@ public partial class GameShell
         var options = LoadDisplayOptions();
         BindInterface(path,options);
         next.combat.EnemyStatPercent = enemyStatPercent;
-        board.Bind(next, path, options.MoveSpeed, options.Sound);
+        board.Bind(next,path,options.MoveSpeed,options.Sound,interfaceArt!.Engine);
         game = next;
         readyTurn = next.Turn;
         lastReadySlot = -1;

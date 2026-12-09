@@ -102,7 +102,23 @@ func check_unit_report() -> String:
     await hover_cell(board,destination)
     if not report.visible or await has_hit_caption(report):
         return "Expected the ordinary report on an ineligible attack target"
-    return ""
+    var goal: Button = scene.get_node("%Goal")
+    await click_cell(board,enemy)
+    if not goal.disabled:
+        return "Expected the first attack to start playback"
+    var dialogue: Control = scene.get_node("CommandLayer").get_child(-1)
+    for i in 600:
+        await process_frame
+        if not goal.disabled:
+            return ""
+        if dialogue.visible and i % 4 == 0:
+            var advance := InputEventKey.new()
+            advance.keycode = KEY_ENTER
+            advance.pressed = true
+            root.push_input(advance)
+            advance.pressed = false
+            root.push_input(advance)
+    return "Expected the first attack to complete and return player input"
 
 func run() -> void:
     scene = (load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene).instantiate()
@@ -190,5 +206,5 @@ func run() -> void:
         return
     scene.queue_free()
     await frames(3)
-    print("Passed hover summaries, attack forecasts, battle reports, four officer pages, display settings, save slots and victory conditions.")
+    print("Passed hover summaries, the first attack and its forecast, battle reports, four officer pages, display settings, save slots and victory conditions.")
     quit()
