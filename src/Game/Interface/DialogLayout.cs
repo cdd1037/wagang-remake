@@ -57,13 +57,13 @@ internal partial class DialogLayout : Control
         AddChild(child);
         child.Position = position;
         child.Size = size;
-        // Detached template labels can be clamped by the default font before inheriting the window theme.
-        if (child is Label label && !IsInsideTree() && label.Size != size)
+        // The detached default theme can clamp the requested size before the window theme is inherited.
+        if ((child is Label or global::Godot.Button) && !IsInsideTree() && child.Size != size)
         {
-            var clampedSize = label.Size;
-            label.Ready += () =>
+            var clampedSize = child.Size;
+            child.Ready += () =>
             {
-                if (label.Size == clampedSize) label.Size = size;
+                if (child.Size == clampedSize) child.Size = size;
             };
         }
         if (child is Button button && child is not OptionButton) StyleButtonInk(button);
