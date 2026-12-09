@@ -218,14 +218,18 @@ internal partial class DialogLayout : Control
             // 0x46146F draws the same right-aligned number in contrasting ink inside the filled region.
             var clip = Place(Bounds(id),new Control { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore });
             clip.Size = new(Mathf.Floor(control.Size.X*Math.Clamp(Math.Min(value,baseline ?? value),0,maximum)/Math.Max(1,maximum)),control.Size.Y);
-            var lit = new Label { Text = caption, Size = number.Size, HorizontalAlignment = HorizontalAlignment.Right,
+            var lit = new Label { Text = caption, HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center, ClipText = true };
             lit.AddThemeColorOverride("font_color",Colors.White);
             clip.AddChild(lit);
+            void MatchNumberSize() => lit.Size = number.Size;
+            number.Resized += MatchNumberSize;
+            MatchNumberSize();
         }
     }
 
-    internal void SetUpWindow(Window window,Theme theme,string? title = null,bool useTemplateFont = true,Window? centerOnFrame = null)
+    internal void SetUpWindow(Window window,Theme theme,string? title = null,bool useTemplateFont = true,
+        Window? centerOnFrame = null,Action? populate = null)
     {
         window.Title = title ?? template.Title;
         if (useTemplateFont && (template.Font != "微软雅黑" || template.PointSize != 9))
@@ -238,6 +242,8 @@ internal partial class DialogLayout : Control
         var panel = new Panel { CustomMinimumSize = Size };
         FrameWindow(window,panel,center:true,centerOnFrame:centerOnFrame);
         panel.AddChild(this);
+        populate?.Invoke();
+        panel.CustomMinimumSize = Size;
         window.ContentScaleSize = (Vector2I)Size + new Vector2I(2*FrameBorder,TitleBarHeight+2*FrameBorder);
     }
 

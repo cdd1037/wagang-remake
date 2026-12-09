@@ -306,42 +306,47 @@ public partial class GameShell : VBoxContainer
         }
         var layout = interfaceArt.Layout(confirm ? 340 : 339);
         var answer = new TaskCompletionSource<bool>();
-        var buttons = new List<Button> { layout.Button(confirm ? 6 : 1,() => answer.TrySetResult(true)) };
-        if (confirm) buttons.Add(layout.Button(7,() => answer.TrySetResult(false)));
-        if (SkipCaption.Length > 0 && !townReport)
+        var buttons = new List<Button>();
+        void Populate()
         {
-            var extra = layout.Place(layout.Bounds(confirm ? 6 : 1),new Button { Text = SkipCaption });
-            extra.Pressed += () =>
+            buttons.Add(layout.Button(confirm ? 6 : 1,() => answer.TrySetResult(true)));
+            if (confirm) buttons.Add(layout.Button(7,() => answer.TrySetResult(false)));
+            if (SkipCaption.Length > 0 && !townReport)
             {
-                skipIntroduction = true;
-                answer.TrySetResult(true);
-            };
-            buttons.Add(extra);
-        }
-        var body = layout.Text(1332,message.Trim().Replace("\r",""),wrap:true);
-        // 0x46F335 measures the message in the same nine-point YaHei used to draw it.
-        var font = Theme.DefaultFont;
-        int size = Theme.DefaultFontSize;
-        var measured = font.GetMultilineStringSize(body.Text,fontSize:size);
-        float width = Math.Max(body.Size.X,Math.Min(560,Mathf.Ceil(measured.X)+2));
-        float height = font.GetMultilineStringSize(body.Text,width:width,fontSize:size,
-            brkFlags:TextServer.LineBreakFlag.Mandatory|TextServer.LineBreakFlag.Adaptive|TextServer.LineBreakFlag.WordBound).Y;
-        var extraSize = new Vector2(width-body.Size.X,Math.Max(0,Mathf.Ceil(height)-body.Size.Y));
-        body.Size += extraSize;
-        body.VerticalAlignment = VerticalAlignment.Center;
-        layout.Size += extraSize;
-        float buttonWidth = buttons.Sum(button => button.Size.X);
-        layout.Size = layout.Size with { X = Math.Max(layout.Size.X,buttonWidth+8*(buttons.Count+1)) };
-        float space = (layout.Size.X-buttonWidth)/(buttons.Count+1);
-        float x = space;
-        foreach (var button in buttons)
-        {
-            button.Position = new(Mathf.Round(x),button.Position.Y+extraSize.Y);
-            x += button.Size.X+space;
+                var extra = layout.Place(layout.Bounds(confirm ? 6 : 1),new Button { Text = SkipCaption });
+                extra.Pressed += () =>
+                {
+                    skipIntroduction = true;
+                    answer.TrySetResult(true);
+                };
+                buttons.Add(extra);
+            }
+            var body = layout.Text(1332,message.Trim().Replace("\r",""),wrap:true);
+            // 0x46F335 measures the message in the same nine-point YaHei used to draw it.
+            var font = body.GetThemeFont("font");
+            int size = body.GetThemeFontSize("font_size");
+            var measured = font.GetMultilineStringSize(body.Text,fontSize:size);
+            float width = Math.Max(body.Size.X,Math.Min(560,Mathf.Ceil(measured.X)+2));
+            float height = font.GetMultilineStringSize(body.Text,width:width,fontSize:size,
+                brkFlags:TextServer.LineBreakFlag.Mandatory|TextServer.LineBreakFlag.Adaptive|TextServer.LineBreakFlag.WordBound).Y;
+            var extraSize = new Vector2(width-body.Size.X,Math.Max(0,Mathf.Ceil(height)-body.Size.Y));
+            body.Size += extraSize;
+            body.VerticalAlignment = VerticalAlignment.Center;
+            layout.Size += extraSize;
+            float buttonWidth = buttons.Sum(button => button.Size.X);
+            layout.Size = layout.Size with { X = Math.Max(layout.Size.X,buttonWidth+8*(buttons.Count+1)) };
+            float space = (layout.Size.X-buttonWidth)/(buttons.Count+1);
+            float x = space;
+            foreach (var button in buttons)
+            {
+                button.Position = new(Mathf.Round(x),button.Position.Y+extraSize.Y);
+                x += button.Size.X+space;
+            }
         }
         var dialog = new Window { Visible = false,Exclusive = true };
         AddChild(dialog);
-        layout.SetUpWindow(dialog,Theme,title,useTemplateFont:false);
+        // Measure and position the controls after inheriting the dialog theme.
+        layout.SetUpWindow(dialog,Theme,title,useTemplateFont:false,populate:Populate);
         dialog.CloseRequested += () => answer.TrySetResult(false);
         dialog.WindowInput += e =>
         {

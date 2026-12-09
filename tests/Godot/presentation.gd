@@ -22,6 +22,19 @@ func button(parent: Node, caption: String) -> Button:
             return child
     return null
 
+func officer_meter_text_aligned(detail: Window) -> bool:
+    var meters := 0
+    for light: Label in detail.find_children("*", "Label", true, false):
+        var clip := light.get_parent() as Control
+        if not clip or not clip.clip_contents or not light.has_theme_color_override("font_color"):
+            continue
+        var dark := clip.get_parent().get_child(clip.get_index() - 1) as Label
+        if not dark or dark.text != light.text or dark.size != light.size \
+                or dark.get_global_rect() != light.get_global_rect():
+            return false
+        meters += 1
+    return meters > 0
+
 func fail(reason: String) -> void:
     push_error(reason)
     quit(1)
@@ -143,6 +156,11 @@ func run() -> void:
         if not window or window.title != pair[1]:
             fail("Failed to open " + pair[1])
             return
+        if pair[0] == "胜利条件":
+            var ok := button(window, "OK")
+            if not ok or ok.size != Vector2(87, 30):
+                fail("Expected the victory dialog's OK button to use the 87×30 template size")
+                return
         var lists := window.find_children("*", "Tree", true, false)
         if pair[0] == "保存":
             if lists[0].get_root().get_child_count() != 100:
@@ -183,6 +201,9 @@ func run() -> void:
                 fail("Failed to inspect a row in " + pair[1])
                 return
             if detail.title == "武将情报":
+                if not officer_meter_text_aligned(detail):
+                    fail("Expected the officer meters' two text layers to use the same rectangle")
+                    return
                 for page in ["装备", "策略", "兵种", "能力"]:
                     button(detail, page).pressed.emit()
                     await frames(2)
