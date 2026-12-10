@@ -7,6 +7,7 @@ using Cell = (int X, int Y);
 namespace Wagang.Rules;
 
 internal readonly record struct TerrainChange(Cell Cell,byte Patch,byte Before,byte After);
+internal readonly record struct TerrainPicture(byte Patch,bool Undo,int TileIndex);
 
 internal enum BattleOutcome { InProgress, Victory, Defeat }
 
@@ -19,6 +20,8 @@ internal sealed partial class CampaignSession
     public IReadOnlyList<BattleActor> Actors { get; }
     public BattleScenario Events { get; }
     internal List<TerrainChange> TerrainChanges { get; } = [];
+    internal IReadOnlyDictionary<Cell,TerrainPicture> TerrainPictures => terrainPictures;
+    private readonly Dictionary<Cell,TerrainPicture> terrainPictures = [];
     public HashSet<Cell> ExitCells { get; } = new();
     public int TurnLimit { get; private set; }
     public string Conditions { get; private set; }

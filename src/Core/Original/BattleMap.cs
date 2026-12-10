@@ -6,6 +6,7 @@ namespace Wagang.Original;
 internal sealed class BattleMap
 {
     public const int TileSize = 48;
+    internal const int PatchSize = 3;
     public int Columns { get; }
     public int Rows { get; }
     internal bool Contains((int X,int Y) cell) => (uint)cell.X < Columns && (uint)cell.Y < Rows;
@@ -57,12 +58,15 @@ internal sealed class BattleMap
         return RenderTiles(tiles,Columns,Rows);
     }
 
-    internal byte[] RenderPatch(string directory,int patch)
+    internal byte[] RenderPatch(string directory,int patch,bool undo = false)
     {
-        using var file = File.OpenRead(OriginalFiles.Resolve(directory,"Nima.wa"));
-        var indices = StoredArchive.ReadEntry(file,"Nima.wa",2*patch-8,9*TileSize*TileSize+2,true);
-        if (indices.Length < 9*TileSize*TileSize) throw new InvalidDataException("战场地形图块不完整。");
-        return RenderTiles(indices,3,3);
+        const string archive = "Nima.wa";
+        const int pixels = PatchSize*TileSize*PatchSize*TileSize;
+        int entry = 2*(patch-4)+(undo ? 1 : 0);
+        using var file = File.OpenRead(OriginalFiles.Resolve(directory,archive));
+        var indices = StoredArchive.ReadEntry(file,archive,entry,pixels+2,true);
+        if (indices.Length < pixels) throw new InvalidDataException("战场地形图块不完整。");
+        return RenderTiles(indices,PatchSize,PatchSize);
     }
 
     private byte[] RenderTiles(byte[] indices,int columns,int rows)

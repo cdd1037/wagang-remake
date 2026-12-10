@@ -65,30 +65,7 @@ internal sealed partial class CampaignSession
                 if (step.Value is >= 0 and < 4) mover.Facing = step.Value;
                 break;
             case SceneOp.ChangeTerrain:
-                var cellChanged = (step.X,step.Y);
-                var change = step.TerrainEdit!.Value;
-                byte patch = change.Patch, terrain = change.Terrain;
-                if (!change.Undo)
-                {
-                    if (patch >= 4 && (byte)World.Memory.Variable(0) == 1) patch = 255;
-                    if (patch == 0)
-                    {
-                        terrain = FireTerrain;
-                        TerrainChanges.RemoveAll(t => t.Cell == cellChanged && t.Patch == 0);
-                    }
-                    TerrainChanges.Add(new(cellChanged,patch,Terrain(cellChanged),terrain));
-                    World.SetTerrain(step.X,step.Y,terrain);
-                }
-                else
-                {
-                    if (change.WriteOnUndo) World.SetTerrain(step.X,step.Y,terrain);
-                    int index = TerrainChanges.FindIndex(t => t.Cell == cellChanged && t.Patch == patch);
-                    if (index >= 0)
-                    {
-                        World.SetTerrain(step.X,step.Y,TerrainChanges[index].Before);
-                        TerrainChanges.RemoveAt(index);
-                    }
-                }
+                ApplyTerrainEdit((step.X,step.Y),step.TerrainEdit!.Value);
                 break;
             case SceneOp.Defeat:
                 Outcome = BattleOutcome.Defeat;
@@ -183,6 +160,47 @@ internal sealed partial class CampaignSession
                 }
                 break;
             case SceneOp.Victory: Outcome = BattleOutcome.Victory; break;
+        }
+    }
+
+    internal int FindTerrainChange(Cell cell,int patch) =>
+        TerrainChanges.FindIndex(change => change.Cell == cell && change.Patch == patch);
+
+    private void ApplyTerrainEdit(Cell cell,TerrainEdit edit)
+    {
+        byte patch = edit.Patch, terrain = edit.Terrain;
+        if (edit.Undo)
+        {
+            if (edit.WriteOnUndo) World.SetTerrain(cell.X,cell.Y,terrain);
+            int index = FindTerrainChange(cell,patch);
+            if (index < 0) return;
+            terrain = TerrainChanges[index].Before;
+            TerrainChanges.RemoveAt(index);
+        }
+        else
+        {
+            if (patch >= 4 && (byte)World.Memory.Variable(0) == 1) patch = 255;
+            if (patch == 0)
+            {
+                terrain = FireTerrain;
+                TerrainChanges.RemoveAll(change => change.Cell == cell && change.Patch == patch);
+            }
+            TerrainChanges.Add(new(cell,patch,Terrain(cell),terrain));
+        }
+        World.SetTerrain(cell.X,cell.Y,terrain);
+        SetTerrainPictures(cell,patch,edit.Undo);
+    }
+
+    // Native apply and undo both overwrite the same 3×3 footprint in the map bitmap.
+    private void SetTerrainPictures(Cell center,byte patch,bool undo)
+    {
+        if (patch is < 4 or 255) return;
+        const int size = BattleMap.PatchSize;
+        for (int row = 0; row < size; row++)
+        for (int column = 0; column < size; column++)
+        {
+            Cell cell = (center.X+column-size/2,center.Y+row-size/2);
+            if (Map.Contains(cell)) terrainPictures[cell] = new(patch,undo,size*row+column);
         }
     }
 

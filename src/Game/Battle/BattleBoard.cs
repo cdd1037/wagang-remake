@@ -40,7 +40,8 @@ public partial class BattleBoard : Control
     private sealed record ActionPreview(BattleActor Actor, IReadOnlyCollection<(int X,int Y)>? Movement,
         IReadOnlyList<(int X,int Y)>? Range, int? Facing);
     private readonly Dictionary<SheetKey, Texture2D> sheets = [];
-    private readonly Dictionary<int,Texture2D> terrainPatches = [];
+    private readonly Dictionary<(byte Patch,bool Undo),Texture2D> terrainPatches = [];
+    private Texture2D[][] terrainMarkFrames = [];
     private string mapDirectory = "";
     private byte[] battleAtlas = [];
     private const int AssassinationEmblem = 0x100;
@@ -110,6 +111,10 @@ public partial class BattleBoard : Control
         terrainPatches.Clear();
         BindGaugeArt(atlas,palette);
         cursor = AtlasTile(atlas, palette, 0x1ec0);
+        // 0x452744 selects these Kao.wa frames with the shared idle animation counter.
+        terrainMarkFrames = [LoadFrames(0x8bc0,4),LoadFrames(0xafc0,2),LoadFrames(0x1b5e0,2),[cursor]];
+        Texture2D[] LoadFrames(int offset,int count) => Enumerable.Range(0,count)
+            .Select(frame => AtlasTile(atlas,palette,offset+frame*Tile*Tile)).ToArray();
         for (int i = 0; i < StatusMarks.Length; i++)
             statusIcons[i] = AtlasTile(atlas, palette, StatusMarks[i].Offset, 16);
         for (int direction = 0; direction < RiverBoatOffsets.Length; direction++)
@@ -224,16 +229,11 @@ public partial class BattleBoard : Control
         if (session == null)
             return;
 
-        foreach (var change in session.TerrainChanges)
+        var visible = VisibleField;
+        foreach (var (cell,picture) in session.TerrainPictures)
         {
-            if (change.Patch is < 4 or 255) continue;
-            if (!terrainPatches.TryGetValue(change.Patch,out var patch))
-            {
-                using var image = Image.CreateFromData(3*Tile,3*Tile,false,Image.Format.Rgb8,
-                    session.Map.RenderPatch(mapDirectory,change.Patch));
-                terrainPatches[change.Patch] = patch = ImageTexture.CreateFromImage(image);
-            }
-            DrawTexture(patch,Pixel(change.Cell)-TileSize);
+            var rect = new Rect2(Pixel(cell),TileSize);
+            if (visible.Intersects(rect)) DrawTerrainPicture(this,rect,picture);
         }
         if (!presenting)
         {
@@ -368,33 +368,33 @@ public partial class BattleBoard : Control
     internal void DrawTerrainTile(CanvasItem target,Vector2 at,(int X,int Y) cell)
     {
         var source = new Rect2(Pixel(cell),TileSize);
-        target.DrawTextureRectRegion(Camera!.MapTexture,new(at,TileSize),source);
-        foreach (var change in session!.TerrainChanges)
-        {
-            if (!terrainPatches.TryGetValue(change.Patch,out var patch)) continue;
-            var local = Pixel(cell)-Pixel(change.Cell)+TileSize;
-            if (local.X >= 0 && local.Y >= 0 && local.X+Tile <= patch.GetWidth() && local.Y+Tile <= patch.GetHeight())
-                target.DrawTextureRectRegion(patch,new(at,TileSize),new(local,TileSize));
-        }
+        var dest = new Rect2(at,TileSize);
+        if (session!.TerrainPictures.TryGetValue(cell,out var picture)) DrawTerrainPicture(target,dest,picture);
+        else target.DrawTextureRectRegion(Camera!.MapTexture,dest,source);
         DrawTerrainMarks(target,at-Pixel(cell),cell);
+    }
+
+    private void DrawTerrainPicture(CanvasItem target,Rect2 dest,TerrainPicture picture)
+    {
+        const int size = BattleMap.PatchSize;
+        var key = (picture.Patch,picture.Undo);
+        if (!terrainPatches.TryGetValue(key,out var texture))
+        {
+            using var image = Image.CreateFromData(size*Tile,size*Tile,false,Image.Format.Rgb8,
+                session!.Map.RenderPatch(mapDirectory,picture.Patch,picture.Undo));
+            terrainPatches[key] = texture = ImageTexture.CreateFromImage(image);
+        }
+        var source = new Vector2(picture.TileIndex%size,picture.TileIndex/size)*Tile;
+        target.DrawTextureRectRegion(texture,dest,new(source,TileSize));
     }
 
     private void DrawTerrainMarks(CanvasItem target,Vector2 offset,(int X,int Y)? only = null)
     {
         foreach (var change in session!.TerrainChanges)
         {
-            if (only.HasValue && only.Value != change.Cell) continue;
-            var center = offset+Pixel(change.Cell)+TileSize/2;
-            if (change.Patch == 0)
-            {
-                var font = Chrome.SceneFont;
-                var pos = center-new Vector2(font.GetStringSize("火",fontSize:20).X/2,0);
-                target.DrawStringOutline(font,pos,"火",fontSize:20,size:BattleChromeArt.OnePixelOutline,modulate:Colors.Black);
-                target.DrawString(font,pos,"火",fontSize:20,modulate:Colors.OrangeRed);
-            }
-            if (change.Patch == 2)
-                target.DrawColoredPolygon([center+new Vector2(0,-7),center+new Vector2(5,0),
-                    center+new Vector2(0,7),center+new Vector2(-5,0)],new Color(0.93f,0.81f,0.44f));
+            if (change.Patch >= terrainMarkFrames.Length || (only.HasValue && only.Value != change.Cell)) continue;
+            var frames = terrainMarkFrames[change.Patch];
+            target.DrawTexture(frames[(int)(idleBeat % frames.Length)],offset+Pixel(change.Cell));
         }
     }
 

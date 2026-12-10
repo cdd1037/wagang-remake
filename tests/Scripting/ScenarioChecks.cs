@@ -85,6 +85,7 @@ internal static class ScenarioChecks
 
         CheckScriptCommands(directory);
         CheckFirePatches(directory);
+        CheckTerrainPatchPictures(directory);
         CheckGateSounds(directory);
         CheckCombatMemory(directory);
         CheckLateStory(directory,session);
@@ -185,6 +186,47 @@ internal static class ScenarioChecks
         Play(repeated,new("undo repeated fire",[],[new(0,0x21,[35,12,1,0,1])]),1);
         Check(repeated.TerrainChanges.Count == 0 && repeated.Terrain((35,12)) == 26,
             "undo restores the terrain immediately before the last ignition");
+
+        var steps = Play(repeated,new("fire timing",[],[new(0,0x21,[0,0,0,0,0]),new(0,0x21,[1,0,0,0,1])]),1);
+        Check(steps.Select(step => (step.Kind,step.Value)).SequenceEqual([
+                (SceneOp.ChangeTerrain,0),(SceneOp.TerrainSound,0),(SceneOp.TerrainDelay,1),(SceneOp.ChangeTerrain,0)]),
+            "visible ignition holds one tick after its sound and quiet ignition does not wait");
+    }
+
+    private static void CheckTerrainPatchPictures(string directory)
+    {
+        var bridges = new CampaignSession(directory,73,[new(0,15)]);
+        var script = EexScenario.Load(directory,73).Scenes.SelectMany(s => s).SelectMany(s => s.Body);
+        void Drawbridge(int offset) => Play(bridges,new("S_36 drawbridge",[],[script.Single(op => op.Offset == offset)]),1);
+        (int X,int Y) center = (35,3), north = (35,2);
+        bridges.World.Memory.Set(0,0);
+        Drawbridge(0xd55c);
+        Check(bridges.TerrainPictures.Count == 9 && bridges.TerrainPictures[north] == new TerrainPicture(67,false,1),
+            "S_36 drawbridge paints the nine tiles around the recorded center");
+
+        using var saves = new TestFiles();
+        var path = saves.PathFor();
+        bridges.Save(path);
+        var applied = bridges.TerrainPictures;
+        bridges = CampaignSession.FromSave(directory,path);
+        Check(bridges.TerrainPictures.SequenceEqual(applied),"active patch redraws after battle reload");
+        Drawbridge(0x28131);
+        Check(bridges.TerrainPictures.Count == 9 && bridges.TerrainPictures[center] == new TerrainPicture(67,true,4) &&
+            !bridges.TerrainChanges.Any(change => change.Cell == center),"drawbridge undo paints the reverse image and frees its record");
+        var forwardPicture = bridges.Map.RenderPatch(directory,67);
+        var undoPicture = bridges.Map.RenderPatch(directory,67,undo:true);
+        Check(undoPicture.Length == forwardPicture.Length && !undoPicture.SequenceEqual(forwardPicture),
+            "Nima drawbridge has distinct forward and reverse images");
+        bridges.Save(path);
+        Check(CampaignSession.FromSave(directory,path).TerrainPictures.Count == 0,"load only replays active terrain patches");
+
+        var fence = new CampaignSession(directory,17,[new(0,15)]);
+        var atEdge = EexScenario.Load(directory,17).Scenes.SelectMany(s => s).SelectMany(s => s.Body)
+            .Single(op => op.Offset == 0xa1d1);
+        Play(fence,new("S_08 map-edge patch",[],[atEdge]),1);
+        Check(fence.TerrainPictures.Count == 6 && fence.TerrainPictures[(0,8)] == new TerrainPicture(45,false,1),
+            "map-edge patch clips the destination and preserves the original source columns");
+
     }
 
     private static void CheckGateSounds(string directory)

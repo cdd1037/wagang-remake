@@ -61,6 +61,7 @@ internal sealed partial class CampaignSession
                 after = FireTerrain;
             }
             TerrainChanges.Add(new(cell,patch,before,after));
+            SetTerrainPictures(cell,patch,undo:false);
         }
         foreach (var (cell,oldTerrain) in oldFireTerrain)
             if (Terrain(cell) == oldTerrain) World.SetTerrain(cell.X,cell.Y,FireTerrain);

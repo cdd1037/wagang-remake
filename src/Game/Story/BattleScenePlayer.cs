@@ -72,6 +72,9 @@ public partial class GameShell
                 case SceneOp.TerrainSound:
                     board.PlaySound(step.Person,restart:false);
                     break;
+                case SceneOp.TerrainDelay:
+                    await board.WaitForPresentation(step.Value/20.0);
+                    break;
                 case SceneOp.Reward:
                     if (!SkipBattleScenePresentation() && step.Person >= 0)
                     {

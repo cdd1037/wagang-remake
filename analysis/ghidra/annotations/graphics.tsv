@@ -223,13 +223,17 @@ wagan.wa	0x44c2e3	function	RequestBattleMapImage	取对象首字节作为地图�
 wagan.wa	0x44d13c	comment		开战时取战场对象首字节作为地图号，以种类 1 请求对应的 Fei 调色板。	wagang-godot/docs/gfx.md
 wagan.wa	0x44faf1	function	DrawBattleUnitAmount	在目标格左上角一次用 8×16 内置数字字模绘 %u。格像素扣除视口卷动量，X 向下对齐到 8 像素字列，Y 加战场顶部 56。零值及锚点离屏跳过。普通血量色为 0x12/0x18（字/边），致命血量为 0x2A/0x45，纯 MP 为 0x45/0x18。	docs/presentation-and-campaign.md#受击姿势与伤害数字
 wagan.wa	0x451cea	function	BuildBattleMapDitherMask	将色号存入地图视图 +0x6D，在 +0x96F 的 48×48 图块中给 x+y 为偶数的像素写色号（入参零则取 0x1F），其余写透明索引零。绝招传 0x2D，0x45263A 在地形和驻格兵模之后检查遮罩。	docs/presentation-and-campaign.md#绝招阴影与解除
+wagan.wa	0x452744	function	DrawBattleTerrainOverlay	按 0x1F40 图层中的补丁号绘制战场格叠图。补丁 0 取共享动画计数的低两位，从 Kao.wa 偏移 0x8BC0 + 帧号×0x900 绘制 48×48 火焰。补丁 1、2 取低一位，起点分别为 0xAFC0、0x1B5E0；补丁 3 使用 0x1EC0 的格框。	analysis/ghidra/RemakeFeasibility.md#火焰补丁的逻辑地形与记录
 wagan.wa	0x456140	function	ApplyBattleTerrainPatch	按顺序查找原地形为 0xFF 的空槽或坐标已匹配的槽，以先遇到者为准。250 项都不匹配即退出。记录并修改逻辑地形与地图画面，具体地形按补丁编号选择。	wagang-godot/docs/gfx.md
 wagan.wa	0x45618e	comment		至多扫描 250 项。先遇到旧地形为 0xFF 即选该项，否则检查 X、Y 是否匹配；满表又无同坐标时，在写地形或发出演出前返回。重制追加到动态数组。	wagang-godot/docs/rules.md
 wagan.wa	0x4561e3	comment		从 0x44C2CD 回到 0x456140 的原栈帧。补丁 0 强制地形 0x1A（火），1、2 使用 BL，其余保留传入地形。S_13.wagan 据此保留被天眼开标记格的原地形。	docs/reward-events.md#能力奖励与秘藏
 wagan.wa	0x456201	comment		普通点火 0x21 和通用补丁 0x58 的共用分支。补丁号为 0 强制覆盖输入地形，随后把 0x1A 同时写入补丁的新地形字节与地图逻辑层。S_54 的 0x12510 将 (7,3) 从云梯改为不可通行的火格。	analysis/ghidra/RemakeFeasibility.md#火焰补丁的逻辑地形与记录
 wagan.wa	0x4564cc	comment		向地图缓冲的 0x1F40+y×宽+x 叠加层写入补丁号。S_13.wagan 的显秘使用补丁 2，逻辑地形低字节已按脚本缓冲写回，叠加标记只影响显示。	docs/reward-events.md#能力奖励与秘藏
 wagan.wa	0x456270	comment		末参数低字节为 1 就跳过补丁编号写入，保留槽内先前值。地形与新旧地形记录仍更新；补丁小于 4 仍绘制标记，较大补丁在 0x45666B 跳过格图复制。	wagang-godot/docs/rules.md
+wagan.wa	0x4564eb	comment		非静默施加单格叠图时，在重绘后等待一个 50 毫秒拍。	analysis/ghidra/RemakeFeasibility.md#火焰补丁的逻辑地形与记录
+wagan.wa	0x456548	comment		施加 3×3 格图时读取 Nima.wa 的第 2×补丁号−8 项，随后逐格复制并裁到战场范围。	analysis/ghidra/RemakeFeasibility.md#火焰补丁的逻辑地形与记录
 wagan.wa	0x4567c1	function	RevertFirstMatchingTerrainPatch	按槽号扫描 250 项，匹配 X、Y 和补丁号；从首个匹配槽恢复记录的旧地形，清除相应标记或刷新局部地图，然后将五个字段全部填回 0xFF。	wagang-godot/docs/rules.md
+wagan.wa	0x45698b	comment		撤销 3×3 格图时读取 Nima.wa 的第 2×补丁号−7 项并覆盖同一地图区域。S_36 的补丁 67 撤销图在 (35,2) 与底图不同。	analysis/ghidra/RemakeFeasibility.md#火焰补丁的逻辑地形与记录
 wagan.wa	0x456de6	function	ReplayRecordedBattleTerrainPatches	顺序遍历 250 个记录槽，对参与重绘的槽以记录的补丁号画标记或 Nima 格图；补丁号 0xFF 跳过画图。0x4570D7 从记录 +2 恢复逻辑地形。	wagang-godot/docs/rules.md
 wagan.wa	0x4752d1	comment		原生主窗口初始化共享栈帧从 0x475296 跳到此处。0x486124 是 LoadLibraryA，文件名为 sge.wa，返回模块句柄写入 0x4CF100。后续大头像资源按 301+索引从此模块加载。Godot 使用同一资源档导出的 PNG。 在同一初始化续段，主窗口类的 hIcon 取 LoadIconA(hInstance,137)，随后 RegisterClassA。缩小图另在 0x45FC90 注册。	wagang-godot/docs/gfx.md
 wagan.wa	0x47b410	function	InitializeMapViewportGeometry	主窗创建前调用。用带符号向零整除将宽取 48 的倍数，高先减 40、取 48 的倍数再加回 40；把结果写入地图显示对象并清零起点。显示宽仍取配置 640，高按 min(传入高,480)−40 写入。	wagang-godot/docs/gfx.md

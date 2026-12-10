@@ -150,6 +150,7 @@ internal sealed class BattleViewport : IDisposable
     {
         if (mapVisible && !updateQueued && previousCameraSize != Vector2.Zero && CameraSize == previousCameraSize)
             cameraCenter = Center;
+        if (mapVisible) board.QueueRedraw();
         CameraChanged?.Invoke();
     }
 
