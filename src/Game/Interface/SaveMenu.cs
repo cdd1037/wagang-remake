@@ -135,7 +135,7 @@ public partial class GameShell
     {
         var art = interfaceArt!;
         var layout = art.Layout(writing ? 338 : 337);
-        var listExtension = new Vector2(0,writing ? 0 : 170);
+        var listExtension = new Vector2(0,170);
         layout.Size += listExtension;
         var window = new Window { Visible = false,Exclusive = true };
         AddChild(window);
