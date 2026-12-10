@@ -6,13 +6,9 @@ internal static class TownShopChecks
     internal static void Run(string directory)
     {
         var battle = new CampaignSession(directory);
-        battle.ApplyStep(new(SceneOp.Victory));
-        battle.Story.ScriptNumber = 0;
-        battle.Story.Scene = 1;
-        battle.World.SetField(0xc02,27,1);
         battle.World.SetField(20,16,255);
         battle.World.Gold = 10000;
-        var scene = battle.BeginStory(directory);
+        var scene = OpenTown(battle,directory);
         scene.Variables[ScriptWorld.ScenarioCounter] = 4;
         Check(scene.CanShop(true) && scene.CanShop(false),"town commerce is enabled by the toolbar");
         scene.Flags.Add(0xf2);
@@ -60,11 +56,7 @@ internal static class TownShopChecks
     private static void CheckEquipment(string directory)
     {
         var battle = new CampaignSession(directory);
-        battle.ApplyStep(new(SceneOp.Victory));
-        battle.Story.ScriptNumber = 0;
-        battle.Story.Scene = 1;
-        battle.World.SetField(0xc02,27,1);
-        var scene = battle.BeginStory(directory);
+        var scene = OpenTown(battle,directory);
         var world = scene.World;
         var bag = world.Inventory;
         scene.Variables[ScriptWorld.ScenarioCounter] = 4;

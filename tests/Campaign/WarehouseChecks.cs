@@ -25,13 +25,9 @@ internal static class WarehouseChecks
         Check((world.Memory.Read(PartyInventory.Address) & 0xffffff) == 0x0004ff && world.Inventory.At(1) == new StoredItem(21,1,0),
             "script removal takes the earliest matching warehouse slot");
 
-        battle.ApplyStep(new(SceneOp.Victory));
-        battle.Story.ScriptNumber = 0;
-        battle.Story.Scene = 1;
-        world.SetField(0xc02,27,1);
         world.Memory.Set(3979,0);
         world.EquipSlot(0,0,0,2,47);
-        var town = battle.BeginStory(directory);
+        var town = OpenTown(battle,directory);
         var bag = town.World.Inventory;
         town.Flags.Add(0xf1);
         Check(!town.Wear(0,2),"the town equipment flag hides and disables exchanges");

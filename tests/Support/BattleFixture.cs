@@ -10,6 +10,15 @@ internal static class BattleFixture
         return battle;
     }
 
+    internal static StoryScene OpenTown(CampaignSession battle,string directory)
+    {
+        battle.ApplyStep(new(SceneOp.Victory));
+        battle.Story.ScriptNumber = 0;
+        battle.Story.Scene = 1;
+        battle.World.SetField(0xc02,27,1);
+        return battle.BeginStory(directory);
+    }
+
     internal static void Check(bool ok, string message)
     {
         if (!ok) throw new InvalidOperationException(message);
