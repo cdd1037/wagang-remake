@@ -317,19 +317,7 @@ internal partial class OfficerWindow : Window
 
     private void BindEquipmentRow(Label title,DialogRect start,DialogRect end,int slot,bool disabledTitle)
     {
-        var highlight = new Control { Visible = false, ShowBehindParent = true, MouseFilter = Control.MouseFilterEnum.Ignore,
-            TextureRepeat = CanvasItem.TextureRepeatEnum.Enabled };
-        title.AddChild(highlight);
-        highlight.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        highlight.Draw += () =>
-        {
-            var rect = new Rect2(Vector2.Zero,highlight.Size);
-            if (title.HasThemeIcon("selection_pattern","OfficerEquipment"))
-                highlight.DrawTextureRectRegion(title.GetThemeIcon("selection_pattern","OfficerEquipment"),rect,
-                    new Rect2(highlight.GlobalPosition,rect.Size),Colors.White,false,false);
-            else
-                highlight.DrawRect(rect,title.GetThemeColor("selection","OfficerEquipment"));
-        };
+        var highlight = DialogLayout.AddEquipmentTitleHighlight(title);
         if (disabledTitle)
         {
             title.AddThemeColorOverride("font_color",title.GetThemeColor("disabled_text","OfficerEquipment"));

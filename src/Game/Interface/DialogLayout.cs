@@ -48,24 +48,20 @@ internal partial class DialogLayout : Control
 
     internal DialogItem Item(int id) => template.Items.First(i => i.Id == id);
     internal DialogRect Bounds(int id) => Item(id).Rect;
+    internal Rect2 PixelBounds(int id) => PixelBounds(Bounds(id));
 
-    internal T Place<T>(DialogRect bounds,T child) where T : Control
+    private Rect2 PixelBounds(DialogRect bounds)
     {
         int top = bounds.Y-cropTop;
         var position = Pixels(bounds.X,top);
         var size = unit.HasValue ? Pixels(bounds.Width,bounds.Height) : Pixels(bounds.X+bounds.Width,top+bounds.Height)-position;
+        return new Rect2(position,size);
+    }
+
+    internal T Place<T>(DialogRect bounds,T child) where T : Control
+    {
         AddChild(child);
-        child.Position = position;
-        child.Size = size;
-        // Detached template labels can be clamped by the default font before inheriting the window theme.
-        if (child is Label label && !IsInsideTree() && label.Size != size)
-        {
-            var clampedSize = label.Size;
-            label.Ready += () =>
-            {
-                if (label.Size == clampedSize) label.Size = size;
-            };
-        }
+        SetControlBounds(child,PixelBounds(bounds));
         if (child is Button button && child is not OptionButton) StyleButtonInk(button);
         if (child is CheckBox choice)
         {
@@ -80,6 +76,19 @@ internal partial class DialogLayout : Control
             choice.ButtonUp += () => ShadeMark(false);
         }
         return child;
+    }
+
+    internal static void SetControlBounds(Control control,Rect2 bounds)
+    {
+        control.Position = bounds.Position;
+        control.Size = bounds.Size;
+        // Detached labels can be clamped by the fallback font before inheriting the window theme.
+        if (control is not Label label || label.IsInsideTree() || label.Size == bounds.Size) return;
+        var clamped = label.Size;
+        label.Ready += () =>
+        {
+            if (label.Size == clamped) label.Size = bounds.Size;
+        };
     }
 
     internal Label TextAt(DialogRect r,string caption,bool wrap = false,HorizontalAlignment align = HorizontalAlignment.Left)
@@ -154,9 +163,11 @@ internal partial class DialogLayout : Control
         };
     }
 
-    internal void Frame(DialogRect bounds,string title = "")
+    internal void Frame(DialogRect bounds,string title = "") =>
+        StyleFrame(Place(bounds,new Control { MouseFilter = MouseFilterEnum.Ignore }),title);
+
+    internal static void StyleFrame(Control frame,string title)
     {
-        var frame = Place(bounds,new Control { MouseFilter = MouseFilterEnum.Ignore });
         frame.Draw += () =>
         {
             float top = title.Length == 0 ? 0 : 8;
@@ -167,8 +178,8 @@ internal partial class DialogLayout : Control
             if (title.Length > 0)
             {
                 frame.DrawLine(new(0,top),new(6,top),color);
-                var font = GetThemeDefaultFont();
-                int size = GetThemeDefaultFontSize();
+                var font = frame.GetThemeDefaultFont();
+                int size = frame.GetThemeDefaultFontSize();
                 frame.DrawString(font,new(8,font.GetAscent(size)),title,fontSize:size,modulate:Colors.Black);
                 start = 10+font.GetStringSize(title,fontSize:size).X;
             }
@@ -177,11 +188,18 @@ internal partial class DialogLayout : Control
     }
 
     internal Control MeterBar(BattleChromeArt chrome,int id,int maximum,int tile,Func<int> readValue,int? baseline,bool recessed = false)
+        => Place(Bounds(id),CreateMeterBar(chrome,tile,() => (readValue(),maximum),baseline,recessed));
+
+    private static float MeterFill(float width,int value,int maximum) =>
+        Mathf.Floor(width*Math.Clamp(value,0,maximum)/Math.Max(1,maximum));
+
+    private static Control CreateMeterBar(BattleChromeArt chrome,int tile,Func<(int Value,int Maximum)> read,
+        int? baseline,bool recessed = false)
     {
-        var control = Place(Bounds(id),new Control { MouseFilter = Control.MouseFilterEnum.Ignore });
+        var control = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
         control.Draw += () =>
         {
-            int value = readValue();
+            var (value,maximum) = read();
             var track = new Rect2(Vector2.Zero,control.Size);
             if (recessed)
             {
@@ -194,13 +212,13 @@ internal partial class DialogLayout : Control
                 track = track.Grow(-1);
             }
             else control.DrawRect(track,new Color(1,1,1,0.55f));
-            float Width(int v) => Mathf.Floor(track.Size.X*Math.Clamp(v,0,maximum)/Math.Max(1,maximum));
             if (baseline is int other && other != value)
             {
                 var secondary = chrome.Bars[value < other ? 0 : 4];
-                control.DrawTextureRect(secondary,new(track.Position,new(Width(Math.Max(other,value)),track.Size.Y)),false);
+                float width = MeterFill(track.Size.X,Math.Max(other,value),maximum);
+                control.DrawTextureRect(secondary,new(track.Position,new(width,track.Size.Y)),false);
             }
-            float fill = Width(Math.Min(value,baseline ?? value));
+            float fill = MeterFill(track.Size.X,Math.Min(value,baseline ?? value),maximum);
             if (fill > 0) control.DrawTextureRect(chrome.Bars[tile],new(track.Position,new(fill,track.Size.Y)),false);
         };
         return control;
@@ -208,28 +226,77 @@ internal partial class DialogLayout : Control
 
     internal void Meter(BattleChromeArt chrome,int id,int value,int maximum,int tile,int? baseline = null,bool showNumber = true)
     {
-        var control = MeterBar(chrome,id,maximum,tile,() => value,baseline);
-        if (!showNumber) return;
-        string caption = tile == 5 && value == 255 && id is 1381 or 1422 or 1423 ? "MAX" :
-            baseline.HasValue ? $"{value}/{baseline}" : maximum == 800 ? value.ToString() : $"{value}/{maximum}";
-        var number = Text(id,caption,align:HorizontalAlignment.Right);
+        if (!showNumber)
+        {
+            MeterBar(chrome,id,maximum,tile,() => value,baseline);
+            return;
+        }
+        Place(Bounds(id),CreateMeter(chrome,tile,out var update,baseline,experience:tile == 5 && id is 1381 or 1422 or 1423));
+        update(value,maximum);
+    }
+
+    internal static Control CreateMeter(BattleChromeArt chrome,int tile,out Action<int,int> update,
+        int? baseline = null,bool experience = false)
+    {
+        int value = 0, maximum = 100;
+        var bar = CreateMeterBar(chrome,tile,() => (value,maximum),baseline);
+        static Label Number() => new() { HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,ClipText = true,MouseFilter = MouseFilterEnum.Ignore };
+        var number = Number();
+        bar.AddChild(number);
+        number.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        Label? lit = null;
+        Control? clip = null;
         if (tile is 2 or 5 or 3)
         {
-            // 0x46146F draws the same right-aligned number in contrasting ink inside the filled region.
-            var clip = Place(Bounds(id),new Control { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore });
-            clip.Size = new(Mathf.Floor(control.Size.X*Math.Clamp(Math.Min(value,baseline ?? value),0,maximum)/Math.Max(1,maximum)),control.Size.Y);
-            var lit = new Label { Text = caption, HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Center, ClipText = true };
+            // 0x46146F uses contrasting ink inside the filled region.
+            clip = new Control { ClipContents = true,MouseFilter = Control.MouseFilterEnum.Ignore };
+            lit = Number();
             lit.AddThemeColorOverride("font_color",Colors.White);
+            bar.AddChild(clip);
             clip.AddChild(lit);
-            void MatchNumberSize() => lit.Size = number.Size;
-            number.Resized += MatchNumberSize;
-            MatchNumberSize();
         }
+        void SizeCaption()
+        {
+            if (clip == null || lit == null) return;
+            float filled = MeterFill(bar.Size.X,Math.Min(value,baseline ?? value),maximum);
+            clip.Size = new(filled,bar.Size.Y);
+            lit.Size = bar.Size;
+        }
+        bar.Resized += SizeCaption;
+        bar.Ready += SizeCaption;
+        update = (current,limit) =>
+        {
+            (value,maximum) = (current,limit);
+            number.Text = experience && value == 255 ? "MAX" : baseline.HasValue ? $"{value}/{baseline}" :
+                maximum == 800 ? value.ToString() : $"{value}/{maximum}";
+            if (lit != null) lit.Text = number.Text;
+            SizeCaption();
+            bar.QueueRedraw();
+        };
+        return bar;
+    }
+
+    internal static Control AddEquipmentTitleHighlight(Label title)
+    {
+        var highlight = new Control { Visible = false,ShowBehindParent = true,MouseFilter = Control.MouseFilterEnum.Ignore,
+            TextureRepeat = CanvasItem.TextureRepeatEnum.Enabled };
+        title.AddChild(highlight);
+        highlight.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        highlight.Draw += () =>
+        {
+            var rect = new Rect2(Vector2.Zero,highlight.Size);
+            if (title.HasThemeIcon("selection_pattern","OfficerEquipment"))
+                highlight.DrawTextureRectRegion(title.GetThemeIcon("selection_pattern","OfficerEquipment"),rect,
+                    new Rect2(highlight.GlobalPosition,rect.Size),Colors.White,false,false);
+            else
+                highlight.DrawRect(rect,title.GetThemeColor("selection","OfficerEquipment"));
+        };
+        return highlight;
     }
 
     internal void SetUpWindow(Window window,Theme theme,string? title = null,bool useTemplateFont = true,
-        Window? centerOnFrame = null,Action? populate = null)
+        Window? centerOnFrame = null,Action? populate = null,bool center = true)
     {
         window.Title = title ?? template.Title;
         if (useTemplateFont && (template.Font != "微软雅黑" || template.PointSize != 9))
@@ -240,7 +307,7 @@ internal partial class DialogLayout : Control
         }
         window.Theme = theme;
         var panel = new Panel { CustomMinimumSize = Size };
-        FrameWindow(window,panel,center:true,centerOnFrame:centerOnFrame);
+        FrameWindow(window,panel,center:center,centerOnFrame:centerOnFrame);
         panel.AddChild(this);
         populate?.Invoke();
         panel.CustomMinimumSize = Size;
