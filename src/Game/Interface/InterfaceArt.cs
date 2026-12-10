@@ -37,8 +37,14 @@ internal sealed class InterfaceArt
         if (!templates.TryGetValue(id,out var template))
             templates[id] = template = new DialogTemplate(Engine.Read(5,id) ??
                 throw new InvalidDataException($"原版缺少对话框 {id}。"));
-        // Template 236 uses the 96 DPI 8 pt SimSun dialog base units (6 by 11).
-        var layout = new DialogLayout(template,decorate,unit:id == 236 ? new Vector2(6f/4,11f/8) : null);
+        // MapDialogRect base units at 96 DPI for templates that use SimSun instead of YaHei.
+        Vector2? unit = id switch
+        {
+            236 => new Vector2(6f/4,11f/8),
+            346 => new Vector2(6f/4,12f/8),
+            _ => null
+        };
+        var layout = new DialogLayout(template,decorate,unit:unit);
         if (decorate)
         foreach (var item in template.Items)
         {

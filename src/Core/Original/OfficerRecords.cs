@@ -90,12 +90,20 @@ internal sealed class OfficerRecords
         return engine.TextAt(engine.IntAt(table));
     }
 
-    public string ItemMagnitude(int id,int? level)
+    public string ItemMagnitude(int id,int? level) => ItemListEffect(id,level).Text;
+
+    internal (string Text,int Type,int Value) ItemListEffect(int id,int? level)
     {
         var row = data.Items[id];
         int type = row[17];
-        if (type < 18) return level.HasValue ? $"+{CombatGear.ValueAtLevel(row,level.Value)}" : "—";
-        return EffectMagnitude(type,row[21]);
+        if (type < 18)
+        {
+            if (level is not int rank) return ("—",type,0);
+            int value = CombatGear.ValueAtLevel(row,rank);
+            return ($"+{value}",type,value);
+        }
+        string text = EffectMagnitude(type,row[21]);
+        return (text,type,text == "--" ? 0 : row[21]);
     }
 
     // 0x462005 and 0x462174 fill the two effect lines in dialog 167.

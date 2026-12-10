@@ -63,6 +63,35 @@ internal partial class ScriptMessageView
     private void DrawCells(ReadOnlySpan<char> text,Vector2 position,Color color) =>
         portraitArt.DrawSceneText(canvas,text,position,color);
 
+    private void DrawPortraitPlate(CanvasItem target,Texture2D? portrait,Vector2 at,Rect2 band,Vector2 tail,bool onLeft)
+    {
+        target.DrawRect(band,BattleChromeArt.SceneWhite);
+        target.DrawTexture(onLeft ? portraitArt.LeftDialogueTail : portraitArt.RightDialogueTail,tail);
+        if (portrait != null) target.DrawTexture(portrait,at);
+        if (leftMark != null) target.DrawTexture(leftMark,at+new Vector2(onLeft ? 136 : -335,29));
+        if (rightMark != null) target.DrawTexture(rightMark,at+new Vector2(onLeft ? 448 : -22,29));
+    }
+
+    internal void DrawMerchantDialogue(CanvasItem target,Texture2D? portrait,string speaker,string quote)
+    {
+        DrawPortraitPlate(target,portrait,Vector2.Zero,new Rect2(144,29,304,80),new(120,80),onLeft:true);
+        portraitArt.DrawSceneText(target,speaker,new(152,31),portraitArt.PaletteColor(0x3a));
+        var position = new Vector2(152,51);
+        foreach (var line in quote.AsSpan().Split('\n'))
+        {
+            var text = quote.AsSpan()[line];
+            // Merchant text uses fixed cells and stops after the third row.
+            do
+            {
+                var shown = BattleChromeArt.FitText(text,296);
+                portraitArt.DrawSceneText(target,shown,position,portraitArt.PaletteColor(0x1e));
+                position.Y += 20;
+                if (position.Y > 91) return;
+                text = text[shown.Length..];
+            } while (!text.IsEmpty);
+        }
+    }
+
     private void DrawPortraitDialogue()
     {
         var view = messageField.Size/canvas.Scale;
@@ -97,11 +126,7 @@ internal partial class ScriptMessageView
             tail = basis+new Vector2(left ? 71 : 327,47);
         }
         // The large native backing rectangle stores map pixels. Only this strip is filled.
-        canvas.DrawRect(new Rect2(band,new(305,80)),BattleChromeArt.SceneWhite);
-        canvas.DrawTexture(left ? portraitArt.LeftDialogueTail : portraitArt.RightDialogueTail,tail);
-        if (face != null) canvas.DrawTexture(face,portrait);
-        if (leftMark != null) canvas.DrawTexture(leftMark,portrait+new Vector2(left ? 136 : -335,29));
-        if (rightMark != null) canvas.DrawTexture(rightMark,portrait+new Vector2(left ? 448 : -22,29));
+        DrawPortraitPlate(canvas,face,portrait,new Rect2(band,new(305,80)),tail,left);
         DrawCells(speaker,name,portraitArt.PaletteColor(0x3a));
         var body = name+new Vector2(0,story ? 19 : 18);
         int remaining = (int)shown;

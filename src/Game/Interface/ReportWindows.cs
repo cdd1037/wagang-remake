@@ -20,14 +20,15 @@ public partial class GameShell
         (1013,"王伯当"), (1014,"魏征"), (1015,"瓦岗军民"), (1016,"裴元庆")
     ];
 
-    private async Task ShowReport(DialogLayout layout,bool hasCloseButton = true)
+    private async Task ShowReport(DialogLayout layout,bool hasCloseButton = true,Button? closeButton = null)
     {
         var dialog = new Window { Visible = false, Exclusive = true };
         AddChild(dialog);
         layout.SetUpWindow(dialog,Theme);
         var done = new TaskCompletionSource();
         void Close() => done.TrySetResult();
-        if (hasCloseButton) layout.Button(2,Close);
+        if (closeButton != null) closeButton.Pressed += Close;
+        else if (hasCloseButton) layout.Button(2,Close);
         dialog.CloseRequested += Close;
         dialog.WindowInput += ev =>
         {

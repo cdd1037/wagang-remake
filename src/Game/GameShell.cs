@@ -288,8 +288,10 @@ public partial class GameShell : VBoxContainer
 
     private void BringCellIntoView(Cell cell) => viewport.BringCellIntoView(cell);
 
-    private async Task<bool> Dialog(string title,string message,bool confirm = false,bool dismissOnFastForward = false)
+    private async Task<bool> Dialog(string title,string message,bool confirm = false,bool dismissOnFastForward = false,
+        Window? owner = null)
     {
+        Node parent = (Node?)owner ?? this;
         bool skippable = dismissOnFastForward && !confirm;
         if (skippable && board.SkipPresentation) return true;
         // Before an original directory is available an error must still be readable.
@@ -299,7 +301,7 @@ public partial class GameShell : VBoxContainer
             var dismissed = new TaskCompletionSource<bool>();
             fallback.Confirmed += () => dismissed.TrySetResult(true);
             fallback.Canceled += () => dismissed.TrySetResult(false);
-            AddChild(fallback);
+            parent.AddChild(fallback);
             fallback.PopupCenteredOnOwner(new(420,160));
             try { return await dismissed.Task; }
             finally { fallback.Hide(); fallback.QueueFree(); }
@@ -311,7 +313,7 @@ public partial class GameShell : VBoxContainer
         {
             buttons.Add(layout.Button(confirm ? 6 : 1,() => answer.TrySetResult(true)));
             if (confirm) buttons.Add(layout.Button(7,() => answer.TrySetResult(false)));
-            if (SkipCaption.Length > 0 && !townReport)
+            if (owner == null && SkipCaption.Length > 0 && !townReport)
             {
                 var extra = layout.Place(layout.Bounds(confirm ? 6 : 1),new Button { Text = SkipCaption });
                 extra.Pressed += () =>
@@ -344,7 +346,7 @@ public partial class GameShell : VBoxContainer
             }
         }
         var dialog = new Window { Visible = false,Exclusive = true };
-        AddChild(dialog);
+        parent.AddChild(dialog);
         // Measure and position the controls after inheriting the dialog theme.
         layout.SetUpWindow(dialog,Theme,title,useTemplateFont:false,populate:Populate);
         dialog.CloseRequested += () => answer.TrySetResult(false);
