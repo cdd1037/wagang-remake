@@ -13,7 +13,7 @@ internal enum BattleOutcome { InProgress, Victory, Defeat }
 
 internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget, RepeatStrategy, RepeatAttack, RepeatMove, PreviewRange }
 
-internal sealed partial class CampaignSession
+internal sealed partial class CampaignSession : ICombatField
 {
     public BattleSetup Setup { get; }
     public BattleMap Map { get; }
@@ -87,13 +87,7 @@ internal sealed partial class CampaignSession
                 actor.Destination = null;
         byId = Actors.ToDictionary(a => a.Data.BattleId);
         World = new(this,variables,scriptTables);
-        combat.World = World;
-        combat.CriticalText = person => OfficerRecords.CriticalTextId(engine,Data,person,combat.Roll);
-        combat.PartyGrowthContext = GrowthContext;
-        combat.CollectAreaTargets = CollectPhysicalTargets;
-        combat.EatBunAfterStrike = EatBunAfterStrike;
-        combat.FormationMembers = CountFormationMembers;
-        combat.ChargeDistance = ChargeDistance;
+        combat.BindField(this);
         if (number == 1) World.Memory.Set(4093,1); // R_00 opens the chronicle in chronological order.
         // 0x48 supplies the final equipment codes for each generated deployment.
         foreach (var group in deployment.Layout.Body.Where(i => i.Code == 0x48).GroupBy(i => i.Args[0]))
@@ -109,7 +103,7 @@ internal sealed partial class CampaignSession
             ApplyStep(new(SceneOp.Reveal,actor.Data.BattleId));
     }
 
-    private (bool Member,int AverageLevel) GrowthContext(int battleId)
+    public (bool Member,int AverageLevel) GrowthContext(int battleId)
     {
         // Player deployment slots are contiguous, and the original average rounds up.
         int sum = 0, count = 0;

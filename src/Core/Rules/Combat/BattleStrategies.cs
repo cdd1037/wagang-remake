@@ -308,7 +308,7 @@ internal sealed partial class CampaignSession
     {
         bool hit = combat.RollPercent() < SpellHitChance(caster,spell,target);
         // A strategy consumes the miss roll but does not enter the physical critical handler.
-        if (!hit) World.RollXuanyuanMiss(caster.Data.BattleId,target.Data.BattleId,from);
+        if (!hit) combat.RollXuanyuanMiss(caster.Data.BattleId,target.Data.BattleId,from);
         return hit;
     }
 

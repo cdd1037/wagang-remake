@@ -13,7 +13,7 @@ internal sealed partial class CampaignSession
         [((-1,0),(1,0)),((0,-1),(0,1)),((-1,0),(1,0)),((0,1),(0,-1)),
          ((0,1),(-1,0)),((0,-1),(-1,0)),((1,0),(0,-1)),((0,1),(1,0))];
 
-    private IReadOnlyList<CombatTarget> CollectPhysicalTargets(int attacker,int defender,int area)
+    public IReadOnlyList<CombatTarget> CollectPhysicalTargets(int attacker,int defender,int area)
     {
         var source = Actor(attacker);
         var primary = Actor(defender);

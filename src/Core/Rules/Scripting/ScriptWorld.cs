@@ -172,38 +172,6 @@ internal sealed partial class ScriptWorld
         ? (uint)slot < slots.Length ? slots[slot] : null
         : battle.ScriptActor(actor.Data.TargetPerson);
 
-    internal void FaceBeforePreemption(int source,int target)
-    {
-        var attacker = battle.Actor(source);
-        var defender = battle.Actor(target);
-        attacker.Face(attacker.Position,defender.Position);
-        defender.Face(defender.Position,attacker.Position);
-    }
-
-    internal StrikeFacing ApplyStrikeFacing(CombatHit hit)
-    {
-        var attacker = battle.Actor(hit.Attacker);
-        var defender = battle.Actor(hit.Defender);
-        int before = attacker.Facing;
-        attacker.Face(attacker.Position,defender.Position);
-        int reaction = BattleActor.Direction(defender.Position,attacker.Position,defender.Facing);
-        var facing = new StrikeFacing(before,attacker.Facing,defender.Facing,reaction);
-        // 0x404EE2 and 0x405130 only commit the direction on a guard with no HP or MP loss.
-        if (hit.TurnsDefender) defender.Facing = reaction;
-        return facing;
-    }
-
-    internal bool RollXuanyuanMiss(int attacker,int defender,(int X,int Y)? from = null)
-    {
-        var target = battle.Actor(defender);
-        int stage = Spirit.GuanYiOffering;
-        if (target.Data.PersonId != 0 || stage == 0) return false;
-        var source = from ?? battle.Actor(attacker).Position;
-        if (Math.Max(Math.Abs(source.X-target.Position.X),Math.Abs(source.Y-target.Position.Y)) > 1) return false;
-        int threshold = Spirit.XuanyuanMissBaseChance*(stage >= 3 ? 2 : 1);
-        return battle.combat.RollPercent() < threshold && target.Equipment(0) == 23;
-    }
-
     internal void RefreshActor(BattleActor actor)
     {
         int person = actor.Data.PersonId;

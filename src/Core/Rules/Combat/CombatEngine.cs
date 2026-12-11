@@ -21,20 +21,23 @@ internal sealed partial class CombatEngine
     private const int Agility = 3;
     private const int MoraleStat = 4;
 
-    private readonly RecordTable families;
+    private readonly OriginalData data;
     private readonly Dictionary<int, Combatant> units = new();
     private uint randomState;
     internal uint RandomState { get => randomState; set => randomState = value; }
     private readonly ScriptTables scriptTables;
     internal int EnemyStatPercent { get; set; } = DefaultEnemyStatPercent;
-    internal ScriptWorld? World { get; set; }
-    internal Func<int,int>? CriticalText { private get; set; }
+    private ICombatField? battlefield;
+    private ScriptWorld? World => battlefield?.World;
+
+    // Deployment growth is calculated before actors and their script fields exist.
+    internal void BindField(ICombatField context) => battlefield = context;
     private readonly int bossId;
     private readonly int mapId;
 
-    private CombatEngine(RecordTable families, uint seed,ScriptTables scriptTables,int bossId,int mapId)
+    private CombatEngine(OriginalData data, uint seed,ScriptTables scriptTables,int bossId,int mapId)
     {
-        this.families = families;
+        this.data = data;
         this.scriptTables = scriptTables;
         this.bossId = bossId;
         this.mapId = mapId;
@@ -43,7 +46,7 @@ internal sealed partial class CombatEngine
 
     public static CombatEngine Load(OriginalData data, BattleSetup opening,ScriptTables scriptTables,uint? seed = null)
     {
-        var combat = new CombatEngine(data.Families, seed ?? (uint)Environment.TickCount,scriptTables,opening.BossId,opening.MapId);
+        var combat = new CombatEngine(data, seed ?? (uint)Environment.TickCount,scriptTables,opening.BossId,opening.MapId);
 
         foreach (DeployedUnit unit in opening.Units)
         {
@@ -88,7 +91,6 @@ internal sealed partial class CombatEngine
         return InRange(units[pid].Range, dx, dy);
     }
 
-    internal Func<int,int,int,IReadOnlyList<CombatTarget>>? CollectAreaTargets { private get; set; }
     internal int SpecialRange(int person) => units[person].Deployment.PersonId switch
         { 8 => 6, 5 or 14 or 19 or 26 => 0, _ => units[person].EquipmentRange };
 
@@ -171,7 +173,7 @@ internal sealed partial class CombatEngine
         int person = attacker.Deployment.BattleId;
         int area = AttackArea(person,move,technique);
         IReadOnlyList<CombatTarget> secondary = area is 0 or 255 ? [] :
-            CollectAreaTargets?.Invoke(person,defender.Deployment.BattleId,area) ?? [];
+            battlefield?.CollectPhysicalTargets(person,defender.Deployment.BattleId,area) ?? [];
         bool halfDamage = attacker.Deployment.PersonId == 33 ? area == 1 : area is 1 or 2 or 3 or 12;
         var hits = new List<CombatHit>(2 * (1 + secondary.Count));
         AddVolley(attacker,defender,terrainA,terrainD,counterDepth,secondary,halfDamage,hits,false,special,technique,initiative?.ThunderPhase == 1);
@@ -260,7 +262,7 @@ internal sealed partial class CombatEngine
             ? units[secondary[previous-1].PersonId].Deployment.Slot : 255;
         bool glare = technique == AttackTechnique.Glare;
         var main = ApplyHit(attacker,defender,terrainA,terrainD,counterDepth,null,countedSlot,out bool critical,special,secondSwing,glare:glare,thunderOpening:thunderOpening);
-        hits.Add(main with { Facing = World?.ApplyStrikeFacing(main) });
+        hits.Add(main with { Facing = ApplyStrikeFacing(main) });
         countedSlot = defender.Deployment.Slot;
         foreach (var candidate in secondary)
         {
@@ -283,7 +285,7 @@ internal sealed partial class CombatEngine
                 int silentLoss = target.Deployment.PersonId == 24 && scriptTables.Spirit.GuanshiActive
                     ? -ChangeMagic(hit.Defender,-hit.Damage) : 0;
                 int healing = target.Health + 100 <= target.MaxHealth && target.Gear.Effect(62).HasValue
-                    ? EatBunAfterStrike?.Invoke(hit.Defender) ?? 0 : 0;
+                    ? battlefield?.EatBunAfterStrike(hit.Defender) ?? 0 : 0;
                 hit = hit with { MagicLoss = hit.MagicLoss+silentLoss, SilentMagicLoss = silentLoss, BunHealing = healing };
             }
             hits[i] = hit;
@@ -296,7 +298,7 @@ internal sealed partial class CombatEngine
         int person = attacker.Deployment.BattleId;
         int hitChance = PhysicalHitChance(person, defender.Deployment.BattleId, (defender.Status & 8) != 0,special,thunderOpening);
         bool landed = RollPercent() < hitChance;
-        bool spearCounter = !landed && World?.RollXuanyuanMiss(person,defender.Deployment.BattleId) == true;
+        bool spearCounter = !landed && RollXuanyuanMiss(person,defender.Deployment.BattleId);
         if (landed) scriptTables.CountPhysicalHit(countedSlot);
         int damage = landed ? HitDamage(attacker, defender, terrainA, terrainD, counterDepth != 0, rollVariation:true,halfDamage:halfDamage,special:special) : 0;
         damage = FinishDamage(attacker, defender, damage);
@@ -306,8 +308,8 @@ internal sealed partial class CombatEngine
         if (critical && sharedCritical == null)
         {
             int lineRoll = RollPercent();
-            if (special ? attacker.Deployment.PersonId != 1 : lineRoll < 25)
-                criticalText = CriticalText?.Invoke(attacker.Deployment.PersonId);
+            if (battlefield != null && (special ? attacker.Deployment.PersonId != 1 : lineRoll < 25))
+                criticalText = OfficerRecords.CriticalTextId(data,attacker.Deployment.PersonId,Roll);
         }
         // 0x433418 sends a shared critical straight to the multiplier. The second-swing
         // protection at 0x405F73 is checked for every target.
@@ -388,9 +390,9 @@ internal sealed partial class CombatEngine
             damage += damage * (attacker.Gear.Effect(45) ?? 0)/100;
         else if (movementClass == 2)
             damage += damage * (attacker.Gear.Effect(88) ?? 0)/100;
-        if (attacker.Gear.Effect(89).HasValue && ChargeDistance != null)
+        if (attacker.Gear.Effect(89).HasValue && battlefield != null)
         {
-            int distance = ChargeDistance(attacker.Deployment.BattleId);
+            int distance = battlefield.ChargeDistance(attacker.Deployment.BattleId);
             for (int i = 0; i < distance; i++) damage = (int)(unchecked((uint)damage*110)/100);
         }
         if (counter) damage = Math.Max(1, damage * 3 / 4);
@@ -419,7 +421,7 @@ internal sealed partial class CombatEngine
     {
         if (terrain >= TerrainCount)
             return 0;
-        int value = families[unit.Deployment.Family][terrain];
+        int value = data.Families[unit.Deployment.Family][terrain];
         if (unit.Deployment.PersonId == 6 && terrain is 9 or 10 or 13) value = 11;
         if ((sbyte)value < 10 && EquipmentEffect(unit.Deployment.BattleId,86) != null) value = 10;
         return value == 0xff ? 0 : value;

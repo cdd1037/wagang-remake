@@ -92,7 +92,6 @@ internal sealed partial class CombatEngine
     }
 
     internal bool SuppressCharacterExperience { get; set; }
-    internal Func<int,(bool Member,int AverageLevel)>? PartyGrowthContext { get; set; }
 
     private static int CatchupPenalty(int level,int average,int divisor)
     {
@@ -104,7 +103,7 @@ internal sealed partial class CombatEngine
     {
         // 0x41D46E grants the first five growth rolls one higher grade without jitter.
         int lucky = Roll(5);
-        var (member,average) = PartyGrowthContext?.Invoke(u.Deployment.BattleId) ?? (true,u.Level);
+        var (member,average) = battlefield?.GrowthContext(u.Deployment.BattleId) ?? (true,u.Level);
         for (int i = 0; i < u.Growth.Length; i++)
         {
             bool bonus = scriptTables.GradeBonus != 0;

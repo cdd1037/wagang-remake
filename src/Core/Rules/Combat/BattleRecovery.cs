@@ -7,7 +7,7 @@ internal sealed partial class CampaignSession
 {
     internal const int BunItem = 87;
 
-    private int EatBunAfterStrike(int person) => EatBun(Actor(person),ItemValue(BunItem));
+    public int EatBunAfterStrike(int person) => EatBun(Actor(person),ItemValue(BunItem));
 
     private int EatBun(BattleActor unit,int amount)
     {
@@ -33,9 +33,4 @@ internal sealed partial class CampaignSession
             hit.BunHealing = Math.Min(ItemValue(BunItem),unit.MaxHP-hp);
         }
     }
-}
-
-internal sealed partial class CombatEngine
-{
-    internal Func<int,int>? EatBunAfterStrike { private get; set; }
 }

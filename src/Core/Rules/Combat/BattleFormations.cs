@@ -1,10 +1,9 @@
-using System;
 
 namespace Wagang.Rules;
 
 internal sealed partial class CampaignSession
 {
-    private int CountFormationMembers(int person)
+    public int CountFormationMembers(int person)
     {
         var unit = Actor(person);
         int count = 0;
@@ -34,8 +33,6 @@ internal sealed partial class ScriptWorld
 
 internal sealed partial class CombatEngine
 {
-    internal Func<int,int>? FormationMembers { private get; set; }
-
     private int FormationStat(Combatant unit,int stat)
     {
         int value = stat == Attack ? unit.AttackBeforeDifficulty : unit.StatBeforeDifficulty(stat);
@@ -47,8 +44,8 @@ internal sealed partial class CombatEngine
             Agility => cls is >= 18 and <= 20,
             _ => false
         };
-        if (formed && FormationMembers != null)
-            value += value*15*FormationMembers(unit.Deployment.BattleId)/100;
+        if (formed && battlefield != null)
+            value += value*15*battlefield.CountFormationMembers(unit.Deployment.BattleId)/100;
         return unit.ScaleStat(value);
     }
 }

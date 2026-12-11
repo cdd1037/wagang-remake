@@ -84,7 +84,7 @@ internal static class OfficerTalentChecks
         battle.World.SetField(0,20,0x17);
         battle.World.Memory.Set(2700,50);
         battle.World.Memory.Set(3184,0x100);
-        Check(battle.World.RollXuanyuanMiss(enemy.Data.BattleId,hero.Data.BattleId,(5,6)) &&
+        Check(battle.combat.RollXuanyuanMiss(enemy.Data.BattleId,hero.Data.BattleId,(5,6)) &&
             !battle.World.Spirit.BoostsLevelGrowth,
             "轩辕神枪 reads the full offering stage while growth reads only its low byte");
         battle.World.Memory.Set(3184,0x104);

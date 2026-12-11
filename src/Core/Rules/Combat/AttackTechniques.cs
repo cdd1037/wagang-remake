@@ -18,6 +18,41 @@ internal static class AttackTechniqueNames
 
 internal sealed partial class CombatEngine
 {
+    private void FaceBeforePreemption(int source,int target)
+    {
+        if (battlefield == null) return;
+        var attacker = battlefield.Actor(source);
+        var defender = battlefield.Actor(target);
+        attacker.Face(attacker.Position,defender.Position);
+        defender.Face(defender.Position,attacker.Position);
+    }
+
+    private StrikeFacing? ApplyStrikeFacing(CombatHit hit)
+    {
+        if (battlefield == null) return null;
+        var attacker = battlefield.Actor(hit.Attacker);
+        var defender = battlefield.Actor(hit.Defender);
+        int before = attacker.Facing;
+        attacker.Face(attacker.Position,defender.Position);
+        int reaction = BattleActor.Direction(defender.Position,attacker.Position,defender.Facing);
+        var facing = new StrikeFacing(before,attacker.Facing,defender.Facing,reaction);
+        // 0x404EE2 and 0x405130 only commit the direction on a guard with no HP or MP loss.
+        if (hit.TurnsDefender) defender.Facing = reaction;
+        return facing;
+    }
+
+    internal bool RollXuanyuanMiss(int attacker,int defender,(int X,int Y)? from = null)
+    {
+        if (battlefield == null) return false;
+        var target = battlefield.Actor(defender);
+        int stage = scriptTables.Spirit.GuanYiOffering;
+        if (target.Data.PersonId != 0 || stage == 0) return false;
+        var source = from ?? battlefield.Actor(attacker).Position;
+        if (Math.Max(Math.Abs(source.X-target.Position.X),Math.Abs(source.Y-target.Position.Y)) > 1) return false;
+        int threshold = scriptTables.Spirit.XuanyuanMissBaseChance*(stage >= 3 ? 2 : 1);
+        return RollPercent() < threshold && target.Equipment(0) == 23;
+    }
+
     private sealed class Initiative
     {
         internal int ThunderPhase;
@@ -51,7 +86,7 @@ internal sealed partial class CombatEngine
         if (!scriptTables.SecondStrike && (technique == null || initiative.ThunderPhase == 1) &&
             CanPreempt(defender,source,-dx,-dy,initiative,out var banner))
         {
-            World?.FaceBeforePreemption(person,target);
+            FaceBeforePreemption(person,target);
             Exchange(defender,source,terrainD,terrainA,-dx,-dy,hits,true,banner,initiative);
             return hits;
         }
@@ -85,7 +120,7 @@ internal sealed partial class CombatEngine
     {
         var initiative = new Initiative();
         if (!CanPreempt(units[target],units[leader],-dx,-dy,initiative,out var banner)) return false;
-        World?.FaceBeforePreemption(leader,target);
+        FaceBeforePreemption(leader,target);
         if (banner.HasValue)
             Exchange(units[target],units[leader],terrainD,terrainA,-dx,-dy,hits,true,banner,initiative);
         return true;

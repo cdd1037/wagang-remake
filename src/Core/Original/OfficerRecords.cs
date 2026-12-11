@@ -51,8 +51,9 @@ internal sealed class OfficerRecords
             _ => stored + 7
         };
     }
-    internal static int CriticalTextId(NativeResources engine,OriginalData data,int person,Func<int,int> roll)
+    internal static int CriticalTextId(OriginalData data,int person,Func<int,int> roll)
     {
+        var engine = data.Engine;
         for (int i=0; i<21; i++)
             if (engine.IntAt(0x48b230+i*4) == person)
                 return 700+i;

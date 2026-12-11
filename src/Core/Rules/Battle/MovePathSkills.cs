@@ -10,7 +10,7 @@ internal sealed record ForgingEffect(BattleActor Unit,int Slot,bool Leveled) : P
 internal sealed partial class CampaignSession
 {
     // 0x4D8D95 reads the common player path, even for a helper or counterattacker.
-    private int ChargeDistance(int person)
+    public int ChargeDistance(int person)
     {
         if (commandPath.Count == 0) return 0;
         var position = Actor(person).Position;
