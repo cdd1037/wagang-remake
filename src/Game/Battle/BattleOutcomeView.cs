@@ -73,7 +73,7 @@ public partial class BattleBoard
     internal Texture2D ResourceIcon(int row) => gaugeIcons[row];
 
     private (int HP,int MaxHP) PresentedHealth(BattleActor unit) =>
-        presentedHealth.TryGetValue(unit,out var health) ? health : (unit.HP,unit.MaxHP);
+        presented.Find(unit)?.Health ?? (unit.HP,unit.MaxHP);
 
     private void DrawUnitHealthBar(BattleActor unit,Vector2 cellOrigin)
     {
@@ -148,7 +148,7 @@ public partial class BattleBoard
         var resources = after.Level == before.Level ? after : before;
         int exp = before.Level == after.Level ? after.Experience-before.Experience : 100-before.Experience;
         await ShowGauge(unit,other,start,resources.HP,resources.MP,exp,change.WeaponGain,change.ArmorGain,true);
-        if (presentedHealth.ContainsKey(unit)) presentedHealth[unit] = (after.HP,after.MaxHP);
+        if (presented.Find(unit) is { Health: not null } frame) frame.Health = (after.HP,after.MaxHP);
         await ShowGrowthReports(unit,before,after);
     }
 

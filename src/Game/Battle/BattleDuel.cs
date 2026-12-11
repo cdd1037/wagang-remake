@@ -337,7 +337,7 @@ public partial class BattleBoard
         if (duelBanner.Length != 0)
         {
             int size = duelBanner == "单挑" ? 64 : 96;
-            ShowHeading(duelBanner,origin+new Vector2(0,192-size/2)*scale,624,size,Chrome.PaletteColor(0x12),
+            headings.Draw(duelBanner,origin+new Vector2(0,192-size/2)*scale,624,size,Chrome.PaletteColor(0x12),
                 Chrome.PaletteColor(0x15),Chrome.PaletteColor(0x18),Chrome.PaletteColor(0x1f),scale);
         }
         DrawSetTransform(Vector2.Zero);

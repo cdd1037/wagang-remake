@@ -36,8 +36,8 @@ public partial class BattleBoard
             if (!clipped.HasArea()) return;
             DrawTextureRectRegion(picture,clipped,clipped,tint);
             const int size = 64;
-            var top = new Vector2(view.Position.X,view.GetCenter().Y-headingFont.GetHeight(size)/2);
-            ShowHeading(screenText,top,view.Size.X,size,Chrome.PaletteColor(0x12),
+            var top = new Vector2(view.Position.X,view.GetCenter().Y-headings.Font.GetHeight(size)/2);
+            headings.Draw(screenText,top,view.Size.X,size,Chrome.PaletteColor(0x12),
                 Chrome.PaletteColor(0x15),Chrome.PaletteColor(0x18),alpha:screenAlpha);
             return;
         }
@@ -54,8 +54,8 @@ public partial class BattleBoard
         if (screenText.Length != 0)
         {
             int size = screenId switch { 4 => 32, MovieScreen => 18, _ => 64 };
-            float top = screenId == 4 ? 120-headingFont.GetAscent(size) : 240-headingFont.GetHeight(size)/2;
-            ShowHeading(screenText,origin+new Vector2(0,top)*scale,640,size,Colors.White,
+            float top = screenId == 4 ? 120-headings.Font.GetAscent(size) : 240-headings.Font.GetHeight(size)/2;
+            headings.Draw(screenText,origin+new Vector2(0,top)*scale,640,size,Colors.White,
                 new Color(0.8f,0.8f,0.8f),new Color(0.6f,0.6f,0.6f),scale:scale,alpha:screenAlpha);
         }
         DrawSetTransform(Vector2.Zero);
