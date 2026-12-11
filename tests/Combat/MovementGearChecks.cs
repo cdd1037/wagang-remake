@@ -5,6 +5,7 @@ internal static class MovementGearChecks
 {
     internal static void Run(string directory)
     {
+        CheckOccupiedMovementCells(directory);
         var battle = StartBattle(directory);
         var rider = battle.Actor(0);
         var enemy = battle.Actor(59);
@@ -38,5 +39,38 @@ internal static class MovementGearChecks
         enemy.Destination = (6,5);
         battle.World.SetField(59,26,60);
         Check(battle.PlanAndMove(enemy).Path.Last() == (6,5),"AI uses the same mounted route through a zone of control");
+    }
+
+    private static void CheckOccupiedMovementCells(string directory)
+    {
+        var battle = new CampaignSession(directory,7,[new(0,15),new(11,15),new(13,15)]);
+        var hero = battle.Actor(0);
+        var teammate = battle.Actor(11);
+        var ally = battle.Actors.First(a => a.Data.Side == 1);
+        var enemy = battle.Actors.First(a => a.Data.Side >= 2);
+        foreach (var unit in battle.Actors) unit.Presence = UnitPresence.Hidden;
+        hero.Presence = teammate.Presence = ally.Presence = enemy.Presence = UnitPresence.OnMap;
+        hero.Position = (1,5);
+        teammate.Position = (2,5);
+        ally.Position = (3,5);
+        enemy.Position = (6,5);
+        battle.Map.ScriptTerrain = (_,y) => y == 5 ? (byte)0 : (byte)5;
+        battle.World.SetField(0,17,21);
+
+        battle.Select(hero);
+        Check(battle.MovementCells.Contains(teammate.Position) && battle.MovementCells.Contains(ally.Position) &&
+            !battle.MovementCells.Contains(enemy.Position),"movement overlay includes both friendly sides and excludes enemy occupants");
+        Check(battle.PickDestination(teammate.Position) == null && battle.PickDestination(ally.Position) == null,
+            "highlighted friendly occupants cannot be selected as destinations");
+        Check(battle.PickDestination((4,5))?.SequenceEqual([(2,5),(3,5),(4,5)]) == true,
+            "a legal path can pass through both friendly sides");
+        battle.Cancel();
+
+        ally.AiMode = 4;
+        ally.Destination = (0,5);
+        var move = battle.PlanAiMovement(ally);
+        Check(move?.MovementCells?.Contains(teammate.Position) == true &&
+            move.MovementCells.Contains(hero.Position) && move.Decision.Destination == (0,5),
+            "AI previews include friendly occupants while movement ends on a free cell");
     }
 }

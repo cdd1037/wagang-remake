@@ -43,10 +43,10 @@ internal sealed partial class CampaignSession
             path = actor.AiMode is 0 or 4 ? movement.ScriptedPath(Map,actor.Position,target?.Position ?? point,mover,occupied) : [];
         else
         {
-            var reachable = PathsFor(actor,actor.AiMode == 2 ? 0 : actor.Movement,mover);
-            choice = ChooseAiMove(actor,target,point,mover,enemies,occupied,reachable);
-            path = reachable[choice.Destination];
-            movementCells = reachable.Keys;
+            var (destinations,reachable) = MovesFor(actor,actor.AiMode == 2 ? 0 : actor.Movement,mover);
+            choice = ChooseAiMove(actor,target,point,mover,enemies,occupied,destinations);
+            path = destinations[choice.Destination];
+            movementCells = reachable;
         }
         var destination = path.Count > 0 ? path[^1] : actor.Position;
         return new(path,movementCells,choice,target == null && actor.AiMode is 0 or 4 && destination == point);

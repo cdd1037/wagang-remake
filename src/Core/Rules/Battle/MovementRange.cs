@@ -14,7 +14,7 @@ internal sealed class MovementRange(RecordTable families)
 
     private static readonly (int X, int Y)[] Directions = [(0, -1), (1, 0), (0, 1), (-1, 0)];
 
-    public Dictionary<(int X, int Y), List<(int X, int Y)>> Find(
+    public (Dictionary<Cell,List<Cell>> Destinations, IReadOnlyCollection<Cell> Reachable) Find(
         BattleMap map,
         (int X, int Y) origin,
         MovementProfile mover,
@@ -24,11 +24,11 @@ internal sealed class MovementRange(RecordTable families)
     {
         var destinations = new Dictionary<(int X, int Y), List<(int X, int Y)>>();
         if (!map.Contains(origin))
-            return destinations;
+            return (destinations,destinations.Keys);
 
         destinations.Add(origin, []);
         if (budget <= 0 || TerrainCost(map, origin, mover) == Impassable)
-            return destinations;
+            return (destinations,destinations.Keys);
 
         var controlled = ControlZones(map,mover,enemies);
         var costs = Flood(map,origin,mover,budget,enemies,controlled);
@@ -41,7 +41,7 @@ internal sealed class MovementRange(RecordTable families)
             destinations.Add(destination,Trace(map,origin,destination,mover,costs,controlled));
         }
 
-        return destinations;
+        return (destinations,costs.Keys);
     }
 
     private List<Cell> Trace(BattleMap map,Cell origin,Cell destination,MovementProfile mover,

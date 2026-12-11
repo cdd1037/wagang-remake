@@ -76,6 +76,15 @@ public partial class BattleBoard : Control
     private bool goalVisible;
     private Rect2? unitReportBounds, hoverDetailsBounds;
 
+    private IEnumerable<(int X,int Y)>? MovementOverlayCells
+    {
+        get
+        {
+            if (actionPreview != null) return actionPreview.Movement;
+            return session is { ShowsMovementRange: true } ? session.MovementCells : null;
+        }
+    }
+
     internal bool ShowMovementCellDetails { get; set; }
     internal bool ShowUnitBuffArrows { get; set; }
 
@@ -235,21 +244,20 @@ public partial class BattleBoard : Control
             var rect = new Rect2(Pixel(cell),TileSize);
             if (visible.Intersects(rect)) DrawTerrainPicture(this,rect,picture);
         }
+        var movement = MovementOverlayCells;
         if (!presenting)
         {
             var movementStyle = actionPreview != null ||
                 (session.Selected is { Data.Side: not 0, AiMode: not 7 } actor && !session.AcceptsPlayerOrders(actor))
                 ? nonPlayerMoveRange : moveRange;
-            var movement = actionPreview == null ? session.MovementCells : actionPreview.Movement ?? [];
-            foreach (var cell in movement)
+            foreach (var cell in movement ?? [])
                 DrawStyleBox(movementStyle, RangeRect(cell));
 
-            bool choosingMove = actionPreview == null ? session.ShowsMovementRange : actionPreview.Movement != null;
             var range = actionPreview == null ? session.AttackCells : actionPreview.Range ?? [];
             foreach (var cell in range)
             {
                 var rect = RangeRect(cell);
-                if (choosingMove)
+                if (movement != null)
                 {
                     DrawStyleBox(attackPreview, rect);
                     DrawStyleBox(attackPreviewInner, rect.Grow(-2));
@@ -286,8 +294,9 @@ public partial class BattleBoard : Control
                 DrawActor(actor);
         }
 
-        if (ShowMovementCellDetails && !presenting && animated == null && actionPreview == null)
-            DrawMovementCellDetails(session);
+        if (ShowMovementCellDetails && !presenting && animated == null && movement != null &&
+            (actionPreview?.Actor ?? session.Selected) is {} mover)
+            DrawMovementCellDetails(session,mover,movement);
 
         DrawTechniqueShade();
         if (movingAboveShade != null) DrawActor(movingAboveShade);
@@ -298,18 +307,18 @@ public partial class BattleBoard : Control
     {
         if (unitReportBounds == report && hoverDetailsBounds == details) return;
         (unitReportBounds,hoverDetailsBounds) = (report,details);
-        if (ShowUnitBuffArrows || (ShowMovementCellDetails && session?.ShowsMovementRange == true)) QueueRedraw();
+        if (ShowUnitBuffArrows || (ShowMovementCellDetails && MovementOverlayCells != null)) QueueRedraw();
     }
 
     private bool CoveredByReport(Rect2 bounds) =>
         unitReportBounds?.Intersects(bounds) == true || hoverDetailsBounds?.Intersects(bounds) == true;
 
-    private void DrawMovementCellDetails(CampaignSession battle)
+    private void DrawMovementCellDetails(CampaignSession battle,BattleActor actor,IEnumerable<(int X,int Y)> cells)
     {
         const int fontSize = 16;
         var font = Chrome.SceneFont;
         var visible = VisibleField;
-        foreach (var (cell,entryCost,terrainPercent) in battle.MovementCellDetails())
+        foreach (var (cell,entryCost,terrainPercent) in battle.MovementCellDetails(actor,cells))
         {
             if (!visible.Intersects(RangeRect(cell))) continue;
             var origin = Pixel(cell);

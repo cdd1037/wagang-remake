@@ -95,7 +95,7 @@ internal sealed partial class CampaignSession
         var path = new List<Cell>();
         void MoveTo(Cell cell)
         {
-            if (PathsFor(target,255,MovementFor(target)).TryGetValue(cell,out var route))
+            if (MovesFor(target,255,MovementFor(target)).Destinations.TryGetValue(cell,out var route))
             {
                 Place(target,route);
                 path.AddRange(route);

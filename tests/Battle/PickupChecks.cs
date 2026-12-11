@@ -141,7 +141,7 @@ internal static class PickupChecks
             var movement = new MovementRange(battle.Data.Families);
             var empty = new HashSet<(int,int)>();
             List<(int X,int Y)> Approach(BattleActor actor,(int,int) end,HashSet<(int,int)> obstacles) =>
-                movement.Find(battle.Map,actor.Position,new(actor.Data.Family,false,false,false,false),255,empty,obstacles)[end];
+                movement.Find(battle.Map,actor.Position,new(actor.Data.Family,false,false,false,false),255,empty,obstacles).Destinations[end];
             Check(hero.Active && enemy.Active && (Approach(enemy,enemyCell,empty).Count == 0 || enemy.AiMode != 2),
                 $"S_{chapter} enemy {foe} can reach its test position");
             var path = Approach(hero,tile,[enemyCell]);

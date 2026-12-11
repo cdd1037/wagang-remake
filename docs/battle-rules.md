@@ -12,6 +12,8 @@
 
 护送改令、阶段行动顺序和行动后的拾取判定见[奖励与事件记录](reward-events.md#ai-改令与行动落点)。
 
+移动范围会高亮机动允许经过的同侧占位格。我军和友军互相视为同侧，能经过彼此的格子，选落点时仍拒绝占用。敌对占位格会阻断移动。原版 `0x438308` 生成移动代价表，`0x4523D7` 按表画点阵，`0x43D5F8` 的玩家选点流程另查站位。重制的手动选将和自动行动预览均按寻路范围绘制。[原版选点和站位检查](../analysis/ghidra/annotations/commands.tsv) · [重制寻路](../src/Core/Rules/Battle/MovementRange.cs)
+
 ### 迷失单位与结束回合
 
 原版行动后检查是否还有部队可以下令时，会排除已行动、混乱、未上场和非手控模式的单位。只有迷失状态 `0x40` 的手控单位还会计入剩余人数，点选时再由迷失检查拒绝行动。重制把迷失单位也从可用名单排除，因此当它是唯一尚未行动的单位时，会提前询问是否结束回合。若刚进入我军阶段且阶段结算后仍无人可用，重制会直接继续推进。[原版结束确认门槛](../analysis/ghidra/annotations/phase.tsv) · [重制可用名单](../src/Core/Rules/Battle/BattleActor.cs#L42) · [重制阶段推进](../src/Game/Battle/BattleTurnController.cs#L30)
@@ -37,7 +39,7 @@
 | AI 低血量回撤 | 行动模式 0、1、3 的负伤部队会向本方主将靠拢。友军认部署槽 0，敌军认在场的槽 35。人物号小于 1024 时血量降到 40% 即触发，其余按 20% 和兵种例外判定。寻路计入地形消耗、敌军控制区与装备。落点仍比较回复地形、普攻和策略的收益。敌方主将、固守、只移动和剧本强制通行各自保留原有行动方式。[原版负伤判定](../analysis/ghidra/annotations/movement.tsv#L36) · [重制行动选择](../src/Core/Rules/Battle/BattleAiMovement.cs) · [回撤专项检查](../tests/Battle/Ai/AiRetreatChecks.cs) |
 | AI 追击、护送与定点移动 | 按原版部署槽与地形移动代价寻找可攻击的位置。追击和护送以目标武将的当前位置为准；跟随者会给前方单位的目的地让路。目标退场后转为主动行动。到达指定地点后转为被动迎敌，逃跑单位也能在抵达当次攻击身旁的敌人。剧本强制通行可以穿过敌军封锁，不结算普通行动落点事件。[原版指定目标分支](../analysis/ghidra/annotations/movement.tsv#L49) · [原版抵达判定](../analysis/ghidra/annotations/movement.tsv#L61) · [重制实现](../src/Core/Rules/Battle/BattleAiMovement.cs) |
 
-友军、敌军行动前依次预览起点的移动与攻击范围、落点的攻击或施策射程，再高亮目标并显示预测。每段约 0.4 秒，鼠标左右键可跳过。剧本强制移动只聚焦起点。[回合调度](../src/Game/Battle/BattleTurnController.cs)
+友军、敌军行动前依次预览起点的移动与攻击范围、落点的攻击或施策射程，再高亮目标并显示预测。每段约 0.4 秒，鼠标左右键可跳过。打开「显示移动格消耗与适性」后，移动范围按行动部队显示进入各格的机动消耗和地形适性，省略消耗 1 和适性 100% 的数值。剧本强制移动只聚焦起点。[回合调度](../src/Game/Battle/BattleTurnController.cs) · [格子数值绘制](../src/Game/Battle/BattleBoard.cs)
 
 | 评分或资格 | 判定与例外 |
 | --- | --- |
