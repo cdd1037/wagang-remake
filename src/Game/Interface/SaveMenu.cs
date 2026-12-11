@@ -16,33 +16,42 @@ public partial class GameShell
     private readonly record struct SaveSelection(string File,int? Slot = null);
     private readonly AutosaveRotation autosave = new();
 
-    private async Task<CampaignSession?> ChooseCampaignSave(bool writing)
+    private async Task SaveCampaign()
     {
         try
         {
             var point = storyScene == null ? SavePoint.Battle : SavePoint.Town;
-            Directory.CreateDirectory(ProjectSettings.GlobalizePath(SaveFolder));
-            if (await PickSaveSlot(writing,point) is not {} selected) return null;
+            if (await PickSaveSlot(point) is not {} selected) return;
             string path = ProjectSettings.GlobalizePath(selected.File);
-            if (writing && selected.Slot is int slot && File.Exists(path) &&
-                !await Dialog("保存进度",$"覆盖 No.{slot} 的保存进度吗？",true)) return null;
-            if (writing)
-            {
-                game!.Save(path,point,ignoreSaveRestrictions);
-                await Dialog("保存进度",$"已保存到 {Path.GetFileName(path)}。");
-                return null;
-            }
-            var saved = CampaignSession.LoadSave(directory,path,rerollOnLoad);
-            if ((point == SavePoint.Town || game is { Stopped:false }) &&
+            if (selected.Slot is int slot && File.Exists(path) &&
+                !await Dialog("保存进度",$"覆盖 No.{slot} 的保存进度吗？",true)) return;
+            game!.Save(path,point,ignoreSaveRestrictions);
+            await Dialog("保存进度",$"已保存到 {Path.GetFileName(path)}。");
+        }
+        catch (Exception ex) when (IsSaveError(ex))
+        {
+            await Dialog("保存失败",ex.Message);
+        }
+    }
+
+    private async Task<CampaignSession?> PickCampaignToLoad()
+    {
+        try
+        {
+            if (await PickSaveSlot() is not {} selected) return null;
+            var saved = CampaignSession.LoadSave(directory,ProjectSettings.GlobalizePath(selected.File),rerollOnLoad);
+            if ((storyScene != null || game is { Stopped:false }) &&
                 !await Dialog("读取进度",$"读取「{saved.Session.SummarizeSave(saved.Point).Description}」？当前未保存的进度将被替换。",true)) return null;
             return saved.Session;
         }
-        catch (Exception ex) when (IsCampaignDataError(ex) || ex is InvalidOperationException)
+        catch (Exception ex) when (IsSaveError(ex))
         {
-            await Dialog(writing ? "保存失败" : "读取失败",ex.Message);
+            await Dialog("读取失败",ex.Message);
             return null;
         }
     }
+
+    private static bool IsSaveError(Exception error) => IsCampaignDataError(error) || error is InvalidOperationException;
 
     private async Task ApplyCampaignLoad(CampaignSession saved)
     {
@@ -77,7 +86,7 @@ public partial class GameShell
             if (File.Exists(path)) return CampaignSession.LoadSave(directory,path,rerollOnLoad).Session;
             ShowAssistanceNotice("手动 0 号档为空。");
         }
-        catch (Exception ex) when (IsCampaignDataError(ex) || ex is InvalidOperationException)
+        catch (Exception ex) when (IsSaveError(ex))
         {
             ShowAssistanceNotice($"快读失败：{ex.Message}");
         }
@@ -99,7 +108,7 @@ public partial class GameShell
             game!.Save(path,point,ignoreSaveRestrictions);
             ShowAssistanceNotice("已快速存档到手动 0 号档。");
         }
-        catch (Exception ex) when (IsCampaignDataError(ex) || ex is InvalidOperationException)
+        catch (Exception ex) when (IsSaveError(ex))
         {
             ShowAssistanceNotice($"快存失败：{ex.Message}");
         }
@@ -112,14 +121,15 @@ public partial class GameShell
             var summary = CampaignSaveFile.ReadSummary(path);
             return (summary.LeaderLevel is int level ? $"Lv.{level,2}" : "",summary.Description);
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception ex) when (IsCampaignDataError(ex))
         {
             return ("",ex.Message);
         }
     }
 
-    private async Task<string?> PickNamedSave(Window owner,bool writing,SavePoint point)
+    private async Task<string?> PickNamedSave(Window owner,SavePoint? writeAt)
     {
+        bool writing = writeAt.HasValue;
         bool useEditorData = UserData.IsEditor && !UserData.IsBattleTest;
         var picker = new FileDialog
         {
@@ -135,7 +145,7 @@ public partial class GameShell
         owner.AddChild(picker);
         if (!useEditorData) picker.RootSubfolder = ProjectSettings.GlobalizePath(UserData.Root);
         picker.CurrentDir = SaveFolder;
-        if (writing) picker.CurrentFile = point == SavePoint.Town
+        if (writing) picker.CurrentFile = writeAt == SavePoint.Town
             ? $"R_{storyScene!.Progress.ScriptNumber/2:D2}-城镇{storyScene.Progress.Scene+1:D2}.wgb"
             : game!.Outcome == BattleOutcome.Victory ? $"{game.BattleLabel}-过关.wgb" : $"{game.BattleLabel}-回合{game.Turn:D2}.wgb";
         picker.PopupCenteredOnOwner((Vector2I)(GetWindow().GetVisibleRect().Size*0.7f));
@@ -143,8 +153,10 @@ public partial class GameShell
         finally { picker.Hide(); picker.QueueFree(); }
     }
 
-    private async Task<SaveSelection?> PickSaveSlot(bool writing,SavePoint point)
+    private async Task<SaveSelection?> PickSaveSlot(SavePoint? writeAt = null)
     {
+        Directory.CreateDirectory(ProjectSettings.GlobalizePath(SaveFolder));
+        bool writing = writeAt.HasValue;
         var art = interfaceArt!;
         var layout = art.Layout(writing ? 338 : 337);
         var listExtension = new Vector2(0,170);
@@ -159,7 +171,7 @@ public partial class GameShell
         browse.Position += listExtension;
         browse.Pressed += async () =>
         {
-            if (await PickNamedSave(window,writing,point) is {} file) answer.TrySetResult(new(file));
+            if (await PickNamedSave(window,writeAt) is {} file) answer.TrySetResult(new(file));
             else if (writing) Cancel();
         };
         window.CloseRequested += Cancel;

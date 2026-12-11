@@ -330,9 +330,9 @@ public partial class GameShell
     {
         switch (id)
         {
-            case 101: await ChooseCampaignSave(true); break;
+            case 101: await SaveCampaign(); break;
             case 102:
-                if (await ChooseCampaignSave(false) is {} saved) await ApplyCampaignLoad(saved);
+                if (await PickCampaignToLoad() is {} saved) await ApplyCampaignLoad(saved);
                 break;
             case 104: case 112:
                 if (await Dialog("瓦岗山异闻录","结束「瓦岗山异闻录」么？",true)) QuitGame();

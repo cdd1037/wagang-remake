@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
-using Godot;
 using Wagang.Original;
 using Wagang.Rules;
 
@@ -21,15 +20,9 @@ public partial class GameShell
         {
             if (loaded != null)
             {
-                if (loaded.Story.Ended) return CampaignExit.Title;
-                var previous = game;
-                Vector2? previousCenter = currentView == GameView.Battle ? viewport.Center : null;
-                bool restored = await TryRestoreCampaignSession(loaded);
-                if (!restored &&
-                    (previous == null || !await TryRestoreCampaignSession(previous))) return CampaignExit.Title;
+                if (loaded.Story.Ended || !await RestoreSavedSession(loaded)) return CampaignExit.Title;
                 loaded = null;
                 showBattleResult = false;
-                if (!game!.Stopped) await ShowRestoredBattle(game,restored ? null : previousCenter);
             }
 
             var session = game!;
@@ -100,7 +93,7 @@ public partial class GameShell
     private async Task ShowBattleResult()
     {
         ShowCampaignIntermission();
-        if (await Dialog("瓦岗山异闻录","保存进度吗？",true)) await ChooseCampaignSave(true);
+        if (await Dialog("瓦岗山异闻录","保存进度吗？",true)) await SaveCampaign();
     }
 
     private async Task<bool> RetryCampaign(CampaignSession session,string reason)
@@ -108,7 +101,7 @@ public partial class GameShell
         ShowCampaignIntermission();
         if (await Dialog("继续战役",$"{reason}\n\n重试当前进度吗？选择「否」返回标题。",true)) return true;
         if (session.CanSaveAt(SavePoint.Battle,ignoreSaveRestrictions) &&
-            await Dialog("保存进度","返回标题前保存当前进度吗？",true)) await ChooseCampaignSave(true);
+            await Dialog("保存进度","返回标题前保存当前进度吗？",true)) await SaveCampaign();
         return false;
     }
 

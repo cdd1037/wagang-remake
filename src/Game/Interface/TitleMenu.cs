@@ -58,7 +58,7 @@ public partial class GameShell
             else if (action == TitleAction.NewGame) exit = await PlayNewCampaign(path);
             else
             {
-                var saved = action == TitleAction.LoadGame ? await ChooseCampaignSave(false) : ReadQuickCampaignSave();
+                var saved = action == TitleAction.LoadGame ? await PickCampaignToLoad() : ReadQuickCampaignSave();
                 if (saved == null) continue;
                 exit = await ContinueCampaign(saved);
             }

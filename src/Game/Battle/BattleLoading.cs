@@ -75,11 +75,20 @@ public partial class GameShell
         await Dialog("读取原版战场失败",error.Message);
     }
 
-    private async Task ShowRestoredBattle(CampaignSession battle,Vector2? cameraCenter = null)
+    private async Task<bool> RestoreSavedSession(CampaignSession saved)
     {
-        EnterBattleView(cameraCenter);
-        await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-        if (cameraCenter == null) FocusAvailableUnit(battle);
+        var previous = game;
+        Vector2? cameraCenter = currentView == GameView.Battle ? viewport.Center : null;
+        if (await TryRestoreCampaignSession(saved)) cameraCenter = null;
+        else if (previous == null || !await TryRestoreCampaignSession(previous)) return false;
+
+        if (game is { Stopped:false } battle)
+        {
+            EnterBattleView(cameraCenter);
+            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            if (cameraCenter == null) FocusAvailableUnit(battle);
+        }
+        return true;
     }
 
     private void EnterBattleView(Vector2? cameraCenter = null)

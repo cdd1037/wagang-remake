@@ -48,9 +48,6 @@ public partial class GameShell
             await Dialog("战场测试","请选择战斗中的存档。");
             return;
         }
-        var previous = game;
-        if (await TryRestoreCampaignSession(saved) || previous != null && await TryRestoreCampaignSession(previous))
-            await ShowRestoredBattle(game!);
-        else QuitGame();
+        if (!await RestoreSavedSession(saved)) QuitGame();
     }
 }
