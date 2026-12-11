@@ -10,8 +10,7 @@ namespace Wagang.Rules;
 internal sealed partial class CampaignSession
 {
     private (string Path,DateTime Modified,long Size,BattleScenario? Events)? nextBattleFile;
-    public bool CanEnterBattle => Outcome == BattleOutcome.Victory && !Story.Ended &&
-        Story.NextFile is int number && CampaignEvents(Data.Directory,number)?.Deployment?.Select(Flags,World.Memory,combat.RandomState) != null;
+    public bool CanEnterBattle => NextDeployment(Data.Directory) != null;
     public string BattleLabel { get; }
 
     private BattleScenario? CampaignEvents(string directory,int number)
@@ -31,10 +30,17 @@ internal sealed partial class CampaignSession
         return events;
     }
 
-    public async Task<CampaignSession?> EnterBattle(string directory,Func<SortiePlan,Task<int[]?>> choose)
+    private (int Number,BattleScenario Events,BattleDeployment Deployment)? NextDeployment(string directory)
     {
         if (Outcome != BattleOutcome.Victory || Story.Ended || Story.NextFile is not int number ||
-            CampaignEvents(directory,number) is not {} events || events.Deployment?.Select(Flags,World.Memory,combat.RandomState) is not {} deployment)
+            CampaignEvents(directory,number) is not {} events ||
+            events.Deployment?.Select(Flags,World.Memory,combat.RandomState) is not {} deployment) return null;
+        return (number,events,deployment);
+    }
+
+    public async Task<CampaignSession?> EnterBattle(string directory,Func<SortiePlan,Task<int[]?>> choose)
+    {
+        var (number,events,deployment) = NextDeployment(directory) ??
             throw new InvalidOperationException("当前没有待进入的战场。");
         var prepare = deployment.Layout.Body.FirstOrDefault(i => i.Code == 0x4a);
         int[] persons;
