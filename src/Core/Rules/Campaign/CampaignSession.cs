@@ -67,7 +67,7 @@ internal sealed partial class CampaignSession
         strategies = BattleStrategy.Load(Data.Strategies);
         currentWeatherLevel = Setup.WeatherLevel;
         Map = BattleMap.Load(directory, Setup.MapId);
-        var engine = new NativeResources(OriginalFiles.Resolve(directory,"wagan.wa"));
+        var engine = Data.Engine;
         // 0x4359F5 reads the low byte of each coordinate. Area 3 visits all twelve pairs.
         for (int i = 0; i < strategyAreaOffsets.Length; i++)
             strategyAreaOffsets[i] = (engine.ByteAt(0x48df68+8*i),engine.ByteAt(0x48df6c+8*i));
@@ -84,7 +84,7 @@ internal sealed partial class CampaignSession
             if (actor.Destination is {} point && ((uint)point.X >= Map.Columns || (uint)point.Y >= Map.Rows))
                 actor.Destination = null;
         byId = Actors.ToDictionary(a => a.Data.BattleId);
-        World = new(this,variables,engine,scriptTables);
+        World = new(this,variables,scriptTables);
         combat.World = World;
         combat.CriticalText = person => OfficerRecords.CriticalTextId(engine,Data,person,combat.Roll);
         combat.PartyGrowthContext = GrowthContext;

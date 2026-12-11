@@ -19,10 +19,10 @@ internal sealed partial class ScriptWorld
     private const int Units = 0x4b2c50, MapBuffer = 0x02000000;
     private readonly CampaignSession battle;
     private readonly Dictionary<int,int> values;
-    private readonly byte[] sprites;
+    private ReadOnlySpan<byte> sprites => battle.Data.SpriteOverrides;
     private readonly BattleActor?[] slots;
     private readonly int[] graphics;
-    private readonly NativeResources native;
+    private NativeResources native => battle.Data.Engine;
     private readonly Dictionary<string,int> speakers;
     internal string PersonName(int person)
     {
@@ -57,18 +57,16 @@ internal sealed partial class ScriptWorld
     internal SpiritState Spirit => Tables.Spirit;
     internal EexMemory Memory { get; }
 
-    internal ScriptWorld(CampaignSession battle,Dictionary<int,int> values,NativeResources engine,ScriptTables tables)
+    internal ScriptWorld(CampaignSession battle,Dictionary<int,int> values,ScriptTables tables)
     {
         this.battle = battle;
         this.values = values;
-        native = engine;
-        sprites = File.ReadAllBytes(OriginalFiles.Resolve(battle.Data.Directory,"person.wa"));
         Tables = tables;
         speakers = [];
         for (int i = 0; i < battle.Data.People.Count; i++)
             if (battle.Data.People[i][0] != 0) speakers.TryAdd(PersonName(i),i);
         graphics = new int[1024];
-        for (int i = 0; i < graphics.Length; i++) graphics[i] = engine.WordAt(0x565000+2*i);
+        for (int i = 0; i < graphics.Length; i++) graphics[i] = native.WordAt(0x565000+2*i);
         slots = new BattleActor?[115];
         foreach (var actor in battle.Actors) slots[actor.Data.Slot] = actor;
         Memory = new(values,ReadByte,Write);
@@ -76,9 +74,7 @@ internal sealed partial class ScriptWorld
 
     private ScriptWorld(ScriptWorld source,Dictionary<int,int> values)
     {
-        native = source.native;
         battle = source.battle;
-        sprites = source.sprites;
         slots = source.slots;
         graphics = source.graphics;
         Tables = source.Tables.Fork(values);

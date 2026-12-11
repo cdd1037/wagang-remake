@@ -13,15 +13,15 @@ internal sealed class MovementSprites
     public const int SheetHeight = FrameSize * FrameCount;
     private static readonly string[] Names = ["~zl1g.dat", "~gtl.dll", "~kvr.db"];
     private readonly Lazy<byte[]>[] archives;
-    private readonly byte[] palette;
+    private readonly ReadOnlyMemory<byte> palette;
 
-    private MovementSprites(Lazy<byte[]>[] archives, byte[] palette)
+    private MovementSprites(Lazy<byte[]>[] archives, ReadOnlyMemory<byte> palette)
     {
         this.archives = archives;
         this.palette = palette;
     }
 
-    public static MovementSprites Open(string directory, byte[] palette)
+    public static MovementSprites Open(string directory, ReadOnlyMemory<byte> palette)
     {
         if (palette.Length != 768)
             throw new InvalidDataException("Fei.WA 战场色表应包含 256 项。");
@@ -81,27 +81,17 @@ internal sealed class MovementSprites
         if (indexed.Length != pixels && indexed.Length != pixels + 2)
             throw new InvalidDataException($"{kind} 条目 {entry} 的兵模尺寸无效。");
 
-        var rgba = new byte[pixels * 4];
-        int width = Width(kind);
-        for (int i = 0; i < pixels; i++)
+        if (!mask.IsEmpty)
         {
-            int index = indexed[i];
-            if (index == 0)
-                continue;
-            if (!mask.IsEmpty)
+            // 0x430A07 erases nonzero mask pixels after the native sprite has been mirrored.
+            int width = Width(kind);
+            for (int i = 0; i < pixels; i++)
             {
-                // 0x430A07 erases nonzero mask pixels after the native sprite has been mirrored.
                 int x = i % width, y = i / width % width;
-                if (mask[y * width + (mirrorMask ? width - 1 - x : x)] != 0) continue;
+                if (indexed[i] != 0 && mask[y * width + (mirrorMask ? width - 1 - x : x)] != 0)
+                    indexed[i] = 0;
             }
-
-            int source = index * 3;
-            int dest = i * 4;
-            rgba[dest] = palette[source + 1];
-            rgba[dest + 1] = palette[source + 2];
-            rgba[dest + 2] = palette[source];
-            rgba[dest + 3] = 255;
         }
-        return rgba;
+        return IndexedPixels.Decode(indexed.AsSpan(0,pixels),palette.Span,transparentZero:true);
     }
 }

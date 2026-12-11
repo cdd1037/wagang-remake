@@ -51,17 +51,8 @@ internal sealed class StoryGraphics(string directory)
     private static byte[] ScreenPixels(byte[] map,byte[] palette,bool tiled)
     {
         if (map.Length < Width*Height) throw new InvalidDataException("剧情底图不完整。");
-        byte[] rgb = new byte[Width*Height*3];
-        for (int y = 0; y < Height; y++)
-        for (int x = 0; x < Width; x++)
-        {
-            int tile = (y/8*(Width/8)+x/8)*64+(y%8)*8+x%8;
-            int source = map[tiled ? tile : y*Width+x]*3, dest = (y*Width+x)*3;
-            rgb[dest] = palette[source+1];
-            rgb[dest+1] = palette[source+2];
-            rgb[dest+2] = palette[source];
-        }
-        return rgb;
+        return tiled ? IndexedPixels.DecodeTiles(map,palette,Width/8,Height/8,8)
+            : IndexedPixels.Decode(map.AsSpan(0,Width*Height),palette,transparentZero:false);
     }
 
     public byte[]? DialogPattern(int skin) => DialogPattern(skin,[240]);
@@ -91,15 +82,7 @@ internal sealed class StoryGraphics(string directory)
         portraitPalette ??= DisplayPalette(Entry("DeDe.WA",0,768));
         var indices = Entry("Nao.wa",face,64*80+2);
         if (indices.Length < 64*80) throw new InvalidDataException("剧情头像不完整。");
-        var rgb = new byte[64*80*3];
-        for (int i = 0; i < 64*80; i++)
-        {
-            int color = indices[i]*3;
-            rgb[i*3] = portraitPalette[color+1];
-            rgb[i*3+1] = portraitPalette[color+2];
-            rgb[i*3+2] = portraitPalette[color];
-        }
-        return rgb;
+        return IndexedPixels.Decode(indices.AsSpan(0,64*80),portraitPalette,transparentZero:false);
     }
 
     public byte[] Figure(int id,bool back) => Entry("yueyue.wa",2*id+(back ? 1 : 0),48*64*20+2,0x500);

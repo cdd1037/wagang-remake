@@ -29,6 +29,9 @@ internal sealed class OriginalData
     internal RecordTable Classes { get; }
     internal RecordTable Families { get; }
     internal RecordTable Strategies { get; }
+    internal NativeResources Engine => field ??= new(OriginalFiles.Resolve(Directory,"wagan.wa"));
+    private byte[]? spriteOverrides;
+    internal ReadOnlySpan<byte> SpriteOverrides => spriteOverrides ??= File.ReadAllBytes(OriginalFiles.Resolve(Directory,"person.wa"));
     private RecordTable? shops;
 
     internal OriginalData(string directory)

@@ -13,6 +13,7 @@ internal sealed class BattleMap
     private readonly byte[] terrain;
     private readonly byte[] tiles;
     private readonly byte[] palette;
+    internal ReadOnlyMemory<byte> Palette => palette;
 
     private BattleMap(int columns, int rows, byte[] terrainEntry, byte[] tiles, byte[] palette)
     {
@@ -53,10 +54,7 @@ internal sealed class BattleMap
     internal byte BaseTerrain(int x,int y) => terrain[2+y*Columns+x];
     public byte TerrainAt(int x,int y) => ScriptTerrain?.Invoke(x,y) ?? BaseTerrain(x,y);
 
-    public byte[] RenderRgb()
-    {
-        return RenderTiles(tiles,Columns,Rows);
-    }
+    public byte[] RenderRgb() => IndexedPixels.DecodeTiles(tiles,palette,Columns,Rows,TileSize);
 
     internal byte[] RenderPatch(string directory,int patch,bool undo = false)
     {
@@ -66,36 +64,6 @@ internal sealed class BattleMap
         using var file = File.OpenRead(OriginalFiles.Resolve(directory,archive));
         var indices = StoredArchive.ReadEntry(file,archive,entry,pixels+2,true);
         if (indices.Length < pixels) throw new InvalidDataException("战场地形图块不完整。");
-        return RenderTiles(indices,PatchSize,PatchSize);
-    }
-
-    private byte[] RenderTiles(byte[] indices,int columns,int rows)
-    {
-        int width = columns * TileSize;
-        var rgb = new byte[width * rows * TileSize * 3];
-        for (int tile = 0; tile < columns * rows; tile++)
-        {
-            int left = tile % columns * TileSize;
-            int top = tile / columns * TileSize;
-            for (int y = 0; y < TileSize; y++)
-            {
-                int source = (tile * TileSize + y) * TileSize;
-                int dest = ((top + y) * width + left) * 3;
-                for (int x = 0; x < TileSize; x++)
-                {
-                    int index = indices[source + x];
-                    // The two absent HM00 pixels retain index 0, the battle palette's black.
-                    int color = index * 3;
-                    if (index != 0)
-                    {
-                        rgb[dest] = palette[color + 1];
-                        rgb[dest + 1] = palette[color + 2];
-                        rgb[dest + 2] = palette[color];
-                    }
-                    dest += 3;
-                }
-            }
-        }
-        return rgb;
+        return IndexedPixels.DecodeTiles(indices,palette,PatchSize,PatchSize,TileSize);
     }
 }

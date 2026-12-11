@@ -6,6 +6,16 @@ internal static class OriginalAssetChecks
 {
     internal static void Run(string directory)
     {
+        // A fully opaque picture keeps palette entry zero. Tile maps leave that index black.
+        byte[] samplePalette = [3,1,2,6,4,5];
+        ReadOnlySpan<byte> opaque = [1,2,3,4,5,6];
+        Check(IndexedPixels.Decode([0,1],samplePalette,transparentZero:false).AsSpan().SequenceEqual(opaque),
+            "opaque indexed pixels keep the first palette entry");
+        ReadOnlySpan<byte> tiled = [4,5,6, 0,0,0, 0,0,0, 4,5,6,
+                                    0,0,0, 4,5,6, 4,5,6, 0,0,0];
+        Check(IndexedPixels.DecodeTiles([1,0,0,1, 0,1,1,0],samplePalette,2,1,2).AsSpan().SequenceEqual(tiled),
+            "adjacent tiles are drawn in screen order with black index zero");
+
         string portraitPath = OriginalFiles.Resolve(directory,"sge.wa");
         var buffered = new NativeResources(portraitPath);
         var indexed = new NativeBitmapArchive(portraitPath);

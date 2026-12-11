@@ -65,7 +65,7 @@ internal sealed record BattleSetup(IReadOnlyList<DeployedUnit> Units, int TurnLi
         int scenarioNumber = 1)
     {
         int[] Args(int op) => intro.Body.First(i => i.Code == op).Args;
-        byte[] overrides = File.ReadAllBytes(OriginalFiles.Resolve(data.Directory, "person.wa"));
+        var overrides = data.SpriteOverrides;
 
         int[] settings = Args(0x45);
         int levelOffset = settings[3] == 65535 ? 0 : settings[3] <= 50 ? settings[3] : 50-settings[3];
@@ -77,7 +77,9 @@ internal sealed record BattleSetup(IReadOnlyList<DeployedUnit> Units, int TurnLi
             int[] join = ReadAt(story,0x112,0x3b,[2,0x0e,0x3e]);
             int[] equipment = ReadAt(story,0x2216,0x3e,[2,0x3b,0x49,0x3c,0x49,0x3d]);
             int[] sprite = ReadAt(story,0x51d48,0x75,[2,0x50]);
-            overrides[sprite[0]] = checked((byte)sprite[1]);
+            var openingOverrides = overrides.ToArray();
+            openingOverrides[sprite[0]] = checked((byte)sprite[1]);
+            overrides = openingOverrides;
             party = [new(join[0],1+join[2])];
             openingWeapon = equipment[1]-2;
         }
