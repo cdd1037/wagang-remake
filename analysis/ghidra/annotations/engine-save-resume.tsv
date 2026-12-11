@@ -1,20 +1,20 @@
 program	va	kind	name	comment	source
 wagan.wa	0x418cb0	function	SetBattleUnitRetreatLinePermission	将参数写入单位槽 +0x20 双字。重置单位槽时写 1，剧本 0x1B 写正规化的布尔值。S_29 的 0x1CAF5 关闭裴元庆的通用撤退台词，随后仍执行正常的单体倒地退场。	analysis/ghidra/RemakeFeasibility.md#战场退场台词许可
-wagan.wa	0x41a45a	comment		战斗内成功读档后按读档前的模式 3 分流，把旧战斗的控制状态写成 5。场景分派器据此重新装载所选槽位的剧本。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x42bfa6	comment		标题菜单出现前用 FF 填满读取器临时缓冲，包括默认胜败寄存器 5、6。D/E/S/B 的正常读档路径均不写回这两项。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x42c377	comment		旧战斗循环返回 5 时到达此处。恢复固定窗口后置场景分派返回位 8，外层在 0x42C056 按已恢复的剧本号重新加载文件。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x42c39c	comment		退出旧战斗而不原地重开时，把读取器的八块临时缓冲重置为 FF。成功的战斗内读档也经过这里，已置位的默认胜败结果会被清掉。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x44d0ce	comment		读档后的重建入口先把战场运行态 +1 控制字节清零。即使 S 档 +0x24 存有旧值，续跑以进行中的控制状态进入战场循环。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x44f75f	comment		从 S 档 +0x515 依次取 115 条 26 字节记录。目标为 0x4B2C50 起的 36 字节单位槽，按原槽号还原。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x44f78c	comment		从 S 档 +0x10C3 原样恢复 0x640 字节到地图缓冲 +0xC80。0x435884 以 Y×地图宽度＋X 直接读此层，FF 或格值超出槽号范围表示无占位。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x442e63	comment		S 档单位记录 +0x00 的两个字节按小端无符号拼成 dword，写战场槽 +0x00 的人物号。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x442e99	comment		S 档单位记录 +0x02 的 16 位血量零扩展写到战场槽 +0x10。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x442ed0	comment		S 档单位记录 +0x04 的 16 位策略值零扩展写到战场槽 +0x14。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x442f2b	comment		S 档单位记录 +0x0A、+0x0B 存 AI 目的地 X/Y，按原字节写战场槽 +0x09、+0x0A。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x442f53	comment		S 档单位记录 +0x0C 恢复战场槽 +0x08 的追踪目标槽号，FF 表示未指定目标。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x442f67	comment		S 档单位记录 +0x0D 恢复战场槽 +0x0B 的 AI 行动顺序，FF 表示未分配。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x442f8f	comment		S 档单位记录 +0x0F 原样写战场槽 +0x0D，保留行动、移动和跳过手动指挥等位。发行 SV00 的槽 0 在场，行动字节为 06。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x443043	comment		S 档单位记录 +0x18 恢复战场槽 +0x1E 的异常状态位。此前逐字节恢复槽 +0x18 至 +0x1D 的六个能力修正。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x443059	comment		S 档单位记录末尾 +0x19 的单字节零扩展写到战场槽 +0x20。0x44179F 在处理普通退场台词时读取该字段。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x44179f	comment		非静默退场检查单位 +0x20 的台词许可，非零且单位颜色为 0 时进入通用撤退台词入口 0x44197B。	docs/presentation-and-campaign.md#战场读档的状态边界
-wagan.wa	0x472f30	function	ReadObjectDwordAtOffset20	通用双字读取。战斗退场用它读单位 +0x20 的台词许可，商店和仓库换装用它读各自对象的 +0x20 人物记录指针。	docs/presentation-and-campaign.md#战场读档的状态边界
+wagan.wa	0x41a45a	comment		战斗内成功读档后按读档前的模式 3 分流，把旧战斗的控制状态写成 5。场景分派器据此重新装载所选槽位的剧本。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x42bfa6	comment		标题菜单出现前用 FF 填满读取器临时缓冲，包括默认胜败寄存器 5、6。D/E/S/B 的正常读档路径均不写回这两项。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x42c377	comment		旧战斗循环返回 5 时到达此处。恢复固定窗口后置场景分派返回位 8，外层在 0x42C056 按已恢复的剧本号重新加载文件。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x42c39c	comment		退出旧战斗而不原地重开时，把读取器的八块临时缓冲重置为 FF。成功的战斗内读档也经过这里，已置位的默认胜败结果会被清掉。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x44d0ce	comment		读档后的重建入口先把战场运行态 +1 控制字节清零。即使 S 档 +0x24 存有旧值，续跑以进行中的控制状态进入战场循环。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x44f75f	comment		从 S 档 +0x515 依次取 115 条 26 字节记录。目标为 0x4B2C50 起的 36 字节单位槽，按原槽号还原。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x44f78c	comment		从 S 档 +0x10C3 原样恢复 0x640 字节到地图缓冲 +0xC80。0x435884 以 Y×地图宽度＋X 直接读此层，FF 或格值超出槽号范围表示无占位。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x442e63	comment		S 档单位记录 +0x00 的两个字节按小端无符号拼成 dword，写战场槽 +0x00 的人物号。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x442e99	comment		S 档单位记录 +0x02 的 16 位血量零扩展写到战场槽 +0x10。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x442ed0	comment		S 档单位记录 +0x04 的 16 位策略值零扩展写到战场槽 +0x14。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x442f2b	comment		S 档单位记录 +0x0A、+0x0B 存 AI 目的地 X/Y，按原字节写战场槽 +0x09、+0x0A。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x442f53	comment		S 档单位记录 +0x0C 恢复战场槽 +0x08 的追踪目标槽号，FF 表示未指定目标。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x442f67	comment		S 档单位记录 +0x0D 恢复战场槽 +0x0B 的 AI 行动顺序，FF 表示未分配。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x442f8f	comment		S 档单位记录 +0x0F 原样写战场槽 +0x0D，保留行动、移动和跳过手动指挥等位。发行 SV00 的槽 0 在场，行动字节为 06。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x443043	comment		S 档单位记录 +0x18 恢复战场槽 +0x1E 的异常状态位。此前逐字节恢复槽 +0x18 至 +0x1D 的六个能力修正。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x443059	comment		S 档单位记录末尾 +0x19 的单字节零扩展写到战场槽 +0x20。0x44179F 在处理普通退场台词时读取该字段。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x44179f	comment		非静默退场检查单位 +0x20 的台词许可，非零且单位颜色为 0 时进入通用撤退台词入口 0x44197B。	docs/campaign/flow-and-saves.md#战场读档的状态边界
+wagan.wa	0x472f30	function	ReadObjectDwordAtOffset20	通用双字读取。战斗退场用它读单位 +0x20 的台词许可，商店和仓库换装用它读各自对象的 +0x20 人物记录指针。	docs/campaign/flow-and-saves.md#战场读档的状态边界

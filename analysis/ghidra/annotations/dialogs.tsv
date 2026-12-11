@@ -3,7 +3,7 @@ wagan.wa	0x46f335	function	LayoutNativeMessageDialog	通过消息对话框的回
 wagan.wa	0x46a1a3	function	DrawShopPersonPanelControl	由买进和常规装备对话框调用处理人物面板控件绘制，使用控件 1098 的位置和鼠标位置判断高亮，再按当前花色绘制文字及边线。	game/wagan.wa
 wagan.wa	0x407d21	function	WaitForNoticeClick	持续调用 0x42C56B，收到任一非零鼠标结果就返回。由 0x407D33 在提示框样式 3 的收尾路径调用。	wagang-godot/docs/eex.md
 wagan.wa	0x4083ef	function	ShowEquipmentLevelUpNotice	人物编号小于 1024 且装备槽低字节为 0 或 1 时，按武器或防具显示升级。战场先播放动作和音效 13，再进入装备等级面板。	wagang-godot/docs/engine_notes.md
-wagan.wa	0x4084e7	comment		武器升级动作返回后先播 SE13，再以模式 2 打开「武器等级上升！」提示。护具升级走 0x408572 的音效和 0x40857E 的「护具等级上升！」提示。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x4084e7	comment		武器升级动作返回后先播 SE13，再以模式 2 打开「武器等级上升！」提示。护具升级走 0x408572 的音效和 0x40857E 的「护具等级上升！」提示。	docs/client/presentation.md#战斗与角色技能演出
 wagan.wa	0x408586	comment		武器、防具升级的共同面板起点。战场外直接进入；战场内先做动作和文字提示再汇合。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x40979d	function	CreateTopDownIndexedDib	按传入宽高创建自上而下的 8 位 DIB。对话框花色路径使用它映射系统底色并平铺绘制。	analysis/review/round2/title/findings.md
 wagan.wa	0x40aa39	function	RemapDialogSkinPalette	在高色深、DIB 就绪且调色板第 22 项亮度和大于零时，输出各通道取系统底色通道乘本项 RGB 总和，再除以第 22 项总和，上限 255。	analysis/review/round2/title/findings.md

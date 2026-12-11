@@ -1,4 +1,4 @@
 program	va	kind	name	comment	source
-wagan.wa	0x44ed87	comment		胜利存档确认后直接打开存档列表，此调用点没有读取 0x4CE004。手动保存菜单的许可判断在另一条分派路径。	docs/presentation-and-campaign.md#剧本保存许可与过关提示
-wagan.wa	0x47528c	comment		启动器窗口接入阶段将存档许可双字写为 1。进入一个新战场通常沿用当前许可，另有专门的读档重新开启路径。	docs/presentation-and-campaign.md#剧本保存许可与过关提示
-wagan.wa	0x4d00e9	comment		0x74 将已解析参数的低 16 位零扩展后写入四字节存档许可。473 条发行指令都只写 0 或 1。S_15 砍山门禁存，胜利段在请求收尾前重新开放。	docs/presentation-and-campaign.md#剧本保存许可与过关提示
+wagan.wa	0x44ed87	comment		胜利存档确认后直接打开存档列表，此调用点没有读取 0x4CE004。手动保存菜单的许可判断在另一条分派路径。	docs/campaign/flow-and-saves.md#剧本保存许可与过关提示
+wagan.wa	0x47528c	comment		启动器窗口接入阶段将存档许可双字写为 1。进入一个新战场通常沿用当前许可，另有专门的读档重新开启路径。	docs/campaign/flow-and-saves.md#剧本保存许可与过关提示
+wagan.wa	0x4d00e9	comment		0x74 将已解析参数的低 16 位零扩展后写入四字节存档许可。473 条发行指令都只写 0 或 1。S_15 砍山门禁存，胜利段在请求收尾前重新开放。	docs/campaign/flow-and-saves.md#剧本保存许可与过关提示

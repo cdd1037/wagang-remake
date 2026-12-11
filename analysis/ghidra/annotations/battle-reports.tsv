@@ -50,10 +50,10 @@ wagan.wa	0x44e706	function	CycleToReadyPlayerUnit	按槽号检查 0～34 槽，�
 wagan.wa	0x44efd9	comment		有效回合且非续战首轮、零基回合号非零时才以参数 0xFF 更新天气。回合超时判定在 0x44EEFF 先行。重制普通循环结束一轮先调用 set_weather(6)，下轮才判超时；最后一轮未提前结束时会多抽一次天气随机数。	wagang-godot/docs/rules.md
 wagan.wa	0x450036	function	ShowPlayerUnitChangeGauge	为我军单位在 0x44FC4B 选出的邻近区域绘制 4×3 格变化框，显示血量、策略值、人物经验和装备经验。只改显示用增量；后续调用方另写人物及装备数值。Godot BattleHUD.gauge 复现分段提示。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x45019f	comment		武器续段：判断是否宝物，显示上限普通 100、宝物 250，宝物上限不查等级。只在原经验加显示增量超上限时改写显示参数。SV05D.WAS 中管毅一级轩辕神枪是宝物，提示上限 250；真正升级在九级前用 150。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x450189	comment		武器空槽或经验 0xFF 时清 [EBP+0x1C] 的显示增量，并置 [EBP-4] 的 MAX 字样标志。护具同类处理在 0x4501DC。隔离执行用非零武器增量复核了空槽和 MAX，两者都不进入四拍计数。	docs/presentation-and-campaign.md#获得经验与升级的演出时序
-wagan.wa	0x45023d	comment		我军 192×144 变化框共用绘制入口。血量、策略值、人物经验各用 24×24 图标及 128×8 量条。武器／护具图标为 16×16，框内 (24,120) 与 (112,120)，同一行在 X=48 与 136 用 %3u 或 MAX。	docs/presentation-and-campaign.md#战场装备经验面板
-wagan.wa	0x450679	comment		三行资源变化的五次更新以 k=4 到 0 计，每次先等一拍。显示值为旧值加带符号增量，再减去向零截断的增量除四乘 k。三行更新结束后再等两拍，才进入装备段。	docs/presentation-and-campaign.md#获得经验与升级的演出时序
-wagan.wa	0x4507ea	comment		两种装备显示增量任一非零才进入四拍计数。每拍显示原经验加显示增量，再减去增量整除 3 乘 k，k 从 3 到 0。最后 0x450961 按长停参数等待 2 或 6 拍并撤框。	docs/presentation-and-campaign.md#获得经验与升级的演出时序
+wagan.wa	0x450189	comment		武器空槽或经验 0xFF 时清 [EBP+0x1C] 的显示增量，并置 [EBP-4] 的 MAX 字样标志。护具同类处理在 0x4501DC。隔离执行用非零武器增量复核了空槽和 MAX，两者都不进入四拍计数。	docs/client/presentation.md#获得经验与升级的演出时序
+wagan.wa	0x45023d	comment		我军 192×144 变化框共用绘制入口。血量、策略值、人物经验各用 24×24 图标及 128×8 量条。武器／护具图标为 16×16，框内 (24,120) 与 (112,120)，同一行在 X=48 与 136 用 %3u 或 MAX。	docs/client/presentation.md#战场装备经验面板
+wagan.wa	0x450679	comment		三行资源变化的五次更新以 k=4 到 0 计，每次先等一拍。显示值为旧值加带符号增量，再减去向零截断的增量除四乘 k。三行更新结束后再等两拍，才进入装备段。	docs/client/presentation.md#获得经验与升级的演出时序
+wagan.wa	0x4507ea	comment		两种装备显示增量任一非零才进入四拍计数。每拍显示原经验加显示增量，再减去增量整除 3 乘 k，k 从 3 到 0。最后 0x450961 按长停参数等待 2 或 6 拍并撤框。	docs/client/presentation.md#获得经验与升级的演出时序
 wagan.wa	0x450984	function	ShowBattleUnitChangeGauge	血量、策略值、人物经验和两种装备经验共五项皆零才直接退出。阵营字节为零经 0x450036 绘三行与装备，其他阵营走两行。单挑关闭 0x44996C 用此入口显示奖给我军第 1 方的经验，再于 0x449996 另行结算。	wagang-godot/docs/duel.md
 wagan.wa	0x450ed5	function	DrawForecastResourceBars	在血量、MP 条上用不同颜色标出预测的变化量。数字继续显示单位当前值。	wagang-godot/docs/rules.md
 wagan.wa	0x45111c	function	ComputeBattleGaugeFill128	种类 0 或 1 取人物血量上限或最大策略值，种类 2 的经验上限固定 100，经验低字节为 0xFF 时作满值。先截断百分比再换算成 128 像素宽。Godot 对正常范围沿用同一公式，并额外限制百分比。	wagang-godot/docs/mod_patches.md
@@ -72,8 +72,8 @@ wagan.wa	0x45576d	function	ShowBattleTerrainPopup	自由选人时点击无可见
 wagan.wa	0x455db9	function	SetBattleViewHorizontalPixelOffset	将参数原值写入战场视图 +4。缩小图拖动释放时传入由预览框左端换算出的地图像素。	wagang-godot/docs/rules.md
 wagan.wa	0x455de0	function	SetBattleViewVerticalPixelOffset	将参数原值写入战场视图 +8。缩小图拖动释放时传入由预览框上端换算出的地图像素。	wagang-godot/docs/rules.md
 wagan.wa	0x455ffd	function	SetBattleSceneExitState	仅战斗模式将传入状态低字节写入 0x4B3D08+1 并返回 1，非战斗返回 -1。S_00.wagan 0xC812 的指令 0x49 置 2，紧邻 0xC814 的指令 0x0E 置 3，后者走失败/Game Over 路径。Godot 各用独立脚本处理器。	wagang-godot/docs/eex.md
-wagan.wa	0x45a0ce	function	FlashBattleGoalArea	四个坐标分别限在地图内，反向矩形直接返回。每轴含 1～3 格取起点，含 4 格以上取向上取整的中点。整格卷图到位后按视区坐标重绘，色号 0x28 的 48×48 点阵亮十拍、清除十拍，共三次。每拍 50 毫秒。	docs/presentation-and-campaign.md#胜败条件提示的区域闪烁
-wagan.wa	0x45a215	comment		Y 起点大于终点时在镜头与闪区绘制前返回。S_44 第六回合血手飞钹 0x13675 传 (14,16)–(22,14) 走此路，随后五条 0x4D 也在区域遍历前退出。S_41 正序范围对照确实请求居中。	docs/presentation-and-campaign.md#玄女神刀与血手飞钹
+wagan.wa	0x45a0ce	function	FlashBattleGoalArea	四个坐标分别限在地图内，反向矩形直接返回。每轴含 1～3 格取起点，含 4 格以上取向上取整的中点。整格卷图到位后按视区坐标重绘，色号 0x28 的 48×48 点阵亮十拍、清除十拍，共三次。每拍 50 毫秒。	docs/client/presentation.md#胜败条件提示的区域闪烁
+wagan.wa	0x45a215	comment		Y 起点大于终点时在镜头与闪区绘制前返回。S_44 第六回合血手飞钹 0x13675 传 (14,16)–(22,14) 走此路，随后五条 0x4D 也在区域遍历前退出。S_41 正序范围对照确实请求居中。	docs/client/presentation.md#玄女神刀与血手飞钹
 wagan.wa	0x4603c1	function	BattleMinimapWindowProc	SmallMap 窗口过程，分派窗口关闭、绘制及鼠标等消息。	wagang-godot/game/src/battle/minimap.gd
 wagan.wa	0x460cb1	function	BeginMinimapFrameDrag	按下左键先重建矩形并存下客户区坐标，仅在原视野框闭区间内才 SetCapture、记下抓取点并置拖动标志。	wagang-godot/docs/rules.md
 wagan.wa	0x460d59	function	ResetMinimapFrameDrag	将指针位置和抓取点归零，由战场视野框重建原始矩形与预览矩形，计算缩小图边界和视野框跨距，并清除拖动标志。	wagang-godot/docs/rules.md

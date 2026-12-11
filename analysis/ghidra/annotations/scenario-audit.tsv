@@ -19,4 +19,4 @@ wagan.wa	0x45b890	function	WriteBattleUnitSpiritBuff	写战场单位 +0x1A 的�
 wagan.wa	0x45b8b0	function	WriteBattleUnitAgilityBuff	写战场单位 +0x1B 的反应增减益档，由 0x45AA5C 的类别 3 分派。	game/wagan.wa#0x45aa5c
 wagan.wa	0x45b8d0	function	WriteBattleUnitMoraleBuff	写战场单位 +0x1C 的士气增减益档，由 0x45AA5C 的类别 4 分派。	game/wagan.wa#0x45aa5c
 wagan.wa	0x45b8f0	function	WriteBattleUnitMovementBuff	写战场单位 +0x1D 的移动增减益档，由 0x45AA5C 的类别 5 分派。	game/wagan.wa#0x45aa5c
-wagan.wa	0x47fab5	function	AddBytesAndCapAtLimit	将两个无符号字节提升后相加，再取结果与第三个字节中较小者。胜利收尾 0x44EBFD 用 1、255 累加上场胜场。	docs/presentation-and-campaign.md#原版槽位的文件与读档随机数
+wagan.wa	0x47fab5	function	AddBytesAndCapAtLimit	将两个无符号字节提升后相加，再取结果与第三个字节中较小者。胜利收尾 0x44EBFD 用 1、255 累加上场胜场。	docs/campaign/flow-and-saves.md#原版槽位的文件与读档随机数

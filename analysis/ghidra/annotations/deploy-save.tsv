@@ -12,8 +12,8 @@ wagan.wa	0x45cbdb	comment		悬停非必选人物时取姓名字节宽，0x45CC49
 wagan.wa	0x45cd34	comment		已选格只绘制槽底和 48×48 兵模，没有姓名或等级绘字。	analysis/ghidra/UI.md#出战选人界面的字体与信息
 wagan.wa	0x407d33	comment		定时消息框样式 2 进入按消息速度设置延迟的分支，默认倒计时为（速度值 + 1）秒，可提前点击关闭。	wagang-godot/game/src/core/settings.gd
 wagan.wa	0x4089cb	function	SumDeploymentStatGrowth	每次按传入的属性索引计算一项从 1 级到人物当前等级的累计增量。0x442890 循环调用七次；前五项将兵种成长与个人评分取整平均。	wagang-godot/docs/rules.md
-wagan.wa	0x408f2e	function	WriteSavedPersonRecord	将人物属性写为 37 字节磁盘记录。末尾 34、35、36 字节对应人物 +0x27、+0x28、+0x29，分别是出阵、胜利仍在场和撤退的累计次数。	docs/presentation-and-campaign.md#原版槽位的文件与读档随机数
-wagan.wa	0x409018	function	ReadSavedPersonRecord	将主存档 37 字节的人物记录拆到运行时字段。偏移 4 至 13 为五维字，25 至 33 为装备编号、等级和经验，34 至 36 为出阵、胜利仍在场和撤退次数。0x41AFD1 从主档 +0x14DC 起读取 1024 条。	docs/presentation-and-campaign.md#原版槽位的文件与读档随机数
+wagan.wa	0x408f2e	function	WriteSavedPersonRecord	将人物属性写为 37 字节磁盘记录。末尾 34、35、36 字节对应人物 +0x27、+0x28、+0x29，分别是出阵、胜利仍在场和撤退的累计次数。	docs/campaign/flow-and-saves.md#原版槽位的文件与读档随机数
+wagan.wa	0x409018	function	ReadSavedPersonRecord	将主存档 37 字节的人物记录拆到运行时字段。偏移 4 至 13 为五维字，25 至 33 为装备编号、等级和经验，34 至 36 为出阵、胜利仍在场和撤退次数。0x41AFD1 从主档 +0x14DC 起读取 1024 条。	docs/campaign/flow-and-saves.md#原版槽位的文件与读档随机数
 wagan.wa	0x4092da	function	InitializeTitleEnvironment	标题启动阶段先调用 0x4E20FF 读回 Niuniu.wa 设置，随后以曲号 0x12 请求循环播放。	wagang-godot/game/src/core/settings.gd
 wagan.wa	0x409320	function	GetSaveSlotDescriptionBuffer	EAX 为零基槽号、ECX 为存读档列表对象，返回 EDX＝对象+0x1E0+0x32×槽号。0x41A8A7 填入摘要，0x41AD55 读取同一缓冲生成读档确认。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x409560	function	ReadCampaignChapterIndex	读取主游戏状态对象 +6 的章节字节，调用点 0x4428C5 以 0x4B0770 为对象。部署人物号达到 1024 且章节字节为 0–3 时，强制使用转职模式 2。	analysis/ghidra/RemakeFeasibility.md#部署配装与三级武具的锻造经验
@@ -40,11 +40,11 @@ wagan.wa	0x4182a4	function	ResumeStoryScriptWhenActorsIdle	扫描 128 个剧情�
 wagan.wa	0x41856a	function	BuildSortieCandidateList	汇集强制武将与可选武将。最大人数至少为强制人数，两者相等时跳过选择窗口；候选人在排除名单和当前名单中去重。	wagang-godot/docs/rules.md
 wagan.wa	0x4187eb	comment		0x41856A 的统一名单输出段：读取候选或对话框返回的连续人物记录指针，逐项取人物号写入 0x48B350，遇空指针写结束值 0xFFFF。	wagang-godot/docs/rules.md
 wagan.wa	0x41885a	function	GetTrimmedSortieLevelAverage	按出征的人物等级排序，首尾各剔除人数的四分之一（取整），其余取整数平均，作为生成单位等级的基础。	wagang-godot/docs/rules.md
-wagan.wa	0x418876	comment		扫描出战名单直到 FFFF，再排序并裁去首尾四分之一。R_40 四旗的 16 人向量实测均级为 50；使用前 15 人的对照为 51。	docs/reward-events.md#部署与撤退事件
-wagan.wa	0x44cd0f	comment		正常构造战场时扫描最终的部署记录。S_40 两个受控分支只显式写我军槽 0 至 13 的坐标，槽 14 在隔离执行中沿用 S_39 的 (35,22) 并请求初始化。友军输入另由 0x46 覆盖名单较长时的记录 15。	docs/reward-events.md#部署与撤退事件
-wagan.wa	0x412291	comment		0x44 重置部署记录的人物和标志，保留 +4、+5 坐标字节。0x41023C 和 0x410273 的剧本缓冲更换同样保留部署表，因此 S_39 槽 14 的坐标可沿用至 S_40。	docs/reward-events.md#部署与撤退事件
-wagan.wa	0x412603	comment		0x46 从部署记录 15 开始登记友军。S_40 的发行指令 0x5B 将人物 120 写入记录 15，覆盖 16 人出征名单经 0x44 复制进来的第十六人。计算敌友等级仍读原出征名单。	docs/reward-events.md#部署与撤退事件
-wagan.wa	0x4127c1	comment		友军 0x46 的人物为 FFFF 时跳过写入，保留旧记录。S_23 的 0x8B3 在记录 33 留空，前一条 0x48F 写入的伍云召仍在。旗 828、829 均置时，出征名单也有伍云召，建场扫描分别请求初始化我军和友军。	docs/reward-events.md#部署与撤退事件
+wagan.wa	0x418876	comment		扫描出战名单直到 FFFF，再排序并裁去首尾四分之一。R_40 四旗的 16 人向量实测均级为 50；使用前 15 人的对照为 51。	docs/campaign/preparation.md#部署与撤退事件
+wagan.wa	0x44cd0f	comment		正常构造战场时扫描最终的部署记录。S_40 两个受控分支只显式写我军槽 0 至 13 的坐标，槽 14 在隔离执行中沿用 S_39 的 (35,22) 并请求初始化。友军输入另由 0x46 覆盖名单较长时的记录 15。	docs/campaign/preparation.md#部署与撤退事件
+wagan.wa	0x412291	comment		0x44 重置部署记录的人物和标志，保留 +4、+5 坐标字节。0x41023C 和 0x410273 的剧本缓冲更换同样保留部署表，因此 S_39 槽 14 的坐标可沿用至 S_40。	docs/campaign/preparation.md#部署与撤退事件
+wagan.wa	0x412603	comment		0x46 从部署记录 15 开始登记友军。S_40 的发行指令 0x5B 将人物 120 写入记录 15，覆盖 16 人出征名单经 0x44 复制进来的第十六人。计算敌友等级仍读原出征名单。	docs/campaign/preparation.md#部署与撤退事件
+wagan.wa	0x4127c1	comment		友军 0x46 的人物为 FFFF 时跳过写入，保留旧记录。S_23 的 0x8B3 在记录 33 留空，前一条 0x48F 写入的伍云召仍在。旗 828、829 均置时，出征名单也有伍云召，建场扫描分别请求初始化我军和友军。	docs/campaign/preparation.md#部署与撤退事件
 wagan.wa	0x418c00	function	PeekNextScenarioOpcode	用 0x40FD9B 查看当前游标处的 u16。0x4134A0 在读完本条移动参数后直接比较 0x32，中间有其他指令即结束本组。	wagang-godot/docs/eex.md
 wagan.wa	0x418dd0	function	GetDeploymentRecord	部署记录寻址为 this + 0x2044 + 64 × 索引。剧本维护 115 条，记录内 +4、+5 为坐标。	wagang-godot/docs/rules.md
 wagan.wa	0x41a284	function	ReadNiuniuSettingByte	按偏移读取 Niuniu.wa 的设置字节。花色读取传入 0x6b，标题图选择也使用偏移 0。	wagang-godot/docs/gfx.md
@@ -58,13 +58,13 @@ wagan.wa	0x41adc6	comment		伴随存档读取路径回到此处。主档先请�
 wagan.wa	0x41ae59	comment		读档已通过文件打开及首字节非零检查。版本等于 5 才进入完整主档读取；其他非零值弹出「不能使用这个进度。」并返回失败。槽位对话框收到失败结果时保持打开。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x41afca	comment		读存档的演员循环，以磁盘记录步长 0x24 和内存槽步长 0x40 还原 128 个槽。存档第一条位于 +0x2DC。	wagang-godot/docs/gfx.md
 wagan.wa	0x41b020	comment		此处虽有调用 0x4e20ff 的字节，前方循环的退出目标为 0x41b025，正常读档流程绕过这里。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x41b074	comment		EEX 状态恢复后先清除战场续跑标志 0x497738。仅场景模式 3 调用 0x44F6E6 读回战术快照并在 0x41B0EA 重新置位；过关模式 4 走 0x41B100，保持标志为零。	docs/presentation-and-campaign.md#s_15-的过关存档与-r_16-接续
+wagan.wa	0x41b074	comment		EEX 状态恢复后先清除战场续跑标志 0x497738。仅场景模式 3 调用 0x44F6E6 读回战术快照并在 0x41B0EA 重新置位；过关模式 4 走 0x41B100，保持标志为零。	docs/campaign/flow-and-saves.md#s_15-的过关存档与-r_16-接续
 wagan.wa	0x41b22e	comment		写档时跳入 0x4d0135 保存扩展数据，再回到主存档写入流程。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x41b233	comment		0x41B16A 的写档共栈续点。0x4D0146 在写完伴随档后跳回，EAX 指向主存档摘要，此处把首字节写为版本 5，再准备等级字段。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x41b23b	comment		存档头等级计算跳入 0x4dbee8，根据是否战斗选择统计口径。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x41b240	comment		返回值 AL 写入主存档摘要 +1；+2 存模式，+3 存剧本计数，+4 在战斗存战场值，否则存场景图号低字节。+5 和 +0x1B 依次复制标题与地点字符串。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x41b35b	comment		保存演员表的循环调用点。每个槽写入 18 个字，128 条从 +0x2DC 到 +0x14DB。下一区段起点为 +0x14DC。	wagang-godot/docs/gfx.md
-wagan.wa	0x41b483	comment		按场景模式选择 S 伴随档内容。模式 3 由 0x44F5BE 写战术快照；过关模式 4 走 0x41B49C，调用 0x41929A 在偏移 5 写入 EEX 读取器 +0x3D10 的 30 字节。	docs/presentation-and-campaign.md#s_15-的过关存档与-r_16-接续
+wagan.wa	0x41b483	comment		按场景模式选择 S 伴随档内容。模式 3 由 0x44F5BE 写战术快照；过关模式 4 走 0x41B49C，调用 0x41929A 在偏移 5 写入 EEX 读取器 +0x3D10 的 30 字节。	docs/campaign/flow-and-saves.md#s_15-的过关存档与-r_16-接续
 wagan.wa	0x41b4d8	comment		手动存档末尾压入“保存完毕。”文本，再调用消息框。上游所引 0x41b4d9 位于本条指令的立即数内。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x41b606	function	DecodeBufferedPersonBaseRecord	从调用方提供的资料缓冲区取第 i 条 0x20 字节基础记录，查找运行时人物并交给解码器写入。Data.wa 由上层部署或入队路径打开。	wagang-godot/docs/rules.md
 wagan.wa	0x41b92d	function	ApplyEnvironmentSettingsControls	确认时从 KANKYOU 控件读取勾选状态、速度等设置并应用。	wagang-godot/docs/mod_patches.md
@@ -106,18 +106,18 @@ wagan.wa	0x42a766	function	WriteSavedStoryActorRecord	按 0x42A5C3 的对应字�
 wagan.wa	0x42aa20	function	GetStoryActorGridX	以 AX 取演员 +4 的格坐标 X。0x42A233 读出后传给恢复放置函数。	wagang-godot/docs/gfx.md
 wagan.wa	0x42add0	function	GetStoryActorGridY	以 AX 取演员 +6 的格坐标 Y。0x42A22A 的恢复放置调用使用此值。	wagang-godot/docs/gfx.md
 wagan.wa	0x42adf0	function	GetStoryActorGridZ	以 AX 取演员 +8 的高度 Z。0x42A221 在城镇读档时将该字传给放置函数。	wagang-godot/docs/gfx.md
-wagan.wa	0x41b05b	comment		编号存档读取成功后先在 0x41B04F 恢复 EEX 游标，再将标题选择状态置 1、设请求位 8。0x42BFE8 仍会加载存档指定的剧本，跳过新游戏的游标清零和序章轮询。	docs/presentation-and-campaign.md#败北后返回标题
-wagan.wa	0x41bfee	comment		标题新游戏将选择状态 0x48B4C8 置零。0x41BFA5 的初始化把剧本号设 0，0x42BFE8 加载 R_00.wagan。新游戏从场景 0 的第一节执行，首条正文在文件偏移 0x31。	docs/presentation-and-campaign.md#败北后返回标题
-wagan.wa	0x42b5f0	function	ShutdownEngineAndNotifyLauncher	常规退出经 0x475298 向启动器发送 WM_CLOSE，再汇入 0x42B5FF 的清理尾段，销毁引擎窗口并退出。剧本 0x6A 确认再玩的路径直接汇入尾段，保留启动器处理 0x564。	docs/presentation-and-campaign.md#败北后返回标题
-wagan.wa	0x42bf8a	function	RunTitleAndScenarioLoop	分配及重置剧本缓冲，0x42BFB5 清读取器游标，0x42BFBA 打开标题菜单。仅新游戏经 0x42C016 再清游标，0x42C01B 开始轮询序章。战斗败北确认再玩会回到 0x42BF97，重走同一标题循环。	docs/presentation-and-campaign.md
-wagan.wa	0x42c06d	comment		场景结果与 0x60 相交时调用游戏结束画面。答复为零退出循环，非零经 0x42C858(1)、0x4759BC(0) 和 0x42BD60 回标题。这个分支没有自行读取档位或指定下一关。	docs/presentation-and-campaign.md
-wagan.wa	0x42c0a2	function	PresentGameOverScreen	显示游戏结束图 GHAI 7 并处理再次游玩提示，配合音效 40 和渐显。返回选择结果，由 0x42BF8A 和剧本指令 0x6A 各自处理。	docs/presentation-and-campaign.md
+wagan.wa	0x41b05b	comment		编号存档读取成功后先在 0x41B04F 恢复 EEX 游标，再将标题选择状态置 1、设请求位 8。0x42BFE8 仍会加载存档指定的剧本，跳过新游戏的游标清零和序章轮询。	docs/campaign/flow-and-saves.md#败北后返回标题
+wagan.wa	0x41bfee	comment		标题新游戏将选择状态 0x48B4C8 置零。0x41BFA5 的初始化把剧本号设 0，0x42BFE8 加载 R_00.wagan。新游戏从场景 0 的第一节执行，首条正文在文件偏移 0x31。	docs/campaign/flow-and-saves.md#败北后返回标题
+wagan.wa	0x42b5f0	function	ShutdownEngineAndNotifyLauncher	常规退出经 0x475298 向启动器发送 WM_CLOSE，再汇入 0x42B5FF 的清理尾段，销毁引擎窗口并退出。剧本 0x6A 确认再玩的路径直接汇入尾段，保留启动器处理 0x564。	docs/campaign/flow-and-saves.md#败北后返回标题
+wagan.wa	0x42bf8a	function	RunTitleAndScenarioLoop	分配及重置剧本缓冲，0x42BFB5 清读取器游标，0x42BFBA 打开标题菜单。仅新游戏经 0x42C016 再清游标，0x42C01B 开始轮询序章。战斗败北确认再玩会回到 0x42BF97，重走同一标题循环。	docs/campaign/flow-and-saves.md#败北后返回标题
+wagan.wa	0x42c06d	comment		场景结果与 0x60 相交时调用游戏结束画面。答复为零退出循环，非零经 0x42C858(1)、0x4759BC(0) 和 0x42BD60 回标题。这个分支没有自行读取档位或指定下一关。	docs/campaign/flow-and-saves.md#败北后返回标题
+wagan.wa	0x42c0a2	function	PresentGameOverScreen	显示游戏结束图 GHAI 7 并处理再次游玩提示，配合音效 40 和渐显。返回选择结果，由 0x42BF8A 和剧本指令 0x6A 各自处理。	docs/campaign/flow-and-saves.md#败北后返回标题
 wagan.wa	0x42c111	comment		停 CD 背景音乐和当前 WAV 后请求一次 SE 40，随后恢复固定场景窗口尺寸，切换到常规工具栏。	analysis/ghidra/PresentationAudit.md#战场败北与游戏结束
 wagan.wa	0x42c1c8	comment		0x42C1BC 调色表淡入后，从这里启动 0x32 个 50 毫秒拍的等待。0x42C1CD 循环处理窗口消息直到到期，普通点击不会提前结束。	analysis/ghidra/PresentationAudit.md#战场败北与游戏结束
 wagan.wa	0x42c1d9	comment		图仍显示时，以样式 1 弹出「再玩一次吗？」。0x474B0F 使用资源 340，标题为「瓦岗山异闻录」，默认按钮为「是」，只有选「是」返回 1。关闭对话框后才清画面。	analysis/ghidra/PresentationAudit.md#战场败北与游戏结束
 wagan.wa	0x42c223	function	DispatchSceneModes	按场景模式进入图片、头像、房间或战场驱动。返回的请求位与 0x6C 有交集才退出总循环，单独的位 2 仅触发重新分派。战斗结果 3 转为请求位 0x20。	wagang-godot/game/src/story/story_stage.gd
 wagan.wa	0x42c3e4	label	SceneModeDispatchTable	0～4 的五项代码分支表。0 走背景图，1 走头像场景，2 走房间逐帧驱动，3 走战斗，4 清标志后轮询剧本。	wagang-godot/docs/eex.md
-wagan.wa	0x42c3f8	label	BattleSceneResultDispatchTable	场景模式 3 的战斗驱动返回值按 1 至 5 分派。结果 2 调 0x4759BC，结果 3 加请求位 0x20，结果 4 加 0x40，结果 5 加 0x08。0x42BF8A 按最终请求位处理。	docs/presentation-and-campaign.md
+wagan.wa	0x42c3f8	label	BattleSceneResultDispatchTable	场景模式 3 的战斗驱动返回值按 1 至 5 分派。结果 2 调 0x4759BC，结果 3 加请求位 0x20，结果 4 加 0x40，结果 5 加 0x08。0x42BF8A 按最终请求位处理。	docs/campaign/flow-and-saves.md#败北后返回标题
 wagan.wa	0x42c858	function	SetTownInteractionAndRefresh	先将参数低 16 位写到 GS+2。若当前模式为 2，0x42979E 另调用 0x426BA3 刷新城镇交互。连续移动的非末条强制传 0，末条没有恢复交互的写入。	wagang-godot/docs/eex.md
 wagan.wa	0x432af4	function	MoveStoryPortrait	将剧情头像移往给定位置，按较长轴每帧约 4 像素推进。	wagang-godot/game/src/story/story_stage.gd
 wagan.wa	0x432ed9	function	SetStoryPortraitSlotGraphic	管理剧情头像槽的经典头像图像，显示阶段读取 Nao.wa 的 64×80 图。	wagang-godot/game/src/story/story_stage.gd
@@ -125,9 +125,9 @@ wagan.wa	0x433070	function	FadeOutStoryPortrait	剧情指令 0x2b 将指定头�
 wagan.wa	0x4331be	function	ShowStoryPortrait	寻找空头像槽，写入人物与 (x,y+40)。按显示设置决定直接绘制或调用 0x432ED9 执行淡入；剧本 0x29 在调用前排除人物编号 ≥0x400。	wagang-godot/game/src/story/story_stage.gd
 wagan.wa	0x43327a	function	ResetStoryPortraitAndCaptionState	清除剧情头像及旁白位置、底带的绘制状态，下一次旁白重新压暗底带。	wagang-godot/game/src/story/story_stage.gd
 wagan.wa	0x433310	function	EnterStoryPortraitScene	进入模式 1 时重置头像及旁白状态，并重绘场景视图。	wagang-godot/game/src/story/story_stage.gd
-wagan.wa	0x43f040	function	FindFreeDeploymentCell	围绕当前中心检查本格及北、东、南、西邻格。未命中时外层挪动中心再查，内部格最多查原格、北、东北、东四个中心。全部失败后扫描全图，按距原请求格的曼哈顿距离选最近格，等距保留先扫描者。	docs/battle-rules.md#剧本移动的占位避让
-wagan.wa	0x43f139	comment		依序取四邻格。S_00 尚师徒援军先要求 (16,0)，该格被管毅占用时北侧出界，下一候选 (17,0) 可入场。它占位后，随后显现的尚师徒从 (17,0) 让到 (18,0)。	docs/reward-events.md#部署与撤退事件
-wagan.wa	0x43f11f	comment		指定格无法使用后的四邻遍历，0x4359F5 按表顺序返回北、东、南、西。0x435884 排除已占用格，0x443070 查基础兵种地形移动消耗。S_27.wagan:0x15D82 指定 (7,12)，若该格和北邻均被占用，则先试东邻。	docs/battle-rules.md#武将异术
+wagan.wa	0x43f040	function	FindFreeDeploymentCell	围绕当前中心检查本格及北、东、南、西邻格。未命中时外层挪动中心再查，内部格最多查原格、北、东北、东四个中心。全部失败后扫描全图，按距原请求格的曼哈顿距离选最近格，等距保留先扫描者。	docs/battle/actions.md#剧本移动的占位避让
+wagan.wa	0x43f139	comment		依序取四邻格。S_00 尚师徒援军先要求 (16,0)，该格被管毅占用时北侧出界，下一候选 (17,0) 可入场。它占位后，随后显现的尚师徒从 (17,0) 让到 (18,0)。	docs/campaign/preparation.md#部署与撤退事件
+wagan.wa	0x43f11f	comment		指定格无法使用后的四邻遍历，0x4359F5 按表顺序返回北、东、南、西。0x435884 排除已占用格，0x443070 查基础兵种地形移动消耗。S_27.wagan:0x15D82 指定 (7,12)，若该格和北邻均被占用，则先试东邻。	docs/battle/skills.md#武将异术
 wagan.wa	0x44201b	function	AnimateSingleBattleWalkStep	按移动速度设置和兵种族确定一格的动画步长，单格宽度 48，行进中途切换步态。	wagang-godot/game/src/core/settings.gd
 wagan.wa	0x44274c	function	InitializeBattleUnitFromDeployment	以人物、部署标志和坐标初始化单位。设置阵营、朝向、站位、满血量/MP、六项中性增减益及状态。普通参战累加己方人物出场数。	wagang-godot/docs/rules.md
 wagan.wa	0x4327a0	function	ReadPersonSortieCount	读人物记录 +0x27 的累计出阵次数。单位初始化据此饱和加一，旧式武将情报也读取该字段。	analysis/ghidra/RemakeFeasibility.md#未覆盖函数的状态筛查
@@ -186,13 +186,13 @@ wagan.wa	0x4b0a04	label	SortieExclusionSlots	排除候选时检查五个槽。�
 wagan.wa	0x4b5ff4	label	SortieMapPreviewChildHwnd	Mod 0x4DB0E5 和 0x4DB0F3 分别用它隐藏出征地图预览子窗和解除其父窗口关系，随后关闭 dlg333；Godot 改用独立的 SortieMap 窗口。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4ce004	label	ScriptSavingAllowed	剧本指令 0x74 的存盘开关。保存菜单和我军阶段轮换自动存档都检查该值，读档钩子置 1。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d009f	comment		菜单命令“保存”的补丁分支检查 0x4ce004，为零显示“目前不可存盘。”，其余情况打开保存列表。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x4d0135	comment		写档补丁借用原函数栈帧，调用 0x4D0160 写 B 伴随档，不检查其成功状态就跳回 0x41B233 写 D 主档。	docs/presentation-and-campaign.md#原版槽位的文件与读档随机数
+wagan.wa	0x4d0135	comment		写档补丁借用原函数栈帧，调用 0x4D0160 写 B 伴随档，不检查其成功状态就跳回 0x41B233 写 D 主档。	docs/campaign/flow-and-saves.md#原版槽位的文件与读档随机数
 wagan.wa	0x4d0160	function	WriteExtendedSlotState	把槽号代入 savedata\Sv0%db.WAs，打开成功后从 0x55A000 请求写出 0x12000 字节；此函数在 0x4D01A1 只检查写入返回值是否为零。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d01b4	function	ReadExtendedSlotState	把槽号代入 savedata\Sv0%db.WAs，打开成功后向 0x55A000 请求读取 0x12000 字节；这里只检查读取返回值是否非零。隔离执行让 ReadFile 只返回 0x4200 字节，原函数仍走成功分支，覆盖前缀，保留余下旧数据。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x4d01f0	comment		把 B 档读进活跃的 0x55A000 扩展缓冲。0x4D01F5 只检查是否读到非零字节。主档在之后 0x41AE63 检查版本，失败路径未回滚此缓冲。	docs/presentation-and-campaign.md#原版槽位的文件与读档随机数
+wagan.wa	0x4d01f0	comment		把 B 档读进活跃的 0x55A000 扩展缓冲。0x4D01F5 只检查是否读到非零字节。主档在之后 0x41AE63 检查版本，失败路径未回滚此缓冲。	docs/campaign/flow-and-saves.md#原版槽位的文件与读档随机数
 wagan.wa	0x44d283	comment		恢复战场时比较战场对象首字节和当前地图号。读档置 0xFF 后，成功恢复扬州之战会从 S 档偏移 0x23 得到图号 36，经 0x44D29A 调 RequestBattleMapImage，并在 0x44C35F 写回当前地图号。	analysis/ghidra/ScarResearch.md
-wagan.wa	0x4d0c29	comment		置位 0x4CF304 和 0x4CE004 后先读 B 伴随档。返回非零才从 0x41ADC6 继续打开和验证 D 主档，返回零跳到 0x4D0C55。	docs/presentation-and-campaign.md#原版槽位的文件与读档随机数
-wagan.wa	0x4d0c55	comment		伴随档读取返回零的分支落点。原始字节 00 00 在 EAX 为零时解为 ADD byte ptr [EAX],AL，会访问零地址。客户端实际表现未运行核实。	docs/presentation-and-campaign.md#原版槽位的文件与读档随机数
+wagan.wa	0x4d0c29	comment		置位 0x4CF304 和 0x4CE004 后先读 B 伴随档。返回非零才从 0x41ADC6 继续打开和验证 D 主档，返回零跳到 0x4D0C55。	docs/campaign/flow-and-saves.md#原版槽位的文件与读档随机数
+wagan.wa	0x4d0c55	comment		伴随档读取返回零的分支落点。原始字节 00 00 在 EAX 为零时解为 ADD byte ptr [EAX],AL，会访问零地址。客户端实际表现未运行核实。	docs/campaign/flow-and-saves.md#原版槽位的文件与读档随机数
 wagan.wa	0x4d0da8	label	StoryGraphicCachePersonIds	剧情角色图像缓存中 25 个槽的人物编号表，每项一个 u16。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d0dda	label	StoryGraphicCacheAges	剧情角色图像缓存中 25 个槽的访问年龄，每项一个字节。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d1c10	function	UpdateBattleCursorTerrainPane	更新战场光标格的坐标与地形状态栏。同一坐标通过保存的坐标字去重。	wagang-godot/game/src/battle/battle_deploy.gd
@@ -211,29 +211,29 @@ wagan.wa	0x4dbee8	function	DispatchSaveSummaryLevelByBattleMode	战中用 0x4DBF
 wagan.wa	0x4dbf0b	function	GetOnMapPartyLevelForSave	扫描我方槽 0..14，遇人物编号 ≥0xFFFF 即停，只统计状态 2。无样本返回 0；有样本用无符号整除舍去余数，商为零才改为 1。累计等级仍为零也会提前结束扫描。	game/wagan.wa
 wagan.wa	0x4e2000	function	OpenSettingsAndPersistOptions	设定窗口关闭后将 GS+0、+1、+8、+0x10、成长显示字节依次写至 Niuniu.wa 偏移 1..5。确定与取消均经过此处，花色另存。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4e20ff	function	LoadPersistentEnvironmentOptions	标题初始化时从 Niuniu.wa 的字节 1..5 恢复选项位、移动速度、消息速度及成长显示。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x4e211b	comment		读 Niuniu.wa 偏移 2 并写游戏状态 +1 的环境开关字节。结局 2 写值 1 后，隔离执行此加载分支把原有高位开关全部覆盖。	docs/presentation-and-campaign.md#结局记录与环境设置
+wagan.wa	0x4e211b	comment		读 Niuniu.wa 偏移 2 并写游戏状态 +1 的环境开关字节。结局 2 写值 1 后，隔离执行此加载分支把原有高位开关全部覆盖。	docs/campaign/flow-and-saves.md#结局记录与环境设置
 wagan.wa	0x4f1000	label	PlayerPhaseAutosaveSlotIndex	当前游戏运行的轮换自动存档槽号 0..4。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x5260c0	comment		非战场图号写入补丁，沿用 0x40BBD0 的参数。比较的是 0x55BFE4 的一个字节；等于 1 则取栈参数加 0x100 写低字，其他值则把参数低字节零扩展为图号。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x555000	label	SaveUnavailableMessage	此地址兼作 .rdata2 段首及 GBK 文本「目前不可存盘。」起点。0x4D00B7 将它同样式 2 交给 0x42F699 显示，再回 0x474E23。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x55bfe4	label	StoryImageBankEventValue	EV[1017] 的起始地址。原版选剧情图只比较低字节是否等于 1。R_54 在同一片尾段交替写入 0 或 1。主库的非战场 0x27 换景也按该低字节解析图号。	analysis/ghidra/RemakeFeasibility.md#r_54-片尾图组
 wagan.wa	0x55e9d4	label	StoryDeploymentRecordingEnabled	EV[3701] 兼作故事模式布阵记录开关。剧本 op 0x4B 于 0x415EB2 检查整双字；非零则把位置写入 0x55E9D8 起每项 3 字节的表。Godot script_host.gd 保留此门控。	wagang-godot/docs/eex.md
 wagan.wa	0x55e9d8	label	SortiePreviewPositions	城镇执行 0x4b 写入的预览位置表。最多 15 条，每条三个字节，依次为 x、y 与标记图组。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x410470	function	PackSavedScenarioReaderCursor	将剧本读取器 +4、+8、+0x10、+0x14、+0x24 的低字依次写到 E 档末尾，共 10 字节。+8 是剧本字节游标；输出指针为空时返回 0x400。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
-wagan.wa	0x410506	function	RestoreSavedScenarioReaderCursor	将五个小端字读回剧本读取器。+0x10 写 16 位，其余四项由有符号字扩展为 32 位；不会检查读取是否凑足 10 字节。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
-wagan.wa	0x417a54	function	ReadScenarioSlotCompanion	读取 E 档的 115 条部署记录、胜利条件文字、双方目标登记与普通旗标表。再读菜单序号等两个双字，最后从暂存的五个字恢复游标字段。逐项读取的字节数没有用于判定读档成功。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
-wagan.wa	0x417c84	function	WriteScenarioSlotCompanion	0x41B431 写 E 档。每个部署项写 15 字节，随后写条件区、胜负目标、读取器 +0x38 的 2048 项普通旗标、菜单序号等两个双字和 10 字节游标。发行样本共 0x285A 字节。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x410470	function	PackSavedScenarioReaderCursor	将剧本读取器 +4、+8、+0x10、+0x14、+0x24 的低字依次写到 E 档末尾，共 10 字节。+8 是剧本字节游标；输出指针为空时返回 0x400。	docs/campaign/flow-and-saves.md#原版存档的战场和剧本伴随档
+wagan.wa	0x410506	function	RestoreSavedScenarioReaderCursor	将五个小端字读回剧本读取器。+0x10 写 16 位，其余四项由有符号字扩展为 32 位；不会检查读取是否凑足 10 字节。	docs/campaign/flow-and-saves.md#原版存档的战场和剧本伴随档
+wagan.wa	0x417a54	function	ReadScenarioSlotCompanion	读取 E 档的 115 条部署记录、胜利条件文字、双方目标登记与普通旗标表。再读菜单序号等两个双字，最后从暂存的五个字恢复游标字段。逐项读取的字节数没有用于判定读档成功。	docs/campaign/flow-and-saves.md#原版存档的战场和剧本伴随档
+wagan.wa	0x417c84	function	WriteScenarioSlotCompanion	0x41B431 写 E 档。每个部署项写 15 字节，随后写条件区、胜负目标、读取器 +0x38 的 2048 项普通旗标、菜单序号等两个双字和 10 字节游标。发行样本共 0x285A 字节。	docs/campaign/flow-and-saves.md#原版存档的战场和剧本伴随档
 wagan.wa	0x41927d	function	WriteOriginalGameFileSequentially	从文件现有游标写入指定字节数。D 主档主体与 E 档的各字段都走此包装。	game/wagan.wa#0x41927d
 wagan.wa	0x41929a	function	WriteOriginalGameFileAtOffset	先从文件起点定位，再写入指定字节数。战中 S 档从偏移 0 写，非战斗分支将条件文字从偏移 5 写入。	game/wagan.wa#0x41929a
-wagan.wa	0x41b04f	comment		调用 E 档读取后直接置恢复标记。缺 E 的隔离执行仍返回成功，SV05 保留了读取器 +0x38 数组的旧基础整数。R_44 城镇定点档则丢失保存的场景 1 和旗标 53，B 中的 EV[3210] 仍恢复。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
-wagan.wa	0x41b0dd	comment		S 档打开失败时先走 0x41B0CF 的创建路径。此处照常调用战术快照读取，随后 0x41B0EA 置续跑标志。隔离执行删去 S 档后，第一次读档仍报成功。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
-wagan.wa	0x41c370	function	GetScenarioVictoryConditionsBuffer	返回剧本读取器 +0x3D10 的胜利条件文字起点。战场菜单用同一地址显示，E 档保存整块，S 档开头保存 30 字节摘要。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
-wagan.wa	0x442bf6	function	PackSavedBattleUnitSlot	将一个 0x24 字节战场槽压为 0x1A 字节磁盘记录。人物号、血量和策略值取三个运行时 dword 的低 16 位，另存坐标和状态相关字节。返回下一记录位置。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
-wagan.wa	0x442e26	function	RestoreSavedBattleUnitSlot	将 S 档中的 0x1A 字节恢复到对应的 0x24 字节槽。三个 16 位字段与末尾的单字节字段零扩展到 dword，其余按单字节写回；返回下一记录位置。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x41b04f	comment		调用 E 档读取后直接置恢复标记。缺 E 的隔离执行仍返回成功，SV05 保留了读取器 +0x38 数组的旧基础整数。R_44 城镇定点档则丢失保存的场景 1 和旗标 53，B 中的 EV[3210] 仍恢复。	docs/campaign/flow-and-saves.md#原版存档的战场和剧本伴随档
+wagan.wa	0x41b0dd	comment		S 档打开失败时先走 0x41B0CF 的创建路径。此处照常调用战术快照读取，随后 0x41B0EA 置续跑标志。隔离执行删去 S 档后，第一次读档仍报成功。	docs/campaign/flow-and-saves.md#原版存档的战场和剧本伴随档
+wagan.wa	0x41c370	function	GetScenarioVictoryConditionsBuffer	返回剧本读取器 +0x3D10 的胜利条件文字起点。战场菜单用同一地址显示，E 档保存整块，S 档开头保存 30 字节摘要。	docs/campaign/flow-and-saves.md#原版存档的战场和剧本伴随档
+wagan.wa	0x442bf6	function	PackSavedBattleUnitSlot	将一个 0x24 字节战场槽压为 0x1A 字节磁盘记录。人物号、血量和策略值取三个运行时 dword 的低 16 位，另存坐标和状态相关字节。返回下一记录位置。	docs/campaign/flow-and-saves.md#原版存档的战场和剧本伴随档
+wagan.wa	0x442e26	function	RestoreSavedBattleUnitSlot	将 S 档中的 0x1A 字节恢复到对应的 0x24 字节槽。三个 16 位字段与末尾的单字节字段零扩展到 dword，其余按单字节写回；返回下一记录位置。	docs/campaign/flow-and-saves.md#原版存档的战场和剧本伴随档
 wagan.wa	0x44c188	function	ReloadBattleTerrainAndReplayPatches	装载基础地形，将地图缓冲偏移 0x1F40 的 0x640 字节层清成 FF，再顺序重放记录的地形补丁。新战场和战中档恢复共用。	game/wagan.wa#0x44c188
-wagan.wa	0x44f153	function	PackSavedBattleRuntime	从 S 档偏移 0x23 起写入战场运行态，前 16 字节含地图号、回合与天气等；其后逐项写入 250 个五字节地形补丁。返回 +0x515 的首个单位记录。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
-wagan.wa	0x44f384	function	RestoreSavedBattleRuntime	从 S 档 0x23 起还原 16 字节战场字段和 250 个五字节补丁记录，再交回单位记录起点。后续 0x44C188 用这些记录重放地形修改。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
-wagan.wa	0x44f5be	function	WriteTacticalSlotSnapshot	写战中 S 档。依次输出 0x23 字节摘要、运行态和补丁、115 条 26 字节单位记录、0x640 字节地图缓冲层。发行样本总长 0x1703。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
-wagan.wa	0x44f6e6	function	ReadTacticalSlotSnapshot	从 S 档请求 0x5000 字节覆盖暂存区，直接还原战场运行态、115 个槽和坐标占位层 +0xC80。此处不以版本或读取字节数拒绝空档，暂存区此前存有 D 档开头。	docs/presentation-and-campaign.md#原版存档的战场和剧本伴随档
+wagan.wa	0x44f153	function	PackSavedBattleRuntime	从 S 档偏移 0x23 起写入战场运行态，前 16 字节含地图号、回合与天气等；其后逐项写入 250 个五字节地形补丁。返回 +0x515 的首个单位记录。	docs/campaign/flow-and-saves.md#原版存档的战场和剧本伴随档
+wagan.wa	0x44f384	function	RestoreSavedBattleRuntime	从 S 档 0x23 起还原 16 字节战场字段和 250 个五字节补丁记录，再交回单位记录起点。后续 0x44C188 用这些记录重放地形修改。	docs/campaign/flow-and-saves.md#原版存档的战场和剧本伴随档
+wagan.wa	0x44f5be	function	WriteTacticalSlotSnapshot	写战中 S 档。依次输出 0x23 字节摘要、运行态和补丁、115 条 26 字节单位记录、0x640 字节地图缓冲层。发行样本总长 0x1703。	docs/campaign/flow-and-saves.md#原版存档的战场和剧本伴随档
+wagan.wa	0x44f6e6	function	ReadTacticalSlotSnapshot	从 S 档请求 0x5000 字节覆盖暂存区，直接还原战场运行态、115 个槽和坐标占位层 +0xC80。此处不以版本或读取字节数拒绝空档，暂存区此前存有 D 档开头。	docs/campaign/flow-and-saves.md#原版存档的战场和剧本伴随档
 wagan.wa	0x44f7d0	function	MatchesScriptedVictoryTarget	将剧本读取器 +0x3D04 的主将登记交给 0x44F7F0。仅当登记开启并等于传入人物号时为真。	game/wagan.wa#0x44f7d0
 wagan.wa	0x44f7f0	function	MatchesEnabledScenarioTarget	当记录首字的位 0 为一，且次字等于传入人物号时返回 1；胜利主将和败北保护人物共用此比较。	game/wagan.wa#0x44f7f0
 wagan.wa	0x44f860	function	MatchesScriptedDefeatTarget	将剧本读取器 +0x3D08 的保护人物登记交给 0x44F7F0。退场扫描匹配登记后在 0x44F880 置读取器临时寄存器 6。	analysis/ghidra/EEX.md#战场胜败寄存器与剧本整数

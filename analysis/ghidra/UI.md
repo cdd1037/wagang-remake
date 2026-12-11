@@ -70,7 +70,7 @@
 
 `0x42BD60` 用 `DeDe.WA[0]` 设标题色表，从 `Niuniu.wa` 偏移 0 取标题变体。值为 0 时读 `GHAI.WA[0]`，非零时读 `GHAI.WA[值 + 12]`。标题图贴在主客户区 `(0,40)`，占 640×400。顶部沿用非战场常规工具栏，两块信息槽和路线量条呈空槽。模态菜单打开时，主窗口无法接收操作。[标题绘制和菜单入口](annotations/dialogs.tsv) · [常规工具栏](annotations/toolbar.tsv)
 
-`0x41BF67` 以主窗口为所有者打开模板 193。菜单带标题栏与 `DS_CENTER`，由 Windows 根据对话框字体和 DPI 布局。现有 96 DPI 测量的客户区是 236×202。控件 1027、1028、1058、1059 依次为新游戏、读取进度、环境设定、结束游戏。取消读档、读档失败或关闭设置后仍处于等待状态，外层会重新创建菜单。成功读档沿存档游标恢复，新游戏则从 `R_00` 场景 0 正文偏移 `0x31` 起跑。[模板测量与花色](../review/round2/title/findings.md) · [读档与序章入口](../../docs/presentation-and-campaign.md#败北后返回标题)
+`0x41BF67` 以主窗口为所有者打开模板 193。菜单带标题栏与 `DS_CENTER`，由 Windows 根据对话框字体和 DPI 布局。现有 96 DPI 测量的客户区是 236×202。控件 1027、1028、1058、1059 依次为新游戏、读取进度、环境设定、结束游戏。取消读档、读档失败或关闭设置后仍处于等待状态，外层会重新创建菜单。成功读档沿存档游标恢复，新游戏则从 `R_00` 场景 0 正文偏移 `0x31` 起跑。[模板测量与花色](../review/round2/title/findings.md) · [读档与序章入口](../../docs/campaign/flow-and-saves.md)
 
 当前 .NET 客户端按系统记录选择标题图，在 640×400 场景区显示。标题沿用非战场工具栏，以空槽表示未进入剧情。模态菜单读取模板 193 并使用当前花色，在主窗口上居中弹出。[标题入口](../../src/Game/Interface/TitleMenu.cs) · [子窗口定位](../../src/Game/Interface/WindowLayout.cs)
 
@@ -194,7 +194,7 @@
 
 右栏由 `0x45D42E` 调用 `0x46146F` 绘制外框 131×10、内槽 129×8 的量条。血量、MP、五维满刻度分别为 1000、255、800，经验为 `0xFF` 时显示 `MAX`。对应 `Kao.wa` 的图块偏移为 `0x80`、`0x40`、`0xC0` 和 `0x140`。重制按内宽向下取整，数值右对齐，标签与数值实测同为 17 像素高。选将和城镇装备头像保留黑底。[数值条绘制](../../src/Game/Interface/DialogLayout.cs)
 
-已选队列固定必选在前，可选按加入顺序排列，移除后补位。槽框区分必选、达到人数下限所需的槽和其余槽。空部署表仅画地图，带结束标记的 `(0,0)` 仍显示编号。探针验证了 5/15 时禁用确认、增选至 10/15 后按顺序提交。回归覆盖 `R_15` 裁剪候选后的出征确认和 `R_04` 两种阵容的战役接续。[确认规则](../../docs/reward-events.md#出征确认的人数下限) · [剧本回归](../../tests/Scripting/StoryScriptChecks.cs) · [战役回归](../../tests/Campaign/CampaignChecks.cs)
+已选队列固定必选在前，可选按加入顺序排列，移除后补位。槽框区分必选、达到人数下限所需的槽和其余槽。空部署表仅画地图，带结束标记的 `(0,0)` 仍显示编号。探针验证了 5/15 时禁用确认、增选至 10/15 后按顺序提交。回归覆盖 `R_15` 裁剪候选后的出征确认和 `R_04` 两种阵容的战役接续。[确认规则](../../docs/campaign/preparation.md#出征确认的人数下限) · [剧本回归](../../tests/Scripting/StoryScriptChecks.cs) · [战役回归](../../tests/Campaign/CampaignChecks.cs)
 
 ## 城镇交易、装备与宿力
 
@@ -232,4 +232,4 @@
 
 只读核验使用 `python -B analysis/ghidra/manage.py verify --program wagan.wa`。从普通悬停追到预测主体，查 `ShowHoveredUnitSummary`，再从 `DrawCurrentBattleResourceGauge` 与 `DrawBattleForecastText` 分别跟踪量条和底行。[部队简报与预测](annotations/battle-reports.tsv) · [窗口类与绘制](annotations/ui-runtime.tsv)
 
-当前客户端的预测、地形卡、出征、购物、换装和剧情抉择见[游戏演出与战役流程](../../docs/presentation-and-campaign.md)及[实现进度](../../docs/implementation.md)。
+当前客户端的预测、地形卡、出征、购物、换装和剧情抉择见[战场与剧情界面](../../docs/client/presentation.md)、[城镇整备](../../docs/campaign/preparation.md)及[实现进度](../../docs/implementation.md)。

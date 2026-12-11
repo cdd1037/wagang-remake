@@ -22,7 +22,7 @@ Godot 4 的 CanvasItem 片元着色器收到的 `COLOR` 已包含纹理颜色以
 
 ## 首战地面
 
-首战地图沿用素材的完整色值。兵模的重复乘色仅出现在单位图层。[主库地图配色](../../../../docs/presentation-and-campaign.md#地图兵模与镜头)
+首战地图沿用素材的完整色值。兵模的重复乘色仅出现在单位图层。[主库地图配色](../../../../docs/client/presentation.md#地图兵模与镜头)
 
 首战底图是 `HM00`。用本地原版 `Yun.wa[0]` 取得 20×20 格尺寸，将 `HM00.wa` 按 48×48 格重排，用 `Fei.WA[0]` 的完整色值解码。按转换器规则对文件末尾缺少的两个索引补零后，所得 960×960 图像与重制版 `HM00.png` 每个像素的 RGB 都相同。地图通过独立的 Sprite2D 显示。[地图加载](../../../../wagang-godot/game/src/battle/battle_view.gd#L103)
 

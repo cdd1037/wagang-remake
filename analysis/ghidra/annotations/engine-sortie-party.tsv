@@ -1,14 +1,14 @@
 program	va	kind	name	comment	source
-wagan.wa	0x4186e9	function	AppendEligibleOptionalSortieCandidate	沿用出征名单栈帧。候选为我军成员、未列入已有名单且未被前五个排除栏排除时追加至指针表，最后交出征窗。	docs/reward-events.md#出征确认的人数下限
-wagan.wa	0x45c085	function	SetSortieToggleIndexAndUpdateConfirm	写选将窗 +9。索引为 FF 或不满足最低人数时禁用「决定」，否则启用。取消时也通过此入口清当前索引。	docs/reward-events.md#出征确认的人数下限
-wagan.wa	0x45c410	comment		候选总数小于剧本上限时，把选将窗 +0x10C 改为候选总数。最低人数从这一已裁剪的字段计算。	docs/reward-events.md#出征确认的人数下限
-wagan.wa	0x45c470	comment		将强制出征人数复制成初始已选人数 +0x108，强制出征者直接计入最低人数。	docs/reward-events.md#出征确认的人数下限
-wagan.wa	0x45c550	comment		对话框初始化时，先要求已选人数大于 0，再按裁剪上限的三分之二向下取整决定能否确认。	docs/reward-events.md#出征确认的人数下限
-wagan.wa	0x45da5e	comment		改变出征名单后再次按裁剪上限复查最低人数。实际候选少于剧本上限时，仍可在选够候选后出征。	docs/reward-events.md#出征确认的人数下限
-wagan.wa	0x45d2bd	function	FindSortieCandidateDisplayIndex	在 +0xA 的候选显示排序数组按候选内部号反查显示位置，未找到返回 FF。	docs/reward-events.md#出征确认的人数下限
-wagan.wa	0x45d305	function	FindSelectedSortieSlotIndex	在 +0x28 的当前出征格数组查候选内部号，以 +0x108 已选人数为界，未找到返回 FF。	docs/reward-events.md#出征确认的人数下限
-wagan.wa	0x45de9c	function	SortSortieCandidateDisplayOrder	按键号 0 至 5 选比较器，经 0x45BDC3 只重排 +0xA 的候选显示数组，已选出征格另存。	docs/reward-events.md#出征确认的人数下限
-wagan.wa	0x45e063	function	HandleSortieSortButtonRelease	在按键捕获有效时确认释放位置。右排序键循环 2 至 5，再重排候选与重绘排序按钮。	docs/reward-events.md#出征确认的人数下限
+wagan.wa	0x4186e9	function	AppendEligibleOptionalSortieCandidate	沿用出征名单栈帧。候选为我军成员、未列入已有名单且未被前五个排除栏排除时追加至指针表，最后交出征窗。	docs/campaign/preparation.md#出征确认的人数下限
+wagan.wa	0x45c085	function	SetSortieToggleIndexAndUpdateConfirm	写选将窗 +9。索引为 FF 或不满足最低人数时禁用「决定」，否则启用。取消时也通过此入口清当前索引。	docs/campaign/preparation.md#出征确认的人数下限
+wagan.wa	0x45c410	comment		候选总数小于剧本上限时，把选将窗 +0x10C 改为候选总数。最低人数从这一已裁剪的字段计算。	docs/campaign/preparation.md#出征确认的人数下限
+wagan.wa	0x45c470	comment		将强制出征人数复制成初始已选人数 +0x108，强制出征者直接计入最低人数。	docs/campaign/preparation.md#出征确认的人数下限
+wagan.wa	0x45c550	comment		对话框初始化时，先要求已选人数大于 0，再按裁剪上限的三分之二向下取整决定能否确认。	docs/campaign/preparation.md#出征确认的人数下限
+wagan.wa	0x45da5e	comment		改变出征名单后再次按裁剪上限复查最低人数。实际候选少于剧本上限时，仍可在选够候选后出征。	docs/campaign/preparation.md#出征确认的人数下限
+wagan.wa	0x45d2bd	function	FindSortieCandidateDisplayIndex	在 +0xA 的候选显示排序数组按候选内部号反查显示位置，未找到返回 FF。	docs/campaign/preparation.md#出征确认的人数下限
+wagan.wa	0x45d305	function	FindSelectedSortieSlotIndex	在 +0x28 的当前出征格数组查候选内部号，以 +0x108 已选人数为界，未找到返回 FF。	docs/campaign/preparation.md#出征确认的人数下限
+wagan.wa	0x45de9c	function	SortSortieCandidateDisplayOrder	按键号 0 至 5 选比较器，经 0x45BDC3 只重排 +0xA 的候选显示数组，已选出征格另存。	docs/campaign/preparation.md#出征确认的人数下限
+wagan.wa	0x45e063	function	HandleSortieSortButtonRelease	在按键捕获有效时确认释放位置。右排序键循环 2 至 5，再重排候选与重绘排序按钮。	docs/campaign/preparation.md#出征确认的人数下限
 wagan.wa	0x40c3fa	comment		普通入队的第三参数至多 99 时加到队伍均级，上限 70。到 0x40C418 的大参数改为减去参数减 99，并保底为零；基础人物重建随后再保底为 1。	analysis/ghidra/RecruitmentAudit.md#入队模式和默认装备
 wagan.wa	0x40c464	function	PrepareRecruitClassAndLevel	沿用入队栈帧。常见兵种按 20、40 级档确定晋阶，普通入队先将级别置零，再进入共用成长和默认装备分支。	analysis/ghidra/RecruitmentAudit.md#入队模式和默认装备
 wagan.wa	0x40c4c8	function	ApplyRecruitLevelClassAndEquipment	沿用入队栈帧，将本次成长级数交 0x4073B8 一次执行。然后写最终兵种、生成武器和防具，最后置我军成员。	analysis/ghidra/RecruitmentAudit.md#入队模式和默认装备

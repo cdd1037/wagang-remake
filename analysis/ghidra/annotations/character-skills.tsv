@@ -1,6 +1,6 @@
 program	va	kind	name	comment	source
-wagan.wa	0x4d7507	comment		守方抢攻起始检查混乱和非零血量。装备或人物判定通过后仍经 0x4D7564 取有效射程，怯力得到 11。0x4D7577 扫出 0xFF，不能匹配原攻方槽号；抽屉枪强制二击位随失败被清除。	docs/battle-rules.md#怯力反击与血战续轮
-wagan.wa	0x4d78a8	comment		血战的一轮交锋结束后，符合轮数上限且煞标志仍非零时，只检查双方血量。尉迟恭若在反击中刚受到混乱，仍可进入下一轮攻击。技名只在煞状态 1 的首次命中流程显示。	docs/battle-rules.md#怯力反击与血战续轮
+wagan.wa	0x4d7507	comment		守方抢攻起始检查混乱和非零血量。装备或人物判定通过后仍经 0x4D7564 取有效射程，怯力得到 11。0x4D7577 扫出 0xFF，不能匹配原攻方槽号；抽屉枪强制二击位随失败被清除。	docs/battle/equipment.md#怯力反击与血战续轮
+wagan.wa	0x4d78a8	comment		血战的一轮交锋结束后，符合轮数上限且煞标志仍非零时，只检查双方血量。尉迟恭若在反击中刚受到混乱，仍可进入下一轮攻击。技名只在煞状态 1 的首次命中流程显示。	docs/battle/equipment.md#怯力反击与血战续轮
 wagan.wa	0x4d9553	function	AdvanceForgedEquipmentExperience	形参零选武器、非零选防具，物品号或经验字节为 FF 即不处理。普通武具按 100、宝物按 150、九级宝物按 250 升级。升至三级普通武具或十级宝物时置经验 FF，其他升级归零，再调 0x4083EF。R_25.wagan:0x933F5 写人物 16 为锻造持有者。	game/wagan.wa
 wagan.wa	0x406065	comment		上游释义：按本轮击打的目标计算武器经验，盖马三锤的每次击打也经过这条路径。 本地已核到的范围：可直接定位到0x406078 的 CALL 0x472c90，随后是0x406089 的 CMP eax, dword ptr [edx + ecx*4 + 0x84]。	wagang-godot/docs/rules.md
 wagan.wa	0x407651	comment		将战斗对象 +0x608 清零后调用攻击技包装函数，随后跳回玩家攻击命令。 该补丁回到 0x43DB4E；战斗对象 +0x608 是攻击段计数。	wagang-godot/docs/rules.md
@@ -11,7 +11,7 @@ wagan.wa	0x433540	function	RunTechniqueStrikeSequence	上游释义：清零本�
 wagan.wa	0x433610	comment		无后续反击时清除煞状态，再返回反击判定流程。 直接写 [0x55AC50]=0，随后跳回反击判定流程。	wagang-godot/docs/rules.md
 wagan.wa	0x43ac3f	comment		AI 的物理攻击路径转入 MOD 分支，决定本次攻击如何发动。 直接跳到 0x4D6B80，该补丁首先通过 0x4D698E 查找围攻协攻者。	wagang-godot/docs/rules.md
 wagan.wa	0x43acf5	comment		AI 在此调用与玩家共用的攻击技包装函数，随后更新单位行动状态。 此处直接调用 0x4D7808，之后对 0x442718 先后传入 2、4。	wagang-godot/docs/rules.md
-wagan.wa	0x43b504	comment		物理和策略各自抽过命中后在此合流，跳入轩辕神枪的反制检查。策略也可能额外抽数并置标志。只有真实物理主目标的常规暴击率入口读取标志并写麻痹。	docs/battle-rules.md#轩辕神枪的未命中麻痹
+wagan.wa	0x43b504	comment		物理和策略各自抽过命中后在此合流，跳入轩辕神枪的反制检查。策略也可能额外抽数并置标志。只有真实物理主目标的常规暴击率入口读取标志并写麻痹。	docs/battle/equipment.md#轩辕神枪的未命中麻痹
 wagan.wa	0x43db49	comment		玩家普通攻击从此跳入攻击技包装路径，先清攻击段计数，再执行攻击技判定。 0x43DB49 跳往 0x407651；该段清攻击计数后进入 0x4D7808，再回 0x43DB4E。	wagang-godot/docs/rules.md
 wagan.wa	0x43e1be	comment		命令窗返回 FF 或命令处理器正常返回均经此处扫描敌方槽。0x4DCC1D 跳回 0x43E116，先查行动位 2，再查本次命令窗结果 FF，决定重新开窗或退出。首次攻击选敌取消时保存的命令结果仍为 1。	wagang-godot/docs/rules.md
 wagan.wa	0x44272c	comment		单位状态更新参数为 6 时调用沿移动轨迹处理技能的函数，再继续普通状态更新。 由 0x442727 的 CMP EAX,6 控制；返回后 0x442737 才调用 0x43EF91 设置标志。	wagang-godot/docs/rules.md
@@ -25,7 +25,7 @@ wagan.wa	0x4d1d30	comment		上游释义：致命率流程中登记并蒂受击�
 wagan.wa	0x4d1dff	comment		0x43CDDD 回合恢复的共栈片段，只在玩家色 0 的可处理单位进入经验更新时清 0x55EE04 全双字，覆盖两名并蒂计数和中间字节，保留 0x55EE00 的快照，随后仍检查效果 22。R_17.wagan:0x04AE47 设置王君珂为并蒂持有者，同时稍后写史录；Godot BattlePhase._regen 在同一颜色分支写零。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d1e21	comment		0x43C738 的恢复率 mode 非零共栈分支，把当期并蒂 DWORD 0x55EE04 复制至 0x55EE00（EV[3968]）。状态恢复 0x43C836 可触发，能力衰退函数对每个地图上单位又于 0x43C9A7 以 mode=1 调用；正面衰退 mode=0 不触发复制。R_17.wagan:0x4AE47 设置 EV[3972]=2 后对应王君珂。Godot 在每单位状态恢复、衰退结束后统一复制一次，原版更早且可能同单位多次复制。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d1e34	comment		0x405D69 的共栈暴击率副作用。仅 0x4DCA4F=1 时才取缓存攻击者 0x4DC9C9 并将其 +0x1E 的麻痹位 0x02 置位。这里不清标志，下一次 0x43B4B0 的补丁在 0x4DCA5A 清零。若进入通常暴击率，此消费在会心与并蒂的 100% 判定之前；绝招的直接暴击路径可绕过暴击率。Godot 暴击处理包含对应副作用。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x4d1e50	comment		在暴击率流程写 EV[3210] = floor(攻方胆魄×15／防方胆魄)，然后继续 0x405D9B。R_16.wagan:0x098D93 的供养升级会将现值乘 2。S_16.wagan:0xC8F4 等 29 份战场剧本读取它，作为单雄信击破守方后再次行动的抽数阈值。	docs/battle-rules.md#武将异术
+wagan.wa	0x4d1e50	comment		在暴击率流程写 EV[3210] = floor(攻方胆魄×15／防方胆魄)，然后继续 0x405D9B。R_16.wagan:0x098D93 的供养升级会将现值乘 2。S_16.wagan:0xC8F4 等 29 份战场剧本读取它，作为单雄信击破守方后再次行动的抽数阈值。	docs/battle/skills.md#武将异术
 wagan.wa	0x4d2f1e	function	RunTechniqueStrikeOnUnit	为给定攻守单位设定物理攻击上下文并执行击打，供盖马三锤和围攻中的各次攻击调用。 初始化目标后比较 [0x4CF314]；等于 1 调用 0x4335A0，普通路径调用 0x433540。	wagang-godot/docs/rules.md
 wagan.wa	0x4d4397	label	TianmoCallDepthByte	天魔回调前在 0x40115F 加一，返回后在 0x40116D 减一，操作宽度为字节。未见其他直接读取。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d48e3	function	PrepareUnusedPhaseAuraTargets	取单位颜色构造 0x03000000 或 0x03000102，再以 0x497B04 为目标缓冲调用 0x4011A9。该包装未找到直接调用、直接跳转或绝对地址引用；正常阶段技能使用各自独立入口。	wagang-godot/docs/mod_patches.md
@@ -41,8 +41,8 @@ wagan.wa	0x4d525e	function	ShowUnusedThreeStringMessage	以硬编码指针 0x555
 wagan.wa	0x4d5292	function	FormatThreeLineMessageInClassTable	把第 2、第 1、第 3 个字符串按顺序以换行拼入 0x4ABFA0，再调用 0x42DE12。暂存地址就是游侠兵种表首址。唯一找到的直接调用来自 0x4D525E，未确认正常流程会改写该表。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x4d568d	comment		张善相攻击的附加效果同时检查人物编号及地图编号，地图 34 及以前可对目标附加中毒。 此段先比较人物记录编号 0x10CC，再与地图号 0x22 比较；通过后向状态写入例程传掩码 0x10。	wagang-godot/docs/rules.md
 wagan.wa	0x4d6366	function	ShowBattlePanelText	上游释义：在战场面板显示传入的文字，攻击技演出用它显示技名，提示指令也可调用。 本地已核到的范围：从该入口的控制流可追到0x44A88A。	wagang-godot/docs/rules.md
-wagan.wa	0x4d64ea	function	DimMapForTechniqueBanner	取可见区宽高，各整除 48。用色号 0x2D 生成棋盘格，从第 0 列向右重画，每次一列、覆盖所有完整行；每列泵一次窗口消息，无逐列定时等待。	docs/presentation-and-campaign.md#绝招阴影与解除
-wagan.wa	0x4d6576	function	RestoreMapAfterTechniqueBanner	先以 0x451DAB 禁用遮罩，再从左至右按单列重画地图和单位。与 0x4D64EA 使用相同的行列范围和消息泵。	docs/presentation-and-campaign.md#绝招阴影与解除
+wagan.wa	0x4d64ea	function	DimMapForTechniqueBanner	取可见区宽高，各整除 48。用色号 0x2D 生成棋盘格，从第 0 列向右重画，每次一列、覆盖所有完整行；每列泵一次窗口消息，无逐列定时等待。	docs/client/presentation.md#绝招阴影与解除
+wagan.wa	0x4d6576	function	RestoreMapAfterTechniqueBanner	先以 0x451DAB 禁用遮罩，再从左至右按单列重画地图和单位。与 0x4D64EA 使用相同的行列范围和消息泵。	docs/client/presentation.md#绝招阴影与解除
 wagan.wa	0x4d724c	comment		物理附加效果入口检查目标装备效果 57，符合免疫条件时转往后续伤害结算。 实际装备检查在 0x4D7266 的子程序，以 0x39 调用 0x407A09；该处根据结果跳往 0x405A6A 或返回原附加效果路径。	wagang-godot/docs/rules.md
 wagan.wa	0x4d72e0	comment		逐目标结算循环在命中检查前处理龙吟或鬼门刀。检查的是战斗对象当时记录的目标，效果 57 可挡下附加效果。 0x4D7266 用上下文 +1 的槽号查效果 0x39；龙吟标志在 0x4D72F6 比较，早于普通命中结果处理。	wagang-godot/docs/rules.md
 wagan.wa	0x4d731d	comment		龙吟用 50% 概率在武器和防具之间选取降级槽，等级大于零才扣除。 此处调用 0x47FB32，两个分支分别先比较所选槽的等级与零。	wagang-godot/docs/rules.md
@@ -114,8 +114,8 @@ wagan.wa	0x55ac4c	label	GlareTechniqueFlag	怒目触发标志，用于本击的 
 wagan.wa	0x55ac50	label	ShaTechniqueState	煞的连续攻击状态。包装函数结合双方剩余血量决定是否再打，序列结束时清零。 0x4D78C3 自增，0x433610 清零；0x4D78A8 与零比较。	wagang-godot/docs/rules.md
 wagan.wa	0x55ac54	label	TwinThunderTechniqueState	双雷引状态。攻击与反击阶段读取不同状态值以控制抢攻与横幅。 0x407630 比较 1，0x407600 和 0x4D7A11 比较 2。	wagang-godot/docs/rules.md
 wagan.wa	0x55ac60	label	DuanzaoSkillHolder	双字初值 0x4000，R_25 文件 0x933F5 经 PT 写入齐国远编号 16。0x4D3C1A 和 0x4D801E 比较技能持有者，0x4D944A 读低字节启用路径效果。Godot 用同一地址作为锻造标志。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x55e228	label	ShanXiongxinRearmThreshold	EV[3210]。暴击率计算写入双方胆魄比乘 15 的向下取整值；S_16.wagan:0xC8F4 比较均匀的 0–99 抽数，决定单雄信满足宿力等条件且击破守方后能否再行动。	docs/battle-rules.md#武将异术
-wagan.wa	0x569fe7	label	AssassinationHitLatch	策略 21「暗杀」命中后在 0x43C07E 异或 1。逐目标结果循环 0x423253 读到 1 时在 0x423279 清零，并保留效果码 0x40；伤害仍为零。原版 PE 可执行段内该地址的直接操作数只出现在这三条指令。	docs/battle-rules.md#策略
+wagan.wa	0x55e228	label	ShanXiongxinRearmThreshold	EV[3210]。暴击率计算写入双方胆魄比乘 15 的向下取整值；S_16.wagan:0xC8F4 比较均匀的 0–99 抽数，决定单雄信满足宿力等条件且击破守方后能否再行动。	docs/battle/skills.md#武将异术
+wagan.wa	0x569fe7	label	AssassinationHitLatch	策略 21「暗杀」命中后在 0x43C07E 异或 1。逐目标结果循环 0x423253 读到 1 时在 0x423279 清零，并保留效果码 0x40；伤害仍为零。原版 PE 可执行段内该地址的直接操作数只出现在这三条指令。	docs/battle/skills.md#策略
 wagan.wa	0x40623a	comment		0x45F670 返回攻方槽的完整人物号，在此写入物理攻击上下文 +4。梦魇入口以该字段比较李世民人物号 67。	analysis/ghidra/RemakeFeasibility.md#检索未执行部队的名单与读档
 wagan.wa	0x4db574	function	StorePairedAttackDistance	取已确认在场的两个槽的打包格坐标调用 0x4DB541，把返回的低字节存到 0x4DB4B5，再以持有者槽指针跳入 0x4DB996。	analysis/ghidra/RemakeFeasibility.md#连理的距离字节与地图尺寸
 wagan.wa	0x4db996	function	CheckPairedAttackHolderSlot	将持有者槽的完整人物号与 EV[3970] 比较。相同转入攻击连理的缩放续段，否则回普通及并蒂攻击路径。	analysis/ghidra/RemakeFeasibility.md#连理的距离字节与地图尺寸

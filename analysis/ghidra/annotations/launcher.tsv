@@ -5,18 +5,18 @@ wg.exe	0x4011EA	comment		从 face.wa 偏移 0x400 读 0xC8 字节写入 de1.dat 
 wg.exe	0x401322	comment		LoadLibraryA 加载启动器界面资源 XRes.dll；失败时显示缺少该 DLL 的错误。	wagang-godot/docs/gfx.md#1.4
 wg.exe	0x401396	comment		用已生成的 de1.dat 路径打开 ZIP，随后把条目解到 GetTempPathA 返回的目录。	wagang-godot/docs/gfx.md#1.1
 wg.exe	0x4013A9	comment		调用解包函数，返回零则弹出错误提示，成功才进入启动路径。交换本地 face.wa 的首块和 0x400 处的 0xC8 字节后，ZIP 目录列出 ~gtl.dll、~kvr.db、~zl1g.dat。	wagang-godot/docs/gfx.md#1.1
-wg.exe	0x401CB0	function	LauncherWindowProc	0x40221C 注册的窗口过程，包装转发到 0x401D20。引擎从同名启动器窗找到此 HWND。	docs/presentation-and-campaign.md#败北后返回标题
+wg.exe	0x401CB0	function	LauncherWindowProc	0x40221C 注册的窗口过程，包装转发到 0x401D20。引擎从同名启动器窗找到此 HWND。	docs/campaign/flow-and-saves.md#败北后返回标题
 wg.exe	0x401D20	function	DispatchLauncherWindowMessage	分派启动器窗口消息。引擎执行剧本 0x6A 并选择再玩时，投递的 0x564 在 0x402156 被识别。	game/wg.exe
 wg.exe	0x401E20	comment		旧分发外壳的 WM_COPYDATA 命令比较区，含本机模块启动、下载／安装检查及提示等分支。与游戏引擎的标题选择、剧本和存档不是同一套入口。	analysis/ghidra/Coverage.md#随附-pe-的用途
 wg.exe	0x40214E	comment		直接收到自定义消息 0x465 时跳至 0x40219A 并返回 1。剧本 0x5E 和特殊功能 1 的同步消息调用可读取这个返回值；这个分支与菜单命令的低字 0x465 分开。	analysis/ghidra/EEX.md
-wg.exe	0x402156	comment		消息 0x564 经 0x40217A 调用 0x402830，以 WaGan.wa 为命令行创建新引擎进程。新进程进入标题。消息来源是旧引擎的 0x4D62AF。	docs/presentation-and-campaign.md#败北后返回标题
-wg.exe	0x402650	function	CloseLauncherAndTerminateInitialEngine	先 PostQuitMessage(0)，再用 this+0x450 中的首次启动句柄调用 TerminateProcess。隔离探针先后创建两个不同的代用引擎句柄，关闭时收到的是第一个。	docs/presentation-and-campaign.md#败北后返回标题
+wg.exe	0x402156	comment		消息 0x564 经 0x40217A 调用 0x402830，以 WaGan.wa 为命令行创建新引擎进程。新进程进入标题。消息来源是旧引擎的 0x4D62AF。	docs/campaign/flow-and-saves.md#败北后返回标题
+wg.exe	0x402650	function	CloseLauncherAndTerminateInitialEngine	先 PostQuitMessage(0)，再用 this+0x450 中的首次启动句柄调用 TerminateProcess。隔离探针先后创建两个不同的代用引擎句柄，关闭时收到的是第一个。	docs/campaign/flow-and-saves.md#败北后返回标题
 wg.exe	0x402830	function	StartEngineWithOneSecondBackoff	0x40217A 响应旧引擎重玩请求时调用。CreateProcessA 失败后依次 Sleep(0)、Sleep(1000)…Sleep(9000)，累计十次失败时调用 ExitProcess(0)。	game/wg.exe
 wg.exe	0x40287E	comment		CreateProcessA 的 lpApplicationName 为 NULL，lpCommandLine 指向 0x4112BC 的 WaGan.wa，进程信息写入 this+0x30。	game/wg.exe
-wg.exe	0x40289A	comment		剧情再玩时 CreateProcessA 成功后，从这里跳到返回段。新进程句柄在 this+0x30，关闭入口所读的 this+0x450 仍是首次启动句柄。	docs/presentation-and-campaign.md#败北后返回标题
+wg.exe	0x40289A	comment		剧情再玩时 CreateProcessA 成功后，从这里跳到返回段。新进程句柄在 this+0x30，关闭入口所读的 this+0x450 仍是首次启动句柄。	docs/campaign/flow-and-saves.md#败北后返回标题
 wg.exe	0x4028B0	function	StartEngineAndStoreProcessHandle	主启动路径在 0x402902 调 CreateProcessA，失败时等待参数每次增加 4000 毫秒。退出循环后另检查失败计数是否恰为 5；未走 ExitProcess 分支时，把 this+0x30 的值写到 this+0x450。	game/wg.exe
 wg.exe	0x402902	comment		通过 CreateProcessA 启动独立进程。命令行为 WaGan.wa，工作目录参数为 NULL，沿用启动器工作目录。	game/wg.exe
-wg.exe	0x402934	comment		首次启动返回前把 PROCESS_INFORMATION 的 hProcess（this+0x30）另存到 this+0x450。后续剧情再玩入口不更新该字段。	docs/presentation-and-campaign.md#败北后返回标题
+wg.exe	0x402934	comment		首次启动返回前把 PROCESS_INFORMATION 的 hProcess（this+0x30）另存到 this+0x450。后续剧情再玩入口不更新该字段。	docs/campaign/flow-and-saves.md#败北后返回标题
 wg.exe	0x403940	function	ExtractZipEntriesToDirectory	遍历已打开 ZIP 的文件条目，逐一调用 0x403CE0 输出到指定目录；启动器传入临时目录。	wagang-godot/docs/gfx.md#1.1
 wg.exe	0x4039C0	function	OpenLauncherZipArchive	打开传入路径，将 ZIP 句柄保存到对象偏移 +4；启动器对 de1.dat 调用这里。	wagang-godot/docs/gfx.md#1.1
 wg.exe	0x4112BC	label	GameEngineCommandLine	ANSI 字符串 WaGan.wa，两条 CreateProcessA 路径共用。	game/wg.exe

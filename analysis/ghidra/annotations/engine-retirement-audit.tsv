@@ -1,5 +1,5 @@
 program	va	kind	name	comment	source
-wagan.wa	0x43ad2b	comment		自动单位的行动入口以零调用 0x4D67B8，早于行动位 0x80、异常与目标判断。调度到原地无事的单位或受阻的剧本移动都能清掉上一动作留下的 EV[10]。	docs/battle-rules.md#剧本移动的占位避让
+wagan.wa	0x43ad2b	comment		自动单位的行动入口以零调用 0x4D67B8，早于行动位 0x80、异常与目标判断。调度到原地无事的单位或受阻的剧本移动都能清掉上一动作留下的 EV[10]。	docs/battle/actions.md#剧本移动的占位避让
 wagan.wa	0x43e164	comment		命令窗返回 FF 时直接跳到命令尾奖励，绕过 0x43E16B 的 EV[10] 清零。选中非 FF 命令时才在实际命令分派前清零。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界
 wagan.wa	0x441826	comment		普通撤退在演出后先调用 0x442AE4 把占位格写 FF，再重绘原格。直到 0x441879 才把槽状态写成 3。静默路径 0x44178A 同样先清格，再汇入状态写回。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界
 wagan.wa	0x441833	comment		普通撤退清格后按人物编号调用 0x41A190 检查队伍成员。通过者在 0x441856 取人物撤退次数、加一并封顶 FF，0x44186F 写回人物记录 +0x29。静默参数非零的路径跳过计数。	analysis/ghidra/BattleAudit.md#击破退场与事件轮询的边界

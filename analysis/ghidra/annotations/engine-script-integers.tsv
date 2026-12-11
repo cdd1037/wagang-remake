@@ -2,7 +2,7 @@ program	va	kind	name	comment	source
 wagan.wa	0x4d0497	comment		0x77 目的类型 0 在 PT 基址加四倍下标，再读取槽内地址。所有运算通过该地址写四字节，允许未对齐的剧本读取与写回。	analysis/ghidra/EEX.md#整数运算和内存取值
 wagan.wa	0x4d04b4	comment		0x77 目的类型 1 将 PT 槽地址本身交给运算，用于装指针和按记录步长移动指针。	analysis/ghidra/EEX.md#整数运算和内存取值
 wagan.wa	0x4d04cf	comment		0x77 目的类型 2 用 EV 基址加下标乘四取四字节目标。发行下标均在 0–4095。	analysis/ghidra/EEX.md#整数运算和内存取值
-wagan.wa	0x4d0519	comment		0x77 源类型 1 先从 PT 槽取地址，再读该地址起的小端四字节。R_40 读未对齐的果子计数后用除 256、乘 256、相减留下低字节。	docs/reward-events.md#r_40-提供仙果与旗标-884
+wagan.wa	0x4d0519	comment		0x77 源类型 1 先从 PT 槽取地址，再读该地址起的小端四字节。R_40 读未对齐的果子计数后用除 256、乘 256、相减留下低字节。	docs/campaign/rewards.md#r_40-提供仙果与旗标-884
 wagan.wa	0x4d0560	comment		0x77 源类型 4 和 5 都用 EV 基址加下标乘四。类型 4 读取槽值，类型 5 返回槽的地址。	analysis/ghidra/EEX.md#整数运算和内存取值
 wagan.wa	0x4d05ab	comment		0x77 运算码 1 调无符号减法，结果以零为下界。这里写回完整双字，剧本常用它去掉字节读取时一并读入的高位。	analysis/ghidra/EEX.md#整数运算和内存取值
 wagan.wa	0x4d05b6	comment		0x77 运算码 2 将已取得的源双字直接覆盖目标四字节。	analysis/ghidra/EEX.md#整数运算和内存取值
@@ -12,13 +12,13 @@ wagan.wa	0x4d05d3	comment		0x77 运算码 5 同样执行无符号除法，写回
 wagan.wa	0x4d514e	function	ResolveScriptIntegerComparisonOperand	0x79 左、右操作数共用的取值函数。发行比较只用类型 0 立即值和类型 4 EV 值。地址型分支有独立寻址规则。	analysis/ghidra/EEX.md#整数运算和内存取值
 wagan.wa	0x4d51d8	comment		0x79 源类型 4 以 EV 基址加下标乘四计算槽地址，随后读取双字。	analysis/ghidra/EEX.md#整数运算和内存取值
 wagan.wa	0x4d51eb	comment		0x79 源类型 5 直接用 EV 基址加参数的字节偏移，返回地址。0x77 的同编号源类型以四字节槽寻址；发行比较未使用该类操作数。	analysis/ghidra/EEX.md#整数运算和内存取值
-wagan.wa	0x4d512b	comment		0x79 模式 1，以无符号条件左值大于等于右值返回 1。R_40 的果子数量门槛正是低字节大于等于 10。	docs/reward-events.md#r_40-提供仙果与旗标-884
+wagan.wa	0x4d512b	comment		0x79 模式 1，以无符号条件左值大于等于右值返回 1。R_40 的果子数量门槛正是低字节大于等于 10。	docs/campaign/rewards.md#r_40-提供仙果与旗标-884
 wagan.wa	0x4d5131	comment		0x79 模式 2，以无符号条件左值小于右值返回 1。	analysis/ghidra/EEX.md#整数运算和内存取值
-wagan.wa	0x4d08cb	comment		0x78 字段 15 解码为人物记录 +0x29 的单字节撤退次数。R_40 检查该值是否为零，也按入队与分支旗标选择额外人物。	docs/reward-events.md#r_40-提供仙果与旗标-884
-wagan.wa	0x4110da	comment		0x6F 扣消耗品前已检查数量非零，因此重复扣果在零停止。R_40 选择提供仙果后对六种果子各调用十次。	docs/reward-events.md#r_40-提供仙果与旗标-884
-wagan.wa	0x4b09e6	label	JingqiangFruitCount	堆叠道具 98 精强果的数量字节。R_40 的 0x2C9B 将此地址装入 PT[9]。	docs/reward-events.md#r_40-提供仙果与旗标-884
-wagan.wa	0x4b09e7	label	ShenjiFruitCount	堆叠道具 99 神机果的数量字节。R_40 的 0x2D68 将此地址装入 PT[9]。	docs/reward-events.md#r_40-提供仙果与旗标-884
-wagan.wa	0x4b09e8	label	YongzhuangFruitCount	堆叠道具 100 勇壮果的数量字节。R_40 的 0x2E35 将此地址装入 PT[9]。	docs/reward-events.md#r_40-提供仙果与旗标-884
-wagan.wa	0x4b09e9	label	FenxunFruitCount	堆叠道具 101 奋迅果的数量字节。R_40 的 0x2F02 将此地址装入 PT[9]。	docs/reward-events.md#r_40-提供仙果与旗标-884
-wagan.wa	0x4b09ea	label	RanhunFruitCount	堆叠道具 102 燃魂果的数量字节。R_40 的 0x2FCF 将此地址装入 PT[9]。	docs/reward-events.md#r_40-提供仙果与旗标-884
-wagan.wa	0x4b09eb	label	XianrenFruitCount	堆叠道具 103 仙人果的数量字节。R_40 的 0x309C 将此地址装入 PT[9]。	docs/reward-events.md#r_40-提供仙果与旗标-884
+wagan.wa	0x4d08cb	comment		0x78 字段 15 解码为人物记录 +0x29 的单字节撤退次数。R_40 检查该值是否为零，也按入队与分支旗标选择额外人物。	docs/campaign/rewards.md#r_40-提供仙果与旗标-884
+wagan.wa	0x4110da	comment		0x6F 扣消耗品前已检查数量非零，因此重复扣果在零停止。R_40 选择提供仙果后对六种果子各调用十次。	docs/campaign/rewards.md#r_40-提供仙果与旗标-884
+wagan.wa	0x4b09e6	label	JingqiangFruitCount	堆叠道具 98 精强果的数量字节。R_40 的 0x2C9B 将此地址装入 PT[9]。	docs/campaign/rewards.md#r_40-提供仙果与旗标-884
+wagan.wa	0x4b09e7	label	ShenjiFruitCount	堆叠道具 99 神机果的数量字节。R_40 的 0x2D68 将此地址装入 PT[9]。	docs/campaign/rewards.md#r_40-提供仙果与旗标-884
+wagan.wa	0x4b09e8	label	YongzhuangFruitCount	堆叠道具 100 勇壮果的数量字节。R_40 的 0x2E35 将此地址装入 PT[9]。	docs/campaign/rewards.md#r_40-提供仙果与旗标-884
+wagan.wa	0x4b09e9	label	FenxunFruitCount	堆叠道具 101 奋迅果的数量字节。R_40 的 0x2F02 将此地址装入 PT[9]。	docs/campaign/rewards.md#r_40-提供仙果与旗标-884
+wagan.wa	0x4b09ea	label	RanhunFruitCount	堆叠道具 102 燃魂果的数量字节。R_40 的 0x2FCF 将此地址装入 PT[9]。	docs/campaign/rewards.md#r_40-提供仙果与旗标-884
+wagan.wa	0x4b09eb	label	XianrenFruitCount	堆叠道具 103 仙人果的数量字节。R_40 的 0x309C 将此地址装入 PT[9]。	docs/campaign/rewards.md#r_40-提供仙果与旗标-884

@@ -1,5 +1,5 @@
 program	va	kind	name	comment	source
-wagan.wa	0x411643	comment		0x41 的比较模式既非 0 也非 1 时按等于阈值返回。S_22.wagan:0x15C9A 以 [5,0,2,0,0,0,0,0] 检查全图敌军数为零。	docs/reward-events.md#击破退场与切场
+wagan.wa	0x411643	comment		0x41 的比较模式既非 0 也非 1 时按等于阈值返回。S_22.wagan:0x15C9A 以 [5,0,2,0,0,0,0,0] 检查全图敌军数为零。	docs/campaign/rewards.md#击破退场与切场
 wagan.wa	0x410c3e	function	ScriptOp6CCopyPersonFields	剧本 0x6C。复制两个人物记录之间的一组字段，保留成员身份等例外字段。	wagang-godot/docs/eex.md
 wagan.wa	0x410cfc	function	ScriptOp6DPositionUnitRelative	剧本 0x6D。以另一单位为基准移动人物，指定模式可让已撤退单位重新登场。	wagang-godot/docs/eex.md
 wagan.wa	0x410f85	function	ScriptOp6ETestRandom	剧本 0x6E。读取 32 位概率参数，无符号大于 100 的值按 100 传给 0x47FB32；读取错误哨兵 0x80000000 返回状态 5。	wagang-godot/docs/eex.md
@@ -12,13 +12,13 @@ wagan.wa	0x411652	function	ScriptOp3FTestTurn	剧本 0x3F。比较当前战场�
 wagan.wa	0x4116ee	function	ScriptOp40TestPhase	剧本 0x40。检查当前行动阶段是我军、友军还是敌军。	wagang-godot/docs/eex.md
 wagan.wa	0x411748	function	ScriptOp04ConfirmAnswer	剧本 0x04。显示“可以吗？”，将本次确认窗的应答与参数比较。结果只决定当前分支，保留 0x12 写下的菜单序号。	analysis/ghidra/EEX.md#菜单选择与确认应答
 wagan.wa	0x4117a1	function	ScriptOp05TestFlags	剧本 0x05。依次检查两组旗标，第一组要求全部置位，第二组要求全部清除。	wagang-godot/docs/eex.md
-wagan.wa	0x411829	comment		读正向旗标组后将各项与结果相与。S_24 的 0x1C48E 查第三次道人相遇的旗标 27，决定是否发太极旌并置 840。R_25 的 0x8DAF6 查 840，决定是否置 841 并转国师。S_45 的 0x136CD 同时要求 708 已置、64 和 65 未置，满足才在 0x136DF 写 726。	docs/reward-events.md#胜负条件与跨关旗标
+wagan.wa	0x411829	comment		读正向旗标组后将各项与结果相与。S_24 的 0x1C48E 查第三次道人相遇的旗标 27，决定是否发太极旌并置 840。R_25 的 0x8DAF6 查 840，决定是否置 841 并转国师。S_45 的 0x136CD 同时要求 708 已置、64 和 65 未置，满足才在 0x136DF 写 726。	docs/campaign/rewards.md#胜负条件与跨关旗标
 wagan.wa	0x4118b3	comment		负向旗标组逐项读取标志、取反后和已有结果相与。R_25:0x8CA68 在寺院仪式入口要求 63 未置，正文先置 63 再查 840，后续访问不会重开仪式。	analysis/ghidra/ScenarioAudit.md#太极旌到魏征转职
-wagan.wa	0x4118d4	function	ScriptOp37TestResource	剧本 0x37。类型 1 比较 GS+7 除以二取整，类型 2 经 0x411999 读路线倾向 GS+0x12。比较模式 0 为大于等于，1 为小于，其余为等于。R_12.wagan:0x4EF7C、0x4F076 以 50 为阈值选择道士对白。	docs/presentation-and-campaign.md#序章抉择和授枪
+wagan.wa	0x4118d4	function	ScriptOp37TestResource	剧本 0x37。类型 1 比较 GS+7 除以二取整，类型 2 经 0x411999 读路线倾向 GS+0x12。比较模式 0 为大于等于，1 为小于，其余为等于。R_12.wagan:0x4EF7C、0x4F076 以 50 为阈值选择道士对白。	docs/campaign/flow-and-saves.md#序章抉择和授枪
 wagan.wa	0x4119e7	function	ScriptOp2DTestActorClick	剧本 0x2D。检查点击事件标志和事件槽中的人物编号。	wagang-godot/docs/eex.md
 wagan.wa	0x411a54	function	ScriptOp2ETestAdjacentUnits	剧本 0x2E。把参数传给 0x45AFCA 检查八邻接；低编号人物且第三参数为 0 时还查互攻。发行战场均传 1。	analysis/ghidra/EEX.md#战场坐标选择器
 wagan.wa	0x411b50	function	ScriptOp25TestUnitAt	剧本 0x25。检查指定格子上的人物或单位选择器。	wagang-godot/docs/eex.md
-wagan.wa	0x411c36	function	ScriptOp26TestUnitInArea	剧本 0x26。检查人物或选择器匹配的在场单位是否位于给定矩形内。S_16.wagan:0x50E5 间接读取 EV[3973]，检测天眼开持有者是否在 (0,0) 至 (39,39) 内，再标记尚未拾取的秘藏。	docs/battle-rules.md#武将异术
+wagan.wa	0x411c36	function	ScriptOp26TestUnitInArea	剧本 0x26。检查人物或选择器匹配的在场单位是否位于给定矩形内。S_16.wagan:0x50E5 间接读取 EV[3973]，检测天眼开持有者是否在 (0,0) 至 (39,39) 内，再标记尚未拾取的秘藏。	docs/battle/skills.md#武将异术
 wagan.wa	0x411d63	function	ScriptOp42TestBattleVictory	剧本 0x42。检查指定主将退场或全歼条件，随后读读取器临时寄存器 5；值等于 1 才返回真。	analysis/ghidra/EEX.md#战场胜败寄存器与剧本整数
 wagan.wa	0x411d8e	function	ScriptOp43TestBattleDefeat	剧本 0x43。检查指定保护对象及部队存续，随后读读取器临时寄存器 6；值等于 1 才返回真。	analysis/ghidra/EEX.md#战场胜败寄存器与剧本整数
 wagan.wa	0x411db9	function	ScriptOp12ShowChoices	剧本 0x12。显示分行选项，将零基选择加 1 后经 0x4184EB 保存至读取器 +0x2038。	analysis/ghidra/EEX.md#菜单选择与确认应答
@@ -57,8 +57,8 @@ wagan.wa	0x4142b2	function	ScriptOp0BSetFlag	剧本 0x0B。将指定旗标设为
 wagan.wa	0x41431e	function	ScriptOp08SetTownInteraction	剧本 0x08。设置 GS+2 的交互状态；城镇场景还刷新按钮响应。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x4143a4	function	ScriptOp0CAbortSection	剧本 0x0C 返回状态 8，中止整个节正文，场景及已执行的动作保留。发行 R_17.wagan 场景 0 唯一节的「R剧本单挑平手」分支在 0x1EBB 置旗标 180、0x1EC9 清演员再于 0x1ECB 中止，因此当次不会执行后面的「第十回合」检查 0x1ED1。重制 EexVM.run_section 同样让中止路径留在当前场景。	wagang-godot/docs/eex.md
 wagan.wa	0x4146d4	function	ScriptOp4ESetUnitAI	剧本 0x4E。按人物或区域内的阵营单位更新 AI 设置。	wagang-godot/docs/eex.md
-wagan.wa	0x4149f7	function	ScriptOp3AModifyResource	剧本 0x3A。按类型设置、增加或扣减资源；类型 1 写 GS+6，类型 2 走 0x414AF8 分派路线倾向。	docs/presentation-and-campaign.md#序章抉择和授枪
-wagan.wa	0x414af8	comment		类型 2 的路线分派。操作 0 且数值不超过 100 时设值，操作 1 加，操作 2 减。R_00.wagan 在 0x120 设 50；序章选择在 0x496A 加 5 或在 0x49C5 减 10。	docs/presentation-and-campaign.md#序章抉择和授枪
+wagan.wa	0x4149f7	function	ScriptOp3AModifyResource	剧本 0x3A。按类型设置、增加或扣减资源；类型 1 写 GS+6，类型 2 走 0x414AF8 分派路线倾向。	docs/campaign/flow-and-saves.md#序章抉择和授枪
+wagan.wa	0x414af8	comment		类型 2 的路线分派。操作 0 且数值不超过 100 时设值，操作 1 加，操作 2 减。R_00.wagan 在 0x120 设 50；序章选择在 0x496A 加 5 或在 0x49C5 减 10。	docs/campaign/flow-and-saves.md#序章抉择和授枪
 wagan.wa	0x414b62	function	ScriptOp39LevelUpPerson	剧本 0x39。对目标调用 0x4073B8 升级，数量取第二参数低字节。战场目标升级前若血量已满，升级后把当前血量和 MP 都更新到各自新上限，再刷新情报。本地 117 个剧本未使用。	game/wagan.wa
 wagan.wa	0x414d15	function	ScriptOp52ChangeClass	剧本 0x52。更改兵种并清理新兵种无法装备的槽，战场还更新图形。R_25:0x8DEFA 在写旗标 841 后传入人物 23、兵种 44，将魏征转为国师。	analysis/ghidra/ScenarioAudit.md#太极旌到魏征转职
 wagan.wa	0x414ec4	function	ScriptOp57SetWeatherLevel	剧本 0x57。读取标签 0x22 的低字节，写战场对象 +4 的气候行内天气等级后返回 1。仅写运行态字段，未调用抽随机数与更新画面的 0x449F91。	analysis/ghidra/EEX.md
@@ -68,9 +68,9 @@ wagan.wa	0x4150e7	function	ScriptOp4DChangeUnitStatus	剧本 0x4D。按人物、
 wagan.wa	0x41557b	function	ScriptOp53RemoveBattleUnits	剧本 0x53。从地图移除指定人物或区域内单位。末参数为 1 时，单人模式选择倒地动画且照常计数，矩形模式走静默退场并跳过计数。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
 wagan.wa	0x415771	function	ScriptOp54RemoveZeroHpUnits	剧本 0x54。仅场景模式 3 调 0x44CC03，按槽号清退状态 2 且血量为零的单位。其他模式直接返回 1。	analysis/ghidra/EEX.md
 wagan.wa	0x415795	function	ScriptOp49MarkBattleFinished	剧本 0x49 在战斗模式写结果 2，并返回普通成功 1。正文后续照常执行，回合循环退出后先完成剩余剧本再处理计数和存档。	analysis/ghidra/ScenarioAudit.md#同时请求推进场景和切换文件
-wagan.wa	0x415890	function	ScriptOp0EMarkBattleLost	剧本 0x0E。战斗模式调用 0x455FFD 写退出状态 3，处理器仍在 0x4158A8 返回普通成功 1。解释器继续本段的后续指令后，战斗主循环才消费败北状态。	docs/reward-events.md
+wagan.wa	0x415890	function	ScriptOp0EMarkBattleLost	剧本 0x0E。战斗模式调用 0x455FFD 写退出状态 3，处理器仍在 0x4158A8 返回普通成功 1。解释器继续本段的后续指令后，战斗主循环才消费败北状态。	docs/campaign/rewards.md#胜负条件与跨关旗标
 wagan.wa	0x4158af	function	ScriptOp0FShowEnding	剧本 0x0F。登记对应结局并进入片尾流程。	wagang-godot/docs/engine_notes.md
-wagan.wa	0x4158eb	comment		结局编号 0、1、2 直接传给 0x41A1B0 当作 Niuniu.wa 字节偏移，写值 1。R_54:0x52C39 的结局 2 会覆盖环境设置同偏移的开关位。	docs/presentation-and-campaign.md#结局记录与环境设置
+wagan.wa	0x4158eb	comment		结局编号 0、1、2 直接传给 0x41A1B0 当作 Niuniu.wa 字节偏移，写值 1。R_54:0x52C39 的结局 2 会覆盖环境设置同偏移的开关位。	docs/campaign/flow-and-saves.md#结局记录与环境设置
 wagan.wa	0x41590d	function	ScriptOp10NoOperation	剧本 0x10。空指令，返回成功。	wagang-godot/docs/eex.md
 wagan.wa	0x41591c	function	ScriptOp55ReturnRetreatedUnit	剧本 0x55。让已撤退单位在指定坐标重新入场。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x415ad7	function	ScriptOp0AClearLocalFlags	剧本 0x0A。清除本地旗标 0 至 255，并重置相应 MOD 章节状态。	wagang-godot/docs/eex.md
@@ -83,17 +83,17 @@ wagan.wa	0x415d92	function	ScriptOp4ASelectSortieUnits	剧本 0x4A。记录强�
 wagan.wa	0x415e31	function	ScriptOp4BSetDeploymentPosition	剧本 0x4B。战场模式写入对应我军部署位置；剧情模式另有 MOD 位置表。	wagang-godot/docs/eex.md
 wagan.wa	0x415f65	function	ScriptOp4FTurnUnit	剧本 0x4F。转向指定方向或朝向另一单位；朝向实际改变才播放转身演出。	wagang-godot/docs/eex.md
 wagan.wa	0x416129	function	ScriptOp50AnimateBattleUnit	剧本 0x50。镜头移向单位后，按类型播放战场动作。	wagang-godot/docs/eex.md
-wagan.wa	0x41626a	function	ScriptOp51RecoverAfterVictory	剧本 0x51。扫描 115 槽，对在场状态为 2 的各阵营单位回复血量并清行动和异常位，保留 MP。函数起始的模式判断读取了 0x40B922 的地址而未调用它。	docs/reward-events.md#能力奖励与秘藏
-wagan.wa	0x4162c5	comment		这里只查在场状态 2。清行动掩码 6 和异常掩码 0x7E，再于 0x4162F5 把血量写为上限，包括尚未退场的零血量单位。S_03:0x77FE 后接奖励的血量筛选。	docs/reward-events.md#能力奖励与秘藏
+wagan.wa	0x41626a	function	ScriptOp51RecoverAfterVictory	剧本 0x51。扫描 115 槽，对在场状态为 2 的各阵营单位回复血量并清行动和异常位，保留 MP。函数起始的模式判断读取了 0x40B922 的地址而未调用它。	docs/campaign/rewards.md#能力奖励与秘藏
+wagan.wa	0x4162c5	comment		这里只查在场状态 2。清行动掩码 6 和异常掩码 0x7E，再于 0x4162F5 把血量写为上限，包括尚未退场的零血量单位。S_03:0x77FE 后接奖励的血量筛选。	docs/campaign/rewards.md#能力奖励与秘藏
 wagan.wa	0x411bdd	comment		单格条件 0x25 对低字人物号只接受 0 至 0x200 及选择器 0x400 至 0x402，其他直接为假。坐标取各自低字节。S_17:0x16F5C 的人物 718 在此被拒，该战发行部署中也无人 718。区域条件 0x26 的上限不同。	game/S_17.wagan
 wagan.wa	0x4166eb	function	ScriptOp58ChangeTerrain	剧本 0x58。设置战场地形或撤销已记录的改动。	wagang-godot/docs/eex.md
 wagan.wa	0x41688b	function	ScriptOp59GiveBattleRewards	剧本 0x59。显示战后奖励，计算金钱并处理最多三件物品。	wagang-godot/docs/eex.md
 wagan.wa	0x416c97	function	ScriptOp5AShowBattleStart	剧本 0x5A。在压暗的地图上显示“开始作战”。	wagang-godot/docs/eex.md
-wagan.wa	0x416cbb	function	ScriptOp5BHighlightTargetArea	剧本 0x5B。将四个坐标的低字节覆盖写入目标区，随即调用 0x45A0CE。第五参数为 0 或 FFFF 时，关闭胜利条件弹窗后还会重放该区域。	docs/presentation-and-campaign.md#胜败条件提示的区域闪烁
-wagan.wa	0x416dfa	function	ScriptOp6AShowGameOver	剧本 0x6A。显示游戏结束画面并询问再玩。确认经 0x4D6290 通知启动器创建新的引擎进程，并走共用尾段退出当前进程。拒绝经 0x42B5F0 通知启动器关闭后退出。	docs/presentation-and-campaign.md#败北后返回标题
+wagan.wa	0x416cbb	function	ScriptOp5BHighlightTargetArea	剧本 0x5B。将四个坐标的低字节覆盖写入目标区，随即调用 0x45A0CE。第五参数为 0 或 FFFF 时，关闭胜利条件弹窗后还会重放该区域。	docs/client/presentation.md#胜败条件提示的区域闪烁
+wagan.wa	0x416dfa	function	ScriptOp6AShowGameOver	剧本 0x6A。显示游戏结束画面并询问再玩。确认经 0x4D6290 通知启动器创建新的引擎进程，并走共用尾段退出当前进程。拒绝经 0x42B5F0 通知启动器关闭后退出。	docs/campaign/flow-and-saves.md#败北后返回标题
 wagan.wa	0x416e17	function	ScriptOp5CBlinkBattleUnit	剧本 0x5C。将镜头移到指定的在场单位并闪烁提示。	wagang-godot/docs/eex.md
 wagan.wa	0x416fd8	function	ScriptOp20SetPortraitBits	剧本 0x20。更新 GS+0x11 的剧情外观位；低字节为 0xFF 时清除低五位。	wagang-godot/docs/engine_notes.md
-wagan.wa	0x417068	function	ScriptOp5DSetTurnLimit	剧本 0x5D。模式 0 仅接受严格大于当前显示回合的参数低字节作为新上限，模式 1 追加低字节并按字节写回。修改后立即刷新回合栏，下一轮才重新检查超时。	docs/reward-events.md#回合上限与超时退场
+wagan.wa	0x417068	function	ScriptOp5DSetTurnLimit	剧本 0x5D。模式 0 仅接受严格大于当前显示回合的参数低字节作为新上限，模式 1 追加低字节并按字节写回。修改后立即刷新回合栏，下一轮才重新检查超时。	docs/campaign/rewards.md#回合上限与超时退场
 wagan.wa	0x417143	function	ScriptOp29ShowStoryPortrait	剧本 0x29。在指定位置显示剧情小头像，纵坐标加 40。	wagang-godot/docs/eex.md
 wagan.wa	0x4171ff	function	ScriptOp2AMoveStoryPortrait	剧本 0x2A。在剧情画面上移动已显示的头像。	wagang-godot/docs/eex.md
 wagan.wa	0x4172bb	function	ScriptOp2BHideStoryPortrait	剧本 0x2B。淡出剧情头像。	wagang-godot/docs/eex.md

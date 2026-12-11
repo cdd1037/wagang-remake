@@ -60,7 +60,7 @@ wagan.wa	0x449314	comment		用侧 0 的人物编号对照剧本读取器的主�
 wagan.wa	0x449480	function	IntroduceDuelFighter	单挑激活时将该人物的可见槽置为侧号，用 2 倍站立帧按亮度 15 至 0 重画 16 拍；再等 5 拍。动作参数非零才执行单人动作，最后固定以模式 1 调用气泡例程。	wagang-godot/docs/duel.md
 wagan.wa	0x4495f8	function	InitDuelFighterRecords	初始将两侧可见槽置为 0xFF。任一人物查不到战场单位即返回 0。成功时记录镜像状态，设置 624×384 演出区域和相距 192 像素的两个 X，将 +0x84 待发经验清零并返回 1。	wagang-godot/docs/duel.md
 wagan.wa	0x4498e0	function	CloseDuelAndAwardExperience	恢复双方移动图的原镜像标志，清除单挑激活状态，经可跳过的等待回到战场并恢复曲目。独立检查第 1 侧战场单位 +5 是否为 0；是则显示经验提示并以原经验加 +0x84 调用经验函数。此处不再判断谁赢，待发值可为 0。	wagang-godot/docs/duel.md
-wagan.wa	0x449936	comment		S_00 中 0x2B69 收尾时，保持单挑曲直到 0x449916 的可跳过等待及 0x449923 战场重画结束。此处恢复战场曲后才进入地图经验提示。隔离执行实际 Koeicda.dll，播放请求为服务曲号 8、10、8。	docs/presentation-and-campaign.md#单挑收尾的背景音乐
+wagan.wa	0x449936	comment		S_00 中 0x2B69 收尾时，保持单挑曲直到 0x449916 的可跳过等待及 0x449923 战场重画结束。此处恢复战场曲后才进入地图经验提示。隔离执行实际 Koeicda.dll，播放请求为服务曲号 8、10、8。	docs/client/presentation.md#单挑收尾的背景音乐
 wagan.wa	0x44996c	comment		在第 1 侧阵营为 0 的路径，按侧 1、侧 0 的单位槽顺序送入地图经验提示。0x449996 的经验函数收到侧 1 人物的原经验加待发值，而非仅传增量。	wagang-godot/docs/duel.md
 wagan.wa	0x44999f	function	AssignDuelSides	先检查第一人是否在队，在队便放到侧 1（两人均在队时也选第一人）；否则第二人在队就将第二人放侧 1。均非队员时，第一人的战场槽号小于 35 则第一人在侧 1，否则第二人在侧 1。另一人在侧 0。	wagang-godot/docs/duel.md
 wagan.wa	0x4aab80	label	UnitMovieCacheObject	独立的图形缓存管理对象，0x40BC8B 以 ECX 传入访问器 0x47FA40，先取缓存区偏移 0x3E800；单挑的单位记录按槽号使用步长 0x6300 的块。数据位于管理对象所指内存。	wagang-godot/docs/duel.md

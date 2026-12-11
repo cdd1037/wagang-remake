@@ -1,18 +1,18 @@
 program	va	kind	name	comment	source
-wagan.wa	0x40d8d7	comment		扫描到槽 200 表示满仓。已提示玩家后，这里把当前来物的编号、等级和经验传给独立的卖出模态窗口。	docs/reward-events.md#战果入库与满仓成交
-wagan.wa	0x40e0b0	function	InitializeWarehouseOverflowDialogObject	构造满仓卖出窗口对象和两个子对象，给父对象写虚表 0x4864A8。由 0x40D79C 在逐件处理装备时构造。	docs/reward-events.md#战果入库与满仓成交
-wagan.wa	0x416c81	comment		这里按物品号加 3 在 Niuniu.wa 写 1。0x45991B 和满仓窗口已返回，进入写图鉴分支只依赖物品记录 +0x18，保留来物、出售来物和放弃来物均可登记。	docs/reward-events.md#战果入库与满仓成交
-wagan.wa	0x459c5a	comment		消耗品奖励传溢出补偿参数 0。单项堆叠为 255 时数量和金钱均保持原值；0x59 处理下一奖励槽，0x3D 的调用方另有上限提示。	docs/reward-events.md#战果入库与满仓成交
-wagan.wa	0x459ca0	comment		武器或护具的来物等级达到上限时将等级截到 3 或 10，并把经验字节写为 FF；等级较低时经验为零。	docs/reward-events.md#战果入库与满仓成交
-wagan.wa	0x459d28	comment		战场装备奖励最终走逐件仓库接收。辅助物品在此之前已将等级与经验都设为 FF；武器或护具保留计算后的等级及经验。	docs/reward-events.md#战果入库与满仓成交
-wagan.wa	0x46b1cb	comment		成交价已写现金。行槽号小于 200 时才移除旧库存并按等级查赠果；额外行 200 的来物直接转成卖价。	docs/reward-events.md#战果入库与满仓成交
-wagan.wa	0x46b304	comment		卖出成交用 PostMessageA 向父窗口投递 0x405，lParam 为成交行槽号。满仓父窗在 0x46F0AC 用它决定是否收入来物。	docs/reward-events.md#战果入库与满仓成交
-wagan.wa	0x46b3da	function	OnSellEquipmentRowActivated	按当前列表行取物品记录，调用虚表中的出售资格检查。通过才播放确认音效并进入 0x46B043 的成交逻辑。	docs/reward-events.md#战果入库与满仓成交
-wagan.wa	0x46d098	function	RunResourceModalDialog	以低 16 位作为原生资源模板编号，经 DialogBoxParamA 传入窗口对象和父窗口。满仓卖出、策略与道具详情等共用。	docs/reward-events.md#战果入库与满仓成交
-wagan.wa	0x46d0f8	function	DispatchResourceModalDialog	资源模态窗口回调。WM_INITDIALOG 将 HWND 与传入对象建立关联，后续按 HWND 查表，经 0x46D22E 分派给对象。	docs/reward-events.md#战果入库与满仓成交
-wagan.wa	0x46f084	comment		满仓来物在窗口对象 +0x0C 为编号，+0x0D 写额外行号 200，+0x0E 与 +0x0F 为等级和经验。	docs/reward-events.md#战果入库与满仓成交
-wagan.wa	0x46f0ac	function	HandleWarehouseOverflowDialogMessage	满仓资源 329 的父窗口过程。子窗口处理后，父窗接收装备成交消息 0x405。旧仓位成交则放入来物，来物成交则直接结束窗口。	docs/reward-events.md#战果入库与满仓成交
-wagan.wa	0x46f10b	comment		比较成交的仓位号与 200。小于 200 表示已腾出旧槽，200 表示卖的是来物本身。	docs/reward-events.md#战果入库与满仓成交
-wagan.wa	0x46f12e	comment		旧件移除与赠果处理完成后，使用来物编号、等级及经验重新调用 0x40D79C 收入首个空槽。正常仓满时这个空槽就是刚卖出的槽。	docs/reward-events.md#战果入库与满仓成交
-wagan.wa	0x46f13e	comment		两种装备成交都在此结束满仓窗口，原奖励指令恢复后处理图鉴和余下物品。	docs/reward-events.md#战果入库与满仓成交
-wagan.wa	0x4864a8	label	WarehouseOverflowDialogVtable	满仓卖出父窗口的虚函数表。首项 0x46F0AC 处理来自卖出子列表的成交消息。	docs/reward-events.md#战果入库与满仓成交
+wagan.wa	0x40d8d7	comment		扫描到槽 200 表示满仓。已提示玩家后，这里把当前来物的编号、等级和经验传给独立的卖出模态窗口。	docs/campaign/rewards.md#战果入库与满仓成交
+wagan.wa	0x40e0b0	function	InitializeWarehouseOverflowDialogObject	构造满仓卖出窗口对象和两个子对象，给父对象写虚表 0x4864A8。由 0x40D79C 在逐件处理装备时构造。	docs/campaign/rewards.md#战果入库与满仓成交
+wagan.wa	0x416c81	comment		这里按物品号加 3 在 Niuniu.wa 写 1。0x45991B 和满仓窗口已返回，进入写图鉴分支只依赖物品记录 +0x18，保留来物、出售来物和放弃来物均可登记。	docs/campaign/rewards.md#战果入库与满仓成交
+wagan.wa	0x459c5a	comment		消耗品奖励传溢出补偿参数 0。单项堆叠为 255 时数量和金钱均保持原值；0x59 处理下一奖励槽，0x3D 的调用方另有上限提示。	docs/campaign/rewards.md#战果入库与满仓成交
+wagan.wa	0x459ca0	comment		武器或护具的来物等级达到上限时将等级截到 3 或 10，并把经验字节写为 FF；等级较低时经验为零。	docs/campaign/rewards.md#战果入库与满仓成交
+wagan.wa	0x459d28	comment		战场装备奖励最终走逐件仓库接收。辅助物品在此之前已将等级与经验都设为 FF；武器或护具保留计算后的等级及经验。	docs/campaign/rewards.md#战果入库与满仓成交
+wagan.wa	0x46b1cb	comment		成交价已写现金。行槽号小于 200 时才移除旧库存并按等级查赠果；额外行 200 的来物直接转成卖价。	docs/campaign/rewards.md#战果入库与满仓成交
+wagan.wa	0x46b304	comment		卖出成交用 PostMessageA 向父窗口投递 0x405，lParam 为成交行槽号。满仓父窗在 0x46F0AC 用它决定是否收入来物。	docs/campaign/rewards.md#战果入库与满仓成交
+wagan.wa	0x46b3da	function	OnSellEquipmentRowActivated	按当前列表行取物品记录，调用虚表中的出售资格检查。通过才播放确认音效并进入 0x46B043 的成交逻辑。	docs/campaign/rewards.md#战果入库与满仓成交
+wagan.wa	0x46d098	function	RunResourceModalDialog	以低 16 位作为原生资源模板编号，经 DialogBoxParamA 传入窗口对象和父窗口。满仓卖出、策略与道具详情等共用。	docs/campaign/rewards.md#战果入库与满仓成交
+wagan.wa	0x46d0f8	function	DispatchResourceModalDialog	资源模态窗口回调。WM_INITDIALOG 将 HWND 与传入对象建立关联，后续按 HWND 查表，经 0x46D22E 分派给对象。	docs/campaign/rewards.md#战果入库与满仓成交
+wagan.wa	0x46f084	comment		满仓来物在窗口对象 +0x0C 为编号，+0x0D 写额外行号 200，+0x0E 与 +0x0F 为等级和经验。	docs/campaign/rewards.md#战果入库与满仓成交
+wagan.wa	0x46f0ac	function	HandleWarehouseOverflowDialogMessage	满仓资源 329 的父窗口过程。子窗口处理后，父窗接收装备成交消息 0x405。旧仓位成交则放入来物，来物成交则直接结束窗口。	docs/campaign/rewards.md#战果入库与满仓成交
+wagan.wa	0x46f10b	comment		比较成交的仓位号与 200。小于 200 表示已腾出旧槽，200 表示卖的是来物本身。	docs/campaign/rewards.md#战果入库与满仓成交
+wagan.wa	0x46f12e	comment		旧件移除与赠果处理完成后，使用来物编号、等级及经验重新调用 0x40D79C 收入首个空槽。正常仓满时这个空槽就是刚卖出的槽。	docs/campaign/rewards.md#战果入库与满仓成交
+wagan.wa	0x46f13e	comment		两种装备成交都在此结束满仓窗口，原奖励指令恢复后处理图鉴和余下物品。	docs/campaign/rewards.md#战果入库与满仓成交
+wagan.wa	0x4864a8	label	WarehouseOverflowDialogVtable	满仓卖出父窗口的虚函数表。首项 0x46F0AC 处理来自卖出子列表的成交消息。	docs/campaign/rewards.md#战果入库与满仓成交

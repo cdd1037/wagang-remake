@@ -3,8 +3,8 @@ wagan.wa	0x418174	comment		调用 0x4100A1 选节并将返回值转换为布尔�
 wagan.wa	0x418194	comment		清战役状态首字的 0x20 位，再将剧本寄存器 1 置为 FFFF。当前工程无该入口的入向引用。	analysis/ghidra/RemakeFeasibility.md#未覆盖函数的状态筛查
 wagan.wa	0x418238	comment		对战役状态首字临时置调用参数的位，轮询一次剧本后清这些位。当前工程无该入口的入向引用。	analysis/ghidra/RemakeFeasibility.md#未覆盖函数的状态筛查
 wagan.wa	0x418545	comment		将实参双字写剧本寄存器 0，再调用 0x4100A1 选节。当前工程无该入口的入向引用。	analysis/ghidra/RemakeFeasibility.md#未覆盖函数的状态筛查
-wagan.wa	0x4101d8	comment		每个条件均成立的事件节在此覆盖同一候选游标，扫描完恢复最后一次记录。S_22 的全歼段可能跳过同轮墨阳剑和旗标 23。S_47、S_48 的隔离选节已复现后置全歼段覆盖同轮材料秘藏，切场时拾取旗标仍未置位。	docs/reward-events.md#击破退场与切场
-wagan.wa	0x410763	comment		普通指令返回后检查本段结束状态，未结束便继续读取。0x0E 返回普通成功；0x0D 从 0x410733 置延迟切场标记后也回到此处。发行战场可在两种指令后写尾部旗标或整型变量。	docs/reward-events.md#胜负条件与跨关旗标
+wagan.wa	0x4101d8	comment		每个条件均成立的事件节在此覆盖同一候选游标，扫描完恢复最后一次记录。S_22 的全歼段可能跳过同轮墨阳剑和旗标 23。S_47、S_48 的隔离选节已复现后置全歼段覆盖同轮材料秘藏，切场时拾取旗标仍未置位。	docs/campaign/rewards.md#击破退场与切场
+wagan.wa	0x410763	comment		普通指令返回后检查本段结束状态，未结束便继续读取。0x0E 返回普通成功；0x0D 从 0x410733 置延迟切场标记后也回到此处。发行战场可在两种指令后写尾部旗标或整型变量。	docs/campaign/rewards.md#胜负条件与跨关旗标
 wagan.wa	0x4184b2	function	ReadScenarioFlag	按索引读取剧本对象 +0x38 的四字节旗标槽，非零返回真。0x05 的正向与负向旗标组共用此入口。已隔离核对 S_24 的 27、R_25 的 63 和 840，以及 R_22 的 704/758/713 和 763/802 两组入队条件。	analysis/ghidra/ScenarioAudit.md#太极旌到魏征转职
 wagan.wa	0x403340	function	ArmEngineTickTimer	将调用方的计时器指针和拍数传给 0x42C45F。战场攻击和单挑直接传拍数，剧本延时经 0x42C4CB 先翻倍。	wagang-godot/docs/duel.md
 wagan.wa	0x40fba9	function	SeekScenarioSectionHeader	从当前场景头开始，读取节数，对之前每节取长度并跳过，兼容 +0x34 非零时的附加字。传入第 0 节时停在节数之后。	wagang-godot/docs/eex.md
@@ -21,7 +21,7 @@ wagan.wa	0x4103d6	comment		类型 1 的值在已有 DDE 会话时传给 DdeClien
 wagan.wa	0x4105a8	function	RunScenarioBlock	执行剧本块。处理函数返回 2 时，将执行前读取的本条指令号和当前深度写入 +0x10、+0x14。读指针已移到后续指令。重入时逐层重建至保存深度，局部 IF 结果重置为真，延后切场、结束文件标志重置为零。	analysis/ghidra/RemakeFeasibility.md#剧本文字与存档续跑位置
 wagan.wa	0x410746	comment		状态 8（剧本中止）立即返回块结果 5；嵌套 IF 子块的结果 5 经 0x4106DB→0x4106EC 分派至 0x41071D，继续向外返回 5。未经过 0x41076D 的 END 切场分支。R_17.wagan 0x1ECB 位于多层 IF，继承已设置的旗标 180 并留在同一场景，下一次由选节器重选。	wagang-godot/docs/eex.md
 wagan.wa	0x41076d	comment		块遇 END 先看本层切场请求和顶层单节隐式推进，再看结束文件。S_09 两条胜利、S_54–S_57 支援胜利和 S_56 提前撤回共七处同时请求，均先到第三场。支援关到第三场最终 END 才把序号 107 递增为 108。	analysis/ghidra/ScenarioAudit.md#同时请求推进场景和切换文件
-wagan.wa	0x4107c0	comment		0x0D 后遇 END，场景号加一仍小于总数时返回 3，剧本保持活跃。用 S_24 的 0x77F3、S_35 的 0x47CD、S_44 的 0x5317 隔离执行均进场景 1，原版战斗结果保持 0；.NET 战前段误作过关。	docs/reward-events.md#胜负条件与跨关旗标
+wagan.wa	0x4107c0	comment		0x0D 后遇 END，场景号加一仍小于总数时返回 3，剧本保持活跃。用 S_24 的 0x77F3、S_35 的 0x47CD、S_44 的 0x5317 隔离执行均进场景 1，原版战斗结果保持 0；.NET 战前段误作过关。	docs/campaign/rewards.md#胜负条件与跨关旗标
 wagan.wa	0x47908c	comment		0x0A 在清 256 个普通旗标后到此处。清除 0x569F00 的 115 个暗杀倒数字节，保留 0x569F73 的施术者槽。0x4790A2 清 0x55AC06 的字，回 0x415B01 把 0x55E9D4 设为 1。	game/wagan.wa
 wagan.wa	0x41084e	function	RunOrSkipScenarioChild	新块读取 u16 长度，在假条件时跳过。恢复已有深度时不读长度，直接进入块执行器。顶层在首次进入时置 +0x2C，仅在块返回值不为 2 时清零。读取器不活动时直接返回 4。	wagang-godot/docs/eex.md
 wagan.wa	0x4108d6	comment		顶层块在任一非挂起结果后清读取器 +0x2C 运行标志。在 R_17.wagan 的 0x1EAF 等待中，结果 2 越过清位并原地恢复；之后完成 0x1ECB 中止时结果 5 到此清位。两次均未推进场景，但 0x4100A1 下次轮询对前者继续原位置、对后者重新选节。	wagang-godot/docs/eex.md
@@ -53,11 +53,11 @@ wagan.wa	0x42c4cb	function	ArmSharedTimerInTenths	将参数左移一位，把结
 wagan.wa	0x42c4e0	function	WaitForSharedTickDeadline	循环读共享计时器直到到期。等待中调用 0x47EAC4 取出至多一条 Windows 消息并分派，此循环不因点击提前退出。	wagang-godot/docs/duel.md
 wagan.wa	0x42c522	function	WaitScenarioTenths	延时参数为零直接返回，其余走 0x42C4CB 设定 2n 拍截止点，再走 0x42C4E0 等待。剧本 0x09 采用此路径。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x42c56b	function	PollPresentationClick	处理消息后读取鼠标事件。0x42C5AE 六项跳表将输入码 1、5 映射为 1，2、6 映射为 2，3、4 及其他返回 0。单挑的可跳过等待只检查结果是否非零。	wagang-godot/docs/duel.md
-wagan.wa	0x42c646	function	WaitSkippablePresentationTenths	进入先排空排队的普通鼠标按下、松开和已缓存键码。每轮先设两个 50 毫秒拍，再检查一次当前鼠标动作。期间继续分派消息，右键动作可被移鼠覆盖，不会把期间的动作逐个保存到下轮。	docs/presentation-and-campaign.md#对白的输入轮询
-wagan.wa	0x42c557	function	FlushPendingMouseButtonMessages	以模式 2 调 0x47EAF5，排空排队消息中的普通左右按下与松开。双击和其他消息仍按原样分派。	docs/presentation-and-campaign.md#对白的输入轮询
-wagan.wa	0x42c89c	function	FlushBufferedKeyCodes	以模式 1 调 0x47EAF5 丢弃键环积压，再服务一条窗口消息。	docs/presentation-and-campaign.md#对白的输入轮询
-wagan.wa	0x47eaf5	function	DrainQueuedEngineInputByMode	模式 2 用 PeekMessage 移出队列消息，将普通左右按下与松开改成 WM_NULL 后分派，同时更新按住位。模式 1 消费键环，期间以普通方式泵窗口消息。	docs/presentation-and-campaign.md#对白的输入轮询
-wagan.wa	0x4261c1	comment		普通鼠标移动将右键的当前动作移到旧值，并把当前动作清零。左键当前动作不变。原版对白轮询可能错过位于两次采样之间的右按或右键双击。	docs/presentation-and-campaign.md#对白的输入轮询
+wagan.wa	0x42c646	function	WaitSkippablePresentationTenths	进入先排空排队的普通鼠标按下、松开和已缓存键码。每轮先设两个 50 毫秒拍，再检查一次当前鼠标动作。期间继续分派消息，右键动作可被移鼠覆盖，不会把期间的动作逐个保存到下轮。	docs/client/presentation.md#对白的输入轮询
+wagan.wa	0x42c557	function	FlushPendingMouseButtonMessages	以模式 2 调 0x47EAF5，排空排队消息中的普通左右按下与松开。双击和其他消息仍按原样分派。	docs/client/presentation.md#对白的输入轮询
+wagan.wa	0x42c89c	function	FlushBufferedKeyCodes	以模式 1 调 0x47EAF5 丢弃键环积压，再服务一条窗口消息。	docs/client/presentation.md#对白的输入轮询
+wagan.wa	0x47eaf5	function	DrainQueuedEngineInputByMode	模式 2 用 PeekMessage 移出队列消息，将普通左右按下与松开改成 WM_NULL 后分派，同时更新按住位。模式 1 消费键环，期间以普通方式泵窗口消息。	docs/client/presentation.md#对白的输入轮询
+wagan.wa	0x4261c1	comment		普通鼠标移动将右键的当前动作移到旧值，并把当前动作清零。左键当前动作不变。原版对白轮询可能错过位于两次采样之间的右按或右键双击。	docs/client/presentation.md#对白的输入轮询
 wagan.wa	0x42f7f0	function	HasEngineTimerExpired	以 0x42C479 的剩余拍数是否为零生成 1 或 0；0x42C4E0 重复调用直至返回 1。	wagang-godot/docs/duel.md
 wagan.wa	0x4363fd	function	MaskFirstScenarioPointerToByte	特殊功能 2 执行 dword [0x563000] &= 0xFF，清除第一个剧本指针槽的高 24 位。发行 117 份剧本共 103 次 0x71 调用，35 次选功能 0、68 次选 5，没有选择 2。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x436490	function	SendSpecialFunctionWindowMessage	特殊功能编号保留在 ECX。此入口加 0x464，用 SendMessageA 向 [0x4CE000] 中的窗口发送消息，两个参数均 0。编号 1 对应消息 0x465。子函数返回 5，外层 0x436462 另置返回值 1。发行剧本没有使用编号 1。	wagang-godot/docs/engine_notes.md

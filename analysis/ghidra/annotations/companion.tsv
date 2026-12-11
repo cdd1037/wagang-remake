@@ -2,8 +2,8 @@ program	va	kind	name	comment	source
 AutoDLL.dll	0x10001000	function	ReadAutoDllOptions	从 AutoDLL.ini 读取自动存档开关、快速点击开关、点击间隔和固定槽等选项。发行配置开启快速点击，固定槽自动存档关闭。	game/AutoDLL.ini
 AutoDLL.dll	0x10001130	function	HandleFastClickKey	当前线程的键盘回调，仅指定热键符合按键状态条件时切换快速点击标记。发行配置的默认热键是空格，普通键转交下一键盘回调。	analysis/ghidra/Coverage.md#随附-pe-的用途
 AutoDLL.dll	0x10001180	function	RunFastClickWorker	后台线程按配置间隔轮询开关。已启用且找到游戏窗时发送配对的左键按下与释放，两消息之间等待十毫秒。	game/AutoDLL.dll
-AutoDLL.dll	0x10001148	comment		只排除 lParam 最高位为 1 的释放事件。没有检查前一键状态位 30，按住空格时系统重复按下会再次翻转开关。接受时返回 1。	docs/presentation-and-campaign.md#对白的输入轮询
-AutoDLL.dll	0x100011ca	comment		向指定类的主窗口异步投递 WM_LBUTTONDOWN，然后等 10 毫秒投递 WM_LBUTTONUP。两者的 wParam 和 lParam 均为 1，客户区坐标固定为 (1,0)。	docs/presentation-and-campaign.md#对白的输入轮询
+AutoDLL.dll	0x10001148	comment		只排除 lParam 最高位为 1 的释放事件。没有检查前一键状态位 30，按住空格时系统重复按下会再次翻转开关。接受时返回 1。	docs/client/presentation.md#对白的输入轮询
+AutoDLL.dll	0x100011ca	comment		向指定类的主窗口异步投递 WM_LBUTTONDOWN，然后等 10 毫秒投递 WM_LBUTTONUP。两者的 wParam 和 lParam 均为 1，客户区坐标固定为 (1,0)。	docs/client/presentation.md#对白的输入轮询
 AutoDLL.dll	0x10001200	function	StartFastClickIfEnabled	快速键开启时，为当前线程安装 WH_KEYBOARD 回调并启动后台线程。由 DLL 初始化流程调用。	game/AutoDLL.dll
 AutoDLL.dll	0x100012b0	function	ASave	导出的固定槽自动保存入口，受 AutoDLL.ini 开关控制。发行配置为关闭，和游戏代码内 0x4D4F80 的五个轮换槽分开。	analysis/ghidra/Coverage.md#随附-pe-的用途
 Koeicda.dll	0x10001080	function	GetMp3ServiceWindow	先尝试找并缓存 MP3Serv 窗口。首次查找失败时尝试启动 Mp3SERV.DAT，再查找相应窗口，随后复用缓存。	game/Koeicda.dll
@@ -16,8 +16,8 @@ mp3serv.dat	0x401094	function	StopMediaControl	如果 DirectShow 的 IMediaContr
 mp3serv.dat	0x4010a4	function	PauseMediaControl	收到 0x1982 时调用 IMediaControl::Pause。	game/mp3serv.dat
 mp3serv.dat	0x4010b4	function	RunMediaControl	收到 0x1983 时调用 IMediaControl::Run，从暂停位置继续。	game/mp3serv.dat
 mp3serv.dat	0x4010c4	function	ReleaseTrackGraph	释放事件接口，停止并释放播放控制，再释放当前 DirectShow 图。	game/mp3serv.dat
-mp3serv.dat	0x4017ef	function	RenderTrackAndRun	创建 DirectShow FilterGraph，用 IGraphBuilder::RenderFile 装载路径。成功时登记结束通知和最后路径，再调用 IMediaControl::Run。调用释放例程的条件是现有图指针为空，已有图时直接创建新图。播放完成的回环分支另在 0x401EE4 显式释放。	docs/presentation-and-campaign.md#原版音频和窗口恢复
-mp3serv.dat	0x401805	comment		当前图指针非零时跳到 0x40180C，略过 0x401807 的释放调用。0x401825 把同一个全局图指针的地址传给 CoCreateInstance。已用空图和非空图分别验证执行顺序。	docs/presentation-and-campaign.md#原版音频和窗口恢复
+mp3serv.dat	0x4017ef	function	RenderTrackAndRun	创建 DirectShow FilterGraph，用 IGraphBuilder::RenderFile 装载路径。成功时登记结束通知和最后路径，再调用 IMediaControl::Run。调用释放例程的条件是现有图指针为空，已有图时直接创建新图。播放完成的回环分支另在 0x401EE4 显式释放。	docs/client/presentation.md#原版音频和窗口恢复
+mp3serv.dat	0x401805	comment		当前图指针非零时跳到 0x40180C，略过 0x401807 的释放调用。0x401825 把同一个全局图指针的地址传给 CoCreateInstance。已用空图和非空图分别验证执行顺序。	docs/client/presentation.md#原版音频和窗口恢复
 mp3serv.dat	0x401cd0	function	ReadMp3Playlist	窗口创建时用文本模式打开 mp3list.txt，按换行分隔读路径。文件打不开时直接返回，并保留空列表。	game/mp3list.txt
 mp3serv.dat	0x401d6b	function	DispatchMp3ServiceMessage	0x1979 播放，0x1980 停止，0x1981 空操作，0x1982 暂停，0x1983 恢复。0x8001 处理 DirectShow 图事件。窗口计时器每秒查找游戏窗口，游戏退出后服务退出。	analysis/ghidra/Coverage.md#随附-pe-的用途
 mp3serv.dat	0x401e38	comment		曲号小于等于 1 或大于播放列表长度时忽略。有效曲号 n 读取零基列表 n-1。上游引擎传给服务的曲号包含 CD 轨道偏移。	game/mp3serv.dat
