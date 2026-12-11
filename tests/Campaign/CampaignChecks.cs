@@ -54,8 +54,8 @@ internal static class CampaignChecks
         var artwork = new StoryGraphics(directory);
         var backgrounds = new HashSet<int>();
         var figures = new HashSet<int>();
-        var engine = new NativeResources(Path.Combine(directory,"wagan.wa"));
-        var officerRecords = new OfficerRecords(cleared.Data,engine);
+        var engine = cleared.Data.Engine;
+        var officerRecords = new OfficerRecords(cleared.Data);
         foreach (int first in new[] {1,2})
         foreach (int last in new[] {1,2})
         {

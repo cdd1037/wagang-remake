@@ -201,7 +201,7 @@ internal static class ScenarioChecks
     private static void CheckOfficerSkills(CampaignSession session)
     {
         var world = session.World;
-        var records = new OfficerRecords(session.Data,new(Path.Combine(session.Data.Directory,"wagan.wa")));
+        var records = new OfficerRecords(session.Data);
         var hero = world.OfficerSkill(0,records);
         Check(hero.Name.Contains("苍龙过阵枪") && hero.Text == records.Text(453),"fixed skill in the opening officer report");
         Check(world.OfficerSkill(1,records) == ("无","") && world.Memory.Read(0x55ac04) == 0x4000,

@@ -10,6 +10,7 @@ namespace Wagang.Game;
 // Sources are in the active battle palette (B,R,G), including Xixi's opaque index zero.
 internal sealed class BattleChromeArt
 {
+    internal const int AssassinationIconOffset = 0x1c7e0;
     // Godot's FreeType text renderer uses quarter-pixel units for outline radius.
     internal const int OnePixelOutline = 4;
     private const byte SceneWhiteChannel = 0xf0;
@@ -77,15 +78,20 @@ internal sealed class BattleChromeArt
     private readonly Texture2D digits;
     private readonly InterfaceArt interfaceArt;
     public NativeResources Engine => interfaceArt.Engine;
+    internal NativeResources ItemIcons { get; }
+    internal NativeResources StrategyIcons { get; }
     public NativeBitmapArchive Portraits => interfaceArt.Portraits;
     private readonly string directory;
-    private readonly byte[] palette;
+    private readonly ReadOnlyMemory<byte> colors;
+    internal ReadOnlyMemory<byte> Atlas { get; }
     private readonly AtlasTexture[][] weather = new AtlasTexture[5][];
 
-    public BattleChromeArt(string directory, CampaignSession battle,InterfaceArt interfaceArt)
+    public BattleChromeArt(CampaignSession battle,InterfaceArt interfaceArt)
     {
-        this.directory = directory;
+        directory = battle.Data.Directory;
         this.interfaceArt = interfaceArt;
+        ItemIcons = interfaceArt.ItemIcons;
+        StrategyIcons = interfaceArt.StrategyIcons;
         using (var masks = Image.CreateEmpty(80,16,false,Image.Format.Rgba8))
         {
             masks.Fill(Colors.Transparent);
@@ -99,35 +105,36 @@ internal sealed class BattleChromeArt
             digits = ImageTexture.CreateFromImage(masks);
         }
         int map = battle.Setup.MapId;
-        palette = StoredArchive.ReadEntry(OriginalFiles.Resolve(directory,"Fei.WA"),map,768);
-        if (palette.Length != 768) throw new InvalidDataException("战场色表尺寸有误。");
+        colors = battle.Map.Palette;
+        var palette = colors.Span;
         RouteLeft = OriginalArt.Bitmap(Engine.Read(2,350),keyIndexZero:true);
         RouteRight = OriginalArt.Bitmap(Engine.Read(2,351),keyIndexZero:true);
         byte[] kao = File.ReadAllBytes(OriginalFiles.Resolve(directory,"Kao.wa"));
-        if (kao.Length < 0x1b550 + 144) throw new InvalidDataException("战场状态栏底纹不完整。");
+        Atlas = kao;
+        if (kao.Length < AssassinationIconOffset+16*16) throw new InvalidDataException("战场图块不完整。");
         // The original displays scene palette entry 0x12 at 4-bit channel precision.
-        var dialoguePalette = (byte[])palette.Clone();
+        var dialoguePalette = palette.ToArray();
         dialoguePalette.AsSpan(0x12*3,3).Fill(SceneWhiteChannel);
-        LeftDialogueTail = BattleBoard.AtlasTile(kao,dialoguePalette,0x198c0,16);
-        RightDialogueTail = BattleBoard.AtlasTile(kao,dialoguePalette,0x199c0,16);
-        TownSpeakerLeft = BattleBoard.AtlasTile(kao,palette,0xa80,24);
-        TownSpeakerRight = BattleBoard.AtlasTile(kao,palette,0x840,24);
+        LeftDialogueTail = OriginalArt.AtlasTile(kao,dialoguePalette,0x198c0,16);
+        RightDialogueTail = OriginalArt.AtlasTile(kao,dialoguePalette,0x199c0,16);
+        TownSpeakerLeft = OriginalArt.AtlasTile(kao,colors,0xa80,24);
+        TownSpeakerRight = OriginalArt.AtlasTile(kao,colors,0x840,24);
         UnitBackdrop = Indexed(kao.AsSpan(0x18dc0,48*48),48,48);
-        ChoiceLeft = BattleBoard.AtlasTile(kao,dialoguePalette,0x19ac0,16,64);
-        ChoiceRight = BattleBoard.AtlasTile(kao,dialoguePalette,0x19ec0,16,64);
+        ChoiceLeft = OriginalArt.AtlasTile(kao,dialoguePalette,0x19ac0,16,64);
+        ChoiceRight = OriginalArt.AtlasTile(kao,dialoguePalette,0x19ec0,16,64);
         for (int i=0;i<Bars.Length;i++) Bars[i] = Indexed(kao.AsSpan(i*64,64),8,8);
-        var gray = (byte[])palette.Clone();
+        var gray = palette.ToArray();
         for (int i=0;i<256;i++)
         {
             int p = i*3;
             int tone = ((palette[p]>>4)+(palette[p+1]>>4)+(palette[p+2]>>4))/3;
             int match = BattleEffects.MatchPalette(palette,tone,tone,tone);
-            Array.Copy(palette,match*3,gray,p,3);
+            palette.Slice(match*3,3).CopyTo(gray.AsSpan(p));
         }
         for (int i=0;i<4;i++)
         {
-            Elements[i,0] = BattleBoard.AtlasTile(kao,gray,0x1a5c0+i*256,16);
-            Elements[i,1] = BattleBoard.AtlasTile(kao,palette,0x1a5c0+i*256,16);
+            Elements[i,0] = OriginalArt.AtlasTile(kao,gray,0x1a5c0+i*256,16);
+            Elements[i,1] = OriginalArt.AtlasTile(kao,colors,0x1a5c0+i*256,16);
         }
         TitleBand = Indexed(kao.AsSpan(0x1b4c0,144),8,18);
         ProgressBand = Indexed(kao.AsSpan(0x1b550,144),8,18);
@@ -146,7 +153,7 @@ internal sealed class BattleChromeArt
     {
         int icon = records.ItemIcon(item);
         if (!equipmentIcons.TryGetValue(icon,out var texture))
-            equipmentIcons[icon] = texture = OriginalArt.Bitmap(records.ItemIcons.Read(2,101+icon*2),keyIndexZero:true);
+            equipmentIcons[icon] = texture = OriginalArt.Bitmap(ItemIcons.Read(2,101+icon*2),keyIndexZero:true);
         return texture;
     }
 
@@ -155,7 +162,7 @@ internal sealed class BattleChromeArt
     {
         int icon = records.ItemIcon(item);
         if (!smallItemIcons.TryGetValue(icon,out var texture))
-            smallItemIcons[icon] = texture = OriginalArt.Bitmap(records.ItemIcons.Read(2,100+icon*2),keyIndexZero:true);
+            smallItemIcons[icon] = texture = OriginalArt.Bitmap(ItemIcons.Read(2,100+icon*2),keyIndexZero:true);
         return texture;
     }
 
@@ -282,27 +289,16 @@ internal sealed class BattleChromeArt
 
     public Color PaletteColor(int index)
     {
+        var palette = colors.Span;
         int p=index*3;
         return Color.Color8(palette[p+1],palette[p+2],palette[p]);
     }
 
     internal static int FactionColorIndex(int side) => side switch { 0 => 0x2a, 1 => 0xad, _ => 0xac };
 
-    private Texture2D Indexed(ReadOnlySpan<byte> source,int width,int height,bool keyIndexZero = false)
-    {
-        int channels = keyIndexZero ? 4 : 3;
-        var pixels = new byte[width*height*channels];
-        for (int i=0;i<width*height;i++)
-        {
-            int index = source[i];
-            if (keyIndexZero && index == 0) continue;
-            int src = index*3, dst = i*channels;
-            pixels[dst] = palette[src+1];
-            pixels[dst+1] = palette[src+2];
-            pixels[dst+2] = palette[src];
-            if (keyIndexZero) pixels[dst+3] = 255;
-        }
-        using var image = Image.CreateFromData(width,height,false,keyIndexZero ? Image.Format.Rgba8 : Image.Format.Rgb8,pixels);
-        return ImageTexture.CreateFromImage(image);
-    }
+    internal Texture2D DiagramTexture(OfficerRecords records,string file,int index) =>
+        Indexed(records.Indexed(file,index,64*64+2),64,64);
+
+    private Texture2D Indexed(ReadOnlySpan<byte> source,int width,int height,bool keyIndexZero = false) =>
+        OriginalArt.Indexed(source,colors.Span,width,height,keyIndexZero);
 }

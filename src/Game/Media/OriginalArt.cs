@@ -2,11 +2,26 @@ using System;
 using System.Buffers.Binary;
 using System.IO;
 using Godot;
+using Wagang.Original;
 
 namespace Wagang.Game;
 
 internal static class OriginalArt
 {
+    internal static Texture2D Indexed(ReadOnlySpan<byte> source,ReadOnlySpan<byte> palette,int width,int height,bool keyIndexZero)
+    {
+        int count = checked(width * height);
+        if (source.Length < count) throw new InvalidDataException("原版索引图像长度不足。");
+        byte[] pixels = IndexedPixels.Decode(source[..count],palette,keyIndexZero);
+        var format = keyIndexZero ? Image.Format.Rgba8 : Image.Format.Rgb8;
+        using var image = Image.CreateFromData(width,height,false,format,pixels);
+        return ImageTexture.CreateFromImage(image);
+    }
+
+    internal static Texture2D AtlasTile(ReadOnlyMemory<byte> atlas,ReadOnlyMemory<byte> palette,int offset,
+        int size = BattleMap.TileSize,int? height = null) =>
+        Indexed(atlas.Span[offset..],palette.Span,size,height ?? size,keyIndexZero:true);
+
     // These RT_CURSOR images have a (0,0) hotspot and two bottom-up 32x32 monochrome masks.
     internal static Image MouseCursor(byte[]? data)
     {

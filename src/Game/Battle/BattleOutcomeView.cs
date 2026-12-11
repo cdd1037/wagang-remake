@@ -41,13 +41,13 @@ public partial class BattleBoard
         }
     }
 
-    private void BindGaugeArt(byte[] atlas, byte[] palette)
+    private void BindGaugeArt(ReadOnlyMemory<byte> atlas,ReadOnlyMemory<byte> palette)
     {
-        gaugeIcons = [AtlasTile(atlas,palette,0x180,24), AtlasTile(atlas,palette,0x3c0,24),
-            AtlasTile(atlas,palette,0x600,24)];
-        gaugeFills = [AtlasTile(atlas,palette,0x80,8), AtlasTile(atlas,palette,0x40,8),
-            AtlasTile(atlas,palette,0x140,8)];
-        equipmentIcons = [AtlasTile(atlas,palette,0x1a9c0,16), AtlasTile(atlas,palette,0x1aac0,16)];
+        gaugeIcons = [OriginalArt.AtlasTile(atlas,palette,0x180,24), OriginalArt.AtlasTile(atlas,palette,0x3c0,24),
+            OriginalArt.AtlasTile(atlas,palette,0x600,24)];
+        gaugeFills = [OriginalArt.AtlasTile(atlas,palette,0x80,8), OriginalArt.AtlasTile(atlas,palette,0x40,8),
+            OriginalArt.AtlasTile(atlas,palette,0x140,8)];
+        equipmentIcons = [OriginalArt.AtlasTile(atlas,palette,0x1a9c0,16), OriginalArt.AtlasTile(atlas,palette,0x1aac0,16)];
     }
 
     private void BindGaugePanel()

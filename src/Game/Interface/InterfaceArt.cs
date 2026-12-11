@@ -12,6 +12,9 @@ internal sealed class InterfaceArt
     private NativeBitmapArchive? portraits;
     public NativeBitmapArchive Portraits => portraits ??= new(OriginalFiles.Resolve(directory,"sge.wa"));
     public NativeResources Engine { get; }
+    internal NativeResources CommandIcons => field ??= new(OriginalFiles.Resolve(directory,"CmdIcon.dll"));
+    internal NativeResources ItemIcons => field ??= new(OriginalFiles.Resolve(directory,"Itemicon.dll"));
+    internal NativeResources StrategyIcons => field ??= new(OriginalFiles.Resolve(directory,"Mgcicon.dll"));
     public StoryGraphics Graphics { get; }
     public Texture2D? Toolbar { get; }
     public Texture2D? ApplicationIcon { get; }
@@ -22,9 +25,8 @@ internal sealed class InterfaceArt
         if (inventoryTabIcons == null)
         {
             // 0x472281 selects entries 0 and 2 from the command image list.
-            var commands = new NativeResources(OriginalFiles.Resolve(directory,"CmdIcon.dll"));
-            inventoryTabIcons = [OriginalArt.Bitmap(commands.Read(2,100),keyIndexZero:true),
-                OriginalArt.Bitmap(commands.Read(2,102),keyIndexZero:true)];
+            inventoryTabIcons = [OriginalArt.Bitmap(CommandIcons.Read(2,100),keyIndexZero:true),
+                OriginalArt.Bitmap(CommandIcons.Read(2,102),keyIndexZero:true)];
         }
         return inventoryTabIcons[tab];
     }

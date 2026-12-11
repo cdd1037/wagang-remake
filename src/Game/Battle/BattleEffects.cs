@@ -7,14 +7,14 @@ using Wagang.Original;
 
 namespace Wagang.Game;
 
-internal sealed class BattleEffects(string directory,byte[] palette,NativeResources engine)
+internal sealed class BattleEffects(string directory,ReadOnlyMemory<byte> palette,NativeResources engine)
 {
     internal sealed record Frame(Texture2D Image, Texture2D? Mask, byte P2, byte P3, byte Control,bool OwnPalette);
     internal sealed record Animation(double Delay, int Sound, Frame[] Frames);
     private readonly Dictionary<int, Animation> animations = [];
     private readonly Dictionary<int, Texture2D> items = [];
     public readonly NativeResources Engine = engine;
-    private readonly byte[] lookupRgb = MakeLookup(palette);
+    private readonly byte[] lookupRgb = MakeLookup(palette.Span);
     public Texture2D Lookup => field ??= LookupTexture(lookupRgb);
 
     private byte[] Entry(string name, int id, int limit)
@@ -32,24 +32,8 @@ internal sealed class BattleEffects(string directory,byte[] palette,NativeResour
         return texture;
     }
 
-    private Texture2D Picture(ReadOnlySpan<byte> indices, int width, int height,byte[]? colors = null)
-    {
-        colors ??= palette;
-        int count = width * height;
-        if (indices.Length < count) throw new InvalidDataException("原版索引图像长度不足。");
-        byte[] pixels = new byte[count * 4];
-        for (int i = 0; i < count; i++)
-        {
-            int p = indices[i] * 3;
-            if (p == 0) continue;
-            pixels[4*i] = colors[p+1];
-            pixels[4*i+1] = colors[p+2];
-            pixels[4*i+2] = colors[p];
-            pixels[4*i+3] = 255;
-        }
-        using var img = Image.CreateFromData(width,height,false,Image.Format.Rgba8,pixels);
-        return ImageTexture.CreateFromImage(img);
-    }
+    private Texture2D Picture(ReadOnlySpan<byte> indices,int width,int height,byte[]? colors = null) =>
+        OriginalArt.Indexed(indices,colors == null ? palette.Span : colors,width,height,keyIndexZero:true);
 
     public Animation Get(int id)
     {
@@ -100,7 +84,7 @@ internal sealed class BattleEffects(string directory,byte[] palette,NativeResour
     }
 
     // 0x42FB10 searches palette indices 10..245. Equal candidates replace the previous match.
-    private static byte[] MakeLookup(byte[] palette)
+    private static byte[] MakeLookup(ReadOnlySpan<byte> palette)
     {
         byte[] pixels = new byte[256*16*3];
         for (int b=0; b<16; b++)
@@ -117,7 +101,7 @@ internal sealed class BattleEffects(string directory,byte[] palette,NativeResour
         return pixels;
     }
 
-    internal static int MatchPalette(byte[] palette,int b,int r,int g)
+    internal static int MatchPalette(ReadOnlySpan<byte> palette,int b,int r,int g)
     {
         static int Dominant(int b, int r, int g) => b >= r && b >= g ? 0 : r >= g ? 1 : 2;
         int best = 0, bestMax = 16, bestSum = 46;

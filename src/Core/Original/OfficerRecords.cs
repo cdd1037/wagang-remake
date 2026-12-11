@@ -10,16 +10,13 @@ internal sealed class OfficerRecords
     private readonly OriginalData data;
     private readonly byte[] descriptions;
     private readonly string directory;
-    internal readonly NativeResources ItemIcons, StrategyIcons;
 
-    public OfficerRecords(OriginalData data, NativeResources engine)
+    public OfficerRecords(OriginalData data)
     {
         this.data = data;
         directory = data.Directory;
         descriptions = File.ReadAllBytes(OriginalFiles.Resolve(directory, "Fhua.wa"));
-        this.engine = engine;
-        ItemIcons = new NativeResources(OriginalFiles.Resolve(directory, "Itemicon.dll"));
-        StrategyIcons = new NativeResources(OriginalFiles.Resolve(directory, "Mgcicon.dll"));
+        engine = data.Engine;
     }
 
     private static string Decode(ReadOnlySpan<byte> chars)

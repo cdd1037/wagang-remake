@@ -18,8 +18,6 @@ public partial class GameShell
     private Button itemButton = null!;
     private PanelContainer commandPanel = null!;
     private VBoxContainer commandRows = null!;
-    private NativeResources? itemIcons;
-    private NativeResources? spellIcons;
     private readonly (Texture2D? Icon, Texture2D? Mask)[] commandIcons = new (Texture2D?,Texture2D?)[5];
     private readonly SystemFont commandFont = new() { FontNames = ["Microsoft YaHei","微软雅黑","Noto Sans CJK SC"], FontWeight = 400 };
 
@@ -140,11 +138,8 @@ public partial class GameShell
             Math.Clamp(x,0,Math.Max(0,size.X-panel.X)), Math.Clamp(y,0,Math.Max(0,size.Y-panel.Y)));
     }
 
-    private void BindCommandArt(string path)
+    private void BindCommandArt(NativeResources icons)
     {
-        var icons = new NativeResources(OriginalFiles.Resolve(path,"Cmdicon.dll"));
-        itemIcons = new NativeResources(OriginalFiles.Resolve(path,"Itemicon.dll"));
-        spellIcons = new NativeResources(OriginalFiles.Resolve(path,"Mgcicon.dll"));
         for (int i=0;i<commandIcons.Length;i++)
         {
             var icon = OriginalArt.Bitmap(icons.Read(2,100+i),keyIndexZero:true);
@@ -279,12 +274,12 @@ public partial class GameShell
         var root = list.CreateItem();
         // The native item picker marks the name column as sorted when opened.
         DialogLayout.BindReportSort(list,lastColumn:isItem ? 0 : -1);
+        var icons = isItem ? chromeArt.ItemIcons : chromeArt.StrategyIcons;
         foreach (var row in rows)
         {
             var item = DialogLayout.AddReportRow(root);
             item.SetText(0,row.Name);
-            if ((isItem ? itemIcons : spellIcons) is {} resources)
-                item.SetIcon(0,OriginalArt.Bitmap(resources.Read(2,100+row.Icon*2),keyIndexZero:isItem));
+            item.SetIcon(0,OriginalArt.Bitmap(icons.Read(2,100+row.Icon*2),keyIndexZero:isItem));
             item.SetText(1,row.Effect);
             item.SetText(2,row.Number.ToString());
             item.SetTextAlignment(1,HorizontalAlignment.Center);

@@ -227,7 +227,7 @@ internal partial class OfficerWindow : Window
                 for (int i=0;i<5;i++) pageLayout.Text(grades[i],"EDCBASX"[Math.Min(6,records.ClassValue(cls,2+i))].ToString());
                 pageLayout.Text(1380,records.ClassValue(cls,0).ToString());
                 int shape = records.ClassValue(cls,1);
-                pageLayout.Picture(1449,Texture("range",shape,() => BattleDetail.DiagramTexture(records,"Jiqi.wa",shape,battle.Setup.MapId)));
+                pageLayout.Picture(1449,Texture("range",shape,() => chrome.DiagramTexture(records,"Jiqi.wa",shape)));
                 pageLayout.Frame(pageLayout.Bounds(1446));
                 pageLayout.Text(1446,records.Text(350+cls),true);
                 break;
@@ -267,7 +267,7 @@ internal partial class OfficerWindow : Window
             row.SetMetadata(0,strategy.Id);
             DialogLayout.SetReportSortKeys(row,strategy.Id,cost);
             int icon = records.StrategyIcon(strategy.Id);
-            row.SetIcon(0,Texture("spell",icon,() => OriginalArt.Bitmap(records.StrategyIcons.Read(2,100+2*icon))));
+            row.SetIcon(0,Texture("spell",icon,() => OriginalArt.Bitmap(chrome.StrategyIcons.Read(2,100+2*icon))));
         }
 
         // 0x4649AF continues the bands below the last strategy without adding selectable rows.

@@ -216,7 +216,7 @@ public partial class GameShell
         var families = game!.Data.Families;
         var terrainImages=new NativeResources(OriginalFiles.Resolve(directory,"Mapatr.dll"));
         int[] ids = [0,5,15,10];
-        var elements = ids.Select(id => OriginalArt.Bitmap(OfficerData.StrategyIcons.Read(2,100+2*game!.strategies[id].Icon),keyIndexZero:true)).ToArray();
+        var elements = ids.Select(id => OriginalArt.Bitmap(art.StrategyIcons.Read(2,100+2*game!.strategies[id].Icon),keyIndexZero:true)).ToArray();
         var numberFont = new SystemFont { FontNames = ["Microsoft YaHei","微软雅黑","Noto Sans CJK SC"],FontWeight = 700 };
         foreach(bool costs in new[]{ false,true })
         {

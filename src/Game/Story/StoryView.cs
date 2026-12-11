@@ -49,7 +49,7 @@ public partial class BattleBoard
     {
         storyGraphics = new(path);
         figurePalette = storyGraphics.FigurePalette();
-        meterTiles = new[]{0,0x40,0xc0}.Select(at => AtlasTile(battleAtlas,figurePalette,at,8)).ToArray();
+        meterTiles = new[]{0,0x40,0xc0}.Select(at => OriginalArt.AtlasTile(Chrome.Atlas,figurePalette,at,8)).ToArray();
         townAlignment = alignment;
         townCommands = GetNode<HBoxContainer>("%TownCommandRow");
         fade = 1;
@@ -290,9 +290,7 @@ public partial class BattleBoard
     {
         if (figureSheets.TryGetValue((f.Sprite,back),out var sheet)) return sheet;
         var raw = storyGraphics!.Figure(f.Sprite,back);
-        var rgba = new byte[48*64*20*4];
-        for (int i=0; i<rgba.Length/4; i++) WriteColor(rgba,i,figurePalette,raw[i]);
-        return figureSheets[(f.Sprite,back)] = MakeTexture(48,64*20,rgba);
+        return figureSheets[(f.Sprite,back)] = OriginalArt.Indexed(raw,figurePalette,48,64*20,keyIndexZero:true);
     }
 
     private KeyValuePair<int,Figure>[] OrderedStoryFigures()

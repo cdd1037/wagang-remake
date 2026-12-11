@@ -21,7 +21,7 @@ public partial class GameShell : VBoxContainer
     private bool pickingSiege;
     private OfficerWindow? officerWindow;
     private OfficerRecords? officerRecords;
-    private OfficerRecords OfficerData => officerRecords ??= new(game!.Data, chromeArt!.Engine);
+    private OfficerRecords OfficerData => officerRecords ??= new(game!.Data);
     private string directory = "";
     private ScriptMessageView messages = null!;
     private int messageSpeed;

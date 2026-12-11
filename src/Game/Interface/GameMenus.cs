@@ -200,8 +200,7 @@ public partial class GameShell
 
     private void BindChrome(CampaignSession battle)
     {
-        chromeArt = new BattleChromeArt(directory,battle,interfaceArt!);
-        board.Chrome = chromeArt;
+        chromeArt = board.Chrome;
         fieldMaterial.SetShaderParameter("palette_lookup",board.PaletteLookup);
         BindFieldCursorArt(chromeArt.Engine);
         GetNode<StoryHeader>("%StoryHeader").BindArt(chromeArt);

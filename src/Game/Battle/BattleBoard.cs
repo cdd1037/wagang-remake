@@ -43,13 +43,11 @@ public partial class BattleBoard : Control
     private readonly Dictionary<(byte Patch,bool Undo),Texture2D> terrainPatches = [];
     private Texture2D[][] terrainMarkFrames = [];
     private string mapDirectory = "";
-    private byte[] battleAtlas = [];
     private const int AssassinationEmblem = 0x100;
-    private const int AssassinationIconOffset = 0x1c7e0;
     // 0x43ECCD lists the five ailments, then adds the separate assassination countdown.
     private static readonly (int Bit, int Offset)[] StatusMarks =
         [(2,0x1a4c0), (4,0x1a3c0), (8,0x1a2c0), (0x20,0x197c0), (0x40,0x196c0),
-         (AssassinationEmblem,AssassinationIconOffset)];
+         (AssassinationEmblem,BattleChromeArt.AssassinationIconOffset)];
     private readonly Texture2D[] statusIcons = new Texture2D[StatusMarks.Length];
     private readonly Dictionary<int,(long Beat,int Marks,int Icon)> visibleMarks = [];
     // Sampled from the indexed Xben buff animations, in the same order as BuffEffects.
@@ -91,6 +89,7 @@ public partial class BattleBoard : Control
     public event Action<int, int, bool>? CellPressed;
     public event Action<int, int>? CellHovered;
 
+
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Pass;
@@ -100,14 +99,11 @@ public partial class BattleBoard : Control
         AddChild(musicPlayer);
     }
 
-    internal void Bind(CampaignSession session, string directory, int moveSpeed, bool soundEnabled,NativeResources engine)
+    internal void Bind(CampaignSession session,int moveSpeed,bool soundEnabled,BattleChromeArt art)
     {
-        byte[] palette = StoredArchive.ReadEntry(
-            OriginalFiles.Resolve(directory, "Fei.WA"), session.Setup.MapId, 256 * 3);
-        byte[] atlas = File.ReadAllBytes(OriginalFiles.Resolve(directory, "Kao.wa"));
-        if (atlas.Length < AssassinationIconOffset + 16 * 16)
-            throw new InvalidDataException("战场图块不完整。");
-
+        string directory = session.Data.Directory;
+        var palette = session.Map.Palette;
+        var atlas = art.Atlas;
         var sprites = MovementSprites.Open(directory,palette);
         var loadedSheets = new Dictionary<int, Texture2D>();
         foreach (int sprite in session.Actors.Where(actor => actor.Active).Select(actor => actor.Data.Sprite).Distinct())
@@ -119,21 +115,21 @@ public partial class BattleBoard : Control
         mapDirectory = directory;
         terrainPatches.Clear();
         BindGaugeArt(atlas,palette);
-        cursor = AtlasTile(atlas, palette, 0x1ec0);
+        cursor = OriginalArt.AtlasTile(atlas, palette, 0x1ec0);
         // 0x452744 selects these Kao.wa frames with the shared idle animation counter.
         terrainMarkFrames = [LoadFrames(0x8bc0,4),LoadFrames(0xafc0,2),LoadFrames(0x1b5e0,2),[cursor]];
         Texture2D[] LoadFrames(int offset,int count) => Enumerable.Range(0,count)
-            .Select(frame => AtlasTile(atlas,palette,offset+frame*Tile*Tile)).ToArray();
+            .Select(frame => OriginalArt.AtlasTile(atlas,palette,offset+frame*Tile*Tile)).ToArray();
         for (int i = 0; i < StatusMarks.Length; i++)
-            statusIcons[i] = AtlasTile(atlas, palette, StatusMarks[i].Offset, 16);
+            statusIcons[i] = OriginalArt.AtlasTile(atlas, palette, StatusMarks[i].Offset, 16);
         for (int direction = 0; direction < RiverBoatOffsets.Length; direction++)
             for (int frame = 0; frame < 2; frame++)
-                riverBoatHulls[direction,frame] = AtlasTile(atlas,palette,RiverBoatOffsets[direction].Hull + frame*Tile*Tile);
+                riverBoatHulls[direction,frame] = OriginalArt.AtlasTile(atlas,palette,RiverBoatOffsets[direction].Hull + frame*Tile*Tile);
         visibleMarks.Clear();
         idleElapsed = 0;
         idleBeat = 0;
         sheets.Clear();
-        battleAtlas = atlas;
+        Chrome = art;
         foreach (var pair in loadedSheets)
             sheets.Add(new SheetKey(pair.Key), pair.Value);
 
@@ -149,7 +145,7 @@ public partial class BattleBoard : Control
         hovered = (-1, -1);
         animated = null;
         actionPreview = null;
-        BindPresentation(directory,palette,engine);
+        BindPresentation(directory,palette,art.Engine);
         goalVisible = false;
         QueueRedraw();
     }
@@ -519,7 +515,7 @@ public partial class BattleBoard : Control
                 return null;
             int width = MovementSprites.Width(key.Kind);
             int offset = key.MaskOffset;
-            var mask = offset == 0 ? ReadOnlySpan<byte>.Empty : battleAtlas.AsSpan(offset,width*width);
+            var mask = offset == 0 ? ReadOnlySpan<byte>.Empty : Chrome.Atlas.Span.Slice(offset,width*width);
             var pixels = movementSprites.ReadRgba(key.Sprite,key.Kind,mask,key.MirrorMask);
             if (key.Darkened) effects.ShiftSpritePalette(pixels,-4,-4,-4);
             if (key.Poison) effects.ShiftSpritePalette(pixels,-6,2,-6);
@@ -738,27 +734,6 @@ public partial class BattleBoard : Control
         style.SetBorderWidthAll(width);
         style.SetCornerRadiusAll(RangeRadius - inset);
         return style;
-    }
-
-    internal static Texture2D AtlasTile(byte[] atlas, byte[] palette, int offset, int size = Tile, int? height = null)
-    {
-        int rows = height ?? size;
-        byte[] rgba = new byte[size * rows * 4];
-        for (int i = 0; i < size * rows; i++)
-            WriteColor(rgba, i, palette, atlas[offset + i]);
-        return MakeTexture(size, rows, rgba);
-    }
-
-    private static void WriteColor(byte[] rgba, int pixel, byte[] palette, byte index)
-    {
-        if (index == 0)
-            return;
-        int color = index * 3;
-        int dest = pixel * 4;
-        rgba[dest] = palette[color + 1];
-        rgba[dest + 1] = palette[color + 2];
-        rgba[dest + 2] = palette[color];
-        rgba[dest + 3] = 255;
     }
 
     private static Texture2D MakeTexture(int width, int height, byte[] rgba)
