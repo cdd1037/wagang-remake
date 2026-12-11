@@ -215,6 +215,10 @@ public partial class GameShell
         }
         GetNode<Label>("%MapTitle").Text = battle.BattleLabel;
         var commands = GetNode<HBoxContainer>("%TownCommandRow");
+        var townButton = new StyleBoxFlat { BgColor = Colors.Silver };
+        townButton.SetContentMarginAll(1);
+        var townButtonDown = (StyleBoxFlat)Theme.GetStylebox("pressed","Button").Duplicate();
+        townButtonDown.SetContentMarginAll(1);
         foreach (var (name,id) in new[]{ ("出征",341),("装备",344),("买进",343),("卖出",342) })
         {
             var button = name == "出征" ? GetNode<Button>("%TownSortie") : commands.GetNodeOrNull<Button>(name);
@@ -230,9 +234,8 @@ public partial class GameShell
             button.Text = button.Icon == null ? name : "";
             button.IconAlignment = HorizontalAlignment.Center;
             button.TextureFilter = TextureFilterEnum.Nearest;
-            var style = new StyleBoxFlat { BgColor = Colors.Silver };
-            foreach (Side side in Enum.GetValues<Side>()) style.SetContentMargin(side,1);
-            foreach (string state in new[]{"normal","hover","disabled"}) button.AddThemeStyleboxOverride(state,style);
+            foreach (string state in new[]{"normal","hover","disabled"}) button.AddThemeStyleboxOverride(state,townButton);
+            foreach (string state in new[]{"pressed","hover_pressed"}) button.AddThemeStyleboxOverride(state,townButtonDown);
             button.ExpandIcon = true;
         }
         GetNode<TextureRect>("%TitleBand").Texture=chromeArt.TitleBand;

@@ -21,8 +21,8 @@ wagan.wa	0x43f4d3	function	PlayStepWithoutTerrain	以坐标 (255,255) 调用脚�
 wagan.wa	0x4425f4	comment		战场单位走完一格后请求脚步声。	analysis/review/README.md#战场移动音效
 wagan.wa	0x4463fd	comment		单挑格挡的 SE31。相邻两帧各请求一次，第二帧截断并重新起播。	analysis/review/README.md#其他音效与背景音乐
 wagan.wa	0x44644e	comment		单挑命中的 SE36。相邻两帧各请求一次，第二帧截断并重新起播。	analysis/review/README.md#其他音效与背景音乐
-wagan.wa	0x4566ec	comment		应用城门时，以目标格的横纵坐标探测正交邻格。0x456170 写栈内坐标，0x456320 取 X 值。无相邻门才以参数 0 请求 SE18，保留正在播放的同号 WAV。音效开启时有声支路等待 1.5 秒，相邻门支路等待 2.5 秒。隔离执行 S_06 的 0x4B49 和 0x4B6B 参数，第二步读取刚设置的 (32,4)，不再请求 SE18。	analysis/ghidra/PresentationAudit.md#战场音效复核
-wagan.wa	0x456c7e	comment		撤销城门补丁时，有相邻门才以参数 0 请求 SE18，保留同号 WAV，音效开启时等 1.5 秒。无相邻门时只在刷新后等 2.5 秒。	analysis/ghidra/PresentationAudit.md#战场音效复核
+wagan.wa	0x4566ec	comment		应用城门时，以目标格的横纵坐标探测正交邻格。0x456170 写栈内坐标，0x456320 取 X 值。无相邻门时在写地形和复制图块后异步请求 SE18，保留正在播放的同号 WAV。音效开启时在 0x456710 等 30 拍再从 0x45675C 重绘。S_06 首条关门指令的补丁 14 已画出两格门面，约 3.05 秒的音效还在播放。次条指令探测到刚设置的 (32,4)，不再请求 SE18，并在重绘后等 50 拍。	analysis/ghidra/PresentationAudit.md#战场音效复核
+wagan.wa	0x456c7e	comment		0x456B08 根据补丁记录的新地形判断是否撤门。有相邻门时请求 SE18，保留同号 WAV。音效开启时在 0x456CA2 等 30 拍，再从 0x456CCE 重绘。无相邻门时先重绘，再从 0x456D11 等 50 拍。S_36 的补丁 62、63 记录新地形为 16，撤销后直接重绘，由剧本显式播 SE18。	analysis/ghidra/PresentationAudit.md#战场音效复核
 wagan.wa	0x474458	function	PlayCdTrack	若该曲已在播放则保留当前进度，切换到另一曲时先停止旧曲，再调用 CDAudioPlayTrack。	analysis/review/README.md#其他音效与背景音乐
 wagan.wa	0x474491	comment		若播放器记录曲号等于本次请求，直接返回成功。发行 Koeicda.dll 的 CDAudioIsPlaying 恒返回 1，同曲去重实际依赖记录曲号。当前 .NET 的 PlayMusic 会先停止再加载。	src/Game/Media/BattleAudio.cs
 wagan.wa	0x413e64	comment		模式 2 的剧本换景分支。R_06 的 0x65A9 请求室内图 11，前后 0x6026、0x65BF 均请求曲 15。按发行参数执行时，曲号记录跨换景保留，第二次没有经 Koeicda.dll 投递播放消息。	docs/presentation-and-campaign.md#原版音频和窗口恢复

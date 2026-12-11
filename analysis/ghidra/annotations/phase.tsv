@@ -49,7 +49,7 @@ wagan.wa	0x44dff1	comment		敌方槽且人物编号小于 210 时毒伤按血量
 wagan.wa	0x44e0d9	function	RunPlayerBattleInputLoop	我军阶段由 0x44EE8D CALL。顶层循环泵 Windows 消息、移动光标并按格更新悬停单位；左键经 0x44E418 同步调用单位命令，右键经 0x44E4FC 进入情报或回合结束确认，窗口菜单也可写战斗控制状态。命令回返后的事件与清退收尾完毕，才重新接受下一单位。	wagang-godot/docs/rules.md
 wagan.wa	0x44e1f4	comment		等待玩家命令的一次轮询先调用 0x47EAC4，再更新战场指针和地图滚屏；0x44E251 读取光标格，0x44E263 求该格单位。0x44E3A9 又泵消息，0x44E3AE 经 0x42C56B 归一化左/右按钮读数；内部经 0x4263C5 要求战场主 HWND 活动且鼠标在客户区。Win32 菜单命令在消息分派时另进 0x47502F → 0x474C59。	wagang-godot/docs/rules.md
 wagan.wa	0x44e653	comment		行动后统计剩余可下令部队时，本处检查混乱 0x08，迷失 0x40 仍计入。可用人数为零才在 0x44E6C8 询问结束回合。实际选格的 0x43EE78 则会单独拒绝迷失。	docs/battle-rules.md#迷失单位与结束回合
-wagan.wa	0x44e086	comment		持续中毒先在 0x44E06A 居中，再请求量条，返回后在 0x44E0AF 扣血。保底至 1 点血量后仍然居中，值为零的量条请求在 0x45098B 的检查中跳过绘制。	docs/presentation-and-campaign.md#战斗与角色技能演出
+wagan.wa	0x44e086	comment		回合开始的持续中毒在 0x44E06A 将单位居中，经 0x450984 显示血量变化框，返回后在 0x44E0AF 写回血量，再刷新武将情报。扣血演出只绘制变化框。血量已为 1 时仍居中，0x45098B 判定增量全零并跳过变化框。	docs/presentation-and-campaign.md#战斗与角色技能演出
 wagan.wa	0x44e418	comment		0x43DDE3 的唯一直接 CALL。左键归一化值 1 且 0x4B4234 为零才进入这条路径；悬停缓存必须不是 FF、槽小于 0x73。ECX 为 0x4B2C50+槽×0x24，单位是否可实际受控由内层 0x43D538 判断。EAX 存到 [EBP−0x1C] 供外层区分命令是否执行。	wagang-godot/docs/rules.md
 wagan.wa	0x44e41d	comment		命令同步返回后，不论结果，先以 SendMessageA 向主 HWND 补发 WM_LBUTTONUP(0,0)。0x44E452 设当前事件人物，0x44E460 对该槽做在场事件轮询，随后将本地选中槽置 FF 并再送一次 WM_LBUTTONUP。因这一段同步完成，暂不能接受下一单位。	wagang-godot/docs/rules.md
 wagan.wa	0x44e4b8	comment		左键分支汇合（0x44E4B0 恢复指令入口）之后读战斗状态。菜单的检索未执行部队 0x449CD2 请求状态 7；此处先清请求，再经 0x44E706 找部队，若没有候选则改为状态 6，复用同轮结束回合确认。	wagang-godot/docs/rules.md

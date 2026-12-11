@@ -7,8 +7,6 @@ namespace Wagang.Game;
 
 public partial class GameShell
 {
-    private static readonly Color TownUnavailableInk = new("800000");
-
     private static (HBoxContainer Columns,VBoxContainer Goods) TownInventoryColumns(DialogLayout layout)
     {
         var body = new VBoxContainer { Position = new(12,10),Size = layout.Size-new Vector2(24,20) };
@@ -68,7 +66,7 @@ public partial class GameShell
     private static HorizontalAlignment TownColumnAlignment(string column) => column switch
     {
         "名称" => HorizontalAlignment.Left,
-        "属性" or "功效" or "装备" => HorizontalAlignment.Center,
+        "属性" or "功效" or "装备" or "持有者" or "特殊效果" => HorizontalAlignment.Center,
         _ => HorizontalAlignment.Right
     };
 
@@ -90,11 +88,8 @@ public partial class GameShell
             list.SetColumnExpand(i,false);
             list.SetColumnClipContent(i,true);
         }
-        var scroll = list.GetChildren(includeInternal:true).OfType<VScrollBar>().FirstOrDefault();
         void FitColumns()
         {
-            int width = (int)bounds.Size.X-2-Mathf.CeilToInt(scroll?.GetCombinedMinimumSize().X ?? 0);
-            if (width <= 0) return;
             // Measure each sample before distributing the group's available width.
             var font = list.GetThemeFont("font");
             int size = list.GetThemeFontSize("font_size");
@@ -104,51 +99,20 @@ public partial class GameShell
                 int padding = header switch { "名称" => 23,"Exp" => 10,_ => 12 };
                 return Mathf.CeilToInt(font.GetStringSize(sample,fontSize:size).X)+padding;
             }).ToArray();
-            int total = weights.Sum(), remaining = width;
-            for (int i=weights.Length-1;i>=0;i--)
-            {
-                int next = i == 0 ? remaining : Mathf.RoundToInt(width*(float)weights[i]/total);
-                list.SetColumnCustomMinimumWidth(i,next);
-                remaining -= next;
-            }
+            DialogLayout.FitReportColumns(list,bounds.Size.X,weights);
         }
         bounds.Resized += FitColumns;
         list.Ready += FitColumns;
-        int sortColumn = -1;
-        bool reverse = false;
-        void SortRows()
-        {
-            if (sortColumn < 0 || list.GetRoot() is not {} root) return;
-            // 0x4671A5 compares name/type/price upwards and numeric strength or stock downwards.
-            bool descending = headers[sortColumn] is "Lv" or "Exp" or "效果" or "库存" or "总数" or "装备";
-            int sign = descending != reverse ? -1 : 1;
-            var rows = root.GetChildren().OrderBy(row => sign*row.GetMeta("town_sort").AsInt32Array()[sortColumn]).ToArray();
-            for (int i=0;i<rows.Length;i++)
-            {
-                if (i > 0) rows[i].MoveAfter(rows[i-1]);
-                for (int cell=0;cell<headers.Length;cell++)
-                    if ((i & 1) == 1) rows[i].SetCustomBgColor(cell,DialogLayout.ReportRowShade);
-                    else rows[i].ClearCustomBgColor(cell);
-            }
-        }
-        sortRows = SortRows;
-        list.ColumnTitleClicked += (column,button) =>
-        {
-            if (button != (long)MouseButton.Left) return;
-            reverse = sortColumn == column && !reverse;
-            sortColumn = (int)column;
-            SortRows();
-        };
+        sortRows = DialogLayout.BindReportSort(list);
         StyleReport(list);
         return list;
     }
 
-    private TreeItem AddTownGoodsRow(TreeItem root,int id,string[] cells,Color? color,int[] sort)
+    private TreeItem AddTownGoodsRow(TreeItem root,int id,string[] cells,Color? color,params int[] sortKeys)
     {
         var row = DialogLayout.AddReportRow(root);
-        row.SetIcon(0,chromeArt!.EquipmentIcon(OfficerData,id));
-        row.SetIconMaxWidth(0,16);
-        row.SetMeta("town_sort",sort);
+        row.SetIcon(0,chromeArt!.SmallItemIcon(OfficerData,id));
+        DialogLayout.SetReportSortKeys(row,sortKeys);
         for (int i=0;i<cells.Length;i++)
         {
             row.SetText(i,cells[i]);

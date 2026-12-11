@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -18,14 +19,18 @@ public partial class GameShell
         var (columns,goods) = TownInventoryColumns(layout);
         var group = TownListGroup(goods,shop.Buying ? "商品列表" : "仓库列表");
         var tabs = new TabBar();
-        foreach (string state in new[]{"tab_unselected","tab_hovered","tab_disabled"})
-            tabs.AddThemeStyleboxOverride(state,Theme.GetStylebox(state,"TabContainer"));
-        tabs.AddThemeStyleboxOverride("tab_selected",new StyleBoxFlat { BgColor = new Color("e4e9ef"),
+        var activeTab = new StyleBoxFlat { BgColor = new Color("e4e9ef"),
             BorderColor = new Color("627c98"),BorderWidthBottom = 2,
-            ContentMarginLeft = 8,ContentMarginRight = 8,ContentMarginTop = 3,ContentMarginBottom = 3 });
-        tabs.AddTab("武器店",chromeArt.EquipmentIcon(OfficerData,0));
-        tabs.AddTab("道具店",chromeArt.EquipmentIcon(OfficerData,87));
-        tabs.AddThemeConstantOverride("icon_max_width",15);
+            ContentMarginLeft = 8,ContentMarginRight = 8,ContentMarginTop = 3,ContentMarginBottom = 3 };
+        tabs.AddThemeStyleboxOverride("tab_selected",activeTab);
+        foreach (string state in new[]{"tab_unselected","tab_hovered","tab_disabled"})
+        {
+            var style = (StyleBox)Theme.GetStylebox(state,"TabContainer").Duplicate();
+            foreach (Side side in Enum.GetValues<Side>()) style.SetContentMargin(side,activeTab.GetMargin(side));
+            tabs.AddThemeStyleboxOverride(state,style);
+        }
+        tabs.AddTab("武器店",interfaceArt!.InventoryTabIcon(0));
+        tabs.AddTab("道具店",interfaceArt.InventoryTabIcon(1));
         group.AddChild(tabs);
         string[] weaponColumns = shop.Buying ? ["名称","属性","装备","效果","库存","总数","价格"]
             : ["名称","属性","Lv","Exp","效果","卖价"];
@@ -56,7 +61,7 @@ public partial class GameShell
                 .CountBy(id => id).ToDictionary() : null;
             weaponList.Clear();
             var weapons = weaponList.CreateItem();
-            foreach (var (key,piece) in shop.Equipment)
+            foreach (var (key,piece) in shop.Equipment.OrderBy(row => row.Slot != TownShop.IncomingSlot))
             {
                 int id = piece.Id, price = shop.Price(id,piece.Level);
                 bool grows = world.ItemSlot(id) < 2;
@@ -72,17 +77,18 @@ public partial class GameShell
                 string[] cells = shop.Buying
                     ? [name,kind,fits ? "○" : "×",effect.Text,held.ToString(),total.ToString(),cost]
                     : [name,kind,grows ? piece.Level.ToString() : "--",grows ? TownExperience(piece.Experience) : "--",effect.Text,cost];
-                int[] sort = shop.Buying ? [id,effect.Type,fits ? 1 : 0,effect.Value,held,total,price]
-                    : [id,effect.Type,grows ? piece.Level : -1,grows ? piece.Experience : -1,effect.Value,price < 0 ? 65535 : price];
+                int[] sort = shop.Buying ? [id,effect.Type,fits ? -1 : 0,-effect.Value,-held,-total,price]
+                    : [id,effect.Type,-(grows ? piece.Level : -1),-(grows ? piece.Experience : -1),-effect.Value,price < 0 ? 65535 : price];
                 var row = AddTownGoodsRow(weapons,id,cells,
-                    unavailable || shop.Buying && !fits ? Colors.DimGray :
-                    incoming ? new Color("174891") : null,sort);
+                    unavailable || shop.Buying && !fits ? Colors.DimGray : null,sort);
                 row.SetMetadata(0,key);
                 row.SetMetadata(1,id);
                 row.SetMetadata(2,piece.Level);
                 row.SetMetadata(3,piece.Experience);
-                if (shop.Buying && !fits) row.SetCustomColor(2,TownUnavailableInk);
-                if (unavailable) row.SetCustomColor(cells.Length-1,TownUnavailableInk);
+                if (shop.Buying && !fits) row.SetCustomColor(2,DialogLayout.ReportDarkRed);
+                if (unavailable) row.SetCustomColor(cells.Length-1,DialogLayout.ReportDarkRed);
+                if (incoming && !unavailable)
+                    for (int i=0;i<cells.Length;i++) DialogLayout.StyleListCellInk(weaponList,row,i,unselectedInk:Colors.Blue);
             }
             sortWeapons();
         }
@@ -98,9 +104,9 @@ public partial class GameShell
                 var effect = OfficerData.ItemListEffect(id,null);
                 var row = AddTownGoodsRow(items,id,[OfficerData.ItemName(id),OfficerData.ItemUse(id),
                     effect.Text,held.ToString(),price < 0 ? "---" : price.ToString()],
-                    unavailable ? Colors.DimGray : null,[id,effect.Type,effect.Value,held,price < 0 ? 65535 : price]);
+                    unavailable ? Colors.DimGray : null,id,effect.Type,-effect.Value,-held,price < 0 ? 65535 : price);
                 row.SetMetadata(0,id);
-                if (unavailable) row.SetCustomColor(4,TownUnavailableInk);
+                if (unavailable) row.SetCustomColor(4,DialogLayout.ReportDarkRed);
             }
             sortItems();
         }

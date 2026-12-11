@@ -40,6 +40,8 @@ internal sealed partial class CampaignSession
 
     public IEnumerable<SceneStep> Scene(EexSection section, Func<int> choice)
     {
+        // Scripts can change saved state even when they yield no presentation steps.
+        AwaitingProgressAfterLoad = false;
         if (ReferenceEquals(section,Timeout))
         {
             yield return new(SceneOp.Say,Text:"因为战斗时间过长，撤退。");
@@ -66,6 +68,10 @@ internal sealed partial class CampaignSession
                 break;
             case SceneOp.ChangeTerrain:
                 ApplyTerrainEdit((step.X,step.Y),step.TerrainEdit!.Value);
+                break;
+            case SceneOp.DrawTerrainPatch:
+                var picture = step.TerrainEdit!.Value;
+                SetTerrainPictures((step.X,step.Y),picture.Patch,picture.Undo);
                 break;
             case SceneOp.Defeat:
                 Outcome = BattleOutcome.Defeat;
@@ -108,6 +114,7 @@ internal sealed partial class CampaignSession
             case SceneOp.Retire:
                 var departing = Actor(step.Person);
                 if (departing.Presence != UnitPresence.OnMap) break;
+                AwaitingProgressAfterLoad = false;
                 World.CancelAssassinations(departing.Data.Slot);
                 departing.Presence = UnitPresence.Retired;
                 departing.Status = 0;
@@ -179,7 +186,6 @@ internal sealed partial class CampaignSession
         }
         else
         {
-            if (patch >= 4 && (byte)World.Memory.Variable(0) == 1) patch = 255;
             if (patch == 0)
             {
                 terrain = FireTerrain;
@@ -188,7 +194,6 @@ internal sealed partial class CampaignSession
             TerrainChanges.Add(new(cell,patch,Terrain(cell),terrain));
         }
         World.SetTerrain(cell.X,cell.Y,terrain);
-        SetTerrainPictures(cell,patch,edit.Undo);
     }
 
     // Native apply and undo both overwrite the same 3×3 footprint in the map bitmap.

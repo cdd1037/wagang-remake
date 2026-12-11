@@ -17,6 +17,7 @@ internal sealed partial class CampaignSession
     public void AdvancePhase(bool deferActionReset = false)
     {
         if (Stopped || Selected != null) return;
+        AwaitingProgressAfterLoad = false;
         Phase = Phase switch { BattlePhase.Player => BattlePhase.Friend, BattlePhase.Friend => BattlePhase.Enemy, _ => BattlePhase.Player };
         if (Phase == BattlePhase.Player)
         {
@@ -71,13 +72,13 @@ internal sealed partial class CampaignSession
         foreach (var change in AdvanceAssassinations(enemyTargets:Phase == BattlePhase.Player))
             yield return change;
         // Later slots may heal or poison an earlier unit. Read HP and status at the poison pass.
-        foreach (var actor in ownSide.Where(a => (a.Status & 0x10) != 0 && a.HP > 1))
+        foreach (var actor in ownSide.Where(a => (a.Status & 0x10) != 0 && a.HP > 0))
         {
             int before = actor.HP;
             int divisor = actor.Data.Slot >= 35 && actor.Data.PersonId < 210 ? 10 : 5;
             int damage = Math.Min(before-1,Math.Max(1,actor.MaxHP/divisor));
-            combat.ChangeHealth(actor.Data.BattleId,-damage);
-            yield return new(actor,PhaseEffect.Poison,before);
+            yield return new(actor,PhaseEffect.Poison,damage);
+            if (damage > 0) combat.ChangeHealth(actor.Data.BattleId,-damage);
         }
         foreach (var actor in ownSide)
         {

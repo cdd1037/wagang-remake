@@ -31,15 +31,14 @@ public partial class BattleBoard
 
     internal async Task FadeBattle(bool toBlack)
     {
-        try
+        float startFade = battleFade;
+        float endFade = toBlack ? 1 : 0;
+        if (startFade == endFade) return;
+        for (int frame = 1; frame <= 8; frame++)
         {
-            for (int frame = 1; frame <= 8; frame++)
-            {
-                battleFade = toBlack ? frame/8f : 1-frame/8f;
-                await Hold(0.05);
-            }
+            battleFade = Mathf.Lerp(startFade,endFade,frame/8f);
+            await Hold(0.05);
         }
-        finally { battleFade = 0; }
     }
 
     private void BindGaugeArt(byte[] atlas, byte[] palette)

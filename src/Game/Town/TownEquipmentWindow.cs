@@ -18,7 +18,7 @@ public partial class GameShell
         var count = TownFooterNumber(footer,"仓库装备现存量",56);
         footer.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         var close = TownDialogButton(footer,"结束");
-        var panel = new TownOfficerPanel(this,columns,world,layout,scene.HasSortie ? world.SortiePlan() : null);
+        var panel = new TownOfficerPanel(this,columns,world,layout);
 
         void Refresh()
         {
@@ -35,9 +35,9 @@ public partial class GameShell
                     grows ? piece.Level.ToString() : "--",grows ? TownExperience(piece.Experience) : "--",
                     effect.Text,wearable ? "○" : "×"],
                     wearable ? null : Colors.DimGray,
-                    [id,effect.Type,grows ? piece.Level : -1,grows ? piece.Experience : -1,effect.Value,wearable ? 1 : 0]);
+                    id,effect.Type,-(grows ? piece.Level : -1),-(grows ? piece.Experience : -1),-effect.Value,wearable ? -1 : 0);
                 row.SetMetadata(0,index);
-                if (!wearable) row.SetCustomColor(5,TownUnavailableInk);
+                if (!wearable) row.SetCustomColor(5,DialogLayout.ReportDarkRed);
             }
             sortRows();
             count.Text = TownWarehouseCapacity(bag);

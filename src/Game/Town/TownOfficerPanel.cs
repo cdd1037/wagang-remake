@@ -63,17 +63,21 @@ public partial class GameShell
                 BorderWidthLeft = 1,BorderWidthTop = 1,ContentMarginRight = 4,ContentMarginTop = 2 };
             string[] names = ["HP","MP","攻击","防御","精神","反应","士气","机动"];
             const Control.SizeFlags StatRow = Control.SizeFlags.Expand | Control.SizeFlags.ShrinkCenter;
+            Label StatCell(int width)
+            {
+                var label = new Label { CustomMinimumSize = new(width,0),ClipText = true,
+                    HorizontalAlignment = HorizontalAlignment.Right,VerticalAlignment = VerticalAlignment.Center,
+                    SizeFlagsVertical = StatRow };
+                label.AddThemeStyleboxOverride("normal",inset);
+                label.Ready += () => label.CustomMinimumSize = new(width,label.GetMinimumSize().Y);
+                grid.AddChild(label);
+                return label;
+            }
             for (int i=0;i<names.Length;i++)
             {
                 grid.AddChild(new Label { Text = names[i],CustomMinimumSize = new(28,0),SizeFlagsVertical = StatRow });
-                values[i] = new Label { CustomMinimumSize = new(40,0),HorizontalAlignment = HorizontalAlignment.Right,
-                    SizeFlagsVertical = StatRow };
-                deltas[i] = new Label { CustomMinimumSize = new(36,0),HorizontalAlignment = HorizontalAlignment.Right,
-                    SizeFlagsVertical = StatRow };
-                values[i].AddThemeStyleboxOverride("normal",inset);
-                deltas[i].AddThemeStyleboxOverride("normal",inset);
-                grid.AddChild(values[i]);
-                grid.AddChild(deltas[i]);
+                values[i] = StatCell(40);
+                deltas[i] = StatCell(36);
             }
 
             float equipmentTop = layout.PixelBounds(1424).Position.Y;
@@ -141,7 +145,7 @@ public partial class GameShell
                 promotable.Level >= 20*(1+promotable.ClassId%3);
             bool cannotSortie = Officer is {} selected && CannotSortie(selected.Id);
             selector.ShowSelection(Officer?.Name ?? "",Officer is {} p ? shell.OfficerData.ClassName(p.ClassId) : "",
-                canPromote && enabled ? TownUnavailableInk : Colors.Black,cannotSortie);
+                canPromote && enabled ? DialogLayout.ReportDarkRed : Colors.Black,cannotSortie);
             level.Text = Officer is {} current ? $"Lv {current.Level}" : "Lv";
             portrait.Texture = enabled && Officer is {} officer ? shell.FaceTexture(world.Portrait(officer.Id),keyBlack:false) : null;
             bool full = TakeOff != null && world.Inventory.Equipment.Count() >= PartyInventory.Capacity;
@@ -211,10 +215,28 @@ public partial class GameShell
             {
                 int delta = p == null || !enabled || slot < 0 ? 0 : p.EquipmentChange(slot,piece,StatKinds[i]);
                 // 0x468EBE writes the projected value as well as the signed difference.
-                values[i].Text = current == null ? "" : (current[i]+delta).ToString();
-                deltas[i].Text = delta == 0 ? "" : delta.ToString("+0;-0");
+                SetStatText(values[i],current == null ? "" : StatText(current[i]+delta));
+                SetStatText(deltas[i],delta == 0 ? "" : StatText(delta,"+0;-0"));
                 if (delta != 0) deltas[i].AddThemeColorOverride("font_color",delta > 0 ? Colors.Blue : Colors.Red);
             }
+        }
+
+        private static string StatText(int value,string? format = null) =>
+            value is < -9999 or > 9999 ? "…" : value.ToString(format);
+
+        private static void SetStatText(Label label,string text)
+        {
+            label.Text = text;
+            if (!label.IsInsideTree()) return;
+            int usualSize = label.GetThemeDefaultFontSize(), size = usualSize;
+            if (text.Length >= 4)
+            {
+                var font = label.GetThemeFont("font");
+                float available = label.CustomMinimumSize.X-label.GetThemeStylebox("normal").GetMinimumSize().X;
+                while (size > 1 && font.GetStringSize(text,fontSize:size).X > available) size--;
+            }
+            if (size == usualSize) label.RemoveThemeFontSizeOverride("font_size");
+            else if (label.GetThemeFontSize("font_size") != size) label.AddThemeFontSizeOverride("font_size",size);
         }
 
         private sealed class GearSlot
@@ -257,6 +279,13 @@ public partial class GameShell
                     label.VerticalAlignment = VerticalAlignment.Center;
                     return Place(id,label,parent);
                 }
+                Label PlaceEffect(int id,Label label)
+                {
+                    PlaceText(id,label,slot);
+                    label.AnchorRight = 1;
+                    label.OffsetRight = -2;
+                    return label;
+                }
                 PlaceText(1391+index*3,Title,slot);
                 Highlight = DialogLayout.AddEquipmentTitleHighlight(Title);
                 var icon = Place(1410+index,new Panel { MouseFilter = Control.MouseFilterEnum.Ignore },slot);
@@ -266,10 +295,10 @@ public partial class GameShell
                     BorderColor = new Color("a5a5a5"),BorderWidthLeft = 1,BorderWidthTop = 1 });
                 icon.AddChild(Picture);
                 Picture.Position = Vector2.One;
-                PlaceText(index switch { 0 => 1401, 1 => 1400, _ => 1402 },Effect,slot);
+                PlaceEffect(index switch { 0 => 1401, 1 => 1400, _ => 1402 },Effect);
                 if (grows)
                 {
-                    Special = PlaceText(1416+index,new Label(),slot);
+                    Special = PlaceEffect(1416+index,new Label());
                     var detail = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
                     slot.AddChild(detail);
                     PlaceText(1418+index*2,new Label { Text = "Lv" },detail);

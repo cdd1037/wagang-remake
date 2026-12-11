@@ -14,6 +14,7 @@ wagan.wa	0x422cfe	comment		策略伤害的我军颜色分支已通过笼屉与�
 wagan.wa	0x422f7c	comment		房谋减费后回到这里。0x472840 读取施术单位当前 MP 的低字节，0x47FA9E 饱和减去已算费用并暂存。吸取 MP 的回加在后续流程完成。Godot cast() 同样在施术效果结束后结算费用。	wagang-godot/docs/rules.md
 wagan.wa	0x42363d	comment		毒烟、瘴雾、陷阱、濠壑对当前目标判定中毒或麻痹，状态结果保存到 ctx+0x255+i。	analysis/review/round4/skills/findings.md
 wagan.wa	0x4236b6	comment		无论该目标的异常状态是否命中，接着计算伤害。伤害函数独立判定命中，结果记录在 ctx+0x84+4*i。	analysis/review/round4/skills/findings.md
+wagan.wa	0x425c60	comment		加载普通箭头、人物手型、八向卷图箭头及等待指针。槽 2 至 9 依次为右、右上、上、左上、左、左下、下、右下，对应光标组 121、120、122、117、118、116、115、119。	analysis/ghidra/PresentationAudit.md#战场鼠标指针
 wagan.wa	0x427025	comment		阶段入口在兵种系为 16 时跳入，先重新初始化策略上下文，再经 0x4D3F88 将周围同组单位的士气档设为 6。发行只有兵种 42 雄师属该系，S_05 文件 0x49B 的敌方设定含原始兵种为雄师的左天成。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x42b989	comment		标题初始化调用 0x47EC82 请求 640×440 客户区并居中，随后 0x47B4F7 切换到固定尺寸。	game/wagan.wa#0x42b989
 wagan.wa	0x435884	function	FindBattleUnitAtCell	用地图宽度按行寻址占位图 +0xC80。坐标越界或格值大于等于 115 时返回 FF，否则直接返回槽号。此入口不检查血量和在场状态。玩家点击、区域条件和战斗波及共用。	analysis/ghidra/BattleAudit.md#波及目标表零血量占位与突进边界
@@ -53,7 +54,11 @@ wagan.wa	0x451dbd	function	DrawBattleCellStipple	按行列奇偶生成或复用 
 wagan.wa	0x45248d	comment		正式选攻击目标时，符合显示条件的格子用色表索引 40 绘整格点阵。可见范围与是否有合法目标分别判断。	game/wagan.wa#0x45248d
 wagan.wa	0x45254a	comment		绘制光标时判断当前格；中心格使用 Kao.wa+0x1EC0 的白灰框，附加格分支使用 +0x15C0。	game/wagan.wa#0x45254a
 wagan.wa	0x454003	function	UpdateHoveredBattleCell	从客户区鼠标像素计算地图格；检查视区、客户区和激活窗口，左上包含、右下排除，无效结果为 (255,255)。	game/wagan.wa#0x454003
-wagan.wa	0x454709	function	UpdateBattleHoverAndScroll	玩家回合更新悬停格与卷图。靠近地图边界 48 像素可滚动；角落可同时沿两轴移动。	game/wagan.wa#0x454709
+wagan.wa	0x454709	function	UpdateBattleHoverAndScroll	玩家选人和选目标共用。视区边缘一格内可按仍有余量的轴卷图，同时按实际可卷方向选择鼠标指针。	analysis/ghidra/PresentationAudit.md#战场地图滚动
+wagan.wa	0x45480b	comment		左边缘命中的纵向上界用地图起点 Y 加视区宽度，窄而高的视区下段不触发向左卷图。	analysis/ghidra/PresentationAudit.md#战场地图滚动
+wagan.wa	0x4549dd	comment		无可卷方向请求槽 0，八个方向请求槽 2 至 9。下一条状态写入供选人和选目标路径判断左键是否在滚动边缘。	analysis/ghidra/PresentationAudit.md#战场鼠标指针
+wagan.wa	0x454a0f	comment		鼠标轮询返回 1 时每个可卷轴走八格（左键按下或双击状态），其他状态走一格，并按地图边界限位。	analysis/ghidra/PresentationAudit.md#战场地图滚动
+wagan.wa	0x454b52	comment		按当前 50 毫秒拍号加二设截止时间。关闭浮层并整格重画，之后继续处理窗口消息到期。	analysis/ghidra/PresentationAudit.md#战场地图滚动
 wagan.wa	0x454b7e	function	SetBattleCameraCell	按格坐标更新地图镜头。窗口尺寸调整与边缘滚动使用模式 0，偏移按每格 48 像素换算。	game/wagan.wa#0x454b7e
 wagan.wa	0x45533d	function	SelectBattleAttackTarget	从移动后的落点分别生成显示范围和合法单位，普通攻击使用模式 1。0x455527 等输入，坐标低字节 FF 时保存目标 FF 并跳到 0x4556A7 清范围、预览和模式，取消播放 SE1。合法敌人返回槽号，误点提示后从 0x4556A2 回选敌。调用方用返回值决定重开命令窗还是进入攻击。	game/wagan.wa#0x45533d
 wagan.wa	0x4570ee	function	RevealHiddenBattleUnitByPerson	只将状态 1 且存在对应部署记录的部队放回地图。发行 S_00 尚师徒援军的普通显现分支于 0x457334 调 0x442B03，从部署坐标经 0x43F040 找空格。镜头移动到实际落点，播放入场并保留当前血量。	docs/reward-events.md#部署与撤退事件

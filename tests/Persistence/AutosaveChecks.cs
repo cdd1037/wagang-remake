@@ -6,6 +6,7 @@ internal static class AutosaveChecks
 {
     internal static void Run(string directory)
     {
+        CheckLoadedCheckpoint(directory);
         using var files = new TestFiles();
         string folder = files.DirectoryPath;
         var battle = new CampaignSession(directory);
@@ -71,5 +72,35 @@ internal static class AutosaveChecks
             }
             catch (InvalidDataException ex) when (ex.Message.Contains($"第 {version} 版")) { }
         }
+    }
+
+    private static void CheckLoadedCheckpoint(string directory)
+    {
+        using var files = new TestFiles();
+        string folder = files.DirectoryPath;
+        string manual = files.PathFor("manual.wgb");
+        string first = files.PathFor("SV00.wgb");
+        string second = files.PathFor("SV01.wgb");
+        StartBattle(directory).Save(manual);
+        var loaded = CampaignSession.LoadSave(directory,manual,rerollOnLoad:true).Session;
+        var rotation = new AutosaveRotation();
+        rotation.SavePlayerPhase(loaded,folder);
+        Check(!File.Exists(first),"loading a manual checkpoint with rerolling leaves the first autosave slot free");
+
+        var unit = loaded.UnitsAwaitingOrders.First();
+        loaded.Select(unit);
+        loaded.PickDestination(unit.Position);
+        loaded.FinishPlayerAction();
+        rotation.SavePlayerPhase(loaded,folder);
+        var restored = CampaignSession.FromSave(directory,first);
+        Check(restored.Turn == loaded.Turn && restored.Actor(unit.Data.BattleId).Acted,
+            "a committed order can autosave in the same turn");
+
+        rotation.SavePlayerPhase(restored,folder);
+        Check(!File.Exists(second),"loading an autosave and immediately ending the turn leaves the next slot free");
+        for (int phase = 0; phase < 3; phase++) restored.AdvancePhase();
+        rotation.SavePlayerPhase(restored,folder);
+        Check(CampaignSession.FromSave(directory,second).Turn == loaded.Turn+1,
+            "the next turn resumes autosave rotation");
     }
 }

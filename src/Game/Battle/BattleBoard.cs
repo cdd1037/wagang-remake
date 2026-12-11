@@ -58,9 +58,9 @@ public partial class BattleBoard : Control
          (new(35,2),0x47),(new(35,17),0x72),(new(35,31),0x88)];
     private const float BuffArrowRasterScale = 4;
     private (Texture2D Up,Texture2D Down)? buffArrows;
+    private const ulong EdgeScrollTickMs = 50;
     private bool acceptsMapInput;
-    private Vector2I scrollDirection;
-    private double edgeElapsed;
+    private ulong nextEdgeScrollAt;
     private double idleElapsed;
     private long idleBeat;
     private readonly Dictionary<int, (int X, int Y)> drawnPositions = [];
@@ -173,18 +173,25 @@ public partial class BattleBoard : Control
                 QueueRedraw();
             }
         }
-        UpdateEdgeScroll(delta / Engine.TimeScale);
-        var cell = acceptsMapInput && GetWindow().HasFocus() && GetViewport().GuiGetHoveredControl() == this
-            && TryCell(GetLocalMousePosition(), out var position) && InVisibleMap(GetGlobalMousePosition())
+        var mouse = GetGlobalMousePosition();
+        bool overBoard = acceptsMapInput && GetWindow().HasFocus() && GetViewport().GuiGetHoveredControl() == this
+            && InVisibleMap(mouse);
+        var edgeDirection = overBoard ? EdgeScrollDirection(mouse) : Vector2I.Zero;
+        var cell = overBoard && edgeDirection == Vector2I.Zero && TryCell(GetLocalMousePosition(), out var position)
             ? position
             : (-1, -1);
         SetHoveredCell(cell);
+        UpdateEdgeScroll(edgeDirection);
     }
 
     internal void SetMapInputEnabled(bool enabled)
     {
         acceptsMapInput = enabled;
-        if (!enabled) SetHoveredCell((-1,-1));
+        if (!enabled)
+        {
+            nextEdgeScrollAt = 0;
+            SetHoveredCell((-1,-1));
+        }
     }
 
     private void SetHoveredCell((int X,int Y) cell)
@@ -211,14 +218,16 @@ public partial class BattleBoard : Control
             AcceptEvent();
             return;
         }
-        if (acceptsMapInput && @event is InputEventMouseButton { Pressed: true } button
-            && button.ButtonIndex is MouseButton.Left or MouseButton.Right
-            && TryCell(button.Position, out var cell)
-            && InVisibleMap(GetGlobalTransform() * button.Position))
-        {
-            AcceptEvent();
-            CellPressed?.Invoke(cell.X, cell.Y, button.ButtonIndex == MouseButton.Right);
-        }
+        if (!acceptsMapInput || @event is not InputEventMouseButton { Pressed: true } button
+            || button.ButtonIndex is not (MouseButton.Left or MouseButton.Right)
+            || !TryCell(button.Position, out var cell)) return;
+
+        var point = GetGlobalTransform() * button.Position;
+        if (!InVisibleMap(point)) return;
+        AcceptEvent();
+        bool right = button.ButtonIndex == MouseButton.Right;
+        if (!right && EdgeScrollDirection(point) != Vector2I.Zero) return;
+        CellPressed?.Invoke(cell.X, cell.Y, right);
     }
 
     internal event Action? StrikeVisibilityChanged;
@@ -680,20 +689,25 @@ public partial class BattleBoard : Control
         return IsVisibleInTree() && VisibleField.HasPoint(GetGlobalTransform().AffineInverse()*point);
     }
 
-    private void UpdateEdgeScroll(double delta)
+    internal Vector2I EdgeScrollDirection(Vector2 point) =>
+        acceptsMapInput && session is { Input: not PlayerInput.Command } && Camera != null && InVisibleMap(point)
+            ? Camera.EdgeScrollDirection(point)
+            : Vector2I.Zero;
+
+    private void UpdateEdgeScroll(Vector2I direction)
     {
-        Vector2I direction = default;
-        var mouse = GetGlobalMousePosition();
-        if (acceptsMapInput && session?.Input != PlayerInput.Command && Camera != null && GetWindow().HasFocus()
-            && GetViewport().GuiGetHoveredControl() == this && InVisibleMap(mouse))
-            direction = Camera.EdgeScrollDirection(mouse);
-        if (direction != scrollDirection || direction == Vector2I.Zero) edgeElapsed = 0;
-        scrollDirection = direction;
-        if (direction == Vector2I.Zero || Camera == null) return;
-        edgeElapsed += delta;
-        if (edgeElapsed < 0.18) return;
-        edgeElapsed = 0;
-        Camera.ScrollOffset += direction*Tile;
+        if (direction == Vector2I.Zero || Camera == null)
+        {
+            nextEdgeScrollAt = 0;
+            return;
+        }
+
+        ulong now = Time.GetTicksMsec();
+        if (now < nextEdgeScrollAt) return;
+        // Pan immediately, then wait through the second 50 ms tick before the next step.
+        nextEdgeScrollAt = (now / EdgeScrollTickMs + 2) * EdgeScrollTickMs;
+        int tiles = Input.IsMouseButtonPressed(MouseButton.Left) ? 8 : 1;
+        Camera.ScrollOffset += direction * (tiles * Tile);
     }
 
     internal async Task FlashGoal()

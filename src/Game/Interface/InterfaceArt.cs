@@ -15,6 +15,19 @@ internal sealed class InterfaceArt
     public StoryGraphics Graphics { get; }
     public Texture2D? Toolbar { get; }
     public Texture2D? ApplicationIcon { get; }
+    private Texture2D?[]? inventoryTabIcons;
+
+    internal Texture2D? InventoryTabIcon(int tab)
+    {
+        if (inventoryTabIcons == null)
+        {
+            // 0x472281 selects entries 0 and 2 from the command image list.
+            var commands = new NativeResources(OriginalFiles.Resolve(directory,"CmdIcon.dll"));
+            inventoryTabIcons = [OriginalArt.Bitmap(commands.Read(2,100),keyIndexZero:true),
+                OriginalArt.Bitmap(commands.Read(2,102),keyIndexZero:true)];
+        }
+        return inventoryTabIcons[tab];
+    }
 
     public InterfaceArt(string directory)
     {

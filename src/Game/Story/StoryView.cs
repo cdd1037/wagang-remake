@@ -503,8 +503,11 @@ public partial class BattleBoard
                 // Redraw the lit scene and hold for the original three 50 ms ticks.
                 if (!fast()) await Hold(0.15);
                 break;
+            case 0x1d when fade == 1:
+                // Consecutive fades to black can span a duel and the following scene.
+                break;
             case 0x1c: case 0x1d:
-                float startFade = op.Code == 0x1c ? fade : 0;
+                float startFade = fade;
                 float endFade = op.Code == 0x1d ? 1 : 0;
                 for (int i = 1; i <= 6; i++)
                 {

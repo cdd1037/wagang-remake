@@ -120,11 +120,14 @@ public partial class GameShell
         for (int i=0;i<headers.Length;i++)
         {
             tree.SetColumnTitle(i,headers[i]);
-            tree.SetColumnExpandRatio(i,weights[i]);
+            tree.SetColumnExpand(i,false);
+            tree.SetColumnClipContent(i,true);
             tree.SetColumnTitleAlignment(i,i == 0 ? HorizontalAlignment.Left : i is 1 or 4 or 5 ? HorizontalAlignment.Center : HorizontalAlignment.Right);
         }
         StyleReport(tree);
+        DialogLayout.FitReportColumns(tree,tree.Size.X,weights);
         int sortColumn = 0;
+        int lastColumn = -1;
         bool reversed = false;
         int SortValue(OfficerReading a) => sortColumn switch
         {
@@ -142,32 +145,29 @@ public partial class GameShell
                     .Select(a => new OfficerReading(game.World,a.Data.PersonId,a))
                 : party.PartyMembers().Select(id => new OfficerReading(party,id));
             var actors = readings.OrderBy(a => a.Id).OrderBy(a => reversed ? -SortValue(a) : SortValue(a)).ToArray();
-            // 0x4641C4 uses MulDiv per column; column zero receives the unallocated pixels.
-            int width = (int)tree.Size.X - (actors.Length > 17 ? 12 : 0);
-            int remaining = width;
-            for (int i=weights.Length-1;i>=0;i--)
-            {
-                int w = i == 0 ? remaining : Mathf.RoundToInt((float)width*weights[i]/weights.Sum());
-                tree.SetColumnExpand(i,false);
-                tree.SetColumnCustomMinimumWidth(i,w);
-                remaining -= w;
-            }
             int count = 0;
             foreach (var actor in actors)
             {
                 var row = DialogLayout.AddReportRow(root,count++);
                 row.SetMetadata(0,actor.Id);
                 row.SetText(0,actor.Name); row.SetText(1,OfficerData.ClassName(actor.ClassId));
+                if (actor.ClassId < 39 && actor.ClassId%3 < 2 && actor.Level >= 20*(1+actor.ClassId%3))
+                    DialogLayout.StyleListCellInk(tree,row,1,unselectedInk:DialogLayout.ReportDarkRed);
                 row.SetText(2,actor.Level.ToString()); row.SetText(3,actor.Experience == 255 ? "MAX" : actor.Experience.ToString());
                 row.SetText(4,$"{actor.HP}/{actor.MaxHP}"); row.SetText(5,$"{actor.MP}/{actor.MaxMP}");
                 for (int i=0;i<5;i++)
                 {
                     row.SetText(6+i,actor.Stat(i).ToString());
-                    if (actor.Buff(i) != 3) row.SetCustomColor(6+i,actor.Buff(i)<3 ? Colors.Red : Colors.Blue);
+                    if (actor.Buff(i) != 3)
+                        DialogLayout.StyleListCellInk(tree,row,6+i,unselectedInk:actor.Buff(i)<3 ? DialogLayout.ReportDarkRed : Colors.Blue);
                 }
-                if ((actor.Status & 16) != 0) row.SetCustomColor(4,Colors.Red);
-                if ((actor.Status & 4) != 0) row.SetCustomColor(5,Colors.Red);
-                for (int i=1;i<11;i++) row.SetTextAlignment(i,i is 1 or 4 or 5 ? HorizontalAlignment.Center : HorizontalAlignment.Right);
+                if ((actor.Status & 16) != 0) DialogLayout.StyleListCellInk(tree,row,4,unselectedInk:DialogLayout.ReportDarkRed);
+                if ((actor.Status & 4) != 0) DialogLayout.StyleListCellInk(tree,row,5,unselectedInk:DialogLayout.ReportDarkRed);
+                for (int i=0;i<headers.Length;i++)
+                {
+                    row.SetTextOverrunBehavior(i,TextServer.OverrunBehavior.TrimEllipsis);
+                    row.SetTextAlignment(i,tree.GetColumnTitleAlignment(i));
+                }
             }
             // The native list paints the bands and column dividers below the final occupied row.
             while (count < 17)
@@ -179,8 +179,9 @@ public partial class GameShell
         tree.ColumnTitleClicked += (column,button) =>
         {
             if (button != (long)MouseButton.Left) return;
-            reversed = column == sortColumn && !reversed;
+            reversed = column == lastColumn;
             sortColumn = (int)column;
+            lastColumn = reversed ? -1 : sortColumn;
             Fill();
         };
         own.Visible = enemy.Visible = storyScene == null;

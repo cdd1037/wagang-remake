@@ -86,7 +86,7 @@ internal static class ScenarioChecks
         CheckScriptCommands(directory);
         CheckFirePatches(directory);
         CheckTerrainPatchPictures(directory);
-        CheckGateSounds(directory);
+        CheckGatePresentation(directory);
         CheckCombatMemory(directory);
         CheckLateStory(directory,session);
         CheckPalaceChoices(directory,session);
@@ -197,10 +197,14 @@ internal static class ScenarioChecks
     {
         var bridges = new CampaignSession(directory,73,[new(0,15)]);
         var script = EexScenario.Load(directory,73).Scenes.SelectMany(s => s).SelectMany(s => s.Body);
-        void Drawbridge(int offset) => Play(bridges,new("S_36 drawbridge",[],[script.Single(op => op.Offset == offset)]),1);
+        List<SceneStep> Drawbridge(int offset) =>
+            Play(bridges,new("S_36 drawbridge",[],[script.Single(op => op.Offset == offset)]),1);
         (int X,int Y) center = (35,3), north = (35,2);
         bridges.World.Memory.Set(0,0);
-        Drawbridge(0xd55c);
+        var raised = Drawbridge(0xd55c);
+        Check(raised.Select(step => step.Kind).SequenceEqual([
+                SceneOp.Focus,SceneOp.ChangeTerrain,SceneOp.TerrainSound,SceneOp.DrawTerrainPatch]) &&
+            raised[2].Person == 16,"S_36 drawbridge sounds before redrawing without a pause");
         Check(bridges.TerrainPictures.Count == 9 && bridges.TerrainPictures[north] == new TerrainPicture(67,false,1),
             "S_36 drawbridge paints the nine tiles around the recorded center");
 
@@ -226,31 +230,43 @@ internal static class ScenarioChecks
         Play(fence,new("S_08 map-edge patch",[],[atEdge]),1);
         Check(fence.TerrainPictures.Count == 6 && fence.TerrainPictures[(0,8)] == new TerrainPicture(45,false,1),
             "map-edge patch clips the destination and preserves the original source columns");
-
     }
 
-    private static void CheckGateSounds(string directory)
+    private static void CheckGatePresentation(string directory)
     {
         var battle = new CampaignSession(directory,13,[new(0,15)]);
         var placements = EexScenario.Load(directory,13).Scenes.SelectMany(scene => scene)
             .SelectMany(section => section.Body).Where(op => op.Offset is 0x4b49 or 0x4b6b).ToArray();
-        var closed = Play(battle,new("S_06 closes both gates",[],placements),1);
-        Check(closed.Where(step => step.Kind == SceneOp.TerrainSound).Select(step => step.Person).SequenceEqual([18]) &&
-            closed.Where(step => step.Kind == SceneOp.SoundDelay).Select(step => step.Value).SequenceEqual([15,25]),
-            "S_06 sounds on the first gate and waits silently for the adjacent gate");
-
-        List<SceneStep> Remove(EexInstruction placement)
+        void CheckGate(EexInstruction placement,bool undo,bool playsSound)
         {
             var args = (int[])placement.Args.Clone();
-            args[1] = 1;
-            return Play(battle,new("remove gate",[],[placement with { Args = args }]),1);
+            args[1] = undo ? 1 : 0;
+            var cell = (args[3],args[4]);
+            var steps = Play(battle,new("S_06 gate presentation",[],[placement with { Args = args }]),1);
+            var order = steps.Where(step => step.Kind != SceneOp.Focus)
+                .Select(step => (step.Kind,step.Kind == SceneOp.TerrainSound ? step.Person : step.Value));
+            Check(order.SequenceEqual(playsSound
+                ? [(SceneOp.ChangeTerrain,0),(SceneOp.TerrainSound,18),(SceneOp.SoundDelay,15),(SceneOp.DrawTerrainPatch,0)]
+                : [(SceneOp.ChangeTerrain,0),(SceneOp.DrawTerrainPatch,0),(SceneOp.SoundDelay,25)]),
+                "gate draws after the audible wait or before the silent wait");
+            Check(battle.TerrainPictures[cell] == new TerrainPicture((byte)args[0],undo,4),
+                "gate redraw uses the correct patch and direction");
         }
-        var adjacent = Remove(placements[0]);
-        Check(adjacent.Single(step => step.Kind == SceneOp.TerrainSound).Person == 18 &&
-            adjacent.Single(step => step.Kind == SceneOp.SoundDelay).Value == 15,"removing a paired gate sounds");
-        var isolated = Remove(placements[1]);
-        Check(isolated.All(step => step.Kind != SceneOp.TerrainSound) &&
-            isolated.Single(step => step.Kind == SceneOp.SoundDelay).Value == 25,"removing the last gate is silent");
+
+        CheckGate(placements[0],undo:false,playsSound:true);
+        CheckGate(placements[1],undo:false,playsSound:false);
+        CheckGate(placements[0],undo:true,playsSound:true);
+        CheckGate(placements[1],undo:true,playsSound:false);
+
+        var finalBattle = new CampaignSession(directory,109,[new(0,15)]);
+        var finalScript = EexScenario.Load(directory,109).Scenes.SelectMany(scene => scene)
+            .SelectMany(section => section.Body);
+        var finalGate = finalScript.Where(op => op.Offset is 0x12988 or 0x129a2 or 0x129c4).ToArray();
+        var steps = Play(finalBattle,new("S_54 hides the closing patch",[],finalGate),1);
+        Check(steps.Count(step => step.Kind == SceneOp.SoundDelay) == 2 &&
+            steps.All(step => step.Kind != SceneOp.DrawTerrainPatch) &&
+            finalBattle.Terrain((5,9)) == 17 && finalBattle.Terrain((5,10)) == 17,
+            "S_54 closes the logical gates and keeps the holds with the pictures suppressed");
     }
 
     private static void CheckFruitOffering(string directory,CampaignSession session)

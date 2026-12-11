@@ -171,6 +171,7 @@ internal sealed partial class CampaignSession
     public IReadOnlyList<PathSkillEffect> FinishPlayerAction(bool endingBattle = false)
     {
         if (Selected == null || Input is not (PlayerInput.Command or PlayerInput.Target or PlayerInput.RepeatStrategy or PlayerInput.RepeatAttack or PlayerInput.RepeatMove)) return [];
+        AwaitingProgressAfterLoad = false;
         StartPlayerCommand(); // Standby also starts a command.
         if (Input == PlayerInput.RepeatStrategy) World.Tables.SecondCast = false;
         int person = Selected.Data.PersonId;

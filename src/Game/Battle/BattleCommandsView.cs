@@ -272,10 +272,13 @@ public partial class GameShell
         for (int i=0;i<3;i++)
         {
             list.SetColumnTitle(i,columns[i]);
+            list.SetColumnTitleAlignment(i,i == 0 ? HorizontalAlignment.Left : i == 1 ? HorizontalAlignment.Center : HorizontalAlignment.Right);
             list.SetColumnExpand(i,true);
             list.SetColumnExpandRatio(i,i == 2 ? 1 : 2);
         }
         var root = list.CreateItem();
+        // The native item picker marks the name column as sorted when opened.
+        DialogLayout.BindReportSort(list,lastColumn:isItem ? 0 : -1);
         foreach (var row in rows)
         {
             var item = DialogLayout.AddReportRow(root);
@@ -284,10 +287,16 @@ public partial class GameShell
                 item.SetIcon(0,OriginalArt.Bitmap(resources.Read(2,100+row.Icon*2),keyIndexZero:isItem));
             item.SetText(1,row.Effect);
             item.SetText(2,row.Number.ToString());
+            item.SetTextAlignment(1,HorizontalAlignment.Center);
+            item.SetTextAlignment(2,HorizontalAlignment.Right);
             item.SetMetadata(0,row.Id);
             item.SetMetadata(1,row.Enabled);
+            DialogLayout.SetReportSortKeys(item,row.Id,isItem ? game.ItemType(row.Id) : game.strategies[row.Id].Effect,
+                isItem ? -row.Number : row.Number);
             if (!row.Enabled)
                 for (int i = 0; i < 3; i++) item.SetCustomColor(i,Colors.Gray);
+            if (!isItem && game.StrategyCost(actor,game.strategies[row.Id],actor.Position) > actor.MP)
+                item.SetCustomColor(2,DialogLayout.ReportDarkRed);
         }
         DialogLayout.BindReportRows(list,(item,button) =>
         {

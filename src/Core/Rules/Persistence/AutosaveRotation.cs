@@ -9,7 +9,7 @@ internal sealed class AutosaveRotation
 
     internal void SavePlayerPhase(CampaignSession battle,string folder)
     {
-        if (!battle.CanAutosave) return;
+        if (!battle.CanAutosave || battle.AwaitingProgressAfterLoad) return;
         Directory.CreateDirectory(folder);
         battle.Save(Path.Combine(folder,$"SV{nextSlot:D2}.wgb"));
         nextSlot = (nextSlot+1)%SlotCount;

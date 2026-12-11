@@ -68,6 +68,9 @@ public partial class GameShell
         const int equipmentNameX = 36;
         const int levelWidth = 32;
         int glyphWidth = BattleChromeArt.CellWidth('武');
+        int equipmentNameWidth = 5*glyphWidth;
+        int levelX = equipmentNameX+equipmentNameWidth+2;
+        int effectX = levelX+levelWidth+2;
         for (int slot=0;slot<3;slot++)
         {
             int y = 5+slot*equipmentRowHeight;
@@ -76,16 +79,14 @@ public partial class GameShell
 
             if (art.EquipmentIcon(records,id) is {} icon)
                 ink.DrawTextureRect(icon,new Rect2(5+equipmentIconInset,y+equipmentIconInset,equipmentIconSize,equipmentIconSize),false);
-            int nameWidth = (slot < 2 ? 5 : 6)*glyphWidth;
+            int nameWidth = slot < 2 ? equipmentNameWidth : equipmentNameWidth+glyphWidth;
             Text(records.ItemName(id),equipmentNameX,y+6,nameWidth,white);
 
-            int levelX = equipmentNameX+nameWidth+2;
             int level = unit.EquipmentLevel(slot);
             bool showLevel = slot < 2 && level != 255;
             if (showLevel) Text($"Lv{level}",levelX,y+6,levelWidth,white);
             string effect = records.ItemSecondaryEffect(id,level);
             if (effect.Length == 0) effect = records.ItemPrimaryEffect(id,level);
-            int effectX = showLevel ? levelX+levelWidth+2 : levelX;
             Text(effect,effectX,y+6,(int)HoverDetailsSize.X-effectX-8,white);
         }
 

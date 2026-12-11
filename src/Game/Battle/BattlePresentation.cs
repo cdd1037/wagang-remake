@@ -198,6 +198,7 @@ public partial class BattleBoard
         effects = new BattleEffects(directory,palette,engine);
         BindGaugePanel();
         ClearPresentation();
+        SetBattleBlackout(false);
     }
 
     internal void FinishIntroduction()
@@ -308,9 +309,8 @@ public partial class BattleBoard
             }
             return;
         }
-        captions[unit] = ($"中毒 −{change.Value-unit.HP}",Colors.LightSalmon);
-        try { await ShowScriptDamage(unit,change.Value); }
-        finally { captions.Remove(unit); QueueRedraw(); }
+        if (change.Effect == PhaseEffect.Poison)
+            await ShowGauge(unit,unit,unit.Reading,unit.HP-change.Value,unit.MP,longHold:true);
     }
 
     internal Task ShowScriptDamage(BattleActor unit,int before) => ShowGauge(unit,unit,before,unit.MP,unit.HP,unit.MP);

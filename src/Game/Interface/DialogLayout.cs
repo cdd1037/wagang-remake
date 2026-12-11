@@ -412,6 +412,22 @@ internal partial class DialogLayout : Control
     }
 
     internal static readonly Color ReportRowShade = new(0,0,0,0.16f);
+    internal static readonly Color ReportDarkRed = new("800000");
+
+    internal static void FitReportColumns(Tree tree,float width,int[] weights)
+    {
+        // Keep a scrollbar gutter when the list switches between short and long sets of rows.
+        var scroll = tree.GetChildren(includeInternal:true).OfType<VScrollBar>().FirstOrDefault();
+        int available = (int)width-2-Mathf.CeilToInt(scroll?.GetCombinedMinimumSize().X ?? 0);
+        if (available <= 0) return;
+        int total = weights.Sum(), remaining = available;
+        for (int i=weights.Length-1;i>=0;i--)
+        {
+            int next = i == 0 ? remaining : Mathf.RoundToInt(available*(float)weights[i]/total);
+            tree.SetColumnCustomMinimumWidth(i,next);
+            remaining -= next;
+        }
+    }
 
     internal static void StyleReport(Tree tree,bool trackPointer = true)
     {
@@ -444,6 +460,38 @@ internal partial class DialogLayout : Control
             StyleListCellInk(tree,row,column);
         }
         return row;
+    }
+
+    internal static void SetReportSortKeys(TreeItem row,params int[] keys) => row.SetMeta("report_sort_keys",keys);
+
+    // Keys increase in the column's natural order. The native header reverses only consecutive clicks.
+    internal static Action BindReportSort(Tree tree,int lastColumn = -1)
+    {
+        int sortColumn = -1;
+        bool reverse = false;
+        void SortRows()
+        {
+            if (sortColumn < 0 || tree.GetRoot() is not {} root) return;
+            int Key(TreeItem row) => row.GetMeta("report_sort_keys").AsInt32Array()[sortColumn];
+            var children = root.GetChildren();
+            var rows = (reverse ? children.OrderByDescending(Key) : children.OrderBy(Key)).ToArray();
+            for (int i=0;i<rows.Length;i++)
+            {
+                if (i > 0) rows[i].MoveAfter(rows[i-1]);
+                for (int cell=0;cell<tree.Columns;cell++)
+                    if ((i & 1) != 0) rows[i].SetCustomBgColor(cell,ReportRowShade);
+                    else rows[i].ClearCustomBgColor(cell);
+            }
+        }
+        tree.ColumnTitleClicked += (column,button) =>
+        {
+            if (button != (long)MouseButton.Left) return;
+            sortColumn = (int)column;
+            reverse = sortColumn == lastColumn;
+            lastColumn = reverse ? -1 : sortColumn;
+            SortRows();
+        };
+        return SortRows;
     }
 
     internal static void StyleListCellInk(Tree tree,TreeItem row,int column,Color? unselectedInk = null)
@@ -636,8 +684,10 @@ internal partial class DialogLayout : Control
             theme.SetStylebox("pressed",type,down);
             theme.SetStylebox("hover_pressed",type,down);
         }
+        var tabDown = (StyleBoxFlat)down.Duplicate();
+        foreach (Side side in Enum.GetValues<Side>()) tabDown.SetContentMargin(side,raised.GetMargin(side));
         foreach (string state in new[]{"tab_selected","tab_unselected","tab_hovered","tab_disabled"})
-            theme.SetStylebox(state,"TabContainer",state == "tab_selected" ? down : raised);
+            theme.SetStylebox(state,"TabContainer",state == "tab_selected" ? tabDown : raised);
         var focus = new StyleBoxFlat { DrawCenter = false,BorderColor = selection };
         focus.SetBorderWidthAll(1);
         foreach (string type in new[]{"Button","CheckBox","OptionButton","Tree"})

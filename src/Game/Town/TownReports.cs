@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
@@ -16,7 +15,6 @@ public partial class GameShell
         var bag = world.Inventory;
         var records = OfficerData;
         var tabs = new TabContainer();
-        var icons = new Dictionary<int,Texture2D?>();
 
         Tree List(string name,string[] headers,int[] widths)
         {
@@ -26,10 +24,12 @@ public partial class GameShell
             for (int i=0;i<headers.Length;i++)
             {
                 list.SetColumnTitle(i,headers[i]);
+                list.SetColumnTitleAlignment(i,TownColumnAlignment(headers[i]));
                 list.SetColumnCustomMinimumWidth(i,widths[i]);
             }
             tabs.AddChild(list);
             list.CreateItem();
+            DialogLayout.BindReportSort(list);
             DialogLayout.BindReportRows(list,(item,_) =>
                 BattleDetail.Item(list.GetWindow(),chromeArt!,records,item.GetMetadata(0).AsInt32(),
                     item.GetMetadata(1).VariantType == Variant.Type.Int ? item.GetMetadata(1).AsInt32() : null,
@@ -39,36 +39,35 @@ public partial class GameShell
 
         var gear = List("武具一览",["名称","持有者","属性","效果","Lv","Exp","特殊效果"],[104,76,48,56,36,44,66]);
         var items = List("道具一览",["名称","库存","功效","效果"],[108,44,120,56]);
-        var specialEffectInk = new Color("800000");
+        tabs.SetTabIcon(0,interfaceArt!.InventoryTabIcon(0));
+        tabs.SetTabIcon(1,interfaceArt.InventoryTabIcon(1));
 
-        TreeItem Row(Tree list,int id,params ReadOnlySpan<string> values)
+        void Gear(int id,int owner,int? level,int? exp)
         {
-            var item = DialogLayout.AddReportRow(list.GetRoot());
-            item.SetMetadata(0,id);
-            item.SetText(0,records.ItemName(id));
-            int icon = records.ItemIcon(id);
-            if (!icons.TryGetValue(icon,out var texture))
-                icons[icon] = texture = OriginalArt.Bitmap(records.ItemIcons.Read(2,100+2*icon),keyIndexZero:true);
-            if (texture != null) item.SetIcon(0,texture);
-            for (int i=0;i<values.Length;i++) item.SetText(i+1,values[i]);
-            return item;
-        }
-
-        void Gear(int id,string owner,int? level,int? exp)
-        {
+            var effect = records.ItemListEffect(id,level);
             bool treasure = records.IsTreasure(id);
-            var row = Row(gear,id,owner,records.ItemKind(id),records.ItemMagnitude(id,level),
-                level?.ToString() ?? "--",exp == 255 ? "MAX" : exp?.ToString() ?? "--",treasure ? "有" : "无");
-            if (treasure) DialogLayout.StyleListCellInk(gear,row,6,unselectedInk:specialEffectInk);
+            var row = AddTownGoodsRow(gear.GetRoot(),id,
+                [records.ItemName(id),owner < 0 ? "仓库" : world.PersonName(owner),records.ItemKind(id),effect.Text,
+                 level?.ToString() ?? "--",exp is int experience ? TownExperience(experience) : "--",treasure ? "有" : "无"],
+                null,id,owner,effect.Type,-effect.Value,-(level ?? -1),-(exp ?? -1),treasure ? -1 : 0);
+            row.SetMetadata(0,id);
+            if (owner < 0) DialogLayout.StyleListCellInk(gear,row,1,unselectedInk:DialogLayout.ReportDarkRed);
+            if (treasure) DialogLayout.StyleListCellInk(gear,row,6,unselectedInk:DialogLayout.ReportDarkRed);
             if (level is int rank) row.SetMetadata(1,rank);
             row.SetMetadata(2,exp ?? 0);
         }
         foreach (var (id,count) in bag.Stacks.Where(pair => pair.Value > 0).OrderBy(pair => pair.Key))
-            Row(items,id,count.ToString(),records.ItemUse(id),records.ItemMagnitude(id,null));
+        {
+            var effect = records.ItemListEffect(id,null);
+            var row = AddTownGoodsRow(items.GetRoot(),id,
+                [records.ItemName(id),count.ToString(),records.ItemUse(id),effect.Text],null,id,-count,effect.Type,-effect.Value);
+            row.SetMetadata(0,id);
+        }
+        // The native default sorts only the warehouse block, then appends worn items by slot and officer ID.
         foreach (var piece in bag.Equipment.OrderBy(piece => piece.Id))
         {
             bool grows = battle.ItemType(piece.Id) < 18;
-            Gear(piece.Id,"仓库",grows ? piece.Level : null,grows ? piece.Experience : null);
+            Gear(piece.Id,-1,grows ? piece.Level : null,grows ? piece.Experience : null);
         }
         var party = world.PartyMembers().ToArray();
         for (int slot=0;slot<3;slot++)
@@ -76,7 +75,7 @@ public partial class GameShell
         {
             int field = 20+3*slot;
             if (world.Field(person,field) is not int id || (uint)id >= 104) continue;
-            Gear(id,world.PersonName(person),slot < 2 ? world.Field(person,field+1) : null,
+            Gear(id,person,slot < 2 ? world.Field(person,field+1) : null,
                 slot < 2 ? world.Field(person,field+2) : null);
         }
         var layout = chromeArt!.Layout(325);

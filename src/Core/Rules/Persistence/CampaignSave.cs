@@ -14,6 +14,7 @@ internal sealed record LoadedCampaign(CampaignSession Session, SavePoint Point);
 internal sealed partial class CampaignSession
 {
     private readonly byte[] originalDigest;
+    internal bool AwaitingProgressAfterLoad { get; private set; }
     public int Music { get; private set; } = 255;
     private int SavingPermission => variables.GetValueOrDefault(0x4ce004,1);
     public bool CanSave => SavingPermission != 0 && CanSnapshotBattle && Input == PlayerInput.SelectUnit && Selected == null;
@@ -93,6 +94,7 @@ internal sealed partial class CampaignSession
         // The generator ignores the high bit. Change a low bit after restoring the saved deployment.
         if (rerollOnLoad && point == SavePoint.Battle && !next.Stopped)
             next.combat.RandomState ^= (uint)RandomNumberGenerator.GetInt32(1,int.MaxValue);
+        next.AwaitingProgressAfterLoad = point == SavePoint.Battle && !next.Stopped;
         return new(next,point);
     }
 

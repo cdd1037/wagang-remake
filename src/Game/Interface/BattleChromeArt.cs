@@ -150,6 +150,15 @@ internal sealed class BattleChromeArt
         return texture;
     }
 
+    private readonly Dictionary<int,Texture2D?> smallItemIcons = [];
+    internal Texture2D? SmallItemIcon(OfficerRecords records,int item)
+    {
+        int icon = records.ItemIcon(item);
+        if (!smallItemIcons.TryGetValue(icon,out var texture))
+            smallItemIcons[icon] = texture = OriginalArt.Bitmap(records.ItemIcons.Read(2,100+icon*2),keyIndexZero:true);
+        return texture;
+    }
+
     private readonly Dictionary<int,Texture2D> sortieArt = [];
     public Texture2D SortieArt(OfficerRecords records,int id,int width,int height)
     {

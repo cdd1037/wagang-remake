@@ -80,25 +80,36 @@ internal static class BattleScript
         int index = battle.FindTerrainChange((x,y),patch);
         if (scroll && (undo ? index >= 0 : !quiet)) yield return new(SceneOp.Focus,X:x,Y:y);
         int previous = index < 0 ? -1 : battle.TerrainChanges[index].After;
-        yield return new(SceneOp.ChangeTerrain,X:x,Y:y,TerrainEdit:new((byte)patch,(byte)terrain,undo,!fire && scroll));
-        if ((undo && previous < 0) || (!undo && quiet)) yield break;
+        byte recordedPatch = !undo && patch >= 4 && (byte)battle.World.Memory.Variable(0) == 1 ? (byte)255 : (byte)patch;
+        var edit = new TerrainEdit(recordedPatch,(byte)terrain,undo,!fire && scroll);
+        yield return new(SceneOp.ChangeTerrain,X:x,Y:y,TerrainEdit:edit);
+        if (undo && index < 0) yield break;
         if (patch < 4)
         {
-            if (undo) yield break;
+            if (undo || quiet) yield break;
             if (patch is 0 or 2) yield return new(SceneOp.TerrainSound,Person:19);
             yield return new(SceneOp.TerrainDelay,Value:1);
             yield break;
         }
-        if ((undo ? previous : terrain) == 17)
+        bool gate = (undo || !quiet) && (undo ? previous : terrain) == 17;
+        bool playsGateSound = false;
+        if (gate)
         {
             bool beside = new[] {(x-1,y),(x+1,y),(x,y-1),(x,y+1)}.Any(c =>
                 (uint)c.Item1 < battle.Map.Columns && (uint)c.Item2 < battle.Map.Rows && battle.Terrain(c) == 17);
-            bool playsGateSound = undo ? beside : !beside;
-            if (playsGateSound) yield return new(SceneOp.TerrainSound,Person:18);
-            yield return new(SceneOp.SoundDelay,Value:playsGateSound ? 15 : 25);
+            playsGateSound = undo ? beside : !beside;
+            if (playsGateSound)
+            {
+                yield return new(SceneOp.TerrainSound,Person:18);
+                // Native gate sounds start before the pause and the patch redraw.
+                yield return new(SceneOp.SoundDelay,Value:15);
+            }
         }
-        else if (!undo && terrain is 12 or 15)
+        else if (!undo && !quiet && terrain is 12 or 15)
             yield return new(SceneOp.TerrainSound,Person:terrain == 12 ? 16 : 15);
+
+        if (recordedPatch != 255) yield return new(SceneOp.DrawTerrainPatch,X:x,Y:y,TerrainEdit:edit);
+        if (gate && !playsGateSound) yield return new(SceneOp.SoundDelay,Value:25);
     }
 
     // Rectangle effects run four independent scans. Read each occupied cell again after retreats.

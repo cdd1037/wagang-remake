@@ -182,9 +182,8 @@ internal partial class OfficerWindow : Window
             var tab = tabs[i];
             bool selected = i == page;
             int rowTop = i/2 == page/2 ? TabRowHeight : 0;
-            float inset = selected ? 0 : 1;
-            float left = i%2 == 0 ? inset : midpoint;
-            float right = i%2 == 0 ? midpoint : tabPanel.Size.X-inset;
+            float left = i%2 == 0 ? 0 : midpoint;
+            float right = i%2 == 0 ? midpoint : tabPanel.Size.X;
             tab.Position = new(left,rowTop+(selected ? 0 : 1));
             tab.Size = new(right-left,TabRowHeight+(selected ? 1 : -1));
             tab.SetPressedNoSignal(selected);
@@ -254,15 +253,19 @@ internal partial class OfficerWindow : Window
         spells.SetColumnCustomMinimumWidth(1,Mathf.RoundToInt(spells.Size.X*mpWidth/(mpWidth+nameWidth)));
 
         var root = spells.CreateItem();
+        DialogLayout.BindReportSort(spells);
         var learned = battle.LearnedStrategies(officer.ClassId,officer.Level);
         const int minimumRowHeight = 17;
         foreach (var strategy in learned)
         {
             var row = DialogLayout.AddReportRow(root);
+            int cost = battle.BaseStrategyCost(strategy);
             row.CustomMinimumHeight = minimumRowHeight;
             row.SetText(0,strategy.Name);
-            row.SetText(1,battle.BaseStrategyCost(strategy).ToString());
+            row.SetText(1,cost.ToString());
             row.SetTextAlignment(1,HorizontalAlignment.Right);
+            row.SetMetadata(0,strategy.Id);
+            DialogLayout.SetReportSortKeys(row,strategy.Id,cost);
             int icon = records.StrategyIcon(strategy.Id);
             row.SetIcon(0,Texture("spell",icon,() => OriginalArt.Bitmap(records.StrategyIcons.Read(2,100+2*icon))));
         }
@@ -285,7 +288,8 @@ internal partial class OfficerWindow : Window
                 spells.DrawRect(new Rect2(1,y,spells.Size.X-2,Math.Min(rowHeight,bottom-y)),DialogLayout.ReportRowShade);
         };
 
-        DialogLayout.BindReportRows(spells,(row,_) => BattleDetail.Strategy(this,chrome,records,learned[row.GetIndex()],battle));
+        DialogLayout.BindReportRows(spells,(row,_) =>
+            BattleDetail.Strategy(this,chrome,records,battle.strategies[row.GetMetadata(0).AsInt32()],battle));
     }
 
     private void Equipment()

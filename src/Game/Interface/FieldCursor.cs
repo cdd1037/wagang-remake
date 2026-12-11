@@ -33,12 +33,13 @@ public partial class GameShell
 
     private void BindFieldCursorArt(NativeResources engine)
     {
-        // Native slots 0, 10, 11 and 1: arrow, two page-advance frames, town hand.
+        // Arrow, two page-advance frames, town hand, then the eight edge scroll arrows in resource order.
         cursorFrames = [
             OriginalArt.MouseCursor(engine.Read(1,9)),
             OriginalArt.MouseCursor(engine.Read(1,10)),
             OriginalArt.MouseCursor(engine.Read(1,11)),
-            OriginalArt.MouseCursor(engine.Read(1,12))
+            OriginalArt.MouseCursor(engine.Read(1,12)),
+            ..Enumerable.Range(1,8).Select(resource => OriginalArt.MouseCursor(engine.Read(1,resource)))
         ];
         scaledCursorFrames = null;
     }
@@ -55,7 +56,27 @@ public partial class GameShell
         bool townHand = UpdateTownHover(hovered == board);
         int narrationFrame = board.NarrationCursorFrame;
         int frame = narrationFrame == 0 ? messages.CursorFrame : narrationFrame;
-        ApplyFieldCursor(CursorImage(townHand ? TownHandCursorFrame : frame));
+        if (townHand) frame = TownHandCursorFrame;
+        else if (frame == 0 && hovered == board)
+            frame = EdgeCursorFrame(board.EdgeScrollDirection(GetGlobalMousePosition()));
+        ApplyFieldCursor(CursorImage(frame));
+    }
+
+    private static int EdgeCursorFrame(Vector2I direction)
+    {
+        int resource = (direction.X,direction.Y) switch
+        {
+            (0,1) => 1,
+            (-1,1) => 2,
+            (-1,-1) => 3,
+            (-1,0) => 4,
+            (1,1) => 5,
+            (1,-1) => 6,
+            (1,0) => 7,
+            (0,-1) => 8,
+            _ => 0
+        };
+        return resource == 0 ? 0 : TownHandCursorFrame + resource;
     }
 
     private Control? GetFieldHover()

@@ -11,6 +11,7 @@ namespace Wagang.Game;
 public partial class BattleBoard
 {
     private const int MovieScreen = -1;
+    private const int CreditsPicture = 6;
     private const int GameOverPicture = 7;
     private bool scriptScreenVisible, compactBattleCard;
     private Texture2D? screenPicture;
@@ -24,9 +25,9 @@ public partial class BattleBoard
         if (!view.HasArea()) return;
         DrawRect(view,Colors.Black);
         var tint = new Color(1,1,1,screenAlpha);
-        if (screenId == GameOverPicture && screenPicture is {} gameOver)
+        if (screenId is CreditsPicture or GameOverPicture && screenPicture is {} fullPicture)
         {
-            DrawTexture(gameOver,Vector2.Zero,tint);
+            DrawTexture(fullPicture,Vector2.Zero,tint);
             return;
         }
         if (compactBattleCard && screenPicture is {} picture)
@@ -84,10 +85,18 @@ public partial class BattleBoard
         QueueRedraw();
     }
 
+    private void KeepStoryBlack()
+    {
+        fade = 1;
+        QueueRedraw();
+    }
+
     internal async Task ShowChapter(int part,string title,Func<bool> fast)
     {
         string[] names = ["隐龙篇","游龙篇","升龙篇","荡龙篇","惊龙篇"];
-        if ((uint)part >= names.Length || fast()) return;
+        if ((uint)part >= names.Length) return;
+        KeepStoryBlack();
+        if (fast()) return;
         screenId = 0;
         scriptScreenVisible = true;
         try
@@ -96,7 +105,6 @@ public partial class BattleBoard
             {
                 screenText = text;
                 await FadeScreen(true,fast);
-                await ScreenWait(1,fast);
                 await ScreenWait(seconds,fast,true);
                 await FadeScreen(false,fast);
             }
@@ -169,7 +177,6 @@ public partial class BattleBoard
                 await FadeScreen(true,fast);
                 await ScreenWait(5,fast);
                 await ScreenWait(20,fast,true);
-                await FadeScreen(false,fast);
             }
         }
         finally
@@ -181,12 +188,12 @@ public partial class BattleBoard
 
     internal async Task ShowScriptMovie(string directory,int id,Func<bool> fast)
     {
-        if (!OperatingSystem.IsWindowsVersionAtLeast(6,1)) return;
-        StopStoryAudio();
-        if (fast()) return;
         string? name = id switch { 0 => "LOG.avi", 1 => "OPE.avi", 2 => "End.wmv", 3 => "Pre.wmv",
             >= 4 and <= 43 => $"{id-3:D3}.wmv", >= 44 and < 127 => $"{id-3:D3}.avi", _ => null };
-        if (name == null) return;
+        if (name != null && storyGraphics != null) KeepStoryBlack();
+        if (!OperatingSystem.IsWindowsVersionAtLeast(6,1)) return;
+        StopStoryAudio();
+        if (name == null || fast()) return;
         screenId = MovieScreen;
         screenAlpha = 1;
         scriptScreenVisible = true;
