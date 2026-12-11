@@ -29,9 +29,9 @@
 
 ## 施法镜头与结果表
 
-`0x421999` 读取策略上下文 `+0x254` 的本轮通用结果类别。高两位同为 1 时跳过施法姿势前的移镜头。`0x4258E9` 对八阵图写 `0xFF`，`0x425900` 对晴天、阴天、豪雨写 `0xC0`。同一发行文件的 `StrategyEffectIds` 分别为 104、255，具体结果另在 `+0x255` 起按目标存放。主库现按策略区分施法姿势前的居中：八阵图和三种天气策略跳过，普通策略仍居中到首目标。后续 Xben 特效的居中独立处理。[策略判定](../../src/Core/Rules/Combat/BattleStrategies.cs) · [非图形回归](../../tests/Combat/Strategies/EightFormationsChecks.cs) · [策略演出](annotations/graphics.tsv) · [客户端施法](../../src/Game/Battle/BattlePresentation.cs#L960)
+`0x421999` 读取策略上下文 `+0x254` 的本轮通用结果类别。高两位同为 1 时跳过施法姿势前的移镜头。`0x4258E9` 对八阵图写 `0xFF`，`0x425900` 对晴天、阴天、豪雨写 `0xC0`。同一发行文件的 `StrategyEffectIds` 分别为 104、255，具体结果另在 `+0x255` 起按目标存放。主库现按策略区分施法姿势前的居中：八阵图和三种天气策略跳过，普通策略仍居中到首目标。后续 Xben 特效的居中独立处理。[策略判定](../../src/Core/Rules/Combat/BattleStrategies.cs) · [非图形回归](../../tests/Combat/Strategies/EightFormationsChecks.cs) · [策略演出](annotations/graphics.tsv) · [客户端施法](../../src/Game/Battle/Playback/CommandPlayback.cs#L15)
 
-`0x421693` 对有效 Xben 再次请求居中，接下来 `0x401C88` 从动态视区中筛选格中心可见的目标。中心左闭右开、上闭下开，格左上角由 `0x44FA7E` 得到，客户区地图起始 Y=56。视口中没有可登记目标时，`0x4216DB` 跳过播放器，但保留结果表并按全表计时。后续仍逐目标结算。阶段光环也共用限屏登记，状态或数值由上游先写入。当前客户端同样在排完滚动后按目标中心裁剪，通用 Xben 入口自身没有重复聚焦，位移是否重合取决于调用者已做的聚焦。[阶段光环](annotations/phase.tsv) · [客户端特效](../../src/Game/Battle/BattlePresentation.cs#L1199)
+`0x421693` 对有效 Xben 再次请求居中，接下来 `0x401C88` 从动态视区中筛选格中心可见的目标。中心左闭右开、上闭下开，格左上角由 `0x44FA7E` 得到，客户区地图起始 Y=56。视口中没有可登记目标时，`0x4216DB` 跳过播放器，但保留结果表并按全表计时。后续仍逐目标结算。阶段光环也共用限屏登记，状态或数值由上游先写入。当前客户端同样在排完滚动后按目标中心裁剪，通用 Xben 入口自身没有重复聚焦，位移是否重合取决于调用者已做的聚焦。[阶段光环](annotations/phase.tsv) · [客户端特效](../../src/Game/Battle/BattlePresentation.cs#L593)
 
 高阶策略 64–67 的动画也走独立分支。通用入口跳过青龙的施法姿势，玄武、白虎固定向下，MCALL 对后二者居中于视区。MCALL 之后按青龙、朱雀、玄武、白虎分别对应 Xben 22、57、无、10。发行版无习得途径，这四项保留静态证据。[策略支持范围](../../docs/battle-rules.md#策略)
 
@@ -42,15 +42,15 @@
 | 项目 | 原版证据与重制处理 |
 | --- | --- |
 | 战场镜头逐步卷图（暂缓） | 原版居中 `0x45503F` 和将单位带入视野的入口共用 `0x454CEF`。横纵轴各按剩余格距推进 1–4 格，每步重绘。重制直接更新滚动偏移，`0x5B` 闪区已使用整格落点。逐步卷动暂缓，后续在战场镜头层统一处理。[原版镜头标注](annotations/battle-reports.tsv#L69) · [重制视区](../../src/Game/Battle/BattleViewport.cs#L88) · [区域闪烁](../../docs/presentation-and-campaign.md#胜败条件提示的区域闪烁) |
-| 战备成功附片 | `0x423B11` 先播主片 Xben `0x1D`。`0x4227E7` 清移动、行动位后再播 `0x2C`，随后等待 8 拍。重制的战备成功时也先恢复行动，再播附片并停留，移除了主片的「再次行动」浮字。[原版逐目标演出](annotations/graphics.tsv) · [重制施策](../../src/Game/Battle/BattlePresentation.cs#L1115) |
-| 逐目标附片后的停顿 | `0x422AE8` 在结果数值为零时转入 `0x422D40`。实际播放过附片才在 `0x422D51` 等待 8 拍（400 毫秒）。重制补上这段停留，涵盖能力升降、战备、解除异常、无数值的异常生效和失败附片。有血量或 MP 变化的结果走变化框。[逐目标等待](annotations/graphics.tsv) · [重制施策](../../src/Game/Battle/BattlePresentation.cs#L1115) |
+| 战备成功附片 | `0x423B11` 先播主片 Xben `0x1D`。`0x4227E7` 清移动、行动位后再播 `0x2C`，随后等待 8 拍。重制的战备成功时也先恢复行动，再播附片并停留，移除了主片的「再次行动」浮字。[原版逐目标演出](annotations/graphics.tsv) · [重制施策](../../src/Game/Battle/Playback/CommandPlayback.cs#L40) |
+| 逐目标附片后的停顿 | `0x422AE8` 在结果数值为零时转入 `0x422D40`。实际播放过附片才在 `0x422D51` 等待 8 拍（400 毫秒）。重制补上这段停留，涵盖能力升降、战备、解除异常、无数值的异常生效和失败附片。有血量或 MP 变化的结果走变化框。[逐目标等待](annotations/graphics.tsv) · [重制施策](../../src/Game/Battle/Playback/CommandPlayback.cs#L40) |
 | 施法技名 | `0x421C5B` 以样式 2 进入 `0x42F699 → 0x42F433`，在画面中部绘制带底框的策略名。重制复用战场纹理底框，沿用 48 像素框高、按原版字节数计算的框宽、色表 `0xAC` 和一秒停留。[原版提示框](annotations/dialogs.tsv) · [重制技名](../../src/Game/Battle/BattlePresentation.cs) |
-| 空目标的策略停顿 | 天气策略在 `0x423BD1` 以空表调用共用演出，先按 `0x421765` 等 250 毫秒，再进天气变化或失败分支。空目标的飓风在 `0x42423A` 的处理中直接调用施法姿势和技名入口，跳过共用结果演出。重制按两条路径处理。[共用计时](annotations/graphics.tsv) · [重制施策](../../src/Game/Battle/BattlePresentation.cs) |
-| 八阵的大动画定位 | MCALL 已打开时，`0x42157D` 按结果表第一槽 `+0x0D` 居中，再在该处播大动画，返回后等 4 拍再按结果分组播 Xben。重制按同一顺序处理，聚焦后才判断特效中心可见性。[原版定位](annotations/graphics.tsv) · [重制八阵](../../src/Game/Battle/BattlePresentation.cs#L1095) |
-| Xben 点击加速 | `0x401FC6` 每条记录轮询左键和右键，收到点击后省略当前动画余下记录的计时等待，仍处理每条记录的绘制、回调及声音。重制收到点击后以 Godot 的渲染帧推进剩余记录。全局极速与 AI 预览跳过各走独立入口。[原版播放循环](annotations/graphics.tsv) · [重制 Xben](../../src/Game/Battle/BattlePresentation.cs#L1323) |
-| 用物图标的落点和淡出 | `0x41CBF0` 在目标格左上加 `(8,0)` 处混合图标，16 拍内底图权重由 0 增到 15。重制在相同位置进行 16 拍淡出。前面的持物与举物停留为 5、10 拍。[原版混合](annotations/graphics.tsv) · [重制用物](../../src/Game/Battle/BattlePresentation.cs#L1223) |
-| 普攻附加异常的时点 | `0x43338B` 先执行完整击打动画，`0x433393` 才进入逐目标结算，例如折铁挝金刀在此阶段置混乱。重制把异常显示移到了每名目标的结算开始。实际异常仍由战斗核心结算。[原版逐击顺序](annotations/combat.tsv) · [重制击打](../../src/Game/Battle/BattlePresentation.cs#L830) |
-| 光环镜头与回复反馈 | 云袖、仙乐、神将、雄师在 `0x4D4FED` 居中到首目标，云袖与仙乐的正回复量由主 Xben 首帧回调绘制。重制按首目标聚焦并复用地图数字。神将、雄师播完第二段特效即收尾。[原版镜头与回调](annotations/phase.tsv) · [重制光环](../../src/Game/Battle/BattlePresentation.cs#L250) |
+| 空目标的策略停顿 | 天气策略在 `0x423BD1` 以空表调用共用演出，先按 `0x421765` 等 250 毫秒，再进天气变化或失败分支。空目标的飓风在 `0x42423A` 的处理中直接调用施法姿势和技名入口，跳过共用结果演出。重制按两条路径处理。[共用计时](annotations/graphics.tsv) · [重制施策](../../src/Game/Battle/Playback/CommandPlayback.cs) |
+| 八阵的大动画定位 | MCALL 已打开时，`0x42157D` 按结果表第一槽 `+0x0D` 居中，再在该处播大动画，返回后等 4 拍再按结果分组播 Xben。重制按同一顺序处理，聚焦后才判断特效中心可见性。[原版定位](annotations/graphics.tsv) · [重制八阵](../../src/Game/Battle/Playback/CommandPlayback.cs#L88) |
+| Xben 点击加速 | `0x401FC6` 每条记录轮询左键和右键，收到点击后省略当前动画余下记录的计时等待，仍处理每条记录的绘制、回调及声音。重制收到点击后以 Godot 的渲染帧推进剩余记录。全局极速与 AI 预览跳过各走独立入口。[原版播放循环](annotations/graphics.tsv) · [重制 Xben](../../src/Game/Battle/BattlePresentation.cs#L607) |
+| 用物图标的落点和淡出 | `0x41CBF0` 在目标格左上加 `(8,0)` 处混合图标，16 拍内底图权重由 0 增到 15。重制在相同位置进行 16 拍淡出。前面的持物与举物停留为 5、10 拍。[原版混合](annotations/graphics.tsv) · [重制用物](../../src/Game/Battle/Playback/CommandPlayback.cs#L214) |
+| 普攻附加异常的时点 | `0x43338B` 先执行完整击打动画，`0x433393` 才进入逐目标结算，例如折铁挝金刀在此阶段置混乱。重制把异常显示移到了每名目标的结算开始。实际异常仍由战斗核心结算。[原版逐击顺序](annotations/combat.tsv) · [重制击打](../../src/Game/Battle/Playback/StrikePlayback.cs#L27) |
+| 光环镜头与回复反馈 | 云袖、仙乐、神将、雄师在 `0x4D4FED` 居中到首目标，云袖与仙乐的正回复量由主 Xben 首帧回调绘制。重制按首目标聚焦并复用地图数字。神将、雄师播完第二段特效即收尾。[原版镜头与回调](annotations/phase.tsv) · [重制光环](../../src/Game/Battle/BattlePresentation.cs#L231) |
 
 对照中，23 步普通击打骨架、四种大型策略续播的 Xben 1／3／5／7、我军横幅的 500＋1,000 毫秒停留，以及 Xben 的单次声音判定均与重制入口一致。本轮覆盖这些共用路径和代表分支，逐关特制的剧本演出仍按自然战例复核。
 
@@ -197,4 +197,4 @@
 | 护具升级 | 同样先写等级和播放动作 12。接着做一次方向格挡（动作 2，SE8，留 8 拍），恢复地图姿势，停 2 拍，再做一次格挡并恢复，最后接动作 1、SE13 和「护具等级上升！」。 |
 | 装备详情 | 武器、护具提示后共用居中的 240×96 框，显示装备图标、名称、等级、装备者及加成旧值和新值。固定等待 10 拍，再进入最长 4 秒的可点击等待，退出后写装备剩余经验或 `0xFF`。 |
 
-重制按上表分段播放。物攻按击记录各目标的血量、策略值和护具经验，收尾合并吸血、人物经验与武器经验。策略按目标顺序撤框、写回、报告升级，再处理下一人。单挑胜方也在授予经验前显示变化框。人物升级恢复的血量与策略值在升级时生效。装备升级提示之后显示 240×96 详情框，固定停留半秒后可点击关闭，最长再等四秒。[结算与升级演出](../../src/Game/Battle/BattleOutcomeView.cs) · [逐击和策略演出](../../src/Game/Battle/BattlePresentation.cs)
+重制按上表分段播放。物攻按击记录各目标的血量、策略值和护具经验，收尾合并吸血、人物经验与武器经验。策略按目标顺序撤框、写回、报告升级，再处理下一人。单挑胜方也在授予经验前显示变化框。人物升级恢复的血量与策略值在升级时生效。装备升级提示之后显示 240×96 详情框，固定停留半秒后可点击关闭，最长再等四秒。[结算与升级演出](../../src/Game/Battle/BattleOutcomeView.cs) · [逐击演出](../../src/Game/Battle/Playback/StrikePlayback.cs) · [策略演出](../../src/Game/Battle/Playback/CommandPlayback.cs)

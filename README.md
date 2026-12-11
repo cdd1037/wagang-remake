@@ -43,4 +43,14 @@ godot --path src
 | [游戏演出与战役流程](docs/presentation-and-campaign.md) | 输入与演出、界面、城镇与存读档 |
 | [原版研究资料](analysis/README.md) | Ghidra 工程、发行剧本证据和历史对照 |
 
-[Core](src/Core/) 解码原版数据并执行规则，[Game](src/Game/) 处理 Godot 的窗口、输入、绘制与播放。原版文件留在玩家选定的目录。影响玩家感知的规则或演出改动，应记录原行为、改动和原因。[项目开发约定](AGENTS.md)
+## 代码入口
+
+| 要改动的行为 | 从哪里开始 |
+| --- | --- |
+| 读取原版文件、规则表和索引图像 | [Original](src/Core/Original/) 负责解码，Godot 纹理由 [OriginalArt](src/Game/Media/OriginalArt.cs) 创建。 |
+| 增加剧本指令或条件 | 城镇与战场共用的行为在 [ScriptCommands](src/Core/Rules/Scripting/ScriptCommands.cs)，需要等待选择、退场或切场的步骤在 [StoryScene](src/Core/Rules/Campaign/StoryScene.cs) 和 [BattleScript](src/Core/Rules/Scripting/BattleScript.cs) 编排。 |
+| 修改战斗规则和战役接续 | [CombatEngine](src/Core/Rules/Combat/CombatEngine.cs) 通过 [ICombatField](src/Core/Rules/Combat/ICombatField.cs) 访问当前战场，下一战的出阵选择和继承由 [BattleTransition](src/Core/Rules/Campaign/BattleTransition.cs) 处理。 |
+| 修改地形与存档 | [BattleTerrain](src/Core/Rules/Battle/BattleTerrain.cs) 管理补丁的应用、撤销和恢复，[Persistence](src/Core/Rules/Persistence/) 读写存档。 |
+| 修改战斗演出 | [Playback](src/Game/Battle/Playback/) 分别处理逐击、策略与道具、回合与战场公告。演出中的血量、位置和朝向由 [PresentedUnits](src/Game/Battle/Playback/PresentedUnits.cs) 提供。 |
+
+原版文件留在玩家选定的目录。影响玩家感知的规则或演出改动，应记录原行为、改动和原因。[项目开发约定](AGENTS.md)

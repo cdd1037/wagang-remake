@@ -51,7 +51,7 @@
 
 58 份发行战场的第 2 场共 262 条 `0x49`，同一块内均随后执行 `0x0D`。两者之间只有旗标写入、`0x11` 或 `0x0E`，没有条件块、相对跳转或中止指令。164 处 `0x0E` 将 `0x49` 写入的战果 2 覆盖为败北 3，其余 98 处保留战果 2。主仓库把 `0x49` 作为空操作，并在本段正文结束后先判败北，再处理胜利续段。发行用法下，两端都保留这些结束指令之间的旗标写入。[原版战果写入](annotations/opcodes.tsv) · [主仓库战果分派](../../src/Core/Rules/Scripting/BattleScript.cs)
 
-主仓库 C# 在 `0x11` 记录下一文件，支援战目标为 108，`S_09` 目标为 22。遇到 `0x0D` 仍执行当前战场的 `AfterVictory`，由 `ScriptWorld.Transfer` 写回人物属性，再发出胜利步骤。上述七处在主仓库都先运行场景 2，再推进战役编号。本轮用发行字节、原版反汇编和 C# 分派静态核对，确认了支援战属性回收的时序。[战场分派](../../src/Core/Rules/Scripting/BattleScript.cs) · [人物属性写回](../../src/Core/Rules/Scripting/ScriptWorld.cs)
+主仓库 C# 在 `0x11` 记录下一文件，支援战目标为 108，`S_09` 目标为 22。遇到 `0x0D` 仍执行当前战场的 `AfterVictory`，由 `ScriptWorld.Transfer` 写回人物属性，再发出胜利步骤。上述七处在主仓库都先运行场景 2，再推进战役编号。本轮用发行字节、原版反汇编和 C# 分派静态核对，确认了支援战属性回收的时序。[战场分派](../../src/Core/Rules/Scripting/BattleScript.cs) · [人物属性写回](../../src/Core/Rules/Scripting/ScriptCommands.cs)
 
 ## 太极旌到魏征转职
 

@@ -36,14 +36,14 @@ Esc 快进整段演出，选项仍等待玩家确认。快进照常执行开场�
 
 | 场合 | 演出顺序 |
 | --- | --- |
-| <a name="普通策略的逐目标反馈"></a>施策 | 通常先响 SE8、聚焦首目标，再播施策姿势并在画面中部的底框显示技名。八阵图和天气策略跳过起手聚焦。八阵图在播放大型动画时聚焦首个结果目标，间隔 200 毫秒后分组播放效果。炼狱、海啸、龙挂、地裂的大型动画也留出 200 毫秒间隔。主特效后按本轮目标数等待 500、750 或 1,000 毫秒，再逐目标结算。落空同样计入目标数。天气策略在施法后等 250 毫秒再播放结果。飓风无目标时播完起手即收尾。炎雷落空单播失败片。毒烟可以只中毒，致死则跳过中毒。[原版施策与镜头](../analysis/ghidra/PresentationAudit.md#施法镜头与结果表) · [重制施策](../src/Game/Battle/BattlePresentation.cs) |
+| <a name="普通策略的逐目标反馈"></a>施策 | 通常先响 SE8、聚焦首目标，再播施策姿势并在画面中部的底框显示技名。八阵图和天气策略跳过起手聚焦。八阵图在播放大型动画时聚焦首个结果目标，间隔 200 毫秒后分组播放效果。炼狱、海啸、龙挂、地裂的大型动画也留出 200 毫秒间隔。主特效后按本轮目标数等待 500、750 或 1,000 毫秒，再逐目标结算。落空同样计入目标数。天气策略在施法后等 250 毫秒再播放结果。飓风无目标时播完起手即收尾。炎雷落空单播失败片。毒烟可以只中毒，致死则跳过中毒。[原版施策与镜头](../analysis/ghidra/PresentationAudit.md#施法镜头与结果表) · [重制施策](../src/Game/Battle/Playback/CommandPlayback.cs) |
 | 道具、异常与光环 | 馒头、补气酒先举物，图标在目标格淡出，再显示回复量并结算。自然恢复按麻痹、穷计、怯力、迷失、混乱、中毒逐项播放后清状态，明镜一次清除多项。云袖、仙乐、神将、雄师以首目标居中。云袖、仙乐的实际回复量随特效首帧出现。[原版回合效果](../analysis/ghidra/annotations/phase.tsv) · [动画入口](../analysis/ghidra/annotations/graphics.tsv) |
 | <a name="战场装备经验面板"></a><a name="获得经验与升级的演出时序"></a>数值和经验 | 物攻逐击播放受击和数字，击打结束后才显示附加异常，再逐目标播放变化框，撤框后应用资源与护具经验。首击后的升级可影响下一击。出手者的吸血、人物与武器经验合并在命令收尾。变化框在我军显示五项，其他阵营只显示血量和 MP。人物升级后依次报告成长、新策略。武具升级先播动作，再开装备详情。[面板布局](../analysis/ghidra/PresentationAudit.md#战场装备经验面板) · [计时与写回](../analysis/ghidra/PresentationAudit.md#获得经验与升级的演出时序) |
 | <a name="致死一击与武将退场"></a>退场与剧本动作 | 先处理击破剧本，再清退仍在场的零血量单位。零血量但仍在场的武将可以演出或复原，例如 `S_30` 左天成先播动作 9 和 SE8，再恢复血量、写旗标。重制接入 13 种发行战场动作，末帧停留和指令回接仍需逐项实机核对。[击破时序](reward-events.md#击破退场与切场) · [原版退场分支](../analysis/ghidra/annotations/battle.tsv) · [重制播放器](../src/Game/Story/BattleScenePlayer.cs) |
 
 青峰山之战第三回合「杀手出现·第二批」在 `S_02:0x35DC` 给王伯当摆出格挡姿势，在 `0x3B74` 给谢映登摆出攻击准备姿势。原版 `0x45778F` 保留这些动作的画面，回到选人后由 `0x44E247` 的定时重绘恢复通常姿势。重制在战场事件处理结束时清除临时姿势，演出中的对白仍可保留姿势。[发行剧本](../game/S_02.wagan) · [原版定时重绘](../analysis/ghidra/annotations/graphics.tsv#L7) · [重制事件收尾](../src/Game/Story/BattleScenePlayer.cs)
 
-能力升降在主特效后逐目标写回属性，再播对应的附片。豪气和八阵的综合强化播 Xben 0x26，八阵的综合弱化播 0x2B。攻击与精神一起强化时共用一段 0x22。[原版附片分派](../analysis/ghidra/annotations/graphics.tsv) · [重制施策](../src/Game/Battle/BattlePresentation.cs)
+能力升降在主特效后逐目标写回属性，再播对应的附片。豪气和八阵的综合强化播 Xben 0x26，八阵的综合弱化播 0x2B。攻击与精神一起强化时共用一段 0x22。[原版附片分派](../analysis/ghidra/annotations/graphics.tsv) · [重制施策](../src/Game/Battle/Playback/CommandPlayback.cs)
 
 战备恢复目标的行动资格后播放 Xben 0x2C。成功、失败或解除异常等结果只要播了附片，且目标的血量和策略值没有变化，附片结束后停留 400 毫秒。Xben 播放中按左键或右键可省去当前特效剩余的帧延时，各帧的画面、回调和音效仍会处理。[原版逐目标演出](../analysis/ghidra/PresentationAudit.md#战斗演出差异)
 
@@ -57,7 +57,7 @@ Esc 快进整段演出，选项仍等待玩家确认。快进照常执行开场�
 
 <a name="受击姿势与伤害数字"></a><a name="地图物攻的格挡动作"></a><a name="物攻中的转身时点"></a>
 
-普通攻击、管毅与张善相的专用起手、尽命三锤沿用各自动作表。血量损失数字优先于 MP，纯 MP 损失使用格挡帧、受击音效和黄色数字。两项均无损失时主目标随格挡转向攻方，并保留新朝向。扣血或纯扣 MP 时保留原朝向，实际反击另行转向。零血量主目标可播放收尾音效，零血量副目标只重画。尽命三锤第 17 步只反馈主目标。[帧、取色、坐标与时点](../analysis/ghidra/annotations/graphics.tsv) · [重制物攻演出](../src/Game/Battle/BattlePresentation.cs)
+普通攻击、管毅与张善相的专用起手、尽命三锤沿用各自动作表。血量损失数字优先于 MP，纯 MP 损失使用格挡帧、受击音效和黄色数字。两项均无损失时主目标随格挡转向攻方，并保留新朝向。扣血或纯扣 MP 时保留原朝向，实际反击另行转向。零血量主目标可播放收尾音效，零血量副目标只重画。尽命三锤第 17 步只反馈主目标。[帧、取色、坐标与时点](../analysis/ghidra/annotations/graphics.tsv) · [重制物攻演出](../src/Game/Battle/Playback/StrikePlayback.cs)
 
 ### 施策朝向与阶段灰显
 
@@ -92,7 +92,7 @@ Esc 快进整段演出，选项仍等待玩家确认。快进照常执行开场�
 
 `0x45A0CE` 先把闭区间的四个端点各自限制在地图内。裁切后任一轴起点大于终点就跳过。每轴跨 1–3 格选起点，跨 4 格以上选向大坐标取整的中点。镜头按整格滚到目标后，`0x451C2A` 为每格生成 48×48 棋盘点阵，偶数 `x+y` 用当场色表的 `0x28`，奇数位置透明。`0x45218F` 在光标和兵模下方叠绘点阵。亮、灭各十个 50 毫秒的引擎拍，共三轮，镜头到位后约三秒。[原版镜头与绘制](../analysis/ghidra/annotations/battle-reports.tsv) · [原版计时](../analysis/ghidra/annotations/interpreter.tsv)
 
-重制在地形标记上、光标和兵模下叠绘同样的整格点阵。镜头直接移到按整格计算的位置，再闪烁三轮。超级加速会跳过等待。[区域状态](../src/Core/Rules/Battle/BattleEvents.cs#L166) · [播放入口](../src/Game/GameShell.cs#L215) · [镜头](../src/Game/Battle/BattleViewport.cs#L90) · [绘制](../src/Game/Battle/BattleBoard.cs#L265) · [计时](../src/Game/Battle/BattlePresentation.cs#L641)
+重制在地形标记上、光标和兵模下叠绘同样的整格点阵。镜头直接移到按整格计算的位置，再闪烁三轮。超级加速会跳过等待。[区域状态](../src/Core/Rules/Battle/BattleEvents.cs#L166) · [播放入口](../src/Game/GameShell.cs#L215) · [镜头](../src/Game/Battle/BattleViewport.cs#L90) · [绘制](../src/Game/Battle/BattleBoard.cs#L265) · [计时](../src/Game/Battle/BattlePresentation.cs#L456)
 
 ## 地图、兵模与镜头
 
