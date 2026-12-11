@@ -116,14 +116,6 @@ theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(1,1,1,1)
 vertical_alignment = 1
 
-[node name="Goal" type="Button" parent="Top"]
-unique_name_in_owner = true
-visible = false
-
-[node name="ChooseDirectory" type="Button" parent="Top"]
-unique_name_in_owner = true
-visible = false
-
 [node name="TitlePicture" type="TextureRect" parent="."]
 unique_name_in_owner = true
 size_flags_vertical = 3
@@ -154,7 +146,7 @@ stretch_mode = 2
 unique_name_in_owner = true
 script = ExtResource("2")
 
-[node name="BattleClear" type="ColorRect" parent="."]
+[node name="Intermission" type="ColorRect" parent="."]
 unique_name_in_owner = true
 visible = false
 size_flags_vertical = 3

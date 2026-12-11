@@ -161,7 +161,7 @@ internal static class FirstBattleChecks
         var loss = defeatGame.PendingEvent()!;
         Check(loss.Title == "战斗失败","defeat condition");
         var lossSteps = Play(defeatGame,loss,0);
-        Check(defeatGame.Stopped && lossSteps.Any(s => s.Kind == SceneOp.Say && s.Text == defeatGame.VictoryText) &&
+        Check(defeatGame.Stopped && lossSteps.Any(s => s.Kind == SceneOp.Information && s.Text == defeatGame.VictoryText) &&
             !defeatGame.Chronicle.Any(e => e.Text == defeatGame.VictoryText),"defeat message");
         Console.WriteLine("Passed tutorial branches, single-use treasure pickups and defeat.");
 

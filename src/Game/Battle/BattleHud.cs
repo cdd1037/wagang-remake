@@ -57,7 +57,7 @@ public partial class GameShell
                 return;
             }
             await Dialog("检索未执行部队","没有可以行动的部队。");
-            await EndOrRestart();
+            await ConfirmEndTurn();
             return;
         }
         var actor = ready.FirstOrDefault(unit => unit.Data.Slot > lastReadySlot) ?? ready[0];

@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
@@ -10,7 +9,7 @@ namespace Wagang.Game;
 
 public partial class GameShell
 {
-    private void BindBattle(string path,CampaignSession next,bool resetSpeakers)
+    private void BindCampaign(string path,CampaignSession next,bool resetSpeakers)
     {
         var options = LoadDisplayOptions();
         BindInterface(path,options);
@@ -22,7 +21,7 @@ public partial class GameShell
         next.combat.SuppressCharacterExperience = suppressCharacterExperience;
         next.SetAllyControl(controlAllies);
         board.LevelReport = ShowLevelGain;
-        board.EquipmentNotice = text => messages.Talk(text,true,1,SkipCaption,isNotice:true);
+        board.EquipmentNotice = text => messages.Talk(text,true,1,isNotice:true);
         pickingSiege = false;
         officerWindow?.Hide();
         officerWindow?.QueueFree();
@@ -36,59 +35,60 @@ public partial class GameShell
         messages.BindPortraitArt(marks,chromeArt!,resetSpeakers);
     }
 
-    private async Task LoadBattle(string path,CampaignSession? restored = null,bool entering = false)
+    private async Task<bool> EnterNextBattle(CampaignSession previous)
     {
-        var previous = game;
+        string path = directory;
+        int mapId = previous.Story.NextFile!.Value/2;
+        var next = await previous.EnterBattle(path,plan => ChooseSortie(plan,previous.World,mapId));
+        if (next == null) return false;
+        await StartBattle(path,next,resetSpeakers:false);
+        return true;
+    }
+
+    private async Task StartBattle(string path,CampaignSession battle,bool resetSpeakers,bool skipOpening = false)
+    {
+        BindCampaign(path,battle,resetSpeakers);
+        await PlayBattleIntroduction(battle,skipOpening);
+        if (!battle.Stopped && battle.Phase == BattlePhase.Player && !battle.UnitsAwaitingOrders.Any())
+            await PlayPhases();
+        else FocusAvailableUnit(battle);
+    }
+
+    private async Task<bool> TryRestoreCampaignSession(CampaignSession battle)
+    {
         try
         {
-            var next = entering ? await previous!.EnterBattle(path,plan => ChooseSortie(plan,previous.World,previous.Story.NextFile!.Value/2)) :
-                restored ?? new CampaignSession(path,OpenSystemRecord());
-            if (next == null) return;
-            next.SystemFile ??= entering ? previous!.SystemFile : OpenSystemRecord();
-            BindBattle(path,next,resetSpeakers:!entering);
-            if (restored == null || entering) await PlayBattleIntroduction(next);
-            else
-            {
-                EnterBattleView();
-                await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-            }
-            if (restored == null && !next.Stopped && next.Phase == BattlePhase.Player && !next.UnitsAwaitingOrders.Any())
-                await PlayPhases();
-            else FocusAvailableUnit(next);
+            battle.SystemFile ??= OpenSystemRecord();
+            BindCampaign(directory,battle,resetSpeakers:true);
+            return true;
         }
-        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception e) when (IsCampaignDataError(e))
         {
-            if (entering && previous != null) await LoadBattle(path,previous);
-            else
-            {
-                game = null;
-                ShowView(GameView.Title);
-            }
-            GD.PushError(e.Message);
-            await Dialog("读取原版战场失败",e.Message);
+            await ReportBattleLoadFailure(e);
+            return false;
         }
-        Refresh();
     }
 
-    private async Task<bool> BindSavedCampaign(LoadedCampaign saved)
+    private async Task ReportBattleLoadFailure(Exception error)
     {
-        await LoadBattle(directory,saved.Session);
-        return ReferenceEquals(game,saved.Session);
+        GD.PushError(error.Message);
+        await Dialog("读取原版战场失败",error.Message);
     }
 
-    private async Task<StoryExit> RestoreCampaign(LoadedCampaign saved)
+    private async Task ShowRestoredBattle(CampaignSession battle,Vector2? cameraCenter = null)
     {
-        return await BindSavedCampaign(saved)
-            ? await ContinueStory() : StoryExit.Continue;
+        EnterBattleView(cameraCenter);
+        await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+        if (cameraCenter == null) FocusAvailableUnit(battle);
     }
 
-    private void EnterBattleView()
+    private void EnterBattleView(Vector2? cameraCenter = null)
     {
         var map = game!.Map;
         using var image = Image.CreateFromData(map.Columns*BattleMap.TileSize,map.Rows*BattleMap.TileSize,
             false,Image.Format.Rgb8,map.RenderRgb());
         viewport.MapTexture = ImageTexture.CreateFromImage(image);
-        ShowView(GameView.Battle, fitBattleWindow: autoFitBattleWindow);
+        ShowView(GameView.Battle, fitBattleWindow: autoFitBattleWindow, cameraCenter:cameraCenter);
         LayoutMinimap(place:true);
         if (autoMinimap) Callable.From(() =>
         {
@@ -96,10 +96,10 @@ public partial class GameShell
         }).CallDeferred();
     }
 
-    private async Task PlayBattleIntroduction(CampaignSession battle)
+    private async Task PlayBattleIntroduction(CampaignSession battle,bool skipOpening = false)
     {
         playingIntroduction = true;
-        skipIntroduction = OS.GetCmdlineUserArgs().Contains("--skip-opening");
+        skipIntroduction = skipOpening;
         try
         {
             board.SetBattleBlackout(!skipIntroduction);

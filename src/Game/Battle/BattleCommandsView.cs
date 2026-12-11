@@ -354,7 +354,7 @@ public partial class GameShell
         {
             FocusCell(actor.Position);
             await board.ShowHandover(actor,target!,accessory,() => FocusCell(pos));
-            await messages.Talk(result.Text,true,1,SkipCaption,isNotice:true);
+            await messages.Talk(result.Text,true,1,isNotice:true);
         }
         else if (result.ItemId is {} item)
         {
@@ -365,10 +365,10 @@ public partial class GameShell
             if (type == 76)
             {
                 int cls = recipient.Data.ClassId;
-                await messages.Talk($"{recipient.Data.Name}的兵种提升为{OfficerData.ClassName(cls)}！",true,1,SkipCaption,isNotice:true);
+                await messages.Talk($"{recipient.Data.Name}的兵种提升为{OfficerData.ClassName(cls)}！",true,1,isNotice:true);
                 foreach (var spell in game.LearnedStrategies(cls,recipient.Level))
                     if (spell.LearningLevels[cls-1] == 0)
-                        await messages.Talk($"学会了「{spell.Name}」策略！",true,1,SkipCaption,isNotice:true);
+                        await messages.Talk($"学会了「{spell.Name}」策略！",true,1,isNotice:true);
             }
         }
         await CompleteAction();

@@ -129,11 +129,12 @@ internal partial class ScriptMessageView
         DrawPortraitPlate(canvas,face,portrait,new Rect2(band,new(305,80)),tail,left);
         DrawCells(speaker,name,portraitArt.PaletteColor(0x3a));
         var body = name+new Vector2(0,story ? 19 : 18);
-        int remaining = (int)shown;
+        int remaining = shown;
         for (int i=lineStart;i<Math.Min(lines.Count,lineStart+Rows);i++)
         {
-            int count = Math.Min(remaining,lines[i].Length);
-            DrawCells(lines[i].AsSpan(0,count),body,portraitArt.PaletteColor(0x1f));
+            string line = lines[i].Text;
+            int count = Math.Min(remaining,line.Length);
+            DrawCells(line.AsSpan(0,count),body,portraitArt.PaletteColor(0x1f));
             remaining -= count;
             body.Y += 20;
         }

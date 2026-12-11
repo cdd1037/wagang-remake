@@ -16,48 +16,47 @@ public partial class GameShell
     private readonly record struct SaveSelection(string File,int? Slot = null);
     private readonly AutosaveRotation autosave = new();
 
-    private async Task ChooseCampaignSave(bool writing,bool fromTitle = false)
+    private async Task<CampaignSession?> ChooseCampaignSave(bool writing)
     {
         try
         {
             var point = storyScene == null ? SavePoint.Battle : SavePoint.Town;
             Directory.CreateDirectory(ProjectSettings.GlobalizePath(SaveFolder));
-            if (await PickSaveSlot(writing,point) is not {} selected) return;
+            if (await PickSaveSlot(writing,point) is not {} selected) return null;
             string path = ProjectSettings.GlobalizePath(selected.File);
             if (writing && selected.Slot is int slot && File.Exists(path) &&
-                !await Dialog("保存进度",$"覆盖 No.{slot} 的保存进度吗？",true)) return;
+                !await Dialog("保存进度",$"覆盖 No.{slot} 的保存进度吗？",true)) return null;
             if (writing)
             {
                 game!.Save(path,point,ignoreSaveRestrictions);
                 await Dialog("保存进度",$"已保存到 {Path.GetFileName(path)}。");
-                return;
+                return null;
             }
             var saved = CampaignSession.LoadSave(directory,path,rerollOnLoad);
-            if (!fromTitle && (point == SavePoint.Town || game is { Stopped:false }) &&
-                !await Dialog("读取进度",$"读取「{saved.Session.SummarizeSave(saved.Point).Description}」？当前未保存的进度将被替换。",true)) return;
-            await ApplyCampaignLoad(saved,fromTitle);
+            if ((point == SavePoint.Town || game is { Stopped:false }) &&
+                !await Dialog("读取进度",$"读取「{saved.Session.SummarizeSave(saved.Point).Description}」？当前未保存的进度将被替换。",true)) return null;
+            return saved.Session;
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (IsCampaignDataError(ex) || ex is InvalidOperationException)
         {
             await Dialog(writing ? "保存失败" : "读取失败",ex.Message);
+            return null;
         }
     }
 
-    private async Task ApplyCampaignLoad(LoadedCampaign saved,bool fromTitle)
+    private async Task ApplyCampaignLoad(CampaignSession saved)
     {
         if (townInput != null)
         {
-            pendingTownLoad = saved;
-            townInput.TrySetResult(LeaveTownView);
+            townInput.TrySetResult(new(Load:saved));
             return;
         }
-        if (await RestoreCampaign(saved) != StoryExit.Title) return;
-        if (fromTitle)
+        if (UserData.IsBattleTest)
         {
-            game = null;
-            ShowView(GameView.Title);
+            await LoadBattleTestSave(saved);
+            return;
         }
-        else await OpenTitle(directory);
+        await ApplyCampaignExit(await ContinueCampaign(saved));
     }
 
     private static string SlotPath(string folder,int slot) =>
@@ -70,27 +69,39 @@ public partial class GameShell
         else ShowAssistanceNotice("请在当前演出或操作结束后再存读档。");
     }
 
-    private async Task QuickCampaignSave(bool writing,bool fromTitle = false)
+    private CampaignSession? ReadQuickCampaignSave()
     {
         string path = SlotPath(SaveFolder,0);
         try
         {
-            if (writing)
-            {
-                var point = townInput != null ? SavePoint.Town : SavePoint.Battle;
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                game!.Save(path,point,ignoreSaveRestrictions);
-                ShowAssistanceNotice("已快速存档到手动 0 号档。");
-            }
-            else
-            {
-                if (!File.Exists(path)) { ShowAssistanceNotice("手动 0 号档为空。"); return; }
-                await ApplyCampaignLoad(CampaignSession.LoadSave(directory,path,rerollOnLoad),fromTitle);
-            }
+            if (File.Exists(path)) return CampaignSession.LoadSave(directory,path,rerollOnLoad).Session;
+            ShowAssistanceNotice("手动 0 号档为空。");
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (IsCampaignDataError(ex) || ex is InvalidOperationException)
         {
-            ShowAssistanceNotice($"{(writing ? "快存失败" : "快读失败")}：{ex.Message}");
+            ShowAssistanceNotice($"快读失败：{ex.Message}");
+        }
+        return null;
+    }
+
+    private async Task QuickCampaignSave(bool writing)
+    {
+        if (!writing)
+        {
+            if (ReadQuickCampaignSave() is {} saved) await ApplyCampaignLoad(saved);
+            return;
+        }
+        try
+        {
+            string path = SlotPath(SaveFolder,0);
+            var point = townInput != null ? SavePoint.Town : SavePoint.Battle;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            game!.Save(path,point,ignoreSaveRestrictions);
+            ShowAssistanceNotice("已快速存档到手动 0 号档。");
+        }
+        catch (Exception ex) when (IsCampaignDataError(ex) || ex is InvalidOperationException)
+        {
+            ShowAssistanceNotice($"快存失败：{ex.Message}");
         }
     }
 
@@ -109,10 +120,11 @@ public partial class GameShell
 
     private async Task<string?> PickNamedSave(Window owner,bool writing,SavePoint point)
     {
+        bool useEditorData = UserData.IsEditor && !UserData.IsBattleTest;
         var picker = new FileDialog
         {
             Title = writing ? "保存进度" : "选择存档文件",
-            Access = UserData.IsEditor ? FileDialog.AccessEnum.Userdata : FileDialog.AccessEnum.Filesystem,
+            Access = useEditorData ? FileDialog.AccessEnum.Userdata : FileDialog.AccessEnum.Filesystem,
             FileMode = writing ? FileDialog.FileModeEnum.SaveFile : FileDialog.FileModeEnum.OpenFile,
             Filters = ["*.wgb ; 战役存档"], Transient = true, Exclusive = true
         };
@@ -121,7 +133,7 @@ public partial class GameShell
         picker.Canceled += () => chosen.TrySetResult(null);
         picker.CloseRequested += () => chosen.TrySetResult(null);
         owner.AddChild(picker);
-        if (!UserData.IsEditor) picker.RootSubfolder = UserData.Root;
+        if (!useEditorData) picker.RootSubfolder = ProjectSettings.GlobalizePath(UserData.Root);
         picker.CurrentDir = SaveFolder;
         if (writing) picker.CurrentFile = point == SavePoint.Town
             ? $"R_{storyScene!.Progress.ScriptNumber/2:D2}-城镇{storyScene.Progress.Scene+1:D2}.wgb"

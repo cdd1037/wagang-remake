@@ -250,7 +250,7 @@ internal static class BattleScript
                 case 0x16:
                     int category = battle.World.Memory.TakeChronicleCategory();
                     if (category == 0) defeatReason = i.Text;
-                    yield return new(category == 0 ? SceneOp.Say : SceneOp.Chronicle,Value:category,Text:i.Text);
+                    yield return new(category == 0 ? SceneOp.Information : SceneOp.Chronicle,Value:category,Text:i.Text);
                     break;
                 case 0x19: yield return new(SceneOp.Conditions,Text:i.Text); break;
                 case 0x1a: yield return new(SceneOp.Goal,Text:i.Text); break;

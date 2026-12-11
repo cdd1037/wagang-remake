@@ -69,11 +69,7 @@ public partial class GameShell
         }
         if (storyScene != null && input.IsActionPressed("ui_cancel"))
         {
-            if (!townReport)
-            {
-                if (townInput != null) townInput.TrySetResult(LeaveTownView);
-                else fastStory = true;
-            }
+            if (townInput == null && !townReport) fastStory = true;
             GetViewport().SetInputAsHandled();
             return;
         }
@@ -128,7 +124,7 @@ public partial class GameShell
         {
             if (game.Selected != null) await Cancel();
             else if (actor != null) Inspect(new OfficerReading(game.World,actor.Data.PersonId,actor));
-            else await EndOrRestart();
+            else await ConfirmEndTurn();
             return;
         }
         if (await ResolveCommandTarget(pos)) return;

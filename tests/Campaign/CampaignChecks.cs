@@ -221,8 +221,14 @@ internal static class CampaignChecks
                 Check(defend.Flags.Contains(10) && !defend.Flags.Contains(11),"defend the pass route");
                 var invader = defend.Actors.First(a => a.Active && a.Data.Side >= 2);
                 invader.Position = (9,2);
-                PlayEvents(defend);
-                Check(defend.Outcome == BattleOutcome.Defeat && defend.VictoryText!.Contains("山寨"),"fort occupied");
+                var fortLoss = defend.PendingEvent()!;
+                Check(fortLoss.Title == "山寨被占领","S_02 fort occupation selects the original defeat section");
+                var fortSteps = Play(defend,fortLoss,1);
+                var information = fortSteps.Single(step => step.Kind == SceneOp.Information);
+                Check(information.Text == fortLoss.Body.Single(op => op.Code == 0x16).Text &&
+                    fortSteps.IndexOf(information) < fortSteps.FindIndex(step => step.Kind == SceneOp.Defeat) &&
+                    defend.Outcome == BattleOutcome.Defeat && defend.Flags.Contains(1),
+                    "S_02 presents the original information box before defeat and commits the loss flag");
                 PlayEvents(third);
                 Check(third.Flags.Contains(11) && third.TerrainChanges.Count(t => t.Patch == 0) == 6 && third.Terrain((5,12)) == 26,
                     "eastern breakout and terrain fire");

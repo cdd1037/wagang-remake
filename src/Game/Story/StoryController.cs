@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
@@ -13,45 +12,11 @@ public partial class GameShell
 {
     private StoryScene? storyScene;
     private bool fastStory;
-    private LoadedCampaign? pendingTownLoad;
 
     private bool SkipStoryPresentation() => fastStory || board.SkipPresentation;
 
-    private enum StoryExit { Continue, Title, Quit }
-
-    private async Task<StoryExit> ContinueStory()
+    private async Task<(CampaignExit Exit,CampaignSession? Save)> PlayStoryScene(CampaignSession battle)
     {
-        while (game is { CanContinueStory:true } session)
-        {
-            var previous = session.Story;
-            var exit = await PlayStoryScene();
-            if (pendingTownLoad is {} saved)
-            {
-                pendingTownLoad = null;
-                if (!await BindSavedCampaign(saved)) return StoryExit.Continue;
-                continue;
-            }
-            if (exit != StoryExit.Continue) return exit;
-            if (!session.InPrologue) break;
-            if (session.FinishPrologue())
-            {
-                await PlayBattleIntroduction(session);
-                if (!session.Stopped) FocusAvailableUnit(session);
-                return StoryExit.Continue;
-            }
-            if (ReferenceEquals(session.Story,previous) || !session.CanContinueStory) return StoryExit.Title;
-        }
-        if (game?.CanEnterBattle == true) await LoadBattle(directory,entering:true);
-        return StoryExit.Continue;
-    }
-
-    private async Task<StoryExit> PlayStoryScene()
-    {
-        var battle = game!;
-        bool minimap = smallWindow.Visible;
-        StoryExit exit = StoryExit.Continue;
-        var previousView = currentView;
-        Vector2? previousCenter = previousView == GameView.Battle ? viewport.Center : null;
         try
         {
             storyScene = battle.BeginStory(directory);
@@ -64,8 +29,9 @@ public partial class GameShell
                 int clicked = -1;
                 if (storyScene.WaitsForInput)
                 {
-                    clicked = await PickTownAction(storyScene);
-                    if (clicked == LeaveTownView) break;
+                    var action = await PickTownAction(storyScene);
+                    if (action.Load is {} save) return (CampaignExit.Continue,save);
+                    clicked = action.Id;
                     if (clicked is BuyAction or SellAction or EquipAction)
                     {
                         try
@@ -97,9 +63,14 @@ public partial class GameShell
                     battle.FinishStory(storyScene);
                 }
                 if (gameOver)
+                    return (await ConfirmGameOver(SkipStoryPresentation) ? CampaignExit.Title : CampaignExit.Quit,null);
+                if (battle.Story.Ended)
                 {
-                    exit = await ConfirmGameOver(SkipStoryPresentation) ? StoryExit.Title : StoryExit.Quit;
-                    break;
+                    GetNode<StoryHeader>("%StoryHeader").SetContent(null);
+                    ShowView(GameView.Credits);
+                    try { await board.ShowScriptScreen(6,"",SkipStoryPresentation); }
+                    catch (Exception ex) when (IsCampaignDataError(ex)) { await Dialog("读取片尾失败",ex.Message); }
+                    return (CampaignExit.Quit,null);
                 }
                 if (storyScene.AutomaticContinuation(directory) is {} next)
                 {
@@ -121,27 +92,13 @@ public partial class GameShell
                 }
             }
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
-        {
-            await Dialog("读取战后剧情失败",ex.Message);
-        }
         finally
         {
             storyScene = null;
             fastStory = false;
             board.EndStoryView();
-            if (exit == StoryExit.Continue)
-            {
-                ShowView(previousView,cameraCenter:previousCenter);
-                if (previousView == GameView.Battle && minimap)
-                {
-                    await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-                    OpenMinimap();
-                }
-            }
         }
-        if (exit == StoryExit.Quit) GetTree().Quit();
-        return exit;
+        return (CampaignExit.Continue,null);
     }
 
     private Task<bool> ConfirmGameOver(Func<bool> fast)
@@ -153,8 +110,9 @@ public partial class GameShell
         return board.ShowGameOver(fast,() => Dialog("瓦岗山异闻录","再玩一次吗？",confirm:true));
     }
 
-    private const int LeaveTownView = -2, SortieAction = -3, BuyAction = -4, SellAction = -5, EquipAction = -6;
-    private TaskCompletionSource<int>? townInput;
+    private const int SortieAction = -3, BuyAction = -4, SellAction = -5, EquipAction = -6;
+    private readonly record struct TownAction(int Id = -1,CampaignSession? Load = null);
+    private TaskCompletionSource<TownAction>? townInput;
 
     private bool UpdateTownHover(bool overBoard)
     {
@@ -172,13 +130,13 @@ public partial class GameShell
         return false;
     }
 
-    private async Task<int> PickTownAction(StoryScene scene)
+    private async Task<TownAction> PickTownAction(StoryScene scene)
     {
         var choices = scene.ClickablePeople();
         townInput = new();
         board.ShowTownCommands(scene.TownToolbar,scene.HasSortie,scene.Flags);
         RefreshChrome();
-        board.TownClicked = person => { if (!townReport && choices.Contains(person)) townInput?.TrySetResult(person); };
+        board.TownClicked = person => { if (!townReport && choices.Contains(person)) townInput?.TrySetResult(new(person)); };
         board.TownOfficerClicked = figure =>
         {
             int person = figure & 0xfff;
@@ -222,16 +180,15 @@ public partial class GameShell
                 case 0x6a:
                     gameOver = true;
                     break;
-                case 0x0f:
-                    await board.ShowScriptScreen(6,"",SkipStoryPresentation);
-                    break;
+                case 0x0f: break;
                 case 0x22:
                     await board.ShowScriptMovie(directory,op.Args[0],SkipStoryPresentation);
                     break;
                 case 0x3d:
                     if (!SkipStoryPresentation())
                     {
-                        await Dialog("获得道具",$"得到了{battle.ItemName(op.Args[0])}！",dismissOnFastForward:true);
+                        await messages.Talk($"得到了{battle.ItemName(op.Args[0])}！",true,messageSpeed+1,
+                            isNotice:true,story:true);
                         await ShowStackLimit(scene.World,op.Args[0]);
                     }
                     break;
@@ -253,7 +210,7 @@ public partial class GameShell
                     await board.StoryCommand(op,SkipStoryPresentation,scene.World.Portrait,scene.Graphic);
                     string notice = op.Code == 0x17 ? op.Text.Split("\n&",2)[0] : op.Text;
                     if (!SkipStoryPresentation() && notice.Length != 0)
-                        await messages.Talk(notice,true,messageSpeed+1,SkipCaption,isNotice:true,story:true);
+                        await messages.Talk(notice,true,messageSpeed+1,isNotice:true,story:true);
                     break;
                 case 0x2c:
                     await board.ShowNarration(op,SkipStoryPresentation,messageSpeed,waitForDialogue);

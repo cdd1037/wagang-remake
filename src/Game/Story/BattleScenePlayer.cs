@@ -143,6 +143,9 @@ public partial class GameShell
                     if (step.Person >= 0) await Speak(step.Person,step.Text,offMap:step.Value == 1);
                     else await ShowScript(step.Text);
                     break;
+                case SceneOp.Information:
+                    await Speak(-1,step.Text,information:true);
+                    break;
                 case SceneOp.Notice:
                     await ShowNotice(step.Text);
                     break;
@@ -204,14 +207,6 @@ public partial class GameShell
                 case SceneOp.FadeFromBlack: case SceneOp.FadeToBlack:
                     await board.FadeBattle(step.Kind == SceneOp.FadeToBlack);
                     break;
-                case SceneOp.Victory:
-                    game!.ApplyStep(step);
-                    smallWindow.Hide();
-                    officerWindow?.Hide();
-                    ShowView(GameView.BattleClear);
-                    if (await Dialog("瓦岗山异闻录","保存进度吗？",true)) await ChooseCampaignSave(true);
-                    continueAfterBattle = true;
-                    return;
                 default:
                     game!.ApplyStep(step);
                     if (step.Kind == SceneOp.Goal) await board.ShowBattleAnnouncement(step.Text);
@@ -262,9 +257,7 @@ public partial class GameShell
         return image;
     }
 
-    private string SkipCaption => playingIntroduction ? "跳过开场" : "";
-
-    private Task Speak(int person,string text,bool retreat = false,bool offMap = false)
+    private Task Speak(int person,string text,bool retreat = false,bool offMap = false,bool information = false)
     {
         if (SkipScriptDialogue) return Task.CompletedTask;
         var actor = game!.ScriptActor(person);
@@ -275,8 +268,8 @@ public partial class GameShell
         }
         string name = person < 0 ? "" : (storyScene?.World ?? game.World).PersonDisplayName(person);
         double hold = waitForDialogue || messageSpeed == 3 ? -1 : messageSpeed switch { 0 => 1.5, 1 => 1, 2 => 2, _ => 0 };
-        return messages.Talk(text,messageSpeed == 0,hold,SkipCaption,person:person,name:name,
-            portrait:PersonFace(person),story:storyScene != null);
+        return messages.Talk(text,messageSpeed == 0,hold,person:person,name:name,
+            portrait:PersonFace(person),story:storyScene != null,information:information);
     }
 
     private Task ShowNotice(string text)
@@ -284,15 +277,15 @@ public partial class GameShell
         if (SkipScriptDialogue) return Task.CompletedTask;
         if (text.StartsWith('|'))
             return storyScene == null ? board.ShowTechniqueBanner(text[1..]) :
-                messages.Talk(text[1..],true,1,SkipCaption,isNotice:true,story:true);
-        return messages.Talk(text,true,-1,SkipCaption,isNotice:true,story:storyScene != null);
+                messages.Talk(text[1..],true,1,isNotice:true,story:true);
+        return messages.Talk(text,true,-1,isNotice:true,story:storyScene != null);
     }
 
     private async Task ShowScript(string text)
     {
         if (SkipScriptDialogue) return;
         var parts = text.Replace("\r","").Split('&');
-        if (parts[0].Length != 0 || parts.Length == 1) await Speak(-1,parts[0]);
+        if (!string.IsNullOrWhiteSpace(parts[0])) await Speak(-1,parts[0]);
         foreach (var speech in parts.Skip(1))
         {
             if (SkipScriptDialogue) return;

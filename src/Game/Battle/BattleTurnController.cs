@@ -33,16 +33,9 @@ public partial class GameShell
             await PlayPhases();
     }
 
-    private async Task EndOrRestart()
+    private async Task ConfirmEndTurn()
     {
-        if (game == null) return;
-        if (game.CanContinueStory || game.CanEnterBattle)
-        {
-            if (await ContinueStory() == StoryExit.Title) await OpenTitle(directory);
-            return;
-        }
-        if (game.Stopped) { await OpenTitle(directory); return; }
-        if (game.Input != PlayerInput.SelectUnit) return;
+        if (game is not { Stopped:false, Phase:BattlePhase.Player, Input:PlayerInput.SelectUnit }) return;
         if (await Dialog("结束回合", "结束所有部队的命令吗？", true)) await PlayPhases();
     }
 
@@ -80,7 +73,7 @@ public partial class GameShell
             foreach (var change in game.StartPhaseEffects())
             {
                 if (change.Effect == PhaseEffect.Assassination)
-                    await messages.Talk($"{change.Actor.Data.Name}被暗杀了！！",true,1,SkipCaption,isNotice:true);
+                    await messages.Talk($"{change.Actor.Data.Name}被暗杀了！！",true,1,isNotice:true);
                 else
                 {
                     if (change.AuraImpacts is { Count: > 0 } impacts && change.Effect != PhaseEffect.PoisonAura)
@@ -170,7 +163,7 @@ public partial class GameShell
         {
             board.BeginStrikes(rounds,special);
             if (siegeSound) board.PlaySound(5);
-            if (showSiege) await messages.Talk("围攻",true,1,SkipCaption,isNotice:true);
+            if (showSiege) await messages.Talk("围攻",true,1,isNotice:true);
             foreach (var round in rounds)
                 await board.ShowStrikes(round.Hits,actor => FocusCell(board.PresentedPosition(actor)),special,async hit =>
                 {
@@ -193,9 +186,9 @@ public partial class GameShell
                 report += $"\n{names[i]}{(gains[i] < 0 ? "减少" : "增加")}了 {Math.Abs(gains[i])}。";
             await Dialog("等级上升",report,dismissOnFastForward:true);
         }
-        else await messages.Talk(report,true,1,SkipCaption,isNotice:true);
+        else await messages.Talk(report,true,1,isNotice:true);
         foreach (var spell in game!.LearnedStrategies(actor.Data.ClassId,level))
             if (spell.LearningLevels[actor.Data.ClassId] == level)
-                await messages.Talk($"学会了策略「{spell.Name}」！",true,1,SkipCaption,isNotice:true);
+                await messages.Talk($"学会了策略「{spell.Name}」！",true,1,isNotice:true);
     }
 }

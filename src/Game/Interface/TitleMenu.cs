@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Threading.Tasks;
 using Godot;
 using Wagang.Rules;
@@ -30,14 +29,9 @@ public partial class GameShell
             board.MoveSpeed = options.MoveSpeed;
             board.BindSound(path,options.Sound);
             board.BindMusic(path,options.Music,255);
-            if (rememberDirectory)
-            {
-                using var config = new ConfigFile();
-                config.SetValue("original","directory",path);
-                if (config.Save(Settings) != Error.Ok) GD.PushWarning("无法保存原版目录设置。");
-            }
+            if (rememberDirectory) RememberOriginalDirectory(path);
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception ex) when (IsCampaignDataError(ex))
         {
             ShowView(GameView.Title);
             await Dialog("读取标题画面失败",ex.Message);
@@ -53,28 +47,25 @@ public partial class GameShell
         while (true)
         {
             board.PlayMusic(TitleTrack);
-            switch (await PickTitleAction())
+            var action = await PickTitleAction();
+            if (action == TitleAction.Settings)
             {
-                case TitleAction.NewGame:
-                    if (await PlayNewCampaign(path)) return;
-                    game = null;
-                    ShowView(GameView.Title);
-                    break;
-                case TitleAction.LoadGame:
-                    await ChooseCampaignSave(false,fromTitle:true);
-                    if (currentView == GameView.Battle) return;
-                    break;
-                case TitleAction.QuickLoad:
-                    await QuickCampaignSave(false,fromTitle:true);
-                    if (currentView == GameView.Battle) return;
-                    break;
-                case TitleAction.Settings:
-                    await ShowDisplaySettings();
-                    break;
-                case TitleAction.Exit:
-                    GetTree().Quit();
-                    return;
+                await ShowDisplaySettings();
+                continue;
             }
+            CampaignExit exit;
+            if (action == TitleAction.Exit) exit = CampaignExit.Quit;
+            else if (action == TitleAction.NewGame) exit = await PlayNewCampaign(path);
+            else
+            {
+                var saved = action == TitleAction.LoadGame ? await ChooseCampaignSave(false) : ReadQuickCampaignSave();
+                if (saved == null) continue;
+                exit = await ContinueCampaign(saved);
+            }
+            if (exit == CampaignExit.Continue) return;
+            if (exit == CampaignExit.Quit) { QuitGame(); return; }
+            game = null;
+            ShowView(GameView.Title);
         }
     }
 
@@ -101,18 +92,17 @@ public partial class GameShell
         finally { window.Hide(); window.QueueFree(); }
     }
 
-    private async Task<bool> PlayNewCampaign(string path)
+    private async Task<CampaignExit> PlayNewCampaign(string path)
     {
         try
         {
-            BindBattle(path,CampaignSession.NewCampaign(path,OpenSystemRecord()),resetSpeakers:true);
-            var exit = await ContinueStory();
-            return exit == StoryExit.Quit || exit == StoryExit.Continue && currentView == GameView.Battle;
+            BindCampaign(path,CampaignSession.NewCampaign(path,OpenSystemRecord()),resetSpeakers:true);
+            return await ContinueCampaign();
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception ex) when (IsCampaignDataError(ex))
         {
             await Dialog("读取序章失败",ex.Message);
-            return false;
+            return CampaignExit.Title;
         }
     }
 }

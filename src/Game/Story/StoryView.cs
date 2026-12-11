@@ -33,8 +33,7 @@ public partial class BattleBoard
     private RouteMeterFlash meterFlash;
     private bool readingCaption, dimNextCaption;
     private ulong? captionWaitStarted;
-    internal int NarrationCursorFrame => captionWaitStarted is ulong start
-        ? 1+(int)((Time.GetTicksMsec()-start)/300%2) : 0;
+    internal int NarrationCursorFrame => ScriptTextTiming.WaitCursorFrame(captionWaitStarted);
     private float captionShade;
     private Texture2D[] meterTiles = [];
     private HBoxContainer? townCommands;
@@ -227,18 +226,24 @@ public partial class BattleBoard
             {
                 if (line > 0) caption += "\n";
                 int clicks = captionClicks;
-                foreach (char ch in parts[line])
+                string text = parts[line];
+                char following = line+1 < parts.Length ? '\n' : '\0';
+                for (int i=0;i<text.Length;i++)
                 {
-                    if (!fast() && clicks == captionClicks) await Hold(0.05);
+                    if (!fast() && clicks == captionClicks) await Hold(ScriptTextTiming.TickSeconds);
+                    char ch = text[i];
                     caption += ch;
+                    char next = i+1 < text.Length ? text[i+1] : following;
+                    int pause = ScriptTextTiming.PauseTicksAfter(ch,next);
+                    if (pause != 0 && !fast() && clicks == captionClicks)
+                        await Hold(pause*ScriptTextTiming.TickSeconds);
                 }
             }
             QueueRedraw();
             if (!Flag(3) || fast()) return;
             int initial = captionClicks;
-            if (manual || speed == 3)
+            if (manual)
             {
-                // 0x42C733 alternates the two wait cursors every three 100 ms ticks.
                 captionWaitStarted = Time.GetTicksMsec();
                 while (!fast() && initial == captionClicks)
                     await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
@@ -494,10 +499,16 @@ public partial class BattleBoard
                 if (!fast() && a[0] > 0) await Hold(a[0]*0.1);
                 break;
             case 0x1e: break; // Contiguous movement commands were joined before reaching this barrier.
+            case 0x1c when fade == 0:
+                // Redraw the lit scene and hold for the original three 50 ms ticks.
+                if (!fast()) await Hold(0.15);
+                break;
             case 0x1c: case 0x1d:
+                float startFade = op.Code == 0x1c ? fade : 0;
+                float endFade = op.Code == 0x1d ? 1 : 0;
                 for (int i = 1; i <= 6; i++)
                 {
-                    fade = op.Code == 0x1d ? i/6f : 1-i/6f;
+                    fade = Mathf.Lerp(startFade,endFade,i/6f);
                     if (!fast()) await Hold(0.05);
                 }
                 break;

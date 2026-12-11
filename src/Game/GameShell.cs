@@ -17,18 +17,13 @@ public partial class GameShell : VBoxContainer
     private CampaignSession? game;
     private BattleBoard board = null!;
     private ScrollContainer scroll = null!;
-    private bool busy, playingIntroduction, skipIntroduction, continueAfterBattle;
+    private bool busy, playingIntroduction, skipIntroduction;
     private bool pickingSiege;
     private OfficerWindow? officerWindow;
     private OfficerRecords? officerRecords;
     private OfficerRecords OfficerData => officerRecords ??= new(game!.Data, chromeArt!.Engine);
     private string directory = "";
     private ScriptMessageView messages = null!;
-    private Image[] cursorFrames = [];
-    private Image[]? scaledCursorFrames;
-    private int scaledCursorSize;
-    private Image? activeCursor;
-    private bool pointerInWindow;
     private int messageSpeed;
     private bool waitForDialogue;
 
@@ -39,46 +34,29 @@ public partial class GameShell : VBoxContainer
         board = GetNode<BattleBoard>("%Board");
         scroll = GetNode<ScrollContainer>("%Viewport");
         var window = GetWindow();
-        window.MouseEntered += PointerEntered;
-        window.MouseExited += PointerExited;
-        window.FocusExited += ResetFieldCursor;
         windowSizing = new GameWindow(window, this);
-        pointerInWindow = window.GuiGetHoveredControl() != null ||
-            DisplayServer.GetWindowAtScreenPosition(DisplayServer.MouseGetPosition()) == window.GetWindowId();
+        AttachFieldCursor(window);
         InitChrome();
         InitForecast();
         InitCommandButtons();
         InitViewLayout();
         InitDisplaySettings();
         messages = new ScriptMessageView { Field = board.MessageField, SpeakerPosition = board.SpeakerPosition,
-            FastForwarding = () => board.SkipPresentation, Skip = () =>
+            FastForwarding = () => board.SkipPresentation, TrySkip = () =>
         {
             if (playingIntroduction) skipIntroduction = true;
             if (storyScene != null) fastStory = true;
+            return playingIntroduction || storyScene != null;
         } };
         GetNode<CanvasLayer>("CommandLayer").AddChild(messages);
-        messages.VisibilityChanged += () =>
-        {
-            bool showing = messages.Visible;
-            if (smallWindow.Unfocusable != showing)
-            {
-                // An already focused embedded minimap keeps the keyboard grab until it is hidden.
-                bool reopen = showing && smallWindow.Visible && smallWindow.IsEmbedded() && smallWindow.HasFocus();
-                if (reopen) smallWindow.Hide();
-                smallWindow.Unfocusable = showing;
-                if (reopen) smallWindow.Show();
-            }
-            if (showing) GetWindow().GrabFocus();
-        };
+        messages.VisibilityChanged += OnDialogueVisibilityChanged;
         var folder = GetNode<FileDialog>("%Folder");
-        GetNode<Button>("%ChooseDirectory").Pressed += () => folder.PopupCenteredRatio(0.7f);
         folder.DirSelected += selected => Run(async () =>
         {
             if (game == null || game.Stopped || await Dialog("重新开始", "载入所选目录并返回标题画面？", true))
-                await OpenTitle(selected,rememberDirectory:true);
+                await OpenOriginalDirectory(selected,rememberDirectory:true);
         });
-        GetNode<Button>("%Goal").Pressed += () => Run(ShowConditions);
-        GetNode<Button>("%TownSortie").Pressed += () => townInput?.TrySetResult(SortieAction);
+        GetNode<Button>("%TownSortie").Pressed += () => townInput?.TrySetResult(new(SortieAction));
         GetNode<Button>("%Undo").Pressed += () => Run(Cancel);
         GetNode<Button>("%Wait").Pressed += () => Run(CompleteAction);
         GetNode<Button>("%Attack").Pressed += () => Run(() =>
@@ -102,10 +80,8 @@ public partial class GameShell : VBoxContainer
         if (!UserData.IsEditor && File.Exists(Path.Combine(project, "wagan.wa"))) path = project;
         if (config.Load(Settings) == Error.Ok && config.HasSectionKey("original","directory"))
             path = config.GetValue("original","directory").AsString();
-        var arguments = OS.GetCmdlineUserArgs();
-        bool directBattle = arguments.Contains("--skip-opening") || arguments.Contains("--battle-opening");
-        playOpeningMovie = !directBattle && OperatingSystem.IsWindowsVersionAtLeast(6,1);
-        if (Directory.Exists(path)) Run(() => directBattle ? LoadBattle(path) : OpenTitle(path));
+        playOpeningMovie = OperatingSystem.IsWindowsVersionAtLeast(6,1);
+        if (Directory.Exists(path)) Run(() => OpenOriginalDirectory(path));
         else
         {
             ShowView(GameView.Title);
@@ -116,64 +92,29 @@ public partial class GameShell : VBoxContainer
 
     private static SystemRecordFile OpenSystemRecord() => new(ProjectSettings.GlobalizePath(UserData.GetPath("Niuniu.wa")));
 
-    public override void _Process(double delta)
+    private Task OpenOriginalDirectory(string path,bool rememberDirectory = false) => UserData.IsBattleTest
+        ? StartBattleTest(path,rememberDirectory) : OpenTitle(path,rememberDirectory);
+
+    private void RememberOriginalDirectory(string path)
     {
-        var window = GetWindow();
-        var hovered = window.GuiGetHoveredControl();
-        // An embedded popup can cover the board while the root viewport still reports the board underneath.
-        if (!pointerInWindow || !window.HasFocus() || game == null || cursorFrames.Length == 0 ||
-            (hovered != board && hovered != messages) || MainMenuOpen || !board.InVisibleMap(GetGlobalMousePosition()))
+        using var config = new ConfigFile();
+        config.SetValue("original","directory",path);
+        if (config.Save(Settings) != Error.Ok) GD.PushWarning("无法保存原版目录设置。");
+    }
+
+    private void OnDialogueVisibilityChanged()
+    {
+        bool showing = messages.Visible;
+        if (!showing) refreshHoverAfterDialogue = true;
+        if (smallWindow.Unfocusable != showing)
         {
-            ResetFieldCursor();
-            return;
+            // An already focused embedded minimap keeps the keyboard grab until it is hidden.
+            bool reopen = showing && smallWindow.Visible && smallWindow.IsEmbedded() && smallWindow.HasFocus();
+            if (reopen) smallWindow.Hide();
+            smallWindow.Unfocusable = showing;
+            if (reopen) smallWindow.Show();
         }
-        bool townHand = UpdateTownHover(hovered == board);
-        int narrationFrame = board.NarrationCursorFrame;
-        int cursorFrame = narrationFrame == 0 ? messages.CursorFrame : narrationFrame;
-        ApplyFieldCursor(CursorImage(townHand ? 3 : cursorFrame));
-    }
-
-    private Image CursorImage(int frame)
-    {
-        Image original = cursorFrames[frame];
-        // Windows takes a physical-pixel bitmap. macOS and Wayland scale logical cursor sizes.
-        if (!OperatingSystem.IsWindows()) return original;
-
-        int originalSize = original.GetWidth();
-        int size = Math.Min(256, Mathf.RoundToInt(originalSize * windowSizing.DisplayScale));
-        if (size == originalSize) return original;
-        if (scaledCursorFrames == null || scaledCursorSize != size)
-        {
-            scaledCursorFrames = cursorFrames.Select(image =>
-            {
-                var scaled = (Image)image.Duplicate();
-                scaled.Resize(size, size, Image.Interpolation.Nearest);
-                return scaled;
-            }).ToArray();
-            scaledCursorSize = size;
-        }
-        return scaledCursorFrames[frame];
-    }
-
-    private void PointerEntered() => pointerInWindow = true;
-
-    private void PointerExited()
-    {
-        pointerInWindow = false;
-        ResetFieldCursor();
-    }
-
-    private void ResetFieldCursor()
-    {
-        board.SetTownHoverLabel();
-        ApplyFieldCursor(null);
-    }
-
-    private void ApplyFieldCursor(Image? cursor)
-    {
-        if (activeCursor == cursor) return;
-        Input.SetCustomMouseCursor(cursor, Input.CursorShape.Arrow, Vector2.Zero);
-        activeCursor = cursor;
+        if (showing) GetWindow().GrabFocus();
     }
 
     public override void _ExitTree()
@@ -182,10 +123,7 @@ public partial class GameShell : VBoxContainer
         var window = GetWindow();
         viewport?.Dispose();
         windowSizing?.Dispose();
-        window.MouseEntered -= PointerEntered;
-        window.MouseExited -= PointerExited;
-        window.FocusExited -= ResetFieldCursor;
-        ResetFieldCursor();
+        DetachFieldCursor(window);
     }
 
     private async void Run(Func<Task> action)
@@ -196,21 +134,9 @@ public partial class GameShell : VBoxContainer
         try
         {
             await action();
-            // The battle action and all script steps must finish before the session is replaced.
-            while (continueAfterBattle)
-            {
-                continueAfterBattle = false;
-                await EndOrRestart();
-            }
-            while (game is { Outcome:BattleOutcome.Defeat })
-            {
-                if (!await ConfirmGameOver(() => board.SkipPresentation))
-                {
-                    GetTree().Quit();
-                    break;
-                }
-                await OpenTitle(directory);
-            }
+            if (game is not { Stopped:true }) return;
+            if (UserData.IsBattleTest) await FinishBattleTest();
+            else await ApplyCampaignExit(await ContinueCampaign());
         }
         finally { busy = false; Refresh(); }
     }
@@ -257,7 +183,8 @@ public partial class GameShell : VBoxContainer
         bool menuOpen = MainMenuOpen;
         if (menuOpen) ResetFieldCursor();
         // The native player input loop (0x44E1F4) resumes only after the entire action or script returns.
-        board.SetMapInputEnabled(!busy && !menuOpen && game is { Stopped:false, Phase:BattlePhase.Player });
+        board.SetMapInputEnabled(currentView == GameView.Battle && !busy && !menuOpen &&
+            game is { Stopped:false, Phase:BattlePhase.Player });
     }
 
     private void Refresh()
@@ -265,8 +192,6 @@ public partial class GameShell : VBoxContainer
         if (board == null) return;
         RefreshMapInput();
         board.QueueRedraw();
-        GetNode<Button>("%ChooseDirectory").Disabled = busy;
-        GetNode<Button>("%Goal").Disabled = busy || game == null;
         var commands = GetNode<Control>("%Commands");
         commands.Visible = !busy && game?.Input == PlayerInput.Command;
         if (commands.Visible) GetNode<Button>("%Attack").Disabled = !game!.Actors.Any(a => game.CanAttack(game.Selected!,a));
@@ -313,16 +238,6 @@ public partial class GameShell : VBoxContainer
         {
             buttons.Add(layout.Button(confirm ? 6 : 1,() => answer.TrySetResult(true)));
             if (confirm) buttons.Add(layout.Button(7,() => answer.TrySetResult(false)));
-            if (owner == null && SkipCaption.Length > 0 && !townReport)
-            {
-                var extra = layout.Place(layout.Bounds(confirm ? 6 : 1),new Button { Text = SkipCaption });
-                extra.Pressed += () =>
-                {
-                    skipIntroduction = true;
-                    answer.TrySetResult(true);
-                };
-                buttons.Add(extra);
-            }
             var body = layout.Text(1332,message.Trim().Replace("\r",""),wrap:true);
             // 0x46F335 measures the message in the same nine-point YaHei used to draw it.
             var font = body.GetThemeFont("font");

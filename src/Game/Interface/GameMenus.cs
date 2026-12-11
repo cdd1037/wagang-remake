@@ -203,10 +203,7 @@ public partial class GameShell
         chromeArt = new BattleChromeArt(directory,battle,interfaceArt!);
         board.Chrome = chromeArt;
         fieldMaterial.SetShaderParameter("palette_lookup",board.PaletteLookup);
-        // Native slots 0, 10, 11 and 1: arrow, two page-advance frames, town hand.
-        cursorFrames = [OriginalArt.MouseCursor(chromeArt.Engine.Read(1,9)),
-            OriginalArt.MouseCursor(chromeArt.Engine.Read(1,10)),OriginalArt.MouseCursor(chromeArt.Engine.Read(1,11)),OriginalArt.MouseCursor(chromeArt.Engine.Read(1,12))];
-        scaledCursorFrames = null;
+        BindFieldCursorArt(chromeArt.Engine);
         GetNode<StoryHeader>("%StoryHeader").BindArt(chromeArt);
         foreach (string name in new[]{"MapTitle","Cell","Round"})
         {
@@ -225,7 +222,7 @@ public partial class GameShell
             {
                 int action = name switch { "买进" => BuyAction,"卖出" => SellAction,_ => EquipAction };
                 button = new Button { Name = name,TooltipText = name };
-                button.Pressed += () => townInput?.TrySetResult(action);
+                button.Pressed += () => townInput?.TrySetResult(new(action));
                 commands.AddChild(button);
             }
             button.CustomMinimumSize = new(50,50);
@@ -274,8 +271,7 @@ public partial class GameShell
         if (id == 102) return directory.Length != 0 && game?.Selected == null;
         if (id == 40073) return interfaceArt != null;
         if (id is 104 or 112 or PickDirectory) return true;
-        if (game == null || game.Input != PlayerInput.SelectUnit || (id==110 && game.Stopped)) return false;
-        return game.Phase == BattlePhase.Player || game.Stopped;
+        return game is { Stopped:false, Input:PlayerInput.SelectUnit, Phase:BattlePhase.Player };
     }
 
     private void RefreshChrome()
@@ -283,7 +279,6 @@ public partial class GameShell
         foreach (var (id,button) in toolButtons)
         {
             button.Disabled=!ChromeEnabled(id);
-            button.TooltipText=id==109 && game?.Stopped==true ? (game.CanEnterBattle ? "进入下一战" : game.CanContinueStory ? "继续剧情" : "重新开始") : ChromeCaption(id);
         }
         foreach (var menu in mainMenus)
         {
@@ -293,7 +288,6 @@ public partial class GameShell
             {
                 if (popup.IsItemSeparator(i)) continue;
                 int id = popup.GetItemId(i);
-                if (id == 109) popup.SetItemText(i,toolButtons[id].TooltipText);
                 popup.SetItemDisabled(i,!ChromeEnabled(id));
             }
         }
@@ -336,13 +330,16 @@ public partial class GameShell
     {
         switch (id)
         {
-            case 101: case 102: await ChooseCampaignSave(id == 101); break;
+            case 101: await ChooseCampaignSave(true); break;
+            case 102:
+                if (await ChooseCampaignSave(false) is {} saved) await ApplyCampaignLoad(saved);
+                break;
             case 104: case 112:
-                if (await Dialog("瓦岗山异闻录","结束「瓦岗山异闻录」么？",true)) GetTree().Quit();
+                if (await Dialog("瓦岗山异闻录","结束「瓦岗山异闻录」么？",true)) QuitGame();
                 break;
             case PickDirectory: GetNode<FileDialog>("%Folder").PopupCenteredRatio(0.7f); break;
             case 107: await ShowDisplaySettings(); break;
-            case 109: await EndOrRestart(); break;
+            case 109: await ConfirmEndTurn(); break;
             case 106: await ShowConditions(); break;
             case 108: OpenMinimap(); break;
             case 110: await FindReadyUnit(); break;
