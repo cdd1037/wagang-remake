@@ -33,9 +33,9 @@ internal static class TownShopChecks
             !shop.Trade(87,1),"closing the shop commits the trade without consuming a town event");
         using var files = new TestFiles();
         string path = files.PathFor();
-        battle.SetScriptSaving(0);
+        battle.World.SavingPermission = 0;
         Check(!battle.CanSaveAt(SavePoint.Town),"the script can disable saving in town");
-        battle.SetScriptSaving(1);
+        battle.World.SavingPermission = 1;
         battle.Save(path,SavePoint.Town);
         var saved = CampaignSession.LoadSave(directory,path);
         Check(saved.Point == SavePoint.Town && saved.Session.BeginStory(directory).Items[87] == 96 &&

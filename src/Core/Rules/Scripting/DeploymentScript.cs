@@ -123,7 +123,7 @@ internal sealed class DeploymentScript
         var selected = new List<EexInstruction>();
         uint random = seed.GetValueOrDefault();
         bool Matches(EexInstruction i) => i.Code == 0x6e ? CombatEngine.ScriptRoll(ref random,100) < i.Args[0] :
-            i.Args.All(flags.Contains) && !i.FlagsOff!.Any(flags.Contains);
+            i.MatchesFlags(flags);
         foreach (var op in EexMachine.Run(prefix,memory,Matches))
         {
             if (op.Code == 0x0a) ScriptWorld.ClearLocalFlags(flags,memory);

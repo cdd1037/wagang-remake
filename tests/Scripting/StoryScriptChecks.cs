@@ -61,7 +61,7 @@ internal static class StoryScriptChecks
                 string path = files.PathFor();
                 Check(!campaign.CanSaveAt(SavePoint.Town) && campaign.BeginStory(directory).WaitsForInput,
                     "the R_06 palace returns to town with script saving disabled");
-                campaign.SetScriptSaving(1); // Isolate serialization from the palace's save prohibition.
+                campaign.World.SavingPermission = 1; // Isolate serialization from the palace's save prohibition.
                 campaign.Save(path,SavePoint.Town);
                 var restored = CampaignSession.FromSave(directory,path).BeginStory(directory);
                 Check(restored.WaitsForInput && restored.World.Memory.MenuSelection == 1 &&

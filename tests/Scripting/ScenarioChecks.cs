@@ -251,7 +251,7 @@ internal static class ScenarioChecks
         var intellect = EexScenario.Load(directory,0).Scenes.SelectMany(s => s).SelectMany(s => s.Body)
             .First(i => i.Code == 0x38 && i.Args.SequenceEqual([0,12,1,2]));
         var storyWorld = world.Fork([]);
-        storyWorld.ChangeAttribute(intellect.Args,false);
+        storyWorld.ChangeAttribute(intellect.Args);
         Check(storyWorld.Field(0,11) == 120,"R_00 intellect reward reads adjacent ability bytes");
         for (int f = 9; f <= 12; f++) world.SetField(0,f,f == 9 ? 40 : 0);
         Execute(Op(0x38,0,10,1,2));

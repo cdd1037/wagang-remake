@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Wagang.Original;
 
@@ -9,11 +8,6 @@ namespace Wagang.Rules;
 internal sealed record BattleEventContext(int Turn, BattlePhase Phase, IReadOnlyList<EventUnit> Units,
     IReadOnlySet<int> Flags, int Leader, CampaignSession Battle)
 {
-    private static bool Compare(int value, int threshold, int mode) => mode switch
-    {
-        0 => value >= threshold, 1 => value < threshold, _ => value == threshold
-    };
-
     private IEnumerable<EventUnit> Select(int person) => Units.Where(u => u.Active && (person switch
     {
         0x400 => true, 0x401 => u.Side < 2, 0x402 => u.Side >= 2, _ => u.PersonId == person
@@ -33,11 +27,7 @@ internal sealed record BattleEventContext(int Turn, BattlePhase Phase, IReadOnly
         int[] a = test.Args;
         return test.Code switch
         {
-            2 => true,
-            0x79 => Battle.World.Memory.Compare(a),
             0x6e => Battle.ScriptChance(a[0]),
-            5 => a.All(Flags.Contains) && !test.FlagsOff!.Any(Flags.Contains),
-            0x13 => a[0] == Battle.World.Memory.MenuSelection,
             0x25 => Select(a[0]).Any(u => u.X == a[1] && u.Y == a[2]),
             0x26 => Select(a[0]).Any(u => u.X >= Math.Min(a[1],a[3]) && u.X <= Math.Max(a[1],a[3])
                 && u.Y >= Math.Min(a[2],a[4]) && u.Y <= Math.Max(a[2],a[4])),
@@ -45,26 +35,19 @@ internal sealed record BattleEventContext(int Turn, BattlePhase Phase, IReadOnly
                 && Math.Abs(u.X-v.X) <= 1 && Math.Abs(u.Y-v.Y) <= 1 && (a[2] != 0 || a[1] >= 0x200 ||
                 Battle.CanAttack(Battle.Actor(u.BattleId),Battle.Actor(v.BattleId)) &&
                 Battle.CanAttack(Battle.Actor(v.BattleId),Battle.Actor(u.BattleId))))),
-            0x36 => Battle.World.TestAttribute(a,true),
-            0x37 => Compare(Battle.ScriptResource(a[0]),a[1],a[2]),
-            0x77 => Battle.World.ConditionWrite(test),
-            0x78 => Battle.World.ConditionWrite(test),
             0x43 => Battle.ScriptDefeat(Leader),
             0x42 => Battle.ScriptVictory(Units),
-            0x3f => Compare(Turn,a[0],a[1]),
+            0x3f => ScriptWorld.Compare(Turn,a[0],a[1]),
             0x40 => (int)Phase == a[0],
-            0x41 => Compare(Units.Count(u => u.OnMap && SideMatches(u.Side,a[0]) &&
+            0x41 => ScriptWorld.Compare(Units.Count(u => u.OnMap && SideMatches(u.Side,a[0]) &&
                 (a[3] != 1 || (u.X >= a[4] && u.Y >= a[5] && u.X <= a[6] && u.Y <= a[7]))),a[1],a[2]),
-            _ => throw BattleScript.Unsupported(test)
+            _ => Battle.World.TestCondition(test,Flags,Battle.Story)
         };
     }
 }
 
 internal static class BattleScript
 {
-    internal static InvalidDataException Unsupported(EexInstruction i) =>
-        new($"未支持的 EEX 指令或参数 0x{i.Code:X2}（0x{i.Offset:X}）。");
-
     private static IEnumerable<SceneStep> TerrainSteps(EexInstruction op,CampaignSession battle)
     {
         int[] a = op.Args;
@@ -174,12 +157,11 @@ internal static class BattleScript
                 case 0x44: battle.World.Tables.ClearGrudge(0,115); break;
                 case 0x48 when i.IssueGuestEquipment:
                     if (battle.ScriptActor(a[0]) is { Data.Side: 1 } && battle.World.Field(a[0],16) != 0)
-                        battle.World.Equip(a,true);
+                        battle.World.Equip(a);
                     break;
                 case 0x45: case 0x46: case 0x47: case 0x48: case 0x4b:
                     break;
                 case 0x27: yield return new(SceneOp.BattleMapCard,Text:battle.BattleLabel); break;
-                case 0x08: battle.World.SetInteraction(a[0]); break;
                 case 0x4a: battle.World.ConfigureBattleSortie(a); break;
                 case 0x5a: yield return new(SceneOp.BattleStart); break;
                 case 0x4d:
@@ -230,7 +212,6 @@ internal static class BattleScript
                     if (battle.ScriptActor(a[0]) is {} speakerUnit) battle.SetRetreatLine(speakerUnit,a[1] != 0);
                     break;
                 case 0x1f: yield return new(SceneOp.Focus,X:a[0],Y:a[1]); break;
-                case 0x20: battle.World.SetPortraitFlags(a[0]); break;
                 case 0x6c: battle.World.CopyPerson(a[0],a[1]); break;
                 case 0x71: battle.RunSpecial(a[0]); break;
                 case 0x11:
@@ -361,19 +342,15 @@ internal static class BattleScript
                     if (battle.Turn+1 < a[1]) yield return new(SceneOp.TurnLimit,Value:a[1]);
                     break;
                 case 0x78: case 0x38:
-                    var defeated = i.Code == 0x78 ? battle.World.Transfer(a) : battle.World.ChangeAttribute(a,true);
+                    var defeated = i.Code == 0x78 ? battle.World.Transfer(a) : battle.World.ChangeAttribute(a);
                     if (defeated != null) yield return new(SceneOp.Retire,defeated.Data.BattleId);
                     break;
-                case 0x3a: battle.ChangeResource(a); break;
-                case 0x74: battle.SetScriptSaving(a[0]); break;
-                case 0x6f: battle.World.RemoveItem(a[0]); break;
-                case 0x75: battle.World.SetField(a[0],27,a[1]); break;
-                case 0x0a: battle.World.ClearLocal(battle.Flags); break;
+                case 0x3a: battle.World.ChangeResource(a,battle.Story); break;
                 case 0x3b: break; // Recruitment is a town operation.
-                case 0x3e: battle.World.Equip(a,true); break;
-                case 0x52: battle.World.ChangeClass(a[0],a[1]); break;
                 case EexSection.ResultBonus: yield return new(SceneOp.ResultBonus); break;
-                default: throw Unsupported(i);
+                default:
+                    if (!battle.World.ApplyCommonCommand(i,battle.Flags)) throw i.Unsupported();
+                    break;
             }
         }
         if (markDefeat)

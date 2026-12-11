@@ -14,11 +14,11 @@ internal static class SystemRecordChecks
         var world = battle.World.Fork([]);
         world.Memory.Set(3979,0);
         world.SetField(0,16,255);
-        world.Equip([0,25,0,0,0,0],false);
+        world.Equip([0,25,0,0,0,0]);
         world.GrantItem(0,1);
         Check(!File.Exists(path),"ordinary gifts and equipment issued outside the player army do not register");
         world.SetField(0,16,0);
-        world.Equip([0,25,0,0,0,0],false);
+        world.Equip([0,25,0,0,0,0]);
         Check(world.WornItem(0,0).Id == 23 && record.ReadBytes()[26] == 1,
             "the R_00 direct equip registers the treasure without a warehouse receipt");
         Play(battle,new("",[],[new(0,0x3d,[34,0,1,1027]),new(0,0x59,[0,75,0,65535,0,65535,0,0])]),0);

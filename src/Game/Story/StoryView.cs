@@ -515,7 +515,7 @@ public partial class BattleBoard
                     if (!fast()) await Hold(0.05);
                 }
                 break;
-            default: throw BattleScript.Unsupported(op);
+            default: throw op.Unsupported();
         }
         QueueRedraw();
     }

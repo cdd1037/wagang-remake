@@ -11,7 +11,7 @@ internal static class AutosaveChecks
         string folder = files.DirectoryPath;
         var battle = new CampaignSession(directory);
         var rotation = new AutosaveRotation();
-        battle.SetScriptSaving(0);
+        battle.World.SavingPermission = 0;
         rotation.SavePlayerPhase(battle,folder);
         Check(!Directory.EnumerateFiles(folder).Any(),"disabled saving leaves the first autosave slot free");
         string quickSlot = Path.Combine(folder,"SV00.wgb");
@@ -21,9 +21,9 @@ internal static class AutosaveChecks
         Check(CampaignSession.FromSave(directory,quickSlot).CanSave && !battle.CanSave,
             "the assisted save is readable through the ordinary loader and keeps the live script switch intact");
         File.Delete(quickSlot);
-        battle.SetScriptSaving(256);
+        battle.World.SavingPermission = 256;
         Check(battle.CanSave && !battle.CanAutosave,"the phase hook tests the low byte of the save switch");
-        battle.SetScriptSaving(1);
+        battle.World.SavingPermission = 1;
         int slots = AutosaveRotation.SlotCount;
         int lastTurn = slots+1;
         for (int turn=1;turn<=lastTurn;turn++)

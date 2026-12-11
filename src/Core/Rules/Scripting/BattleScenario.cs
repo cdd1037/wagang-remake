@@ -100,7 +100,7 @@ internal sealed class BattleScenario
             if (body[end-2].Code == 0x0d && body[end-1].Code == 0) return true;
             var guard = body[start];
             if (guard.Code != 5 || guard.SkipTo <= start || guard.SkipTo >= end) return false;
-            if (!guard.Args.All(flags.Contains) || guard.FlagsOff!.Any(flags.Contains))
+            if (!guard.MatchesFlags(flags))
             {
                 start = guard.SkipTo;
                 guard = body[start];

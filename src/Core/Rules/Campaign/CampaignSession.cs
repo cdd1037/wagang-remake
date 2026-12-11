@@ -31,6 +31,8 @@ internal sealed partial class CampaignSession
     public List<ChronicleEntry> Chronicle { get; } = new();
     public bool RepeatGoalFlash { get; private set; }
     internal OriginalData Data { get; }
+    public ScriptWorld World { get; }
+    internal BattleActor? ScriptActor(int id) => (uint)id < 1024 ? byId.GetValueOrDefault(id) : null;
     private readonly Dictionary<int,int> variables = new();
     public int Turn { get; private set; } = 1;
     public BattlePhase Phase { get; private set; } = BattlePhase.Player;
@@ -97,7 +99,7 @@ internal sealed partial class CampaignSession
         foreach (var group in deployment.Layout.Body.Where(i => i.Code == 0x48).GroupBy(i => i.Args[0]))
             if (ScriptActor(group.Key) is { Data.Slot: >= 15 } actor)
             {
-                World.Equip(group.Last().Args,true);
+                World.Equip(group.Last().Args);
                 RestoreDeployment(actor);
             }
         Map.ScriptTerrain = World.Terrain;

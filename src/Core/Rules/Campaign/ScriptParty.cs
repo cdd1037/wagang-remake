@@ -231,16 +231,16 @@ internal sealed partial class ScriptWorld
                 EquipSlot(id,slot,255,255,255);
     }
 
-    internal void Equip(int[] a,bool inBattle)
+    internal void Equip(int[] a)
     {
         int id = a[0];
-        if ((uint)id >= 1024 || (inBattle && battle.ScriptActor(id) == null)) return;
+        if ((uint)id >= 1024 || (!InStory && battle.ScriptActor(id) == null)) return;
         int cls = Field(id,17)!.Value;
         for (int slot = 0; slot < 3; slot++)
         {
             int code = a[1+slot*2];
             if (code is 0 or 65535) continue;
-            if ((inBattle ? code : a[1]) == 1) { EquipSlot(id,slot,255,255,255); continue; }
+            if ((InStory ? a[1] : code) == 1) { EquipSlot(id,slot,255,255,255); continue; }
             int item = code+(slot switch { 0 => -2, 1 => 36, _ => 51 });
             if ((uint)item >= 104 || !CanEquip(id,cls,item,slot)) continue;
             int max = slot < 2 && (battle.Data.Items[item][17] & 1) != 0 ? 10 : 3;

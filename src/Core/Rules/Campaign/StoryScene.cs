@@ -49,7 +49,7 @@ internal sealed partial class StoryScene
     public bool WaitsForInput => HasTownActions && automaticSection == null;
     public bool HasSortie => World.Field(0xc02,27) != 0 && sections.Any(s => s.Conditions.Any(i => i.Code == 7));
     public HashSet<int> ClickablePeople() => sections.Where(s => Progress.ScriptNumber != 0 ||
-        s.Conditions.Where(i => i.Code == 5).All(i => i.Args.All(Flags.Contains) && !i.FlagsOff!.Any(Flags.Contains)))
+        s.Conditions.Where(i => i.Code == 5).All(i => i.MatchesFlags(Flags)))
         .SelectMany(s => s.Conditions).Where(i => i.Code == 0x2d)
         .Select(i => i.Resolve(World.Memory.Variable).Args[0] & 0xfff).ToHashSet();
     public int Graphic(int id) => World.Field(id,0) ?? 0;
@@ -111,19 +111,10 @@ internal sealed partial class StoryScene
         var a = test.Args;
         switch (test.Code)
         {
-            case 2: return true;
-            case 5: return a.All(Flags.Contains) && !test.FlagsOff!.Any(Flags.Contains);
             case 7: bool pending = sortie; sortie = false; return pending;
-            case 0x13: return World.Memory.MenuSelection == a[0];
             case 0x2d: return clicked == (a[0] & 0xfff);
-            case 0x36: return a[1] == 15 && a[0] is >= 0x57 and <= 0x67
-                ? ScriptWorld.Compare(Items.GetValueOrDefault(a[0]),a[2],a[3]) : World.TestAttribute(a,false);
-            case 0x37: return ScriptWorld.Compare(a[0] switch { 0 => Gold, 1 => Variables.GetValueOrDefault(ScriptWorld.ScenarioCounter,Progress.ScriptNumber)/2, 2 => Progress.Alignment,
-                _ => throw BattleScript.Unsupported(test) },a[1],a[2]);
             case 0x6e: return CombatEngine.ScriptRoll(ref random,100) < a[0];
-            case 0x77: case 0x78: return World.ConditionWrite(test);
-            case 0x79: return World.Memory.Compare(a);
-            default: throw BattleScript.Unsupported(test);
+            default: return World.TestCondition(test,Flags,Progress);
         }
     }
 
@@ -157,20 +148,15 @@ internal sealed partial class StoryScene
                     if (category == 0) yield return op;
                     else History.Add(ChronicleEntry.FromScript(category,op.Text));
                     break;
-                case 0x0a: World.ClearLocal(Flags); break;
-                case 0x08: World.SetInteraction(a[0]); break;
                 case 0x0d: World.SetInteraction(0); advance = true; break;
                 case 0x11:
                     Variables[ScriptWorld.ScenarioCounter] = (byte)a[0];
                     endFile = true;
                     break;
-                case 0x38: World.ChangeAttribute(a,false); break;
-                case 0x3a when a[0] == 0: World.Gold = CampaignSession.ResourceChange(Gold,a[1],a[2],9999999); break;
-                case 0x3a when a[0] == 1: Variables[0x4b0776] = (byte)a[2]; break;
-                case 0x3a when a[0] == 2:
-                    if (a[1] != 0 || (uint)a[2] <= 100)
-                        Progress.Alignment = CampaignSession.ResourceChange(Progress.Alignment,a[1],a[2],100);
-                    yield return op;
+                case 0x38: World.ChangeAttribute(a); break;
+                case 0x3a when (uint)a[0] <= 2:
+                    World.ChangeResource(a,Progress);
+                    if (a[0] == 2) yield return op;
                     break;
                 case 0x06:
                     World.Memory.Write(0x4b09ec,(uint)Math.Max(1,a[1]),1);
@@ -191,7 +177,6 @@ internal sealed partial class StoryScene
                         World.Memory.Write(at+2,(uint)(0xff00 | (byte)a[4]),2);
                     }
                     break;
-                case 0x20: World.SetPortraitFlags(a[0]); break;
                 case 0x27 when a[0] is >= 0 and <= 2:
                     // 0x5260C0 selects the image bank when the scene changes.
                     int imageArgument = 1+a[0];
@@ -201,8 +186,6 @@ internal sealed partial class StoryScene
                         ? unchecked((ushort)(image+0x100)) : (byte)image;
                     yield return op with { Args = sceneArgs };
                     break;
-                case 0x3e: World.Equip(a,false); break;
-                case 0x52: World.ChangeClass(a[0],a[1]); break;
                 case 0x0b:
                     if (a[1] == 0) Flags.Remove(a[0]); else Flags.Add(a[0]);
                     break;
@@ -239,18 +222,17 @@ internal sealed partial class StoryScene
                         World.RecordCollection(a[0]);
                     }
                     break;
-                case 0x6f: World.RemoveItem(a[0]); break;
                 case 0x67:
                     Variables[0x4b0776] = (byte)Math.Max(0,a[0]-1);
                     yield return op;
                     break;
-                case 0x74: Variables[0x4ce004] = a[0]; break;
                 case 0x71 when a[0] is 0 or 4:
                     World.Memory.Set(4088,CombatEngine.ScriptRoll(ref random,World.Memory.Variable(4088)));
                     break;
-                case 0x75: World.SetField(a[0],27,a[1]); break;
                 case 0x71 when a[0] == 5: World.WriteSystemRecord(Progress); break;
-                default: yield return op; break;
+                default:
+                    if (!World.ApplyCommonCommand(op,Flags)) yield return op;
+                    break;
             }
         }
         if (!exit && endFile && !advance) Progress.NextFile = Variables[ScriptWorld.ScenarioCounter]+1;

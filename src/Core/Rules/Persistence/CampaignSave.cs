@@ -16,12 +16,11 @@ internal sealed partial class CampaignSession
     private readonly byte[] originalDigest;
     internal bool AwaitingProgressAfterLoad { get; private set; }
     public int Music { get; private set; } = 255;
-    private int SavingPermission => variables.GetValueOrDefault(0x4ce004,1);
-    public bool CanSave => SavingPermission != 0 && CanSnapshotBattle && Input == PlayerInput.SelectUnit && Selected == null;
+    public bool CanSave => World.SavingPermission != 0 && CanSnapshotBattle && Input == PlayerInput.SelectUnit && Selected == null;
     private bool CanSnapshotBattle => (Outcome == BattleOutcome.Victory || (!Stopped && Phase == BattlePhase.Player)) &&
         (Input is PlayerInput.SelectUnit or PlayerInput.Move or PlayerInput.PreviewRange) && pendingCast == null;
     // The 0x44E1C0 phase-end hook checks only the low byte of the manual save switch.
-    internal bool CanAutosave => !Stopped && CanSave && (byte)SavingPermission != 0;
+    internal bool CanAutosave => !Stopped && CanSave && (byte)World.SavingPermission != 0;
 
     private static byte[] OriginalDigest(string directory,int battleNumber)
     {
@@ -37,7 +36,7 @@ internal sealed partial class CampaignSession
     public bool CanSaveAt(SavePoint point,bool ignoreScriptPermission = false) => point switch
     {
         SavePoint.Battle => !InPrologue && (ignoreScriptPermission ? CanSnapshotBattle : CanSave),
-        SavePoint.Town => (ignoreScriptPermission || SavingPermission != 0) && CanContinueStory,
+        SavePoint.Town => (ignoreScriptPermission || World.SavingPermission != 0) && CanContinueStory,
         _ => false
     };
 
@@ -90,7 +89,7 @@ internal sealed partial class CampaignSession
         if (stream.Position != stream.Length) throw new InvalidDataException("战役存档尾部数据无效。");
         if (!next.CanSaveAt(point,ignoreScriptPermission:true) || point == SavePoint.Town && !next.BeginStory(directory).WaitsForInput)
             throw new InvalidDataException("存档中的战役阶段与恢复位置不符。");
-        if (next.SavingPermission != 1) next.SetScriptSaving(1); // Native load hook 0x4D0C29.
+        if (next.World.SavingPermission != 1) next.World.SavingPermission = 1; // Native load hook 0x4D0C29.
         // The generator ignores the high bit. Change a low bit after restoring the saved deployment.
         if (rerollOnLoad && point == SavePoint.Battle && !next.Stopped)
             next.combat.RandomState ^= (uint)RandomNumberGenerator.GetInt32(1,int.MaxValue);

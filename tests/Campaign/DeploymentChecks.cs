@@ -60,11 +60,11 @@ internal static class DeploymentChecks
             "capped default gear consumes the forging roll without gaining experience or producing a report");
 
         int equipCode = rider.Equipment(0)+2;
-        atYan.World.Equip([414,equipCode,2,0,0,0,0],true);
+        atYan.World.Equip([414,equipCode,2,0,0,0,0]);
         atYan.combat.RandomState = 42;
         Check(atYan.combat.ApplyForging(rider) is { Slot: 0, Leveled: false } && rider.EquipmentExperience(0) == 1,
             "a script-issued level-two weapon still gains forging experience");
-        atYan.World.Equip([414,equipCode,3,0,0,0,0],true);
+        atYan.World.Equip([414,equipCode,3,0,0,0,0]);
         Check(rider.EquipmentExperience(0) == 255,"a script-issued level-three weapon is capped");
         atYan.World.SetField(414,22,99);
         atYan.Save(path);
