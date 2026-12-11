@@ -32,7 +32,7 @@ internal static class WarehouseChecks
         town.Flags.Add(0xf1);
         Check(!town.Wear(0,2),"the town equipment flag hides and disables exchanges");
         town.Flags.Remove(0xf1);
-        while (bag.Equipment.Count() < PartyInventory.Capacity) bag.Receive(new(47,255,255));
+        FillWarehouse(bag);
         Check(!town.TakeOff(0,0) && town.Wear(0,2) && town.World.WornItem(0,0) == new StoredItem(21,10,255) &&
             bag.At(2) == new StoredItem(0,2,47) && world.WornItem(0,0).Id == 0,"a full warehouse permits a staged exchange");
         town.World.RemoveItem(47);
@@ -58,7 +58,7 @@ internal static class WarehouseChecks
         var world = battle.World;
         var old = new StoredItem(0,3,255);
         world.Inventory.Receive(old);
-        while (world.Inventory.Equipment.Count() < PartyInventory.Capacity) world.Inventory.Receive(new(47,255,255));
+        FillWarehouse(world.Inventory);
         world.Inventory.Stacks[87] = 2;
         var town = new StoryScene(directory,new(),[],[],battle,12);
         var staged = town.World;

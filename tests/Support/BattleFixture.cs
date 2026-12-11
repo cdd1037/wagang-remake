@@ -19,6 +19,12 @@ internal static class BattleFixture
         return battle.BeginStory(directory);
     }
 
+    internal static void FillWarehouse(PartyInventory inventory)
+    {
+        int occupied = inventory.Equipment.Count();
+        for (int i=occupied;i<PartyInventory.Capacity;i++) inventory.Receive(new(47,255,255));
+    }
+
     internal static void Check(bool ok, string message)
     {
         if (!ok) throw new InvalidOperationException(message);

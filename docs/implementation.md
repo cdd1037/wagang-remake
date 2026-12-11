@@ -69,4 +69,4 @@ dotnet run --project tests -- 'D:\Games\Wagang' --assets # 指定素材目录
 dotnet run --project tests -- --help                     # 查看所有测试组
 ```
 
-快检覆盖首战部署、单挑经验和开场状态。`--battle`、`--combat`、`--scenarios`、`--campaign`、`--saves`、`--assets` 分别检查战场、战斗计算、剧本、战役、存档和素材，可组合使用。[参数分派](../tests/Program.cs)
+快检覆盖首战部署、单挑经验和开场状态。`--battle`、`--combat`、`--scenarios`、`--campaign`、`--saves`、`--assets` 分别检查战场、战斗计算、剧本、战役、存档和素材，可组合使用。`--campaign` 取一条首战胜利路线接续后续关卡，`--battle` 覆盖首战的八条援军分支及教学、败北和奖励。[参数分派](../tests/Program.cs)

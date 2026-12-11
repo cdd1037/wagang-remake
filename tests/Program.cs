@@ -17,8 +17,9 @@ if (options.Contains("--help"))
 string directory = Path.GetFullPath(paths.FirstOrDefault() ?? "game");
 bool all = options.Contains("--all");
 bool Includes(string suite) => all || options.Contains(suite);
+bool battle = Includes("--battle"), campaign = Includes("--campaign");
 
-if (options.Count == 0 || Includes("--battle"))
+if (options.Count == 0 || battle)
 {
     FirstBattleChecks.CheckDeployment(directory);
     Console.WriteLine("Passed opening deployment, duel experience and initial battle state.");
@@ -28,7 +29,7 @@ if (Includes("--scenarios"))
     ScenarioChecks.Run(directory);
     BattleTimingChecks.Run(directory);
 }
-if (Includes("--battle"))
+if (battle)
 {
     PickupChecks.Run(directory);
     HandoverChecks.Run(directory);
@@ -44,10 +45,10 @@ if (Includes("--saves"))
     SystemRecordChecks.Run(directory);
     AutosaveChecks.Run(directory);
 }
-if (Includes("--battle") || Includes("--campaign"))
+if (battle || campaign)
 {
-    var (field, victory) = FirstBattleChecks.Run(directory);
-    if (Includes("--campaign"))
+    var (field, victory) = FirstBattleChecks.Run(directory,checkBattleBranches:battle);
+    if (campaign)
     {
         TownShopChecks.Run(directory);
         WarehouseChecks.Run(directory);

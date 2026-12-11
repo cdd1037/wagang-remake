@@ -81,7 +81,7 @@ internal static class TownShopChecks
         bag.Stacks[103] = 255;
         Check(sell.Price(103) == -1 && sell.SellEquipment(0,old) == new EquipmentSale(750,103,65535) &&
             world.Gold == 78635 && bag.Stacks[103] == 255,"a full fruit stack pays the original unsigned price");
-        while (bag.Equipment.Count() < PartyInventory.Capacity) bag.Receive(new(47,255,255));
+        FillWarehouse(bag);
         Check(!buy.BuyEquipment(0,3) && world.Gold == 78635,"a full warehouse prevents displacing the worn weapon");
         world.EquipSlot(0,0,255,255,255);
         Check(buy.BuyEquipment(0,3) && bag.Equipment.Count() == PartyInventory.Capacity,

@@ -20,12 +20,14 @@ internal static class FirstBattleChecks
             game.Actor(s.Person).MaxHP-game.Actor(s.Person).HP == s.Value),"opening status and damage");
     }
 
-    internal static (CampaignSession Field, CampaignSession Victory) Run(string directory)
+    internal static (CampaignSession Field, CampaignSession Victory) Run(string directory,bool checkBattleBranches)
     {
         CampaignSession? clearedBattle = null;
-        foreach (bool escape in new[] {false,true})
-        foreach (bool lostAlly in new[] {false,true})
-        foreach (int choice in new[] {1,2})
+        bool[] outcomes = checkBattleBranches ? [false,true] : [true];
+        int[] choices = checkBattleBranches ? [1,2] : [1];
+        foreach (bool escape in outcomes)
+        foreach (bool lostAlly in outcomes)
+        foreach (int choice in choices)
         {
             var game = StartBattle(directory);
             if (lostAlly)
@@ -111,8 +113,6 @@ internal static class FirstBattleChecks
                 Check(game.Stopped && game.Flags.IsSupersetOf([0,600,702]),"final victory state");
             }
         }
-        Console.WriteLine("Passed 8 reinforcement routes including both breakthrough choices, commander victory, early and late escape.");
-
         var field = StartBattle(directory);
         field.Actor(0).Position = (7,11);
         var ambush = field.PendingEvent()!;
@@ -127,8 +127,13 @@ internal static class FirstBattleChecks
         Check(order.Title == "麻叔谋计划逃亡","enemy phase escape order");
         Play(field,order,0);
         Check(field.Actor(59).AiMode == 4 && field.Actor(59).Destination == (19,0) && field.Flags.Contains(6),"escape AI");
-        Console.WriteLine("Passed ambush deployment and escape orders.");
+        if (clearedBattle == null) throw new InvalidOperationException("Missing victory checkpoint.");
+        if (checkBattleBranches) CheckTutorialAndRewards(directory);
+        return (field,clearedBattle);
+    }
 
+    private static void CheckTutorialAndRewards(string directory)
+    {
         foreach (bool allOccupied in new[] {false,true})
         {
             var lesson = StartBattle(directory);
@@ -163,7 +168,6 @@ internal static class FirstBattleChecks
         var lossSteps = Play(defeatGame,loss,0);
         Check(defeatGame.Stopped && lossSteps.Any(s => s.Kind == SceneOp.Information && s.Text == defeatGame.VictoryText) &&
             !defeatGame.Chronicle.Any(e => e.Text == defeatGame.VictoryText),"defeat message");
-        Console.WriteLine("Passed tutorial branches, single-use treasure pickups and defeat.");
 
         {
             var rewardBattle = StartBattle(directory);
@@ -186,7 +190,5 @@ internal static class FirstBattleChecks
             Check(Reward(0,35).Person == -1 && Reward(0xffff,35).Person == -1 && Reward(1,133).Person == -1,
                 "quiet rewards and absent recipients omit the presentation");
         }
-
-        return (field, clearedBattle ?? throw new InvalidOperationException("Missing victory checkpoint."));
     }
 }
