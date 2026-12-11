@@ -18,7 +18,10 @@ public partial class BattleBoard
     private readonly Dictionary<BattleActor,int> strikeStatuses = [];
     private readonly Dictionary<BattleActor,(int X,int Y)> strikePositions = [];
     private readonly Dictionary<BattleActor,int> strikeFacings = [];
+    private readonly Dictionary<BattleActor,int> strikeActionFlags = [];
     internal (int X,int Y) PresentedPosition(BattleActor unit) => strikePositions.GetValueOrDefault(unit,unit.Position);
+    internal bool PresentedActed(BattleActor unit) => strikeActionFlags.TryGetValue(unit,out int flags)
+        ? (flags & 2) != 0 : unit.Acted;
     private int PresentedFacing(BattleActor unit) => strikeFacings.GetValueOrDefault(unit,unit.Facing);
     private readonly Dictionary<BattleActor,(int Value,int Ink,int Edge)> damageNumbers = [];
     private readonly Dictionary<BattleActor, (string Text, Color Color)> captions = [];
@@ -32,6 +35,13 @@ public partial class BattleBoard
     private float itemAlpha;
 
     internal void EndPose(BattleActor unit) => staged.Remove(unit);
+
+    internal void EndEventPoses()
+    {
+        if (staged.Count == 0) return;
+        staged.Clear();
+        QueueRedraw();
+    }
 
     internal void PresentTurn(BattleActor unit)
     {
@@ -624,6 +634,7 @@ public partial class BattleBoard
         strikeStatuses.Clear();
         strikePositions.Clear();
         strikeFacings.Clear();
+        strikeActionFlags.Clear();
         damageNumbers.Clear();
         captions.Clear();
         presenting = false;
@@ -786,6 +797,8 @@ public partial class BattleBoard
                 var defender = battle.Actor(hit.Defender);
                 RememberHealth(defender,hit.Before);
                 strikeStatuses.TryAdd(defender,hit.StatusBefore);
+                if (hit.AttackerActionFlagsBefore is int flags)
+                    strikeActionFlags.TryAdd(battle.Actor(hit.Attacker),flags);
                 if (hit.LifeDrain is {} drain)
                     RememberHealth(battle.Actor(drain.Person),drain.Before);
                 foreach (var change in hit.Growth ?? [])
@@ -912,6 +925,11 @@ public partial class BattleBoard
                     var unit = session.Actor(recovery.Person);
                     await ShowGauge(unit,other,recovery.Before,recovery.After.HP,recovery.After.MP,longHold:true);
                     presentedHealth[unit] = (recovery.After.HP,recovery.After.MaxHP);
+                }
+                if (last.AttackerActionFlagsBefore.HasValue)
+                {
+                    strikeActionFlags.Remove(attacker);
+                    QueueRedraw();
                 }
                 StrikeVisibilityChanged?.Invoke();
                 start=end;

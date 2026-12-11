@@ -27,6 +27,7 @@ internal readonly record struct CombatHit(int Attacker,int Defender,CombatReadin
     public bool MovementLowered { get; init; }
     public int BunHealing { get; init; }
     public GrowthChange? LifeDrain { get; init; }
+    public int? AttackerActionFlagsBefore { get; init; }
 }
 
 internal sealed partial class CombatEngine

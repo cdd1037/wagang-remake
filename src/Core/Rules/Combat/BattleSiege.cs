@@ -63,10 +63,12 @@ internal sealed partial class CampaignSession
             // Remake rule: end the siege after a lethal attack and preserve unused helpers' actions.
             if (!target.Active) break;
             bool helper = attacker != leader;
-            if (helper)
-                WriteLiveField(attacker,31,LiveField(attacker,31).GetValueOrDefault() | 6);
+            int flags = LiveField(attacker,31).GetValueOrDefault();
+            if (helper) WriteLiveField(attacker,31,flags | 6);
             var blows = combat.UnansweredBlow(attacker.Data.BattleId,target.Data.BattleId,Terrain(attacker.Position),
                 Terrain(target.Position),helper);
+            // Native 0x4D6E13 marks the helper after the full attack, including any follow-up swing.
+            if (helper) blows[^1] = blows[^1] with { AttackerActionFlagsBefore = flags & 6 };
             hits.AddRange(blows);
             RememberAttack(blows,helper);
         }

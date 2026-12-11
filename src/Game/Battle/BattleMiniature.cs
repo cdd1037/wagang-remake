@@ -13,19 +13,21 @@ internal partial class BattleMiniature : Control
     private CampaignSession battle = null!;
     private BattleViewport camera = null!;
     private Func<BattleActor,(int X,int Y)?> presentedPosition = null!;
+    private Func<BattleActor,bool> presentedActed = null!;
     private Func<bool> canDrag = null!;
     private bool dragging;
     private Vector2I press;
     private Rect2I initial, preview;
 
     internal void Bind(BattleChromeArt art, CampaignSession battle, BattleViewport camera,
-        Func<BattleActor,(int X,int Y)?> presentedPosition, Func<bool> canDrag)
+        Func<BattleActor,(int X,int Y)?> presentedPosition, Func<BattleActor,bool> presentedActed, Func<bool> canDrag)
     {
         this.art = art;
         this.battle = battle;
         this.camera = camera;
         this.canDrag = canDrag;
         this.presentedPosition = presentedPosition;
+        this.presentedActed = presentedActed;
         dragging = false;
         CustomMinimumSize = art.Miniature.GetSize();
         TextureFilter = TextureFilterEnum.Nearest;
@@ -50,7 +52,7 @@ internal partial class BattleMiniature : Control
             var point = new Vector2(cell.X,cell.Y)*MiniatureTile;
             var index = BattleChromeArt.FactionColorIndex(actor.Data.Side);
             DrawRect(new Rect2(point,new Vector2(5,5)),art.PaletteColor(index));
-            if (actor.Acted && (actor.Data.Side == 0 || actor.Data.Side == 1 && battle.AcceptsPlayerOrders(actor)))
+            if (presentedActed(actor) && (actor.Data.Side == 0 || actor.Data.Side == 1 && battle.AcceptsPlayerOrders(actor)))
                 DrawRect(new Rect2(point+Vector2.One,new Vector2(3,3)),art.PaletteColor(0x2e));
         }
         var r=dragging ? preview : ViewFrame();

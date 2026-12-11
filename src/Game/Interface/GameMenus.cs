@@ -243,6 +243,7 @@ public partial class GameShell
         GetNode<TextureRect>("%TurnProgress").Texture=chromeArt.ProgressBand;
         miniature.Bind(chromeArt,battle,viewport,
             actor => board.OnPresentedMap(actor) ? board.PresentedPosition(actor) : null,
+            board.PresentedActed,
             () => !busy && !battle.Stopped && battle.Phase == BattlePhase.Player);
         smallWindow.Hide();
         weatherKind=-1;

@@ -14,16 +14,20 @@ public partial class GameShell
 
     private async Task ResolveEvents(BattleActor? cancelledCommand = null,BattleActor? automaticActor = null,bool phaseEntry = false)
     {
-        foreach (var (section,retiring) in game!.CheckEventsWithRetirements(cancelledCommand,automaticActor,phaseEntry))
+        try
         {
-            if (section != null) await PlayScene(section);
-            else
+            foreach (var (section,retiring) in game!.CheckEventsWithRetirements(cancelledCommand,automaticActor,phaseEntry))
             {
-                await RetireBattleUnit(new(SceneOp.Retire,retiring!.Data.BattleId));
-                Refresh();
+                if (section != null) await PlayScene(section);
+                else
+                {
+                    await RetireBattleUnit(new(SceneOp.Retire,retiring!.Data.BattleId));
+                    Refresh();
+                }
+                board.QueueRedraw();
             }
-            board.QueueRedraw();
         }
+        finally { board.EndEventPoses(); }
     }
 
     private async Task RetireBattleUnit(SceneStep step)

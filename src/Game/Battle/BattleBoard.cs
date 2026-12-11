@@ -537,7 +537,7 @@ public partial class BattleBoard : Control
         bool preview = false)
     {
         int flags = session!.LiveField(actor,31).GetValueOrDefault();
-        int action = preview ? 0 : flags & 6;
+        int action = preview ? 0 : strikeActionFlags.GetValueOrDefault(actor,flags & 6);
         bool still = action != 0 || session.HasPendingMove(actor);
         var (hp,maxHp) = gauge?.Unit == actor ? (gauge.Reading.HP,gauge.Reading.MaxHP) : PresentedHealth(actor);
         bool weak = (flags & 0x20) != 0 || hp < maxHp/5;
