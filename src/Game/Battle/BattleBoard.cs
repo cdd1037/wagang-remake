@@ -248,7 +248,7 @@ public partial class BattleBoard : Control
             return;
 
         var visible = VisibleField;
-        foreach (var (cell,picture) in session.TerrainPictures)
+        foreach (var (cell,picture) in session.TerrainPatches.Pictures)
         {
             var rect = new Rect2(Pixel(cell),TileSize);
             if (visible.Intersects(rect)) DrawTerrainPicture(this,rect,picture);
@@ -387,7 +387,7 @@ public partial class BattleBoard : Control
     {
         var source = new Rect2(Pixel(cell),TileSize);
         var dest = new Rect2(at,TileSize);
-        if (session!.TerrainPictures.TryGetValue(cell,out var picture)) DrawTerrainPicture(target,dest,picture);
+        if (session!.TerrainPatches.Pictures.TryGetValue(cell,out var picture)) DrawTerrainPicture(target,dest,picture);
         else target.DrawTextureRectRegion(Camera!.MapTexture,dest,source);
         DrawTerrainMarks(target,at-Pixel(cell),cell);
     }
@@ -408,7 +408,7 @@ public partial class BattleBoard : Control
 
     private void DrawTerrainMarks(CanvasItem target,Vector2 offset,(int X,int Y)? only = null)
     {
-        foreach (var change in session!.TerrainChanges)
+        foreach (var change in session!.TerrainPatches.Changes)
         {
             if (change.Patch >= terrainMarkFrames.Length || (only.HasValue && only.Value != change.Cell)) continue;
             var frames = terrainMarkFrames[change.Patch];

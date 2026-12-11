@@ -301,7 +301,7 @@ internal static class ScenarioChecks
         byte old = battle.Terrain((cellX,cellY));
         world.Memory.Set(0,0);
         Execute(Op(0x58,14,0,17,cellX,cellY,0,1),Op(0x21,cellX,cellY,0,0,1));
-        Check(battle.Terrain((cellX,cellY)) == 26 && battle.TerrainChanges.Count == 2,"stacked terrain changes");
+        Check(battle.Terrain((cellX,cellY)) == 26 && battle.TerrainPatches.Changes.Count == 2,"stacked terrain changes");
         using var files = new TestFiles();
         string save = files.PathFor();
         battle.Save(save);
@@ -310,7 +310,7 @@ internal static class ScenarioChecks
         Execute(Op(0x21,cellX,cellY,1,0,1));
         Check(battle.Terrain((cellX,cellY)) == 17,"saved fire restores gate terrain");
         Execute(Op(0x58,14,1,10,cellX,cellY,1,1));
-        Check(battle.Terrain((cellX,cellY)) == old && battle.TerrainChanges.Count == 0,"gate undo restores original tile");
+        Check(battle.Terrain((cellX,cellY)) == old && battle.TerrainPatches.Changes.Count == 0,"gate undo restores original tile");
         Execute(Op(0x58,14,1,10,cellX,cellY,1,0));
         Check(battle.Terrain((cellX,cellY)) == 10,"terrain override without a matching patch");
         Check(battle.Map.RenderPatch(directory,14).Length == 144*144*3,"Nima gate patch");

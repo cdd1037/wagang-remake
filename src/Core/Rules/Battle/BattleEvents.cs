@@ -8,7 +8,6 @@ namespace Wagang.Rules;
 
 internal sealed partial class CampaignSession
 {
-    private const byte FireTerrain = 26;
     private static readonly EexSection Timeout = new("超时撤退",[],[]);
     // The original interpreter latches these until the battle is left or loaded.
     private bool victoryConditionMet;
@@ -67,11 +66,11 @@ internal sealed partial class CampaignSession
                 if (step.Value is >= 0 and < 4) mover.Facing = step.Value;
                 break;
             case SceneOp.ChangeTerrain:
-                ApplyTerrainEdit((step.X,step.Y),step.TerrainEdit!.Value);
+                TerrainPatches.Apply((step.X,step.Y),step.TerrainEdit!.Value);
                 break;
             case SceneOp.DrawTerrainPatch:
                 var picture = step.TerrainEdit!.Value;
-                SetTerrainPictures((step.X,step.Y),picture.Patch,picture.Undo);
+                TerrainPatches.DrawPatch((step.X,step.Y),picture.Patch,picture.Undo);
                 break;
             case SceneOp.Defeat:
                 Outcome = BattleOutcome.Defeat;
@@ -167,45 +166,6 @@ internal sealed partial class CampaignSession
                 }
                 break;
             case SceneOp.Victory: Outcome = BattleOutcome.Victory; break;
-        }
-    }
-
-    internal int FindTerrainChange(Cell cell,int patch) =>
-        TerrainChanges.FindIndex(change => change.Cell == cell && change.Patch == patch);
-
-    private void ApplyTerrainEdit(Cell cell,TerrainEdit edit)
-    {
-        byte patch = edit.Patch, terrain = edit.Terrain;
-        if (edit.Undo)
-        {
-            if (edit.WriteOnUndo) World.SetTerrain(cell.X,cell.Y,terrain);
-            int index = FindTerrainChange(cell,patch);
-            if (index < 0) return;
-            terrain = TerrainChanges[index].Before;
-            TerrainChanges.RemoveAt(index);
-        }
-        else
-        {
-            if (patch == 0)
-            {
-                terrain = FireTerrain;
-                TerrainChanges.RemoveAll(change => change.Cell == cell && change.Patch == patch);
-            }
-            TerrainChanges.Add(new(cell,patch,Terrain(cell),terrain));
-        }
-        World.SetTerrain(cell.X,cell.Y,terrain);
-    }
-
-    // Native apply and undo both overwrite the same 3×3 footprint in the map bitmap.
-    private void SetTerrainPictures(Cell center,byte patch,bool undo)
-    {
-        if (patch is < 4 or 255) return;
-        const int size = BattleMap.PatchSize;
-        for (int row = 0; row < size; row++)
-        for (int column = 0; column < size; column++)
-        {
-            Cell cell = (center.X+column-size/2,center.Y+row-size/2);
-            if (Map.Contains(cell)) terrainPictures[cell] = new(patch,undo,size*row+column);
         }
     }
 

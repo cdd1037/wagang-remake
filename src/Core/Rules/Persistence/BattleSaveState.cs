@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Cell = (int X,int Y);
@@ -36,8 +35,8 @@ internal sealed partial class CampaignSession
     {
         w.Write(ExitCells.Count);
         foreach (var (x,y) in ExitCells.Order()) { w.Write(x); w.Write(y); }
-        w.Write(TerrainChanges.Count);
-        foreach (var change in TerrainChanges)
+        w.Write(TerrainPatches.Changes.Count);
+        foreach (var change in TerrainPatches.Changes)
         {
             w.Write(change.Cell.X); w.Write(change.Cell.Y);
             w.Write(change.Patch); w.Write(change.Before); w.Write(change.After);
@@ -48,28 +47,11 @@ internal sealed partial class CampaignSession
     {
         int exits = ReadIntInRange(r,0,Map.Columns*Map.Rows);
         for (int i = 0; i < exits; i++) ExitCells.Add(ReadMapCell(r));
-        int changes = ReadIntInRange(r,0,65536);
-        var oldFireTerrain = new Dictionary<Cell,byte>();
-        for (int i = 0; i < changes; i++)
-        {
-            var cell = ReadMapCell(r);
-            byte patch = r.ReadByte(), before = r.ReadByte(), after = r.ReadByte();
-            if (oldFireTerrain.Remove(cell,out byte previous) && before == previous) before = FireTerrain;
-            if (patch == 0 && after != FireTerrain)
-            {
-                oldFireTerrain.Add(cell,after);
-                after = FireTerrain;
-            }
-            TerrainChanges.Add(new(cell,patch,before,after));
-            SetTerrainPictures(cell,patch,undo:false);
-        }
-        foreach (var (cell,oldTerrain) in oldFireTerrain)
-            if (Terrain(cell) == oldTerrain) World.SetTerrain(cell.X,cell.Y,FireTerrain);
-        // Older saves can contain multiple fire records for one cell. Keep the latest write.
-        var fireCells = new HashSet<Cell>();
-        TerrainChanges.Reverse();
-        TerrainChanges.RemoveAll(change => change.Patch == 0 && !fireCells.Add(change.Cell));
-        TerrainChanges.Reverse();
+        int count = ReadIntInRange(r,0,65536);
+        var changes = new TerrainChange[count];
+        for (int i = 0; i < count; i++)
+            changes[i] = new(ReadMapCell(r),r.ReadByte(),r.ReadByte(),r.ReadByte());
+        TerrainPatches.Restore(changes);
     }
 
     private void WriteCombatState(BinaryWriter w)

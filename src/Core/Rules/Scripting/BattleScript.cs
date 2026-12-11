@@ -60,13 +60,12 @@ internal static class BattleScript
         bool undo = (fire ? a[2] : a[1]) != 0;
         bool scroll = (fire ? a[3] : a[5]) is not (0 or 65535);
         bool quiet = (fire ? a[4] : a[6]) is not (0 or 65535);
-        int index = battle.FindTerrainChange((x,y),patch);
-        if (scroll && (undo ? index >= 0 : !quiet)) yield return new(SceneOp.Focus,X:x,Y:y);
-        int previous = index < 0 ? -1 : battle.TerrainChanges[index].After;
+        byte? previous = battle.TerrainPatches.RecordedTerrain((x,y),patch);
+        if (scroll && (undo ? previous.HasValue : !quiet)) yield return new(SceneOp.Focus,X:x,Y:y);
         byte recordedPatch = !undo && patch >= 4 && (byte)battle.World.Memory.Variable(0) == 1 ? (byte)255 : (byte)patch;
         var edit = new TerrainEdit(recordedPatch,(byte)terrain,undo,!fire && scroll);
         yield return new(SceneOp.ChangeTerrain,X:x,Y:y,TerrainEdit:edit);
-        if (undo && index < 0) yield break;
+        if (undo && !previous.HasValue) yield break;
         if (patch < 4)
         {
             if (undo || quiet) yield break;

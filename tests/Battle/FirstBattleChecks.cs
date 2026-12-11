@@ -152,11 +152,11 @@ internal static class FirstBattleChecks
             Check(allOccupied ? moves.Length == 0 : moves.Length == 1 && lesson.Actor(0).Position == candidates[1],
                 "discovery did not select first empty cell");
             Check(lesson.World.Memory.Variable(3009) == treasure+1 &&
-                lesson.TerrainChanges.Where(t => t.Patch == 2).Select(t => t.Cell).ToHashSet().SetEquals([(11,13),(16,9),(14,4),(15,4)]) && lesson.Flags.Contains(10),"treasure markers");
+                lesson.TerrainPatches.Changes.Where(t => t.Patch == 2).Select(t => t.Cell).ToHashSet().SetEquals([(11,13),(16,9),(14,4),(15,4)]) && lesson.Flags.Contains(10),"treasure markers");
             lesson.Actor(0).Position = (11,13);
             Check(lesson.PendingEvent()?.Title == "秘宝01","pickup trigger");
             Play(lesson,lesson.PendingEvent()!,0);
-            Check(!lesson.TerrainChanges.Any(t => t.Patch == 2 && t.Cell == (11,13)) && lesson.Flags.Contains(21) &&
+            Check(!lesson.TerrainPatches.Changes.Any(t => t.Patch == 2 && t.Cell == (11,13)) && lesson.Flags.Contains(21) &&
                 lesson.PendingEvent()?.Title != "秘宝01","repeated pickup");
         }
         var defeatGame = StartBattle(directory);

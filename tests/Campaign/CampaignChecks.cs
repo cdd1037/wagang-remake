@@ -230,11 +230,11 @@ internal static class CampaignChecks
                     defend.Outcome == BattleOutcome.Defeat && defend.Flags.Contains(1),
                     "S_02 presents the original information box before defeat and commits the loss flag");
                 PlayEvents(third);
-                Check(third.Flags.Contains(11) && third.TerrainChanges.Count(t => t.Patch == 0) == 6 && third.Terrain((5,12)) == 26,
+                Check(third.Flags.Contains(11) && third.TerrainPatches.Changes.Count(t => t.Patch == 0) == 6 && third.Terrain((5,12)) == 26,
                     "eastern breakout and terrain fire");
                 third.Save(copyPath);
                 third = CampaignSession.FromSave(directory,copyPath);
-                Check(third.BattleNumber == 5 && third.Story.ScriptNumber == 6 && third.TerrainChanges.Count(t => t.Patch == 0) == 6 &&
+                Check(third.BattleNumber == 5 && third.Story.ScriptNumber == 6 && third.TerrainPatches.Changes.Count(t => t.Patch == 0) == 6 &&
                     third.Terrain((5,12)) == 26,"third battle checkpoint");
                 Check(third.World.Tables.SelfSacrificeHolder == 13,"R_02 grants 舍命 through deployment and reload");
                 var thirdFile = EexScenario.Load(directory,5);

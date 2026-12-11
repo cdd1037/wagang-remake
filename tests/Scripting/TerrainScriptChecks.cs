@@ -28,13 +28,11 @@ internal static class TerrainScriptChecks
         string path = files.PathFor();
         ladders.Save(path);
         CheckLadders(CampaignSession.FromSave(directory,path));
-        for (int i = 0; i < ladders.TerrainChanges.Count; i++)
-        {
-            var fire = ladders.TerrainChanges[i];
-            if (fire.Patch != 0 || !cells.Contains(fire.Cell)) continue;
-            ladders.TerrainChanges[i] = fire with { After = 0 };
-            ladders.World.SetTerrain(fire.Cell.X,fire.Cell.Y,0);
-        }
+        var oldChanges = ladders.TerrainPatches.Changes.Select(change =>
+            change.Patch == 0 && cells.Contains(change.Cell) ? change with { After = 0 } : change).ToArray();
+        foreach (var cell in cells) ladders.World.SetTerrain(cell.X,cell.Y,0);
+        ladders.TerrainPatches.Restore(oldChanges);
+        CheckLadders(ladders);
         ladders.Save(path);
         CheckLadders(CampaignSession.FromSave(directory,path));
 
@@ -49,10 +47,10 @@ internal static class TerrainScriptChecks
         var repeatedFires = EexScenario.Load(directory,73).Scenes[1].SelectMany(s => s.Body)
             .Where(o => o.Offset is 0x5363b or 0x5366f).ToArray();
         Play(repeated,new("repeated fire",[],repeatedFires),1);
-        Check(repeatedFires.Length == 2 && repeated.TerrainChanges.Single() == new TerrainChange((35,12),0,26,26),
+        Check(repeatedFires.Length == 2 && repeated.TerrainPatches.Changes.Single() == new TerrainChange((35,12),0,26,26),
             "S_36 repeated ignition replaces the fire record and remembers the most recent prior terrain");
         Play(repeated,new("undo repeated fire",[],[new(0,0x21,[35,12,1,0,1])]),1);
-        Check(repeated.TerrainChanges.Count == 0 && repeated.Terrain((35,12)) == 26,
+        Check(repeated.TerrainPatches.Changes.Count == 0 && repeated.Terrain((35,12)) == 26,
             "undo restores the terrain immediately before the last ignition");
 
         var steps = Play(repeated,new("fire timing",[],[new(0,0x21,[0,0,0,0,0]),new(0,0x21,[1,0,0,0,1])]),1);
@@ -73,30 +71,30 @@ internal static class TerrainScriptChecks
         Check(raised.Select(step => step.Kind).SequenceEqual([
                 SceneOp.Focus,SceneOp.ChangeTerrain,SceneOp.TerrainSound,SceneOp.DrawTerrainPatch]) &&
             raised[2].Person == 16,"S_36 drawbridge sounds before redrawing without a pause");
-        Check(bridges.TerrainPictures.Count == 9 && bridges.TerrainPictures[north] == new TerrainPicture(67,false,1),
+        Check(bridges.TerrainPatches.Pictures.Count == 9 && bridges.TerrainPatches.Pictures[north] == new TerrainPicture(67,false,1),
             "S_36 drawbridge paints the nine tiles around the recorded center");
 
         using var saves = new TestFiles();
         var path = saves.PathFor();
         bridges.Save(path);
-        var applied = bridges.TerrainPictures;
+        var applied = bridges.TerrainPatches.Pictures;
         bridges = CampaignSession.FromSave(directory,path);
-        Check(bridges.TerrainPictures.SequenceEqual(applied),"active patch redraws after battle reload");
+        Check(bridges.TerrainPatches.Pictures.SequenceEqual(applied),"active patch redraws after battle reload");
         Drawbridge(0x28131);
-        Check(bridges.TerrainPictures.Count == 9 && bridges.TerrainPictures[center] == new TerrainPicture(67,true,4) &&
-            !bridges.TerrainChanges.Any(change => change.Cell == center),"drawbridge undo paints the reverse image and frees its record");
+        Check(bridges.TerrainPatches.Pictures.Count == 9 && bridges.TerrainPatches.Pictures[center] == new TerrainPicture(67,true,4) &&
+            !bridges.TerrainPatches.Changes.Any(change => change.Cell == center),"drawbridge undo paints the reverse image and frees its record");
         var forwardPicture = bridges.Map.RenderPatch(directory,67);
         var undoPicture = bridges.Map.RenderPatch(directory,67,undo:true);
         Check(undoPicture.Length == forwardPicture.Length && !undoPicture.SequenceEqual(forwardPicture),
             "Nima drawbridge has distinct forward and reverse images");
         bridges.Save(path);
-        Check(CampaignSession.FromSave(directory,path).TerrainPictures.Count == 0,"load only replays active terrain patches");
+        Check(CampaignSession.FromSave(directory,path).TerrainPatches.Pictures.Count == 0,"load only replays active terrain patches");
 
         var fence = new CampaignSession(directory,17,[new(0,15)]);
         var atEdge = EexScenario.Load(directory,17).Scenes.SelectMany(s => s).SelectMany(s => s.Body)
             .Single(op => op.Offset == 0xa1d1);
         Play(fence,new("S_08 map-edge patch",[],[atEdge]),1);
-        Check(fence.TerrainPictures.Count == 6 && fence.TerrainPictures[(0,8)] == new TerrainPicture(45,false,1),
+        Check(fence.TerrainPatches.Pictures.Count == 6 && fence.TerrainPatches.Pictures[(0,8)] == new TerrainPicture(45,false,1),
             "map-edge patch clips the destination and preserves the original source columns");
     }
 
@@ -117,7 +115,7 @@ internal static class TerrainScriptChecks
                 ? [(SceneOp.ChangeTerrain,0),(SceneOp.TerrainSound,18),(SceneOp.SoundDelay,15),(SceneOp.DrawTerrainPatch,0)]
                 : [(SceneOp.ChangeTerrain,0),(SceneOp.DrawTerrainPatch,0),(SceneOp.SoundDelay,25)]),
                 "gate draws after the audible wait or before the silent wait");
-            Check(battle.TerrainPictures[cell] == new TerrainPicture((byte)args[0],undo,4),
+            Check(battle.TerrainPatches.Pictures[cell] == new TerrainPicture((byte)args[0],undo,4),
                 "gate redraw uses the correct patch and direction");
         }
 

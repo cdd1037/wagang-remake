@@ -6,9 +6,6 @@ using Cell = (int X, int Y);
 
 namespace Wagang.Rules;
 
-internal readonly record struct TerrainChange(Cell Cell,byte Patch,byte Before,byte After);
-internal readonly record struct TerrainPicture(byte Patch,bool Undo,int TileIndex);
-
 internal enum BattleOutcome { InProgress, Victory, Defeat }
 
 internal enum PlayerInput { SelectUnit, Move, Command, Target, CommandTarget, RepeatStrategy, RepeatAttack, RepeatMove, PreviewRange }
@@ -19,9 +16,7 @@ internal sealed partial class CampaignSession : ICombatField
     public BattleMap Map { get; }
     public IReadOnlyList<BattleActor> Actors { get; }
     public BattleScenario Events { get; }
-    internal List<TerrainChange> TerrainChanges { get; } = [];
-    internal IReadOnlyDictionary<Cell,TerrainPicture> TerrainPictures => terrainPictures;
-    private readonly Dictionary<Cell,TerrainPicture> terrainPictures = [];
+    internal BattleTerrain TerrainPatches { get; }
     public HashSet<Cell> ExitCells { get; } = new();
     public int TurnLimit { get; private set; }
     public string Conditions { get; private set; }
@@ -97,6 +92,7 @@ internal sealed partial class CampaignSession : ICombatField
                 RestoreDeployment(actor);
             }
         Map.ScriptTerrain = World.Terrain;
+        TerrainPatches = new(Map,World);
         var deployed = Actors.Where(a => a.Presence == UnitPresence.OnMap && Map.Contains(a.Position)).OrderBy(a => a.Data.Slot).ToArray();
         foreach (var actor in deployed) actor.Presence = UnitPresence.Hidden;
         foreach (var actor in deployed)
