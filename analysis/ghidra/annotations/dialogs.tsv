@@ -59,6 +59,7 @@ wagan.wa	0x42d249	comment		战场头像对白绘制姓名前调用 0x407757，�
 wagan.wa	0x42d5e1	label	DialogueWaitModeCases	0x42D50D 使用的四项 DWORD 对话延时跳表。模式 0／1／2 分别向 0x42C646 传 15／10／20 等待量，模式 3 走 0x42C733 的输入等待。Godot settings.gd 给不等点击的对话计算 1.5／1.0／2.0 秒。	wagang-godot/game/src/core/settings.gd
 wagan.wa	0x42d5f1	function	ShowStoryPortraitDialogue	剧情头像对白入口。根据角色位置与左右状态选择头像及正文位置，使用 120×120 原始头像与两条侧饰。	analysis/review/dialogue/findings.md
 wagan.wa	0x42d763	comment		比较角色 Y 与 (H−40)/2 以选择布局。左右状态另行决定正文和头像横向位置。	analysis/review/dialogue/findings.md
+wagan.wa	0x42d83a	comment		无头像信息框以视区宽高计算客户区坐标 (宽/2−160, (高−90)/2−16)，调用 0x4735BB 以样式 0 铺 336×144 的 Kao 底纹。战场视区从客户区 Y=56 开始。	analysis/ghidra/PresentationAudit.md#战场败北与游戏结束
 wagan.wa	0x42d936	comment		剧情头像框传入 (X,Y−32) 和 512×256。底层画框还会增加边缘尺寸。	analysis/review/dialogue/findings.md
 wagan.wa	0x42d95f	comment		头像取自 sge.wa，位图资源编号为 301 加头像编号。	analysis/review/dialogue/findings.md
 wagan.wa	0x42d96a	label	DialogueAlternateWaitModeCases	0x42DD45 以 0–3 的模式值访问的四项对话延时跳表，分支地址依次为 0x42DD4C、0x42DD58、0x42DD64、0x42DD70，前三项也传 15／10／20，模式 3 走 0x42C733 的输入等待。	wagang-godot/game/src/core/settings.gd

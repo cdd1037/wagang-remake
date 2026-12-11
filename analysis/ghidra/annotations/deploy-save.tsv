@@ -155,10 +155,10 @@ wagan.wa	0x45c119	function	InitSortieSelectionState	绑定候选人物指针表�
 wagan.wa	0x45c697	function	DrawSortiePersonDetails	显示当前候选的武将情报，包括头像、姓名、兵种、能力与计量条。	wagang-godot/game/src/battle/sortie_screen.gd
 wagan.wa	0x45c6fd	comment		大头像补丁返回后用 Win32 控件写入人物文字与数值。血量、MP 的量条满刻度分别为 1000、255，五维为 800。人物经验为 FF 时写 MAX 并画满条。	analysis/ghidra/UI.md#出战选人界面的字体与信息
 wagan.wa	0x45d7f4	function	ResetSortieSelections	先把 +0x8C 的 30 个选择标志清零，再把 +0x28 的 15 个出阵格写成 0xFF，最后清除选中人数 +0x108。初始化和取消路径共用。	wagang-godot/docs/eex.md
-wagan.wa	0x45d85d	function	UpdateSortieSelection	选择或撤下出阵武将时检查人数及强制出战标记，强制人员保留在阵容。	wagang-godot/game/src/battle/sortie_screen.gd
+wagan.wa	0x45d85d	function	UpdateSortieSelection	候选区和已选区共享此入口。0x45D883 撤下时重播 SE01，0x45D954 加入时重播 SE15。人数已满时跳过加入与音效，强制人员在调用前滤除。	src/Game/Town/SortieWindow.cs
 wagan.wa	0x45e6b3	function	OpenSortieSelectionDialog	打开资源 236，接收候选列表、强制人数与允许上限。决定时读取选定的阵容，取消时放弃出征。	wagang-godot/game/src/battle/sortie_screen.gd
 wagan.wa	0x45e7bb	comment		资源 236 返回后，0x45E6B3 按 15 个出阵格的索引重建人物指针输出表 0x4B5E08，空格 0xFF 转为空指针。	wagang-godot/docs/rules.md
-wagan.wa	0x45e87d	function	SortieSelectionDialogProc	资源 236 的窗口过程。初始化时创建隐藏的出战位置预览，处理决定、取消及打开预览等命令。	wagang-godot/docs/mod_patches.md
+wagan.wa	0x45e87d	function	SortieSelectionDialogProc	资源 236 的窗口过程。初始化时创建隐藏的出战位置预览。决定时等两个 50 毫秒刻度，在 0x45E9BD 重播 SE05 后收窗；取消和打开预览命令未请求 WAV。	src/Game/Town/SortieWindow.cs
 wagan.wa	0x45e9ec	comment		取消命令（ID 2）把当前可点击索引置为 0xFF 后，在原对话框过程栈帧中调用 0x45D7F4 清空选择，随后与决定路径共用关闭处理。	wagang-godot/docs/eex.md
 wagan.wa	0x45ea9f	function	InitSortieDialogVisualResources	选择武将 WM_INITDIALOG 经 0x4DB120 调用；按资源 236 的控件位置布置子窗，设置绘图环境并载入专用界面资源。	wagang-godot/docs/rules.md
 wagan.wa	0x45f201	function	SortieCandidateGridWndProc	候选区子窗口过程。处理鼠标移动、按下、释放和捕获变化，命中测试定位候选格，左键释放可调用 0x45D85D 更改出阵选择。	game/wagan.wa
