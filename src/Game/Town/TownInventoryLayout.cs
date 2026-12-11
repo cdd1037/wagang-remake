@@ -9,12 +9,27 @@ public partial class GameShell
 {
     private static readonly Color TownUnavailableInk = new("800000");
 
-    private static VBoxContainer TownDialogBody(DialogLayout layout)
+    private static (HBoxContainer Columns,VBoxContainer Goods) TownInventoryColumns(DialogLayout layout)
     {
         var body = new VBoxContainer { Position = new(12,10),Size = layout.Size-new Vector2(24,20) };
         layout.AddChild(body);
-        return body;
+        var columns = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        columns.AddThemeConstantOverride("separation",14);
+        body.AddChild(columns);
+        var goods = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        columns.AddChild(goods);
+        return (columns,goods);
     }
+
+    private static HBoxContainer TownInventoryFooter(VBoxContainer parent)
+    {
+        var footer = new HBoxContainer();
+        footer.AddThemeConstantOverride("separation",8);
+        parent.AddChild(footer);
+        return footer;
+    }
+
+    private static string TownWarehouseCapacity(PartyInventory bag) => $"{bag.Equipment.Count()}/{PartyInventory.Capacity}";
 
     private static Button TownDialogButton(Container parent,string caption)
     {

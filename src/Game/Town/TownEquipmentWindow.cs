@@ -12,16 +12,9 @@ public partial class GameShell
         var world = scene.World;
         var bag = world.Inventory;
         var layout = chromeArt!.Layout(328,decorate:false);
-        var body = TownDialogBody(layout);
-        var columns = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        columns.AddThemeConstantOverride("separation",14);
-        body.AddChild(columns);
-        var warehouse = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        columns.AddChild(warehouse);
+        var (columns,warehouse) = TownInventoryColumns(layout);
         var list = TownGoodsList(TownListGroup(warehouse,"仓库列表"),["名称","属性","Lv","Exp","效果","装备"],out var sortRows);
-        var footer = new HBoxContainer();
-        footer.AddThemeConstantOverride("separation",8);
-        warehouse.AddChild(footer);
+        var footer = TownInventoryFooter(warehouse);
         var count = TownFooterNumber(footer,"仓库装备现存量",56);
         footer.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         var close = TownDialogButton(footer,"结束");
@@ -47,7 +40,7 @@ public partial class GameShell
                 if (!wearable) row.SetCustomColor(5,TownUnavailableInk);
             }
             sortRows();
-            count.Text = $"{bag.Equipment.Count()}/{PartyInventory.Capacity}";
+            count.Text = TownWarehouseCapacity(bag);
         }
 
         void TakeOff(int slot)

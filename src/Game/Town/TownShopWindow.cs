@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -16,12 +15,7 @@ public partial class GameShell
         var world = shop.World;
         var bag = world.Inventory;
         var layout = chromeArt!.Layout(shop.Buying ? 327 : 329,decorate:false);
-        var body = TownDialogBody(layout);
-        var columns = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        columns.AddThemeConstantOverride("separation",14);
-        body.AddChild(columns);
-        var goods = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        columns.AddChild(goods);
+        var (columns,goods) = TownInventoryColumns(layout);
         var group = TownListGroup(goods,shop.Buying ? "商品列表" : "仓库列表");
         var tabs = new TabBar();
         foreach (string state in new[]{"tab_unselected","tab_hovered","tab_disabled"})
@@ -44,9 +38,7 @@ public partial class GameShell
             status.Text = message;
             status.Visible = message.Length > 0;
         }
-        var footer = new HBoxContainer();
-        footer.AddThemeConstantOverride("separation",8);
-        goods.AddChild(footer);
+        var footer = TownInventoryFooter(goods);
         Label? capacity = shop.Buying ? null : TownFooterNumber(footer,"仓库装备现存量",56);
         if (shop.Buying) footer.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         var balance = TownFooterNumber(footer,"现金",64);
@@ -54,6 +46,7 @@ public partial class GameShell
         var close = TownDialogButton(footer,shop.Incoming.HasValue ? "放弃来物" : "结束");
         var panel = shop.Buying ? new TownOfficerPanel(this,columns,world,layout) : null;
         bool trading = false;
+        bool CanTradeAt(int price) => price >= 0 && (!shop.Buying || shop.Cash >= price);
 
         void RefreshEquipment()
         {
@@ -69,7 +62,7 @@ public partial class GameShell
                 bool grows = world.ItemSlot(id) < 2;
                 bool fits = panel?.Officer is {} p && shop.Fits(p.Id,piece);
                 bool incoming = key == TownShop.IncomingSlot;
-                bool unavailable = price < 0 || shop.Buying && shop.Cash < price;
+                bool unavailable = !CanTradeAt(price);
                 string name = OfficerData.ItemName(id)+(incoming ? "（新到）" : "");
                 string kind = OfficerData.ItemKind(id);
                 var effect = OfficerData.ItemListEffect(id,grows ? piece.Level : null);
@@ -101,7 +94,7 @@ public partial class GameShell
             foreach (int id in shop.Items)
             {
                 int price = shop.Price(id), held = shop.Held(id);
-                bool unavailable = price < 0 || shop.Buying && shop.Cash < price;
+                bool unavailable = !CanTradeAt(price);
                 var effect = OfficerData.ItemListEffect(id,null);
                 var row = AddTownGoodsRow(items,id,[OfficerData.ItemName(id),OfficerData.ItemUse(id),
                     effect.Text,held.ToString(),price < 0 ? "---" : price.ToString()],
@@ -118,7 +111,7 @@ public partial class GameShell
             RefreshEquipment();
             RefreshItems();
             balance.Text = shop.Cash.ToString();
-            if (capacity != null) capacity.Text = $"{bag.Equipment.Count()}/{PartyInventory.Capacity}";
+            if (capacity != null) capacity.Text = TownWarehouseCapacity(bag);
         }
 
         void ChangeTab()
@@ -143,7 +136,7 @@ public partial class GameShell
             int key = row.GetMetadata(0).AsInt32();
             int person = panel?.Officer?.Id ?? -1;
             int price = shop.Price(piece.Id,piece.Level);
-            if (price < 0 || shop.Buying && (person < 0 || !shop.Fits(person,piece) || price > shop.Cash)) return;
+            if (!CanTradeAt(price) || shop.Buying && (person < 0 || !shop.Fits(person,piece))) return;
             if (shop.Buying && shop.PurchaseRefusal(person,piece.Id) is {} reason)
             {
                 ShowStatus(reason);
@@ -187,7 +180,7 @@ public partial class GameShell
             var owner = itemList.GetWindow();
             if (button == MouseButton.Right) { TownItemDetails(owner,world,new(id,0,0)); return; }
             int price = shop.Price(id);
-            if (price < 0 || shop.Buying && price > shop.Cash) return;
+            if (!CanTradeAt(price)) return;
             trading = true;
             try
             {

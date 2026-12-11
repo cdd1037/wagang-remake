@@ -81,7 +81,7 @@ public partial class GameShell
         }
         var layout = chromeArt!.Layout(325);
         layout.Place(layout.Bounds(1029),tabs);
-        layout.Text(2000,$"{bag.Equipment.Count()}/{PartyInventory.Capacity}",align:HorizontalAlignment.Center);
+        layout.Text(2000,TownWarehouseCapacity(bag),align:HorizontalAlignment.Center);
         layout.TextAt(new(108,197,84,10),$"现金  {world.Gold}");
         return ShowReport(layout);
     }
