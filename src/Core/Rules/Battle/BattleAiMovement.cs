@@ -44,7 +44,7 @@ internal sealed partial class CampaignSession
         else
         {
             var (destinations,reachable) = MovesFor(actor,actor.AiMode == 2 ? 0 : actor.Movement,mover);
-            choice = ChooseAiMove(actor,target,point,mover,enemies,occupied,destinations);
+            choice = ChooseAiMove(actor,target,point,mover,enemies,occupied,destinations.Keys);
             path = destinations[choice.Destination];
             movementCells = reachable;
         }
@@ -72,7 +72,7 @@ internal sealed partial class CampaignSession
     }
 
     private AiDecision ChooseAiMove(BattleActor actor,BattleActor? target,Cell point,MovementProfile mover,
-        BattleActor[] enemies,HashSet<Cell> occupied,Dictionary<Cell,List<Cell>> reachable)
+        BattleActor[] enemies,HashSet<Cell> occupied,IEnumerable<Cell> destinations)
     {
         if (actor.AiMode is < 0 or > 4) return new(actor.Position,null);
         var bonuses = new Dictionary<Cell,int>();
@@ -80,7 +80,7 @@ internal sealed partial class CampaignSession
         int budget = actor.Movement;
         void Mark(Cell centre,int value)
         {
-            foreach (var cell in reachable.Keys)
+            foreach (var cell in destinations)
             {
                 int distance = Math.Abs(cell.X-centre.X)+Math.Abs(cell.Y-centre.Y);
                 if (distance != 0 && actor.Data.ClassId is 15 or 16) continue;
@@ -136,7 +136,7 @@ internal sealed partial class CampaignSession
                 scores[unit.Id] = score = PhysicalAttackScore(actor,Actor(unit.Id));
             return score;
         }
-        return BattleAi.Choose(actor.Ai,enemies.Select(a => a.Ai).ToArray(),reachable.Keys,
+        return BattleAi.Choose(actor.Ai,enemies.Select(a => a.Ai).ToArray(),destinations,
             (a,pos,d) => combat.CanReach(a.Id,d.Position.X-pos.X,d.Position.Y-pos.Y),
             Score,combat.RangeCode(actor.Data.BattleId),pos => Terrain(pos),
             pos => (actor.Status & 4) == 0 ? ChooseSpell(actor,pos,spells) : null,bonuses,

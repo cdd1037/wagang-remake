@@ -6,8 +6,7 @@ namespace Wagang.Rules;
 
 internal sealed partial class CampaignSession
 {
-    private Dictionary<Cell,List<Cell>> paths = new();
-    private IReadOnlyCollection<Cell> reachableCells = [];
+    private MovementOptions? selectedMoves;
     private Cell origin;
     private IReadOnlyList<Cell> commandPath = [];
     private int startingFacing;
@@ -49,7 +48,7 @@ internal sealed partial class CampaignSession
     }
     public bool HasPendingMove(BattleActor actor) => Input != PlayerInput.RepeatMove && Selected == actor && actor.Position != origin;
     public bool ShowsMovementRange => Input is PlayerInput.Move or PlayerInput.RepeatMove or PlayerInput.PreviewRange;
-    public IEnumerable<Cell> MovementCells => ShowsMovementRange ? reachableCells : Enumerable.Empty<Cell>();
+    public IEnumerable<Cell> MovementCells => ShowsMovementRange && selectedMoves is {} moves ? moves.Reachable : [];
 
     internal IEnumerable<(Cell Cell,int? EntryCost,int TerrainPercent)> MovementCellDetails(
         BattleActor actor,IEnumerable<Cell> cells)
@@ -95,8 +94,7 @@ internal sealed partial class CampaignSession
             WaterMovement:id == 6);
     }
 
-    private (Dictionary<Cell,List<Cell>> Destinations, IReadOnlyCollection<Cell> Reachable) MovesFor(
-        BattleActor actor,int budget,MovementProfile mover)
+    private MovementOptions MovesFor(BattleActor actor,int budget,MovementProfile mover)
     {
         bool enemy(BattleActor other) => (actor.Data.Side >= 2) != (other.Data.Side >= 2);
         return movement.Find(Map, actor.Position, mover, budget,
@@ -111,14 +109,15 @@ internal sealed partial class CampaignSession
         World.RememberRangeUnit(actor);
         origin = actor.Position;
         startingFacing = actor.Facing;
-        (paths,reachableCells) = MovesFor(actor,actor.Movement,MovementFor(actor));
+        selectedMoves = MovesFor(actor,actor.Movement,MovementFor(actor));
         Input = CanActManually(actor) ? PlayerInput.Move : PlayerInput.PreviewRange;
     }
 
     public List<Cell>? PickDestination(Cell destination)
     {
         if (Input is not (PlayerInput.Move or PlayerInput.RepeatMove) || Selected == null ||
-            !paths.TryGetValue(destination, out var path) || (Selected.Status & (8|0x40)) != 0) return null;
+            selectedMoves is not {} moves || !moves.Destinations.TryGetValue(destination,out var path) ||
+            (Selected.Status & (8|0x40)) != 0) return null;
         if (Input == PlayerInput.RepeatMove)
         {
             // Staying or cancelling leaves the last recorded path in place for the second end-action hook.
@@ -181,7 +180,7 @@ internal sealed partial class CampaignSession
         if (!endingBattle && Input != PlayerInput.RepeatMove && Selected.Active && combat.EquipmentEffect(Selected.Data.BattleId,82).HasValue)
         {
             ResetActionFlags(Selected);
-            (paths,reachableCells) = MovesFor(Selected,Selected.Movement,MovementFor(Selected));
+            selectedMoves = MovesFor(Selected,Selected.Movement,MovementFor(Selected));
             Input = PlayerInput.RepeatMove;
             return effects;
         }
@@ -196,8 +195,7 @@ internal sealed partial class CampaignSession
         playerCommandStarted = false;
         Selected = null;
         pendingCommand = null;
-        paths.Clear();
-        reachableCells = [];
+        selectedMoves = null;
         commandPath = [];
         Input = PlayerInput.SelectUnit;
     }

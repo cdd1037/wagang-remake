@@ -5,6 +5,7 @@ using Cell = (int X,int Y);
 namespace Wagang.Rules;
 
 internal readonly record struct MovementProfile(int Family,bool IgnoreControl,bool UniformCost,bool EasierTerrain,bool WaterMovement);
+internal readonly record struct MovementOptions(IReadOnlyDictionary<Cell,List<Cell>> Destinations,IReadOnlyCollection<Cell> Reachable);
 
 internal sealed class MovementRange(RecordTable families)
 {
@@ -14,21 +15,21 @@ internal sealed class MovementRange(RecordTable families)
 
     private static readonly (int X, int Y)[] Directions = [(0, -1), (1, 0), (0, 1), (-1, 0)];
 
-    public (Dictionary<Cell,List<Cell>> Destinations, IReadOnlyCollection<Cell> Reachable) Find(
+    public MovementOptions Find(
         BattleMap map,
-        (int X, int Y) origin,
+        Cell origin,
         MovementProfile mover,
         int budget,
-        IReadOnlySet<(int X, int Y)> allies,
-        IReadOnlySet<(int X, int Y)> enemies)
+        IReadOnlySet<Cell> allies,
+        IReadOnlySet<Cell> enemies)
     {
-        var destinations = new Dictionary<(int X, int Y), List<(int X, int Y)>>();
+        var destinations = new Dictionary<Cell,List<Cell>>();
         if (!map.Contains(origin))
-            return (destinations,destinations.Keys);
+            return new(destinations,destinations.Keys);
 
         destinations.Add(origin, []);
         if (budget <= 0 || TerrainCost(map, origin, mover) == Impassable)
-            return (destinations,destinations.Keys);
+            return new(destinations,destinations.Keys);
 
         var controlled = ControlZones(map,mover,enemies);
         var costs = Flood(map,origin,mover,budget,enemies,controlled);
@@ -41,7 +42,7 @@ internal sealed class MovementRange(RecordTable families)
             destinations.Add(destination,Trace(map,origin,destination,mover,costs,controlled));
         }
 
-        return (destinations,costs.Keys);
+        return new(destinations,costs.Keys);
     }
 
     private List<Cell> Trace(BattleMap map,Cell origin,Cell destination,MovementProfile mover,
