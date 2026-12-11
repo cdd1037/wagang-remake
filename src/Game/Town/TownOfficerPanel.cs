@@ -14,9 +14,11 @@ public partial class GameShell
         private static readonly int[] StatKinds = [5,6,0,1,2,3,4,7];
         private readonly GameShell shell;
         private readonly ScriptWorld world;
+        private readonly SortiePlan? sortie;
         private readonly TownOfficerSelector selector = new();
         private readonly Button previous = new() { Text = "上一武将" }, next = new() { Text = "下一武将" };
-        private readonly Label level = new() { VerticalAlignment = VerticalAlignment.Center };
+        private readonly Label level = new() { CustomMinimumSize = new(48,0),
+            HorizontalAlignment = HorizontalAlignment.Center,VerticalAlignment = VerticalAlignment.Center };
         private readonly TextureRect portrait = new() { CustomMinimumSize = new(120,120),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered };
         private readonly GearSlot[] gear = new GearSlot[3];
@@ -28,23 +30,23 @@ public partial class GameShell
         internal event Action? PersonChanged;
         internal Action<int>? TakeOff { get; set; }
 
-        internal TownOfficerPanel(GameShell shell,HBoxContainer parent,ScriptWorld world,DialogLayout layout)
+        internal TownOfficerPanel(GameShell shell,HBoxContainer parent,ScriptWorld world,DialogLayout layout,SortiePlan? sortie = null)
         {
             this.shell = shell;
             this.world = world;
+            this.sortie = sortie;
             panel = new VBoxContainer { CustomMinimumSize = new(274,0) };
             panel.AddThemeConstantOverride("separation",8);
             parent.AddChild(panel);
             var heading = new HBoxContainer();
-            heading.AddThemeConstantOverride("separation",10);
+            heading.AddThemeConstantOverride("separation",8);
             panel.AddChild(heading);
             heading.AddChild(selector);
-            heading.AddChild(new Label { Text = "Lv",VerticalAlignment = VerticalAlignment.Center });
             heading.AddChild(level);
             foreach (int id in world.EquipmentParty())
             {
                 var p = new OfficerReading(world,id);
-                selector.AddOfficer(id,p.Name,shell.OfficerData.ClassName(p.ClassId));
+                selector.AddOfficer(id,p.Name,shell.OfficerData.ClassName(p.ClassId),CannotSortie(id));
             }
 
             var columns = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
@@ -116,7 +118,10 @@ public partial class GameShell
             previous.Pressed += () => selector.Choose(selector.Selected-1);
             next.Pressed += () => selector.Choose(selector.Selected+1);
             selector.ItemSelected += () => PersonChanged?.Invoke();
+            selector.SoundRequested += shell.board.PlaySoundIfIdle;
         }
+
+        private bool CannotSortie(int id) => sortie != null && !sortie.Forced.Contains(id) && !sortie.Optional.Contains(id);
 
         internal void SetEnabled(bool value)
         {
@@ -134,9 +139,10 @@ public partial class GameShell
             next.Disabled = !enabled || selector.Selected < 0 || selector.Selected+1 >= selector.ItemCount;
             bool canPromote = Officer is { ClassId:< 39 } promotable && promotable.ClassId%3 < 2 &&
                 promotable.Level >= 20*(1+promotable.ClassId%3);
+            bool cannotSortie = Officer is {} selected && CannotSortie(selected.Id);
             selector.ShowSelection(Officer?.Name ?? "",Officer is {} p ? shell.OfficerData.ClassName(p.ClassId) : "",
-                canPromote && enabled ? TownUnavailableInk : Colors.Black);
-            level.Text = Officer?.Level.ToString() ?? "";
+                canPromote && enabled ? TownUnavailableInk : Colors.Black,cannotSortie);
+            level.Text = Officer is {} current ? $"Lv {current.Level}" : "Lv";
             portrait.Texture = enabled && Officer is {} officer ? shell.FaceTexture(world.Portrait(officer.Id),keyBlack:false) : null;
             bool full = TakeOff != null && world.Inventory.Equipment.Count() >= PartyInventory.Capacity;
             for (int slot=0;slot<gear.Length;slot++)

@@ -17,6 +17,7 @@ wagan.wa	0x4670b5	function	SetIncomingWarehouseRowColor	满仓卖出窗口中，
 wagan.wa	0x4671a5	function	CompareItemListRowsByColumn	根据排序列比较两条物品记录。库存可来自仓位计数或消耗品堆叠，总数列另外计入身上装备。	wagang-godot/game/src/ui/item_cols.gd
 wagan.wa	0x467676	function	CountPartyEquippedCopies	遍历 0x400 个人物编号，对在队成员检查对应装备槽，返回穿戴该物品的数量。总数列把这部分与库存相加。	wagang-godot/game/src/ui/item_cols.gd
 wagan.wa	0x46776a	function	DrawItemListCell	按列类型选取名称、等级、经验、价格、能否装备、库存或持有人等内容并绘制单元格。	wagang-godot/game/src/ui/item_cols.gd
+wagan.wa	0x467d9c	comment		持有武具一览的「特殊效果」列（类型 10）用 IsTreasureWeaponOrArmor 决定是否显示「有」。未选中时向 SetTextColor 传入 COLORREF 0x000080（RGB #800000），选中时沿用该行的选中文字色。	game/wagan.wa
 wagan.wa	0x4680e7	function	HandleOwnedItemsDialogMessage	模板 325 的持有道具一览过程。武具一览含仓库和队员身上的装备，道具一览显示堆叠物品。初始化时更新仓库占用数。	wagang-godot/game/src/ui/item_list_window.gd
 wagan.wa	0x468448	function	StoreShopEquipmentOrReportFull	检查仓库是否有空槽并存入编号、等级、经验。满仓时取商店记录第一个人物提示，返回哨兵 200。	wagang-godot/game/src/ui/shop_window.gd
 wagan.wa	0x4684cc	function	BuyEquipmentForSelectedPerson	检查列表行标志、价格和被替换装备所需仓位。买家确认后扣款、更新现金和行可用状态，返回 1；上层 0x468834 收到成功结果才通过 0x468D7E 穿戴装备。	wagang-godot/game/src/ui/shop_window.gd

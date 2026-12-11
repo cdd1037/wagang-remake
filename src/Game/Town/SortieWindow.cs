@@ -53,7 +53,11 @@ public partial class GameShell
             else Cancel();
         };
         var selected = new List<int>();
-        var confirm = layout.Button(1,() => result.TrySetResult(selected.ToArray()));
+        var confirm = layout.Button(1,() =>
+        {
+            board.PlaySound(5);
+            result.TrySetResult(selected.ToArray());
+        });
         var cancel = layout.Button(2,Cancel);
         var count = layout.Text(1388,"");
         count.Position = new(4,326+extraHeight);
@@ -142,10 +146,12 @@ public partial class GameShell
         void Toggle(int id)
         {
             if (forced.Contains(id)) return;
-            if (!selected.Remove(id))
+            if (selected.Remove(id)) board.PlaySound(1);
+            else
             {
                 if (plan.Forced.Length+selected.Count >= plan.Maximum) return;
                 selected.Add(id);
+                board.PlaySound(15);
             }
             RefreshSlots();
         }

@@ -25,7 +25,7 @@ public partial class GameShell
         var count = TownFooterNumber(footer,"仓库装备现存量",56);
         footer.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         var close = TownDialogButton(footer,"结束");
-        var panel = new TownOfficerPanel(this,columns,world,layout);
+        var panel = new TownOfficerPanel(this,columns,world,layout,scene.HasSortie ? world.SortiePlan() : null);
 
         void Refresh()
         {
@@ -53,7 +53,7 @@ public partial class GameShell
         void TakeOff(int slot)
         {
             if (panel.Officer is not {} officer || !scene.TakeOff(officer.Id,slot)) return;
-            board.PlaySound(1);
+            board.PlaySoundIfIdle(1);
             Refresh();
         }
 

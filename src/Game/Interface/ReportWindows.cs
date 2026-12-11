@@ -41,18 +41,30 @@ public partial class GameShell
         finally { dialog.Hide(); dialog.QueueFree(); }
     }
 
-    private async Task ShowAffection()
+    private async Task ShowAnecdotes()
     {
         var memory = (storyScene?.World ?? game!.World).Memory;
-        var dialog = new Window { Title = "好感度", Visible = false, Exclusive = true,
-            Theme = Theme, ContentScaleSize = new(380,390) };
+        var flags = storyScene?.Flags ?? game!.Flags;
+        const int duelFlagBase = 1200;
+        int duelExperience = Enumerable.Range(duelFlagBase+1,80).LastOrDefault(flags.Contains,duelFlagBase)-duelFlagBase;
+        var dialog = new Window { Title = "异闻录", Visible = false, Exclusive = true,
+            Theme = Theme, ContentScaleSize = new(380,430) };
         AddChild(dialog);
         var margins = new MarginContainer();
         foreach (Side side in Enum.GetValues<Side>())
             margins.AddThemeConstantOverride("margin_"+side.ToString().ToLowerInvariant(),8);
+        var content = new VBoxContainer();
+        margins.AddChild(content);
+        var duelSummary = new HBoxContainer();
+        duelSummary.AddThemeConstantOverride("separation",8);
+        content.AddChild(duelSummary);
+        duelSummary.AddChild(new Label { Text = "管毅　单挑经验" });
+        duelSummary.AddChild(new Label { Text = duelExperience.ToString(), CustomMinimumSize = new(16,0),
+            HorizontalAlignment = HorizontalAlignment.Right });
+        content.AddChild(new Label { Text = "好感度" });
         var list = new Tree { Columns = 3, HideRoot = true, ColumnTitlesVisible = true,
-            ScrollHorizontalEnabled = false, FocusMode = FocusModeEnum.None };
-        margins.AddChild(list);
+            ScrollHorizontalEnabled = false, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ExpandFill };
+        content.AddChild(list);
         DialogLayout.FrameWindow(dialog,margins,center:true);
         StyleReport(list,trackPointer:false);
         list.SetColumnTitle(0,"人物或群体");

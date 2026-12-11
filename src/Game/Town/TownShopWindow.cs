@@ -53,9 +53,7 @@ public partial class GameShell
         if (!shop.Buying) footer.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         var close = TownDialogButton(footer,shop.Incoming.HasValue ? "放弃来物" : "结束");
         var panel = shop.Buying ? new TownOfficerPanel(this,columns,world,layout) : null;
-        string action = shop.Buying ? "买进" : "卖出";
         bool trading = false;
-        string? receipt = null;
 
         void RefreshEquipment()
         {
@@ -154,28 +152,30 @@ public partial class GameShell
             trading = true;
             try
             {
-                string name = OfficerData.ItemName(piece.Id);
                 if (await AskTownTrade(owner,shop,piece,price) == 0) return;
+                EquipmentSale? sale = null;
                 if (shop.Buying)
                 {
                     if (!shop.BuyEquipment(person,piece.Id)) return;
-                    ShowStatus($"{world.PersonDisplayName(person)}装备了{name}。");
                 }
                 else
                 {
-                    if (shop.SellEquipment(key,piece) is not {} sale) return;
-                    string message = $"售出{name}，获得 {sale.Price} 金。";
-                    if (sale.Fruit is int fruit)
-                        message += sale.FruitCredit > 0 ? $"{OfficerData.ItemName(fruit)}已满，折价 {sale.FruitCredit} 金。"
-                            : $"获赠{OfficerData.ItemName(fruit)}。";
-                    if (shop.Incoming is {} incoming && key != TownShop.IncomingSlot)
-                        message += $"{OfficerData.ItemName(incoming.Id)}已入库。";
-                    if (shop.Closed) receipt = message;
-                    else ShowStatus(message);
+                    sale = shop.SellEquipment(key,piece);
+                    if (sale == null) return;
                 }
                 board.PlaySound(shop.Buying ? 9 : 10);
+                if (!shop.Closed)
+                {
+                    if (shop.Buying) ShowStatus("");
+                    Refresh();
+                }
+                if (sale?.Fruit is int fruit)
+                {
+                    string notice = $"商人好像对Lv.{piece.Level,2}的\n" +
+                        $"{OfficerData.ItemName(piece.Id)}非常中意，所以\n又给了我们一个{OfficerData.ItemName(fruit)}。";
+                    await ShowTownMerchantNotice(owner,shop,notice);
+                }
                 if (shop.Closed) owner.EmitSignal(Window.SignalName.CloseRequested);
-                else Refresh();
             }
             finally { trading = false; }
         }
@@ -195,7 +195,6 @@ public partial class GameShell
                 if (!shop.Trade(id,quantity)) return;
                 board.PlaySound(shop.Buying ? 9 : 10);
                 Refresh();
-                ShowStatus($"{action}{OfficerData.ItemName(id)} × {quantity}");
             }
             finally { trading = false; }
         }
@@ -216,6 +215,5 @@ public partial class GameShell
         ChangeTab();
         try { await ShowReport(layout,closeButton:close); }
         finally { shop.Close(); }
-        if (receipt != null) await Dialog("卖出",receipt);
     }
 }

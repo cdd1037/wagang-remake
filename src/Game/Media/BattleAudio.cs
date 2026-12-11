@@ -110,6 +110,11 @@ public partial class BattleBoard
         soundPlayer.Play();
     }
 
+    internal void PlaySoundIfIdle(int number)
+    {
+        if (!soundPlayer.Playing) PlaySound(number);
+    }
+
     private void PlayFootstep(int family, byte terrain)
     {
         // wagan.wa 0x43F38B uses terrain sounds first, then the movement-family table.

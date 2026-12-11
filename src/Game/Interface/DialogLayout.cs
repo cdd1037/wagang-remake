@@ -446,16 +446,21 @@ internal partial class DialogLayout : Control
         return row;
     }
 
-    internal static void StyleListCellInk(Tree tree,TreeItem row,int column)
+    internal static void StyleListCellInk(Tree tree,TreeItem row,int column,Color? unselectedInk = null)
     {
         row.SetCellMode(column,TreeItem.TreeCellMode.Custom);
+        // A TreeItem color override also applies while selected, so draw the foreground here when it depends on selection.
+        if (unselectedInk.HasValue) row.SetCustomColor(column,Colors.Transparent);
         row.SetCustomDrawCallback(column,Callable.From<TreeItem,Rect2>((item,rect) =>
         {
             string caption = item.GetText(column);
-            var ink = item.GetCustomColor(column);
-            bool disabled = ink == Colors.Gray;
-            if (caption.Length == 0 || (!disabled && (!HighlightsText(tree) || ink == Colors.White ||
-                (ink == Colors.Black && item.IsSelected(column))))) return;
+            if (caption.Length == 0) return;
+            bool selected = item.IsSelected(column);
+            var ink = unselectedInk ?? item.GetCustomColor(column);
+            if (selected && unselectedInk.HasValue) ink = tree.GetThemeColor("font_selected_color");
+            bool highlight = ink == Colors.Gray || (HighlightsText(tree) && ink != Colors.White &&
+                (ink != Colors.Black || !selected));
+            if (!highlight && !unselectedInk.HasValue) return;
 
             float iconWidth = 0;
             if (item.GetIcon(column) is {} icon)
@@ -482,7 +487,9 @@ internal partial class DialogLayout : Control
             };
             var position = rect.Position+new Vector2(iconWidth+alignment,Mathf.Floor((rect.Size.Y-textSize.Y)/2));
             // Godot draws the normal foreground and icon after this callback.
-            text.Draw(tree.GetCustomDrawingCanvasItem(),position+Vector2.One,Colors.White);
+            var canvas = tree.GetCustomDrawingCanvasItem();
+            if (highlight) text.Draw(canvas,position+Vector2.One,Colors.White);
+            if (unselectedInk.HasValue) text.Draw(canvas,position,ink);
         }));
     }
 

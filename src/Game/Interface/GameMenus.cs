@@ -12,7 +12,7 @@ namespace Wagang.Game;
 public partial class GameShell
 {
     private const int PickDirectory = 50001;
-    private const int AffectionReport = 50002;
+    private const int AnecdotesReport = 50002;
     private static readonly (int Id, string Caption)[] Tools =
     [
         (104,"结束游戏"), (101,"保存"), (102,"读取"), (107,"环境设定"), (0,""),
@@ -36,7 +36,7 @@ public partial class GameShell
     {
         BuildMenu("文件", [102,101,0,112,0,PickDirectory]);
         BuildMenu("功能", [107,110,109]);
-        BuildMenu("情报", [105,40147,40150,40151,AffectionReport,106,108,0,40073]);
+        BuildMenu("情报", [105,40147,40150,40151,AnecdotesReport,106,108,0,40073]);
         var storyHeader = GetNode<StoryHeader>("%StoryHeader");
         board.StoryHeaderChanged += storyHeader.SetContent;
         var rail = GetNode<HBoxContainer>("%Tools");
@@ -116,7 +116,7 @@ public partial class GameShell
 
     private static string ChromeCaption(int id) => id switch
     {
-        112 => "结束游戏", 40073 => "版本情报", PickDirectory => "原版目录…", AffectionReport => "好感度",
+        112 => "结束游戏", 40073 => "版本情报", PickDirectory => "原版目录…", AnecdotesReport => "异闻录",
         _ => Tools.First(t => t.Id == id).Caption
     };
 
@@ -268,7 +268,7 @@ public partial class GameShell
     {
         if (storyScene != null)
             return townInput != null && !townReport && (id == 101 ? game?.CanSaveAt(SavePoint.Town,ignoreSaveRestrictions) == true :
-                id is 102 or 104 or 105 or 107 or 112 or 40147 or 40150 or 40151 or 40073 or AffectionReport);
+                id is 102 or 104 or 105 or 107 or 112 or 40147 or 40150 or 40151 or 40073 or AnecdotesReport);
         if (busy) return false;
         if (id == 101) return game?.CanSaveAt(SavePoint.Battle,ignoreSaveRestrictions) == true;
         if (id == 102) return directory.Length != 0 && game?.Selected == null;
@@ -350,7 +350,7 @@ public partial class GameShell
             case 40147: await ShowHoldings(); break;
             case 40150: await ShowTerrainTables(); break;
             case 40151: await ShowChronicle(); break;
-            case AffectionReport: await ShowAffection(); break;
+            case AnecdotesReport: await ShowAnecdotes(); break;
             case 40073: await ShowReport(interfaceArt!.Layout(348)); break;
         }
     }

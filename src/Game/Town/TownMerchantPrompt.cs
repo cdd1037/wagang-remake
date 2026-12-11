@@ -13,7 +13,11 @@ public partial class GameShell
         string action = shop.Buying ? "买进" : "卖出";
         bool stacked = maximum is not null;
         int quantity = maximum == 0 ? 0 : 1;
-        bool stockFull = stacked && shop.Buying && shop.Held(piece.Id) >= 99;
+        if (stacked && shop.Buying && shop.Held(piece.Id) >= 99)
+        {
+            await ShowTownMerchantNotice(owner,shop,$"仓库里还有很多{name}。\n没有必要再买。");
+            return 0;
+        }
         string Quote()
         {
             if (!stacked)
@@ -22,57 +26,23 @@ public partial class GameShell
                 return shop.World.ItemSlot(piece.Id) < 2 ? $"Lv.{piece.Level,2}的{name}可卖{price}。\n要卖掉吗？"
                     : $"{name}的价格为{price}。\n要卖掉吗？";
             }
-            if (stockFull) return $"仓库里还有很多{name}。\n没有必要再买。";
             if (quantity == 0) return $"{name}一个{price}。\n要{(shop.Buying ? "买" : "卖")}多少？";
             long total = (long)quantity*price;
             return shop.Buying ? $"{quantity}个{name}需要{total}。\n要买进吗？"
                 : $"{quantity}个{name}可卖{total}。\n要卖掉吗？";
         }
 
-        if (!stacked && (currentView != GameView.Story || storyScene?.TownToolbar != true))
+        if (!stacked && !UsesTownMerchantSpeech)
             return await Dialog(action,Quote(),confirm:true,owner:owner) ? 1 : 0;
 
         var main = GetWindow();
         var workArea = WindowLayout.WorkArea(main);
-        var banner = new Window
-        {
-            Name = "MerchantSpeech", Visible = false, ForceNative = true, Borderless = true, Transient = true,
-            Exclusive = true, Unresizable = true, Transparent = true, TransparentBg = true, ContentScaleSize = new(456,120),
-            ContentScaleMode = Window.ContentScaleModeEnum.CanvasItems
-        };
-        owner.AddChild(banner);
-        // 0x46D8E6 makes the merchant surface transparent outside the portrait and speech plate.
-        var speech = new Control { TextureFilter = TextureFilterEnum.Nearest };
-        banner.AddChild(speech);
-        speech.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        var world = shop.World;
-        string speaker = shop.Merchant < 1024 ? world.PersonDisplayName(shop.Merchant) : "";
-        var portrait = speaker.Length > 0 ? FaceTexture(world.Portrait(shop.Merchant)) : null;
-        string quote = Quote();
-        speech.Draw += () => messages.DrawMerchantDialogue(speech,portrait,speaker,quote);
-
-        // 0x46D749 anchors the speech window in the main client, below the town toolbar.
-        var anchor = new Vector2(16,56+GetNode<Control>("MenuBar").Size.Y);
-        var start = main.Position+(Vector2I)(main.GetStretchTransform()*anchor).Round();
-        banner.Popup(new Rect2I(start,WindowLayout.ClientSize(banner,main,workArea)));
-        WindowLayout.PlaceFrame(banner,start,workArea);
+        var (banner,speech) = OpenTownMerchantSpeech(owner,shop,Quote);
         try
         {
             var done = new TaskCompletionSource<int>();
             void Accept() { if (quantity > 0) done.TrySetResult(quantity); }
             void Cancel() => done.TrySetResult(0);
-            if (stockFull)
-            {
-                banner.CloseRequested += Cancel;
-                banner.WindowInput += input =>
-                {
-                    if (input.IsActionPressed("ui_cancel") || input.IsActionPressed("ui_accept")
-                        || input is InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right, Pressed: false })
-                        Cancel();
-                };
-                return await done.Task;
-            }
-
             var window = new Window { Visible = false,Exclusive = true };
             banner.AddChild(window);
             var layout = chromeArt!.Layout(stacked ? 320 : 346,decorate:false);
@@ -82,7 +52,6 @@ public partial class GameShell
             void UpdateQuote(int value)
             {
                 quantity = value;
-                quote = Quote();
                 speech.QueueRedraw();
             }
             var count = maximum is int limit ? AddTownQuantity(layout,accept,action,limit,UpdateQuote,Accept) : null;
@@ -111,6 +80,58 @@ public partial class GameShell
             banner.Hide();
             banner.QueueFree();
         }
+    }
+
+    private bool UsesTownMerchantSpeech => currentView == GameView.Story && storyScene?.TownToolbar == true;
+
+    private async Task ShowTownMerchantNotice(Window owner,TownShop shop,string message)
+    {
+        if (!UsesTownMerchantSpeech)
+        {
+            await Dialog(shop.Buying ? "买进" : "卖出",message,owner:owner);
+            return;
+        }
+
+        var (banner,_) = OpenTownMerchantSpeech(owner,shop,() => message);
+        var done = new TaskCompletionSource();
+        banner.CloseRequested += () => done.TrySetResult();
+        banner.WindowInput += input =>
+        {
+            if (!input.IsActionPressed("ui_cancel") && !input.IsActionPressed("ui_accept")
+                && input is not InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right, Pressed: false }) return;
+            banner.SetInputAsHandled();
+            done.TrySetResult();
+        };
+        try { await done.Task; }
+        finally { banner.Hide(); banner.QueueFree(); }
+    }
+
+    private (Window Banner,Control Speech) OpenTownMerchantSpeech(Window owner,TownShop shop,Func<string> quote)
+    {
+        var banner = new Window
+        {
+            Name = "MerchantSpeech", Visible = false, ForceNative = true, Borderless = true, Transient = true,
+            Exclusive = true, Unresizable = true, Transparent = true, TransparentBg = true, ContentScaleSize = new(456,120),
+            ContentScaleMode = Window.ContentScaleModeEnum.CanvasItems
+        };
+        owner.AddChild(banner);
+        // 0x46D8E6 makes the merchant surface transparent outside the portrait and speech plate.
+        var speech = new Control { TextureFilter = TextureFilterEnum.Nearest };
+        banner.AddChild(speech);
+        speech.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var world = shop.World;
+        string speaker = shop.Merchant < 1024 ? world.PersonDisplayName(shop.Merchant) : "";
+        var portrait = speaker.Length > 0 ? FaceTexture(world.Portrait(shop.Merchant)) : null;
+        speech.Draw += () => messages.DrawMerchantDialogue(speech,portrait,speaker,quote());
+
+        // 0x46D749 anchors the speech window in the main client, below the town toolbar.
+        var main = GetWindow();
+        var workArea = WindowLayout.WorkArea(main);
+        var anchor = new Vector2(16,56+GetNode<Control>("MenuBar").Size.Y);
+        var start = main.Position+(Vector2I)(main.GetStretchTransform()*anchor).Round();
+        banner.Popup(new Rect2I(start,WindowLayout.ClientSize(banner,main,workArea)));
+        WindowLayout.PlaceFrame(banner,start,workArea);
+        return (banner,speech);
     }
 
     private static LineEdit AddTownQuantity(DialogLayout layout,Button accept,string action,int limit,

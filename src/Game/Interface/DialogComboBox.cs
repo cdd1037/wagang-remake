@@ -28,6 +28,7 @@ internal partial class DialogComboBox : OptionButton
         theme.SetConstant("modulate_arrow",combo,0);
         theme.SetConstant("arrow_margin",combo,2);
         theme.SetIcon("arrow",combo,ArrowButton());
+        theme.SetIcon("arrow_pressed",combo,ArrowButton(pressed:true));
 
         const string list = "DialogComboList";
         theme.SetTypeVariation(list,"PopupMenu");
@@ -42,20 +43,24 @@ internal partial class DialogComboBox : OptionButton
         theme.SetConstant("item_end_padding",list,2);
     }
 
-    private static Texture2D ArrowButton()
+    private static Texture2D ArrowButton(bool pressed = false)
     {
         using var image = Image.CreateEmpty(15,15,false,Image.Format.Rgb8);
-        image.Fill(Color.Color8(224,224,224));
+        byte face = pressed ? (byte)208 : (byte)224;
+        image.Fill(Color.Color8(face,face,face));
+        var upperEdge = pressed ? Colors.Gray : Colors.White;
+        var lowerEdge = pressed ? Colors.White : Colors.Gray;
         for (int i=0; i<15; i++)
         {
-            image.SetPixel(i,0,Colors.White);
-            image.SetPixel(0,i,Colors.White);
-            image.SetPixel(i,14,Colors.Gray);
-            image.SetPixel(14,i,Colors.Gray);
+            image.SetPixel(i,0,upperEdge);
+            image.SetPixel(0,i,upperEdge);
+            image.SetPixel(i,14,lowerEdge);
+            image.SetPixel(14,i,lowerEdge);
         }
+        int offset = pressed ? 1 : 0;
         for (int row=0; row<4; row++)
         for (int x=4+row; x<=10-row; x++)
-            image.SetPixel(x,6+row,Colors.Black);
+            image.SetPixel(x+offset,6+row+offset,Colors.Black);
         return ImageTexture.CreateFromImage(image);
     }
 }

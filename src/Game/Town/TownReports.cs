@@ -39,6 +39,7 @@ public partial class GameShell
 
         var gear = List("武具一览",["名称","持有者","属性","效果","Lv","Exp","特殊效果"],[104,76,48,56,36,44,66]);
         var items = List("道具一览",["名称","库存","功效","效果"],[108,44,120,56]);
+        var specialEffectInk = new Color("800000");
 
         TreeItem Row(Tree list,int id,params ReadOnlySpan<string> values)
         {
@@ -55,9 +56,10 @@ public partial class GameShell
 
         void Gear(int id,string owner,int? level,int? exp)
         {
+            bool treasure = records.IsTreasure(id);
             var row = Row(gear,id,owner,records.ItemKind(id),records.ItemMagnitude(id,level),
-                level?.ToString() ?? "--",exp == 255 ? "MAX" : exp?.ToString() ?? "--",
-                records.IsTreasure(id) ? "有" : "无");
+                level?.ToString() ?? "--",exp == 255 ? "MAX" : exp?.ToString() ?? "--",treasure ? "有" : "无");
+            if (treasure) DialogLayout.StyleListCellInk(gear,row,6,unselectedInk:specialEffectInk);
             if (level is int rank) row.SetMetadata(1,rank);
             row.SetMetadata(2,exp ?? 0);
         }
@@ -80,6 +82,7 @@ public partial class GameShell
         var layout = chromeArt!.Layout(325);
         layout.Place(layout.Bounds(1029),tabs);
         layout.Text(2000,$"{bag.Equipment.Count()}/{PartyInventory.Capacity}",align:HorizontalAlignment.Center);
+        layout.TextAt(new(108,197,84,10),$"现金  {world.Gold}");
         return ShowReport(layout);
     }
 
