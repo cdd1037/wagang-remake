@@ -16,14 +16,16 @@ public partial class GameShell
     private const string UnitHealthBarsKey = "show_unit_health_bars";
     private const string MovementCellDetailsKey = "show_movement_cell_details";
     private const string AttackForecastDetailsKey = "show_attack_forecast_details";
+    private const string AiPolicyKey = "show_ai_policy";
     private const string UnitBuffArrowsKey = "show_unit_buff_arrows";
     private bool rerollOnLoad;
     private bool showAttackForecastDetails;
+    private bool showAiPolicy;
     private int overallScalePercent;
 
     private readonly record struct DisplayOptions(bool WaitForDialogue,bool Sound,bool Music,bool AutoFitBattleWindow,
         bool AutoMinimap,int MoveSpeed,int MessageSpeed,bool LevelDetail,int Skin,bool RerollOnLoad,bool ShowUnitHealthBars,
-        bool ShowMovementCellDetails,bool ShowAttackForecastDetails,bool ShowUnitBuffArrows);
+        bool ShowMovementCellDetails,bool ShowAttackForecastDetails,bool ShowAiPolicy,bool ShowUnitBuffArrows);
 
     private static ConfigFile ReadSettings()
     {
@@ -57,7 +59,7 @@ public partial class GameShell
             Toggle(AutoFitBattleWindowKey,false),Toggle("auto_minimap",false),Number("move_speed",1,2),
             Number("message_speed",1,3),Toggle("level_detail",false),Number("skin",2,4),Toggle(RerollOnLoadKey,true),
             Toggle(UnitHealthBarsKey,true),Toggle(MovementCellDetailsKey,false),Toggle(AttackForecastDetailsKey,false),
-            Toggle(UnitBuffArrowsKey,false));
+            Toggle(AiPolicyKey,Toggle("show_enemy_ai_policy",false)),Toggle(UnitBuffArrowsKey,false));
     }
 
     private async Task ShowDisplaySettings()
@@ -66,7 +68,7 @@ public partial class GameShell
         var bytes = art.Engine.Read(5,"KANKYOU") ?? throw new InvalidDataException("缺少环境设定模板。");
         const short rowHeight = 10, rowStep = 13;
         const short generalY = 6, messageSpeedY = 87, moveSpeedY = 112, appearanceY = 140;
-        const short footerY = appearanceY+7*rowStep+5;
+        const short footerY = appearanceY+8*rowStep+5;
         var layout = new DialogLayout(new Wagang.Original.DialogTemplate(bytes),decorate: false);
         layout.Size = new(layout.Size.X,Mathf.Round((footerY+layout.Bounds(1).Height+9)*DialogLayout.Unit.Y));
         var dialog = new Window { Visible = false,Exclusive = true };
@@ -138,14 +140,18 @@ public partial class GameShell
         {
             Text = "简报显示连击、暴击与克制",ButtonPressed = showAttackForecastDetails
         });
-        var buffArrows = layout.Place(new(9,appearanceY+4*rowStep,144,rowHeight),new CheckBox
+        var aiPolicy = layout.Place(new(9,appearanceY+4*rowStep,144,rowHeight),new CheckBox
+        {
+            Text = "简报显示行动方针",ButtonPressed = showAiPolicy
+        });
+        var buffArrows = layout.Place(new(9,appearanceY+5*rowStep,144,rowHeight),new CheckBox
         {
             Text = "地图显示单位能力升降",ButtonPressed = board.ShowUnitBuffArrows
         });
-        var overallScale = Combo("缩放倍率",appearanceY+5*rowStep);
+        var overallScale = Combo("缩放倍率",appearanceY+6*rowStep);
         foreach (int percent in OverallScaleLevels) overallScale.AddItem($"{percent}%",percent);
         overallScale.Select(Array.IndexOf(OverallScaleLevels,overallScalePercent));
-        var gameSpeed = Combo("游戏速度",appearanceY+6*rowStep);
+        var gameSpeed = Combo("游戏速度",appearanceY+7*rowStep);
         gameSpeed.TooltipText = "数字键 1–4 调整速度，Z 切换超级加速。";
         for (int speed=1;speed<=4;speed++) gameSpeed.AddItem($"{speed}×",speed);
         gameSpeed.AddItem("超级加速 (Z)",SuperSpeedOption);
@@ -159,6 +165,7 @@ public partial class GameShell
             board.ShowUnitHealthBars = healthBars.ButtonPressed;
             board.ShowMovementCellDetails = movementDetails.ButtonPressed;
             showAttackForecastDetails = attackDetails.ButtonPressed;
+            showAiPolicy = aiPolicy.ButtonPressed;
             board.ShowUnitBuffArrows = buffArrows.ButtonPressed;
             board.QueueRedraw();
             messageSpeed = Array.FindIndex(speeds,b => b.ButtonPressed);
@@ -182,6 +189,7 @@ public partial class GameShell
             config.SetValue("display",UnitHealthBarsKey,board.ShowUnitHealthBars);
             config.SetValue("display",MovementCellDetailsKey,board.ShowMovementCellDetails);
             config.SetValue("display",AttackForecastDetailsKey,showAttackForecastDetails);
+            config.SetValue("display",AiPolicyKey,showAiPolicy);
             config.SetValue("display",UnitBuffArrowsKey,board.ShowUnitBuffArrows);
             config.SetValue("display",OverallScaleKey,overallScalePercent);
             int speedChoice = gameSpeed.GetSelectedId();

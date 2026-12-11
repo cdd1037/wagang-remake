@@ -10,7 +10,7 @@ namespace Wagang.Game;
 
 public partial class GameShell
 {
-    private static readonly Color AttackDetailLabelColor = new("5ad2ee");
+    private static readonly Color UnitReportLabelColor = new("5ad2ee");
     private ColorRect forecastPanel = null!;
     private BattleActor? hoveredUnit;
     private BattleActor? forecastSource;
@@ -90,8 +90,21 @@ public partial class GameShell
                 Text(16,75,"Exp");
                 Text(56,75,unit.Experience == 255 ? "MAX" : $"{unit.Experience,3}");
             }
-            else if (unit.Data.Slot < 35) Text(16,75,"友军",0x24);
-            else Text(16,75,"敌军",0x35);
+            else
+            {
+                string? policy = showAiPolicy && !game.AcceptsPlayerOrders(unit) ? unit.AiMode switch
+                {
+                    0 => "进军",
+                    1 => "出击",
+                    2 => "坚守",
+                    3 => "待敌",
+                    4 => "逃跑",
+                    _ => null
+                } : null;
+                if (policy != null) art.DrawSceneText(ink,policy,new(16,75),UnitReportLabelColor);
+                else if (unit.Data.Slot < 35) Text(16,75,"友军",0x24);
+                else Text(16,75,"敌军",0x35);
+            }
             string terrain = TerrainName(unit.Position);
             Text(96,75,terrain,0x53);
             Text(96+BattleChromeArt.TextWidth(terrain),75,$"{game.TerrainPercent(unit),4}%");
@@ -99,7 +112,7 @@ public partial class GameShell
 
         void Percent(int x,int y,string label,int value)
         {
-            art.DrawSceneText(ink,label,new(x,y),AttackDetailLabelColor);
+            art.DrawSceneText(ink,label,new(x,y),UnitReportLabelColor);
             Text(x+40,y,$"{value,3}%");
         }
 

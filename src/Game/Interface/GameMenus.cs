@@ -193,6 +193,7 @@ public partial class GameShell
         board.ShowUnitHealthBars = options.ShowUnitHealthBars;
         board.ShowMovementCellDetails = options.ShowMovementCellDetails;
         showAttackForecastDetails = options.ShowAttackForecastDetails;
+        showAiPolicy = options.ShowAiPolicy;
         board.ShowUnitBuffArrows = options.ShowUnitBuffArrows;
         directory = path;
         interfaceArt = art;
