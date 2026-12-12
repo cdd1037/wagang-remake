@@ -34,7 +34,7 @@ internal static class SpecialMoveChecks
         }
         SpecialAttack Execute(BattleActor actor)
         {
-            Check(battle.SelectCommand(command) == null,"select special for "+actor.Data.Name);
+            Check(battle.CanSelectSpecial() && battle.SelectCommand(command) == null,"select special for "+actor.Data.Name);
             var result = battle.UseCommand(actor.Data.PersonId == 7 ? actor.Position : target.Position).Special!;
             battle.FinishPlayerAction();
             actor.Presence = UnitPresence.Hidden;
@@ -49,7 +49,7 @@ internal static class SpecialMoveChecks
         var whip = Execute(Prepare(3));
         Check(whip.Before.Select(b => b.Stat).SequenceEqual(new[] {0,1}),"dynamic whip raises attack and defense before striking");
         var axe = Prepare(1);
-        Check(battle.SelectCommand(command) != null,"axes require the teaching flag");
+        Check(!battle.CanSelectSpecial() && battle.SelectCommand(command) != null,"axes require the teaching flag");
         battle.World.Memory.Write(0x55ac04,1);
         battle.World.Memory.Set(3185,3);
         battle.World.SetField(1,20,25);
@@ -68,8 +68,15 @@ internal static class SpecialMoveChecks
         var qin = Prepare(8);
         battle.World.SetField(8,17,43);
         battle.World.Memory.Set(3981,8);
-        target.Position = (7,5);
+        target.Position = (5,8);
         extra.Position = (8,5);
+        Check(!battle.CanSelectSpecial() && battle.SelectCommand(command) == "范围内没有敌军部队。",
+            "disable the mace when all enemies are out of range");
+        target.Position = (7,5);
+        Check(!battle.CanAttack(qin,target) && battle.CanSelectSpecial(),"the mace can reach beyond normal attack range");
+        battle.combat.ChangeMagic(8,-1);
+        Check(battle.CanSelectSpecial() && battle.SelectCommand(command) == "MP未满","check MP only on click");
+        battle.combat.ChangeMagic(8,1);
         var mace = Execute(qin);
         Check(mace.Move == SpecialMove.SpinningMace && mace.Hits.Any(h => h.Secondary && h.Defender == extra.Data.PersonId) &&
             extra.Buff(0) == 0 && extra.Buff(1) == 0,"two-cell mace reaches and weakens the enemy behind the target");
@@ -122,7 +129,7 @@ internal static class SpecialMoveChecks
         var wu = Prepare(7);
         target.Position = (8,5);
         int full = wu.MP;
-        Check(battle.SelectCommand(command) != null && wu.MP == full,"empty automatic sweep spends nothing");
+        Check(!battle.CanSelectSpecial() && battle.SelectCommand(command) != null && wu.MP == full,"empty automatic sweep spends nothing");
         extra.Position = (5,4);
         target.Position = (6,5);
         var nearby = Execute(wu);

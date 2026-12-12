@@ -160,7 +160,7 @@ public partial class GameShell
     private void RefreshCommandButtons()
     {
         if (skillButton == null || game?.Selected is not {} unit) return;
-        skillButton.Disabled = game.SpecialMoveFor(unit) == null;
+        skillButton.Disabled = !game.CanSelectSpecial();
         siegeButton.Disabled = !game.CanSelectSiege();
         // wagan.wa 0x43E0DE and 0x43E0F5 set these before the command window opens.
         strategyButton.Disabled = game.CommandStrategies(unit).Count == 0;

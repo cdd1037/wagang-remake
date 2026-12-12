@@ -51,6 +51,17 @@ internal sealed partial class CampaignSession
         return true;
     }
 
+    public bool CanSelectSpecial() => Input == PlayerInput.Command && Selected is {} actor &&
+        CanActManually(actor) && SpecialMoveFor(actor) is {} move && HasSpecialTarget(actor,move);
+
+    private bool HasSpecialTarget(BattleActor actor,SpecialMove move) => move == SpecialMove.Intimidate
+        ? NearbySpecialTargets(actor).Length != 0
+        : Actors.Any(u => u.Active && u.Data.Slot >= 35 &&
+            InSpecialRange(actor,u.Position.X-actor.Position.X,u.Position.Y-actor.Position.Y));
+
+    private bool InSpecialRange(BattleActor actor,int x,int y) =>
+        (actor.Status & 0x20) == 0 && CombatEngine.InRange(combat.SpecialRange(actor.Data.BattleId),x,y);
+
     public string? SelectCommand(BattleCommand command)
     {
         bool repeat = Input == PlayerInput.RepeatStrategy && command.Kind == BattleCommandKind.Strategy;
@@ -77,12 +88,10 @@ internal sealed partial class CampaignSession
                     return "范围内没有敌军部队。";
                 break;
             case BattleCommandKind.Special:
-                if (SpecialMoveFor(actor) == null) return "无法施展绝招。";
+                if (SpecialMoveFor(actor) is not {} move) return "无法施展绝招。";
                 if (actor.MP != actor.MaxMP && actor.MaxMP != 1 && combat.EquipmentEffect(actor.Data.BattleId,58) == null)
                     return "MP未满";
-                if (SpecialMoveFor(actor) == SpecialMove.Intimidate ? NearbySpecialTargets(actor).Length == 0 :
-                    !Actors.Any(u => u.Active && u.Data.Slot >= 35 && InCommandRange(actor,command,u.Position)))
-                    return "范围内没有敌军部队。";
+                if (!HasSpecialTarget(actor,move)) return "范围内没有敌军部队。";
                 break;
         }
         StartPlayerCommand();
@@ -101,7 +110,7 @@ internal sealed partial class CampaignSession
             BattleCommandKind.Strategy when SkipsStrategyPicker(command.Id) => dest == actor.Position,
             BattleCommandKind.Strategy => CombatEngine.InRange(EffectiveCastRange(actor,strategies[command.Id]),x,y,strategies[command.Id].Side == 1),
             BattleCommandKind.Special when SpecialMoveFor(actor) == SpecialMove.Intimidate => dest == actor.Position,
-            BattleCommandKind.Special => (actor.Status & 0x20) == 0 && CombatEngine.InRange(combat.SpecialRange(actor.Data.BattleId),x,y),
+            BattleCommandKind.Special => InSpecialRange(actor,x,y),
             _ => InRange(actor,dest)
         };
     }
