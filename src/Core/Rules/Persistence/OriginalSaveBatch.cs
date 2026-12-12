@@ -20,11 +20,12 @@ internal sealed class OriginalSaveBatch
 
     internal OriginalSaveBatch(string source,string userRoot)
     {
+        string folder = Path.Combine(userRoot,"saves");
         slots = new DirectoryInfo(source).EnumerateFiles()
             .Where(file => OriginalSave.IsMainFile(file.Name))
             .Select(file => (Source:file,Id:file.Name.Substring(2,2)))
             .OrderBy(slot => slot.Id)
-            .Select(slot => (slot.Source,slot.Id,new ImportTarget(Path.Combine(userRoot,"saves",$"SV{slot.Id}.wgb"))))
+            .Select(slot => (slot.Source,slot.Id,new ImportTarget(SaveSlots.SlotPath(folder,int.Parse(slot.Id)))))
             .ToArray();
         if (slots.DistinctBy(slot => slot.Id).Count() != Count)
             throw new InvalidDataException("原版存档目录有重复的同号主档，请先检查大小写。");

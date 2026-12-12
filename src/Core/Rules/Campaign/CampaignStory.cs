@@ -31,6 +31,7 @@ internal sealed partial class CampaignSession
     {
         if (Story.ScriptNumber != 0 || Story.NextFile != 1) return false;
         var prologue = Story;
+        battleChapter = prologue.View?.Title;
         Story = new StoryCheckpoint { ScriptNumber = BattleNumber+1, Alignment = prologue.Alignment, SystemRecord = prologue.SystemRecord };
         Story.Recruits.UnionWith(prologue.Recruits);
         Flags.RemoveWhere(flag => flag < 256);

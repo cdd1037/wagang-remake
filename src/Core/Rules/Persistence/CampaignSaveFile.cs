@@ -60,11 +60,11 @@ internal static class CampaignSaveFile
         return ReadSummary(reader,out _);
     }
 
-    internal static byte[] ReadPayload(string path)
+    internal static byte[] ReadPayload(string path,out SaveSummary summary)
     {
         using var file = File.OpenRead(path);
         using var reader = new BinaryReader(file);
-        ReadSummary(reader,out int payloadLength);
+        summary = ReadSummary(reader,out int payloadLength);
         byte[] checksum = reader.ReadBytes(HashLength);
         byte[] payload = reader.ReadBytes(payloadLength);
         if (payload.Length != payloadLength || !checksum.AsSpan().SequenceEqual(SHA256.HashData(payload)))

@@ -58,6 +58,7 @@ internal sealed partial class CampaignSession
         var deployed = persons.Take(BattleSetup.PlayerSlots).ToArray();
         var party = persons.Select(p => new SortieMember(p,World.Field(p,18)!.Value)).ToArray();
         var next = new CampaignSession(directory,number,party,events,SystemFile,deployment);
+        next.battleChapter = Story.View?.Title;
         World.CopyCampaignTo(next.World,deployed,persons);
         next.Flags.UnionWith(Flags.Where(flag => flag >= 256));
         next.Gold = Gold;

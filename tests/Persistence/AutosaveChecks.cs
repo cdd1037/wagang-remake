@@ -26,6 +26,8 @@ internal static class AutosaveChecks
         battle.World.SavingPermission = 1;
         int slots = AutosaveRotation.SlotCount;
         int lastTurn = slots+1;
+        // Exercise a full rotation without running past the first battle's turn limit.
+        battle.ApplyStep(new(SceneOp.TurnLimit,Value:Math.Max(battle.TurnLimit,lastTurn)));
         for (int turn=1;turn<=lastTurn;turn++)
         {
             battle.SetScriptGold(turn*100);
@@ -46,7 +48,7 @@ internal static class AutosaveChecks
             Check(saved.Phase == BattlePhase.Player && saved.Turn == turn && saved.Gold == turn*100 &&
                 saved.Actor(0).Acted,"the checkpoint retains the last player action before the allied phase");
             Check(CampaignSaveFile.ReadSummary(path) == new SaveSummary(saved.Actor(saved.Setup.LeaderId).Level,
-                $"{saved.BattleLabel} · 第 {turn} 回合"),"the slot summary contains the saved leader level and turn");
+                $"S00 {saved.BattleLabel} - (第{turn,2}回合)"),"the slot summary contains the battle script, leader level and turn");
         }
         string latest = Path.Combine(folder,"SV00.wgb");
         var fixedLoad = CampaignSession.FromSave(directory,latest);

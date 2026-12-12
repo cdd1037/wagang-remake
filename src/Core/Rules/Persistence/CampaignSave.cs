@@ -47,14 +47,24 @@ internal sealed partial class CampaignSession
         CampaignSaveFile.Write(path,SummarizeSave(point),w => WritePayload(w,point));
     }
 
+    private string? battleChapter;
+    private const string BattleSaveSeparator = " - ";
+
     internal SaveSummary SummarizeSave(SavePoint point)
     {
         int? level = byId.GetValueOrDefault(Setup.LeaderId)?.Level;
         if (point == SavePoint.Battle)
-            return new(level,Outcome == BattleOutcome.Victory ? $"{BattleLabel} · 战果" : $"{BattleLabel} · 第 {Turn} 回合");
+        {
+            string progress = Outcome == BattleOutcome.Victory ? "战斗结束" : $"(第{Turn,2}回合)";
+            string chapter = string.IsNullOrWhiteSpace(battleChapter) ? "" : battleChapter+BattleSaveSeparator;
+            return new(level,$"S{BattleNumber/2:D2} {chapter}{BattleLabel}{BattleSaveSeparator}{progress}");
+        }
 
-        string location = string.IsNullOrWhiteSpace(Story.View?.Place) ? $"R_{(Story.NextFile ?? Story.ScriptNumber)/2:D2}" : Story.View.Place;
-        return new(level,$"{location} · 城镇");
+        string location = $"R{(Story.NextFile ?? Story.ScriptNumber)/2:D2}";
+        if (!string.IsNullOrWhiteSpace(Story.View?.Title)) location += " "+Story.View.Title;
+        if (!string.IsNullOrWhiteSpace(Story.View?.Place))
+            location += (string.IsNullOrWhiteSpace(Story.View.Title) ? " " : "  ")+Story.View.Place;
+        return new(level,location);
     }
 
     private void WritePayload(BinaryWriter w,SavePoint point)
@@ -74,11 +84,19 @@ internal sealed partial class CampaignSession
 
     public static LoadedCampaign LoadSave(string directory,string path,bool rerollOnLoad = false)
     {
-        using var stream = new MemoryStream(CampaignSaveFile.ReadPayload(path), writable: false);
+        using var stream = new MemoryStream(CampaignSaveFile.ReadPayload(path,out var summary), writable: false);
         using var r = new BinaryReader(stream);
         var point = (SavePoint)r.ReadByte();
         if (!Enum.IsDefined(point)) throw new InvalidDataException("战役存档的恢复位置无效。");
         var next = ReadDeployment(r,directory);
+        // The pre-battle title is display-only. Keep it in the summary, separate from the next story checkpoint.
+        if (point == SavePoint.Battle)
+        {
+            string prefix = $"S{next.BattleNumber/2:D2} ";
+            int end = summary.Description.LastIndexOf(BattleSaveSeparator+next.BattleLabel+BattleSaveSeparator,StringComparison.Ordinal);
+            if (end > prefix.Length && summary.Description.StartsWith(prefix,StringComparison.Ordinal))
+                next.battleChapter = summary.Description[prefix.Length..end];
+        }
         next.ReadBattleProgress(r);
         next.ReadScriptState(r);
         next.ReadInventory(r);

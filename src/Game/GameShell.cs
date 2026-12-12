@@ -216,7 +216,7 @@ public partial class GameShell : VBoxContainer
     private void BringCellIntoView(Cell cell) => viewport.BringCellIntoView(cell);
 
     private async Task<bool> Dialog(string title,string message,bool confirm = false,bool dismissOnFastForward = false,
-        Window? owner = null)
+        Window? owner = null,string? acceptText = null,bool rightClickCancels = false)
     {
         Node parent = (Node?)owner ?? this;
         bool skippable = dismissOnFastForward && !confirm;
@@ -238,8 +238,8 @@ public partial class GameShell : VBoxContainer
         var buttons = new List<Button>();
         void Populate()
         {
-            buttons.Add(layout.Button(confirm ? 6 : 1,() => answer.TrySetResult(true)));
-            if (confirm) buttons.Add(layout.Button(7,() => answer.TrySetResult(false)));
+            buttons.Add(layout.Button(confirm ? 6 : 1,() => answer.TrySetResult(true),acceptText));
+            if (confirm) buttons.Add(layout.Button(7,() => answer.TrySetResult(false),acceptText == null ? null : "取消"));
             var body = layout.Text(1332,message.Trim().Replace("\r",""),wrap:true);
             // 0x46F335 measures the message in the same nine-point YaHei used to draw it.
             var font = body.GetThemeFont("font");
@@ -274,10 +274,15 @@ public partial class GameShell : VBoxContainer
                 if (skippable && board.SkipPresentation) answer.TrySetResult(true);
                 return;
             }
-            if (e.IsActionPressed("ui_cancel")) { dialog.SetInputAsHandled(); answer.TrySetResult(false); }
+            if (e.IsActionPressed("ui_cancel") ||
+                rightClickCancels && e is InputEventMouseButton { ButtonIndex: MouseButton.Right,Pressed:true })
+            {
+                dialog.SetInputAsHandled();
+                answer.TrySetResult(false);
+            }
         };
         dialog.PopupCenteredOnOwner();
-        buttons[0].GrabFocus();
+        buttons[confirm && acceptText != null ? 1 : 0].GrabFocus();
         try { return await answer.Task; }
         finally { dialog.Hide(); dialog.QueueFree(); }
     }

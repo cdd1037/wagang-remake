@@ -26,6 +26,7 @@ internal sealed partial class CampaignSession
         else game.ImportStory(saved);
 
         var point = saved.Mode == 2 ? SavePoint.Town : SavePoint.Battle;
+        if (point == SavePoint.Battle) game.battleChapter = saved.Title;
         target.Publish(temporary =>
         {
             game.Save(temporary,point);

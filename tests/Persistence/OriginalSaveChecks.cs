@@ -55,6 +55,7 @@ internal static class OriginalSaveChecks
             u[18..24].Fill(3);
         }
         s[0x515+8] = 7; s[0x515+9] = 15; s[0x515+14] = 2; s[0x515+15] = 6; s[0x515+16] = 7;
+        OriginalText.Gbk.GetBytes("将星传说").CopyTo(d,5);
         File.WriteAllBytes(main,d);
         File.WriteAllBytes(script,e);
         File.WriteAllBytes(tactical,s);
@@ -103,6 +104,8 @@ internal static class OriginalSaveChecks
         battle.ApplyStep(new(SceneOp.Chronicle,Value:255,Text:"1"));
         battle.ApplyStep(new(SceneOp.Chronicle,Value:2,Text:"11新增记录"));
         battle.Save(files.PathFor("edited.wgb"));
+        Check(CampaignSaveFile.ReadSummary(files.PathFor("edited.wgb")).Description == $"S00 将星传说 - {battle.BattleLabel} - (第 3回合)",
+            "retain the imported chapter when saving a loaded battle");
         Check(CampaignSession.LoadSave(directory,files.PathFor("edited.wgb")).Session.Chronicle is
             [{ Id:10, Category:3, Text:"更新记录" }, { Id:-1, Category:4, Text:"无编号" }, { Id:11, Category:2, Text:"新增记录" }],
             "edit, delete and append imported history across a second save");
@@ -123,11 +126,14 @@ internal static class OriginalSaveChecks
         e[0x2854] = 255;
         File.WriteAllBytes(script,e);
         var victory = ConvertSlot(files.PathFor("victory.wgb")).Session;
+        Check(victory.SummarizeSave(SavePoint.Battle).Description == $"S00 将星传说 - {victory.BattleLabel} - 战斗结束",
+            "retain the chapter in the imported victory summary");
         Check(victory.Outcome == BattleOutcome.Victory && victory.BeginStory(directory).Progress.ScriptNumber == 2 &&
             victory.Gold == 222 && victory.Flags.Contains(884) && victory.Chronicle.Count == 3,
             "continue R_01 without replaying rewards or reading S");
 
         // R_37, second scene. S is still absent. Active actors have the 0x8000 bit and a 0x1xxx identity.
+        d.AsSpan(5,22).Clear();
         d[2] = d[0x2da] = 2; d[3] = 37; d[0x3e] = 74; d[0x2db] = 218;
         d[0x2dc+25] = 0x80; d[0x2dc+35] = 0x10;
         d[0x2dc+4] = 50; d[0x2dc+6] = 52; d[0x2dc+28] = 2;
@@ -137,6 +143,8 @@ internal static class OriginalSaveChecks
         File.WriteAllBytes(script,e);
         SetHistory(0);
         var town = ConvertSlot(files.PathFor("town.wgb"));
+        Check(CampaignSaveFile.ReadSummary(files.PathFor("town.wgb")).Description == "R37",
+            "show the town script once when the imported place name is empty");
         var scene = town.Session.BeginStory(directory);
         Check(town.Point == SavePoint.Town && town.Session.Chronicle.Count == 0 && scene.WaitsForInput && scene.HasSortie &&
             scene.Progress.View is { Image:218, Figures:[{ Person:0,X:50,Y:52,Facing:2 }] },
@@ -161,13 +169,14 @@ internal static class OriginalSaveChecks
         {
             string saves = Path.Combine(root,"saves");
             Directory.CreateDirectory(Path.Combine(saves,"auto"));
-            string quick = Path.Combine(saves,"SV00.wgb"), manual = Path.Combine(saves,"SV12.wgb");
+            string manualFolder = Directory.CreateDirectory(Path.Combine(saves,"manual")).FullName;
+            string quick = Path.Combine(saves,"quick.wgb"), manual = Path.Combine(manualFolder,"SV12.wgb");
             string system = Path.Combine(root,"Niuniu.wa");
             var prior = new byte[110];
             prior[37] = prior[109] = 1;
             File.WriteAllBytes(system,prior);
-            string[] untouched = [Path.Combine(saves,"auto","SV00.wgb"),Path.Combine(saves,"SV99.wgb"),
-                Path.Combine(saves,"SV01.wgb"),Path.Combine(root,"settings.cfg")];
+            string[] untouched = [Path.Combine(saves,"auto","SV00.wgb"),Path.Combine(manualFolder,"SV99.wgb"),
+                Path.Combine(manualFolder,"SV01.wgb"),Path.Combine(root,"settings.cfg")];
             foreach (string path in untouched.Append(quick)) File.WriteAllText(path,"before");
             var batch = new OriginalSaveBatch(source,root);
             Check(batch.Count == 3 && batch.Conflicts == 2 && batch.HasRecords && batch.IncludesQuickSave,

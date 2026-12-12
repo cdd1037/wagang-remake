@@ -48,7 +48,7 @@ internal static class CampaignChecks
         var cleared = CampaignSession.FromSave(directory,savePath);
         Check(cleared.Outcome == BattleOutcome.Victory && cleared.PendingEvent() == null &&
             cleared.VictoryText == clearedBattle.VictoryText && cleared.Phase == clearedBattle.Phase,"victory resume");
-        Check(CampaignSaveFile.ReadSummary(savePath).Description == $"{cleared.BattleLabel} · 战果","victory checkpoint summary");
+        Check(CampaignSaveFile.ReadSummary(savePath).Description == $"S00 {cleared.BattleLabel} - 战斗结束","victory checkpoint summary");
         cleared.Save(copyPath);
         Check(File.ReadAllBytes(savePath).SequenceEqual(File.ReadAllBytes(copyPath)),"repeated victory rewards");
         var artwork = new StoryGraphics(directory);
@@ -102,6 +102,7 @@ internal static class CampaignChecks
             if (first == 1 && last == 1)
             {
                 Check(storyGame.CanEnterBattle,"pending second sortie");
+                storyGame.Story.View = new TownView(2,3,"救难临潼山","","",43,false,[],[]);
                 var secondBattle = await EnterBattle(storyGame);
                 var players = secondBattle.Actors.Where(a => a.Data.PlayerControlled).ToArray();
                 Check(players.Select(a => a.Data.PersonId).SequenceEqual(new[] {0,11,21}) &&
@@ -117,6 +118,8 @@ internal static class CampaignChecks
                     "second battle escort opening");
                 secondBattle.Save(copyPath);
                 var checkpoint = File.ReadAllBytes(copyPath);
+                Check(CampaignSaveFile.ReadSummary(copyPath).Description == $"S01 救难临潼山 - {secondBattle.BattleLabel} - (第{secondBattle.Turn,2}回合)",
+                    "carry the story title into the battle summary");
                 secondBattle = CampaignSession.FromSave(directory,copyPath);
                 secondBattle.Save(copyPath);
                 Check(checkpoint.SequenceEqual(File.ReadAllBytes(copyPath)) && secondBattle.BattleNumber == 3,
@@ -179,11 +182,11 @@ internal static class CampaignChecks
                 while (secondBattle.Story.Scene < 7) Visit();
                 Check(Visit(556).Title == "厢房" && secondBattle.Flags.Contains(14),"guest room");
                 var room = secondBattle.Story;
-                room.View = new TownView(2,3,"","兴科寨  厢房","",43,false,
+                room.View = new TownView(2,3,"神射将与勇三郎","兴科寨  厢房","",43,false,
                     [new(612,271,63,89,2,15),new(11,0,58,64,2,1)],[]);
                 secondBattle.Save(copyPath,SavePoint.Town);
                 var savedRoom = CampaignSession.LoadSave(directory,copyPath);
-                Check(CampaignSaveFile.ReadSummary(copyPath).Description == $"{room.View.Place} · 城镇","town checkpoint summary");
+                Check(CampaignSaveFile.ReadSummary(copyPath).Description == $"R02 神射将与勇三郎  {room.View.Place}","town checkpoint summary");
                 secondBattle = savedRoom.Session;
                 Check(secondBattle.Story.View?.Figures.SequenceEqual(room.View.Figures) == true &&
                     secondBattle.Story.View.Place == room.View.Place && secondBattle.Story.Scene == 7 &&

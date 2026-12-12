@@ -43,6 +43,7 @@ if (Includes("--assets")) OriginalAssetChecks.Run(directory);
 if (Includes("--saves"))
 {
     SystemRecordChecks.Run(directory);
+    SaveSlotChecks.Run();
     AutosaveChecks.Run(directory);
     OriginalSaveChecks.Run(directory);
 }

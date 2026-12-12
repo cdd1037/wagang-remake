@@ -429,7 +429,7 @@ internal partial class DialogLayout : Control
         }
     }
 
-    internal static void StyleReport(Tree tree,bool trackPointer = true)
+    internal static void StyleReport(Tree tree,bool trackPointer = true,float separatorAlpha = 0.4f,bool drawBorder = true)
     {
         if (trackPointer) TrackReportPointer(tree);
         else tree.AutoTooltip = false;
@@ -443,9 +443,9 @@ internal partial class DialogLayout : Control
             for (int i=0;i<tree.Columns;i++)
             {
                 x += tree.GetColumnWidth(i);
-                tree.DrawLine(new(x-1,0),new(x-1,tree.Size.Y),new Color(0.3f,0.3f,0.3f,0.4f));
+                tree.DrawLine(new(x-1,0),new(x-1,tree.Size.Y),new Color(0.3f,0.3f,0.3f,separatorAlpha));
             }
-            tree.DrawRect(new(Vector2.Zero,tree.Size),Colors.DarkGray,false);
+            if (drawBorder) tree.DrawRect(new(Vector2.Zero,tree.Size),Colors.DarkGray,false);
         };
     }
 
