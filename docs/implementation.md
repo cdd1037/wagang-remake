@@ -52,7 +52,7 @@ Godot 无界面回放还覆盖以下操作。部分样本从预设检查点开�
 
 - 管毅在剧情单挑中累计获胜 10、25、40、60、80 次时，下一场的开场血量各增加一格。重制版修正 26 段旧配置，并保留各段技能习得、对手血格和剧情特设血量。[耐力核查](../analysis/ghidra/SpiritDuelAudit.md#耐力升级与开场血格门槛) · [剧本修正](../src/Core/Original/ScenarioCorrections.cs)
 - 九级宝物的施策经验、70 级上限、苏烈的 AI 射程和盖马三锤，分别见对应规则页。地图和剧本修正集中在发行数据补丁中。[装备经验](battle/equipment.md#装备经验) · [苏烈射程](battle/actions.md#苏烈的-ai-选策射程) · [武将特技](battle/skills.md#武将特技) · [剧本修正](../src/Core/Original/ScenarioCorrections.cs)
-- 存档列表暂显示主将等级，原版显示平均等级。胜利在场次数暂未保存，尚未发现发行剧本依赖它发奖或设置旗标。未用 EEX 指令、四神策略及「天魔／弱杀」的发行入口见核查记录。[等级栏](../analysis/ghidra/RemakeFeasibility.md#保存列表等级) · [胜利计数](../analysis/ghidra/RemakeFeasibility.md#胜利在场计数与人物存档) · [发行指令](../analysis/ghidra/EEX.md#发行剧本未使用的-eex-指令) · [策略与异术](battle/skills.md#武将异术)
+- 胜利在场次数暂未保存，尚未发现发行剧本依赖它发奖或设置旗标。未用 EEX 指令、四神策略及「天魔／弱杀」的发行入口见核查记录。[胜利计数](../analysis/ghidra/RemakeFeasibility.md#胜利在场计数与人物存档) · [发行指令](../analysis/ghidra/EEX.md#发行剧本未使用的-eex-指令) · [策略与异术](battle/skills.md#武将异术)
 - 尉迟恭十三节钢鞭的即退触发率待评估。发行 `S_44` 的门槛为目标编号至少 210，供养一、二阶 20%，三、四阶 40%，攻略写 3%。[发行证据](../analysis/ghidra/SpiritDuelAudit.md#十三节钢鞭的退场顺序)
 
 <a name="实机验收"></a>

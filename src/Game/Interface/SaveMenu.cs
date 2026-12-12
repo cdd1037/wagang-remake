@@ -236,7 +236,7 @@ public partial class GameShell
                 if (disabled) row.SetSelectable(col,false);
             }
             row.SetText(0,label);
-            row.SetText(1,slot.Summary.LeaderLevel is int level ? $"Lv.{level}" : "");
+            row.SetText(1,slot.Summary.AverageLevel is int level ? $"Lv.{level}" : "");
             row.SetText(2,create ? "保存到首个空档位" : slot.Summary.Description);
             row.SetTextOverrunBehavior(2,TextServer.OverrunBehavior.TrimEllipsis);
             if (slot.Modified is {} time)
@@ -264,7 +264,7 @@ public partial class GameShell
         if (slot != null && File.Exists(path))
         {
             string previous = SaveSlots.Summary(path).Description;
-            string current = game!.SummarizeSave(point).Description;
+            string current = game!.SaveDescription(point);
             string message = $"覆盖「{slot.Label}」吗？\n原进度　{previous}\n新进度　{current}";
             if (!await Dialog("保存进度",message,true,owner:owner,acceptText:"确认覆盖",rightClickCancels:true)) return false;
         }
@@ -479,7 +479,7 @@ public partial class GameShell
                     var saved = CampaignSession.LoadSave(directory,path,rerollOnLoad);
                     if (storyScene != null || game is { Stopped:false })
                     {
-                        string description = saved.Session.SummarizeSave(saved.Point).Description;
+                        string description = saved.Session.SaveDescription(saved.Point);
                         string message = $"读取「{slot?.Label ?? Path.GetFileName(path)} · {description}」？\n当前未保存的进度将被替换。";
                         if (!await Dialog("读取进度",message,true,owner:window,acceptText:"确认读取",rightClickCancels:true)) continue;
                     }

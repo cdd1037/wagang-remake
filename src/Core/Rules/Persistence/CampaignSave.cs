@@ -50,21 +50,38 @@ internal sealed partial class CampaignSession
     private string? battleChapter;
     private const string BattleSaveSeparator = " - ";
 
-    internal SaveSummary SummarizeSave(SavePoint point)
+    internal SaveSummary SummarizeSave(SavePoint point) =>
+        new(point == SavePoint.Town || Outcome == BattleOutcome.Victory ? World.PartyLevel() : OnMapSaveLevel(),
+            SaveDescription(point));
+
+    // 0x4DBF0B averages the contiguous player slots by presence, regardless of HP or AI control.
+    private int? OnMapSaveLevel()
     {
-        int? level = byId.GetValueOrDefault(Setup.LeaderId)?.Level;
+        int sum = 0, count = 0;
+        foreach (var actor in Actors)
+        {
+            if (actor.Data.Slot >= BattleSetup.PlayerSlots) break;
+            if (actor.Presence != UnitPresence.OnMap) continue;
+            sum += actor.Level;
+            count++;
+        }
+        return count == 0 ? null : sum/count;
+    }
+
+    internal string SaveDescription(SavePoint point)
+    {
         if (point == SavePoint.Battle)
         {
             string progress = Outcome == BattleOutcome.Victory ? "战斗结束" : $"(第{Turn,2}回合)";
             string chapter = string.IsNullOrWhiteSpace(battleChapter) ? "" : battleChapter+BattleSaveSeparator;
-            return new(level,$"S{BattleNumber/2:D2} {chapter}{BattleLabel}{BattleSaveSeparator}{progress}");
+            return $"S{BattleNumber/2:D2} {chapter}{BattleLabel}{BattleSaveSeparator}{progress}";
         }
 
         string location = $"R{(Story.NextFile ?? Story.ScriptNumber)/2:D2}";
         if (!string.IsNullOrWhiteSpace(Story.View?.Title)) location += " "+Story.View.Title;
         if (!string.IsNullOrWhiteSpace(Story.View?.Place))
             location += (string.IsNullOrWhiteSpace(Story.View.Title) ? " " : "  ")+Story.View.Place;
-        return new(level,location);
+        return location;
     }
 
     private void WritePayload(BinaryWriter w,SavePoint point)

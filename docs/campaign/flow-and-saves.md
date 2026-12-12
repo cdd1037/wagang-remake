@@ -27,7 +27,7 @@
 
 ## 存档与读档
 
-每个 `.wgb` 文件最多 4 MiB，包含战役进度与随机数状态。存档列表先读取主将等级和进度摘要。玩家选定存档后，游戏再校验正文并创建会话。关闭「读档随机」后，战斗会沿用存档中的随机数序列。[文件格式](../../src/Core/Rules/Persistence/CampaignSaveFile.cs) · [存档菜单](../../src/Game/Interface/SaveMenu.cs)
+每个 `.wgb` 文件最多 4 MiB，包含战役进度与随机数状态。保存或导入时计算平均等级并写入进度摘要。存档列表只读取摘要，玩家选定存档后，游戏再校验正文并创建会话。关闭「读档随机」后，战斗会沿用存档中的随机数序列。[等级栏](../../analysis/ghidra/RemakeFeasibility.md#保存列表等级) · [文件格式](../../src/Core/Rules/Persistence/CampaignSaveFile.cs) · [存档菜单](../../src/Game/Interface/SaveMenu.cs)
 
 ### 城镇存读档
 

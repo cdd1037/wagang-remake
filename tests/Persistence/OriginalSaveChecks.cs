@@ -16,6 +16,7 @@ internal static class OriginalSaveChecks
         var s = new byte[0x1703];
         var b = new byte[0x12000];
         d[0] = s[0] = 5;
+        d[1] = 4;
         d[2] = d[0x2da] = 3;
         d[0x3e] = d[0x39] = 1;
         d[0x56] = 40;
@@ -97,6 +98,7 @@ internal static class OriginalSaveChecks
         b[0x4ff4] = 1;
         SetHistory(history.Length);
         var battle = ConvertSlot(files.PathFor()).Session;
+        Check(CampaignSaveFile.ReadSummary(files.PathFor()).AverageLevel == d[1],"imported battle level");
         Check(battle.World.Memory.Variable(4093) == 1 && battle.Chronicle is
             [{ Id:10, Category:3, Text:"旧记录" }, { Id:1, Category:1, Text:"救得李渊" }, { Id:-1, Category:4, Text:"无编号" }],
             "native history order, categories, numbers and GBK text");
@@ -119,6 +121,13 @@ internal static class OriginalSaveChecks
         File.Delete(tactical);
         Reject();
         d[2] = d[0x2da] = 4; d[3] = 1; d[0x3e] = 2;
+        // Keep the level 4 leader and add fifteen level 12 members outside the deployment.
+        for (int id=1;id<=15;id++)
+        {
+            d[0x14dc+id*37+3] = 0;
+            d[0x14dc+id*37+23] = 12;
+        }
+        d[1] = 12;
         File.WriteAllBytes(main,d);
         e[0x2850] = 0; e[0x2858] = 1; e[0x2854] = 0x27;
         File.WriteAllBytes(script,e);
@@ -126,8 +135,9 @@ internal static class OriginalSaveChecks
         e[0x2854] = 255;
         File.WriteAllBytes(script,e);
         var victory = ConvertSlot(files.PathFor("victory.wgb")).Session;
-        Check(victory.SummarizeSave(SavePoint.Battle).Description == $"S00 将星传说 - {victory.BattleLabel} - 战斗结束",
-            "retain the chapter in the imported victory summary");
+        Check(CampaignSaveFile.ReadSummary(files.PathFor("victory.wgb")) ==
+            new SaveSummary(d[1],$"S00 将星传说 - {victory.BattleLabel} - 战斗结束"),
+            "use the highest fifteen party levels for the imported victory summary");
         Check(victory.Outcome == BattleOutcome.Victory && victory.BeginStory(directory).Progress.ScriptNumber == 2 &&
             victory.Gold == 222 && victory.Flags.Contains(884) && victory.Chronicle.Count == 3,
             "continue R_01 without replaying rewards or reading S");
@@ -143,8 +153,8 @@ internal static class OriginalSaveChecks
         File.WriteAllBytes(script,e);
         SetHistory(0);
         var town = ConvertSlot(files.PathFor("town.wgb"));
-        Check(CampaignSaveFile.ReadSummary(files.PathFor("town.wgb")).Description == "R37",
-            "show the town script once when the imported place name is empty");
+        Check(CampaignSaveFile.ReadSummary(files.PathFor("town.wgb")) == new SaveSummary(d[1],"R37"),
+            "retain the party average and show the town script once when the imported place name is empty");
         var scene = town.Session.BeginStory(directory);
         Check(town.Point == SavePoint.Town && town.Session.Chronicle.Count == 0 && scene.WaitsForInput && scene.HasSortie &&
             scene.Progress.View is { Image:218, Figures:[{ Person:0,X:50,Y:52,Facing:2 }] },

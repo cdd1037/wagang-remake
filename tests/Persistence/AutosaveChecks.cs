@@ -6,6 +6,7 @@ internal static class AutosaveChecks
 {
     internal static void Run(string directory)
     {
+        CheckSaveLevels(directory);
         CheckLoadedCheckpoint(directory);
         using var files = new TestFiles();
         string folder = files.DirectoryPath;
@@ -47,8 +48,8 @@ internal static class AutosaveChecks
             int turn = slot == 0 ? lastTurn : slot+1;
             Check(saved.Phase == BattlePhase.Player && saved.Turn == turn && saved.Gold == turn*100 &&
                 saved.Actor(0).Acted,"the checkpoint retains the last player action before the allied phase");
-            Check(CampaignSaveFile.ReadSummary(path) == new SaveSummary(saved.Actor(saved.Setup.LeaderId).Level,
-                $"S00 {saved.BattleLabel} - (第{turn,2}回合)"),"the slot summary contains the battle script, leader level and turn");
+            Check(CampaignSaveFile.ReadSummary(path) == new SaveSummary(null,
+                $"S00 {saved.BattleLabel} - (第{turn,2}回合)"),"no average level before the opening deployment appears");
         }
         string latest = Path.Combine(folder,"SV00.wgb");
         var fixedLoad = CampaignSession.FromSave(directory,latest);
@@ -74,6 +75,18 @@ internal static class AutosaveChecks
             }
             catch (InvalidDataException ex) when (ex.Message.Contains($"第 {version} 版")) { }
         }
+    }
+
+    private static void CheckSaveLevels(string directory)
+    {
+        using var files = new TestFiles();
+        var battle = new CampaignSession(directory,3,[new(0,10),new(11,40),new(21,15)]);
+        battle.Actor(0).Presence = battle.Actor(21).Presence = UnitPresence.OnMap;
+        battle.Actor(11).Presence = UnitPresence.Retired;
+        battle.Actors.First(a => a.Data.Slot >= BattleSetup.PlayerSlots).Presence = UnitPresence.OnMap;
+        battle.Save(files.PathFor(),ignoreScriptPermission:true);
+        Check(CampaignSaveFile.ReadSummary(files.PathFor()).AverageLevel == 12,
+            "floor the average of on-map player slots, skipping retired and non-player units");
     }
 
     private static void CheckLoadedCheckpoint(string directory)

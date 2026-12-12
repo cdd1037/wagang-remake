@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Wagang.Rules;
 
-internal readonly record struct SaveSummary(int? LeaderLevel,string Description);
+internal readonly record struct SaveSummary(int? AverageLevel,string Description);
 
 internal static class CampaignSaveFile
 {
@@ -21,7 +21,7 @@ internal static class CampaignSaveFile
         int summaryLength = 1+Encoding.UTF8.GetByteCount(summary.Description);
         if (summaryLength is < 2 or > MaxSummaryLength) throw new InvalidDataException("战役存档摘要长度无效。");
         byte[] summaryBytes = new byte[summaryLength];
-        summaryBytes[0] = checked((byte)(summary.LeaderLevel ?? 0));
+        summaryBytes[0] = checked((byte)(summary.AverageLevel ?? 0));
         Encoding.UTF8.GetBytes(summary.Description,summaryBytes.AsSpan(1));
 
         using var buffer = new MemoryStream();
