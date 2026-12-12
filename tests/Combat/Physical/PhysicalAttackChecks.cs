@@ -192,6 +192,19 @@ internal static class PhysicalAttackChecks
         }
         north.Facing = 2;
         Check(!battle.combat.CanReach(0,2,0) && battle.combat.CanReach(0,5,0),"upgraded spy range");
+        var seed = battle.combat.RandomState;
+        var splash = battle.PreviewPhysicalArea(hero,primary.Position);
+        Check(splash.SequenceEqual([(7,4),(8,5),(7,6),(6,5),(8,4),(8,6),(6,6),(6,4)]),
+            "spy preview includes all eight neighbors regardless of occupancy");
+        var ally = battle.Actor(35);
+        Check(battle.PreviewPhysicalArea(hero,hero.Position).Count == 0 && battle.PreviewPhysicalArea(hero,(6,5)).Count == 0,
+            "no overlay at the origin or inside minimum range");
+        Check(battle.PreviewPhysicalArea(hero,ally.Position).Contains(primary.Position) && !battle.CanAttack(hero,ally),
+            "an allied center previews the surrounding cells without becoming attackable");
+        var empty = battle.PreviewPhysicalArea(hero,(6,6));
+        Check(battle.At((6,6)) == null && empty.Count == 8 && empty.Contains(primary.Position) && !empty.Contains((6,6)),
+            "empty centers preview the surrounding cells only");
+        Check(battle.combat.RandomState == seed,"area previews consume no combat rolls");
         byte terrain = battle.Terrain(hero.Position);
         int preview = battle.combat.PreviewDamage(0,north.Data.PersonId,terrain,battle.Terrain(north.Position));
         var first = battle.Strike(hero,primary).Take(4).ToArray();
@@ -206,10 +219,17 @@ internal static class PhysicalAttackChecks
         battle.World.SetField(0,26,255);
         battle.World.SetField(0,17,49); // 箭车 normally extends five cells beyond the target.
         Check(battle.combat.AttackArea(0) == 1,"凤翅镏金镗 overrides the class pattern");
+        Check(battle.PreviewPhysicalArea(hero,primary.Position).SequenceEqual([(7,4),(8,5),(7,6),(6,5)]),
+            "weapon overrides the cart preview with four neighbors");
         battle.World.SetField(0,20,255);
         north.Position = (12,5);
         battle.combat.LoseHealth(north.Data.PersonId,north.HP-1);
         battle.World.Memory.Set(10,0);
+        Check(battle.PreviewPhysicalArea(hero,primary.Position).SequenceEqual([(8,5),(9,5),(10,5),(11,5),(12,5)]),
+            "arrow cart preview includes intervening empty cells and the distant target");
+        Check(battle.PreviewPhysicalArea(hero,(1,5)).SequenceEqual([(0,5)]),
+            "piercing preview reverses direction and clips at the edge");
+        Check(battle.PreviewPhysicalArea(hero,(14,5)).Count == 0,"out-of-range cells have no area overlay");
         int[] line = battle.Strike(hero,primary).Take(3).Select(h => h.Defender).ToArray();
         Check(line.SequenceEqual(new[] {210,235,234}),"arrow cart reaches the fifth cell beyond intervening empty cells");
         Check(primary.Active && north.HP == 0 && battle.World.Memory.Variable(10) == 1,

@@ -135,16 +135,24 @@ public partial class GameShell
     private void UpdateForecast()
     {
         if (actionPreviewWait != null) return;
-        var unit = !busy && storyScene == null && game is { Stopped:false, Phase:BattlePhase.Player }
-            && forecastCell.X >= 0 ? game.At(forecastCell) : null;
-        var action = unit != null && (!pickingSiege || game!.CanSiege(game.Selected!,unit))
-            ? game!.ForecastAt(forecastCell,showAttackForecastDetails) : null;
-        if (game?.Input == PlayerInput.Command && action == null) unit = null;
-        ShowUnitReport(unit,action,action == null ? null : game!.Selected);
+        if (busy || storyScene != null || game is not { Stopped:false, Phase:BattlePhase.Player } || forecastCell.X < 0)
+        {
+            ShowForecast(null);
+            return;
+        }
+        var unit = game.At(forecastCell);
+        var action = unit != null && (!pickingSiege || game.CanSiege(game.Selected!,unit))
+            ? game.ForecastAt(forecastCell,showAttackForecastDetails) : null;
+        if (game.Input == PlayerInput.Command && action == null) unit = null;
+        var area = showAttackArea && !pickingSiege && game.ShowsPhysicalRange && game.Selected is {} attacker
+            ? game.PreviewPhysicalArea(attacker,forecastCell) : [];
+        ShowForecast(unit,action,action == null ? null : game.Selected,area);
     }
 
-    private void ShowUnitReport(BattleActor? unit,BattleForecast? action = null,BattleActor? source = null)
+    private void ShowForecast(BattleActor? unit,BattleForecast? action = null,BattleActor? source = null,
+        IReadOnlyList<Cell>? area = null)
     {
+        board.SetPhysicalArea(area ?? []);
         hoveredUnit = unit;
         forecast = action;
         forecastSource = source;
@@ -182,7 +190,7 @@ public partial class GameShell
         try
         {
             board.SetActionPreview(actor,range:target != null ? range : null,facing:facing);
-            if (!moved) ShowUnitReport(actor);
+            if (!moved) ShowForecast(actor);
             if (!await WaitForActionPreview()) return;
 
             if (target == null) board.SetActionPreview(actor,movement,range);
@@ -190,14 +198,17 @@ public partial class GameShell
             {
                 if (!board.CellVisible(target.Position)) viewport.BringCellIntoView(target.Position);
                 board.SetActionPreview(actor,range:[target.Position],facing:facing);
-                ShowUnitReport(target,battle.ForecastAiAction(actor,target,showAttackForecastDetails),actor);
+                var action = battle.ForecastAiAction(actor,target,showAttackForecastDetails);
+                var area = showAttackArea && action != null && battle.PlannedStrategy == null && !battle.CanAiSiege(actor,target)
+                    ? battle.PreviewPhysicalArea(actor,target.Position) : [];
+                ShowForecast(target,action,actor,area);
             }
             await WaitForActionPreview();
         }
         finally
         {
             board.SetActionPreview(null);
-            ShowUnitReport(null);
+            ShowForecast(null);
         }
     }
 

@@ -25,8 +25,8 @@ public partial class BattleBoard : Control
     private readonly StyleBoxFlat attackRim = RangeStyle(Colors.Transparent, Color.Color8(244, 117, 98), 1);
     private readonly StyleBoxFlat attackRange = RangeStyle(Color.Color8(240, 38, 28, 128),
         Color.Color8(142, 40, 22), 1, inset: 1);
-    private readonly StyleBoxFlat strategyAreaCursor = RangeStyle(Colors.Transparent, Color.Color8(18, 142, 64), 2);
-    private readonly StyleBoxFlat strategyAreaCursorInner = RangeStyle(Colors.Transparent, Color.Color8(109, 241, 144), 2, inset: 2);
+    private readonly StyleBoxFlat areaCursor = RangeStyle(Colors.Transparent, Color.Color8(18, 142, 64), 2);
+    private readonly StyleBoxFlat areaCursorInner = RangeStyle(Colors.Transparent, Color.Color8(109, 241, 144), 2, inset: 2);
     private static readonly Color MovementLabelColor = new("f6c66b");
     private static readonly Color FavorableTerrainColor = new("82e2db");
     private static readonly Color UnfavorableTerrainColor = new("ff7066");
@@ -71,6 +71,7 @@ public partial class BattleBoard : Control
     private (int X, int Y) hovered = (-1, -1);
     private ActorPose? animated;
     private ActionPreview? actionPreview;
+    private IReadOnlyList<(int X,int Y)> physicalArea = [];
     private bool goalVisible;
     private Rect2? unitReportBounds, hoverDetailsBounds;
 
@@ -147,6 +148,7 @@ public partial class BattleBoard : Control
         hovered = (-1, -1);
         animated = null;
         actionPreview = null;
+        physicalArea = [];
         BindPresentation(directory,palette,art.Engine);
         goalVisible = false;
         QueueRedraw();
@@ -206,6 +208,13 @@ public partial class BattleBoard : Control
         IReadOnlyList<(int X,int Y)>? range = null,int? facing = null)
     {
         actionPreview = actor == null ? null : new(actor,movement,range,facing);
+        QueueRedraw();
+    }
+
+    internal void SetPhysicalArea(IReadOnlyList<(int X,int Y)> cells)
+    {
+        if (physicalArea == cells) return;
+        physicalArea = cells;
         QueueRedraw();
     }
 
@@ -286,6 +295,7 @@ public partial class BattleBoard : Control
         }
         if (!presenting && animated == null)
         {
+            foreach (var cell in physicalArea) DrawAreaCell(cell);
             if (actionPreview is {} preview) DrawTexture(cursor,Pixel(preview.Actor.Position));
             else if (hovered.X >= 0) DrawMapCursor(session.StrategyCursorArea);
         }
@@ -414,6 +424,13 @@ public partial class BattleBoard : Control
         }
     }
 
+    private void DrawAreaCell((int X,int Y) cell)
+    {
+        var rect = RangeRect(cell);
+        DrawStyleBox(areaCursor,rect);
+        DrawStyleBox(areaCursorInner,rect.Grow(-2));
+    }
+
     private void DrawMapCursor(int area)
     {
         // 0x451ECD: shapes 1..3 add neighbours to the cursor. All other codes mark only its centre.
@@ -427,11 +444,7 @@ public partial class BattleBoard : Control
                 if (distance == 0 || (area != 2 && distance > radius)) continue;
                 var cell = (X: hovered.X+x,Y: hovered.Y+y);
                 if ((uint)cell.X < session!.Map.Columns && (uint)cell.Y < session.Map.Rows)
-                {
-                    var rect = RangeRect(cell);
-                    DrawStyleBox(strategyAreaCursor,rect);
-                    DrawStyleBox(strategyAreaCursorInner,rect.Grow(-2));
-                }
+                    DrawAreaCell(cell);
             }
         }
         DrawTexture(cursor,Pixel(hovered));

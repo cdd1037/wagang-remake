@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Cell = (int X,int Y);
 
 namespace Wagang.Rules;
@@ -13,45 +14,61 @@ internal sealed partial class CampaignSession
         [((-1,0),(1,0)),((0,-1),(0,1)),((-1,0),(1,0)),((0,1),(0,-1)),
          ((0,1),(-1,0)),((0,-1),(-1,0)),((1,0),(0,-1)),((0,1),(1,0))];
 
+    // A hover needs only the footprint. The center may be empty or occupied by an ally.
+    internal IReadOnlyList<Cell> PreviewPhysicalArea(BattleActor source,Cell center)
+    {
+        if (!Map.Contains(center) || !InRange(source,center)) return [];
+        int area = combat.AttackArea(source.Data.BattleId);
+        return area is 1 or 2 or 4 or 5 or 6
+            ? PhysicalAreaPattern(source.Position,center,area).Where(Map.Contains).ToArray()
+            : [];
+    }
+
     public IReadOnlyList<CombatTarget> CollectPhysicalTargets(int attacker,int defender,int area)
     {
         var source = Actor(attacker);
         var primary = Actor(defender);
         var result = new List<CombatTarget>();
-        bool Add(Cell cell)
+        foreach (var cell in PhysicalAreaPattern(source.Position,primary.Position,area))
         {
+            // A defeated enemy still occupying its cell extends a charge, but takes no further hits.
             var unit = area == 12 ? World.OccupantAt(cell) : At(cell);
-            if (unit == null || unit == primary || (unit.Data.Side >= 2) == (source.Data.Side >= 2)) return false;
+            if (unit == null || unit == primary || (unit.Data.Side >= 2) == (source.Data.Side >= 2))
+            {
+                if (area == 12) break;
+                continue;
+            }
             if (unit.Active) result.Add(new(unit.Data.BattleId,Terrain(cell)));
-            return true;
         }
+        return result;
+    }
 
-        var center = primary.Position;
+    private static IEnumerable<Cell> PhysicalAreaPattern(Cell from,Cell center,int area)
+    {
         if (area is 1 or 2)
         {
             int count = area == 1 ? 4 : 8;
             for (int i = 0; i < count; i++)
-                Add((center.X + AttackNeighbors[i].X,center.Y + AttackNeighbors[i].Y));
+                yield return (center.X + AttackNeighbors[i].X,center.Y + AttackNeighbors[i].Y);
         }
         else if (area == 10)
         {
-            int direction = Array.IndexOf(AttackNeighbors,(center.X-source.Position.X,center.Y-source.Position.Y));
+            int direction = Array.IndexOf(AttackNeighbors,(center.X-from.X,center.Y-from.Y));
             if (direction >= 0)
             {
                 var (a,b) = SweepOffsets[direction];
-                Add((center.X+a.X,center.Y+a.Y));
-                Add((center.X+b.X,center.Y+b.Y));
+                yield return (center.X+a.X,center.Y+a.Y);
+                yield return (center.X+b.X,center.Y+b.Y);
             }
         }
         else if (area is 4 or 5 or 6 or 12)
         {
-            int dx = Math.Sign(center.X-source.Position.X);
-            int dy = Math.Sign(center.Y-source.Position.Y);
+            int dx = Math.Sign(center.X-from.X);
+            int dy = Math.Sign(center.Y-from.Y);
             int length = area switch { 4 => 1, 5 => 5, 12 => 39, _ => 2 };
             for (int i = 1; i <= length; i++)
-                if (!Add((center.X + i*dx,center.Y + i*dy)) && area == 12) break;
+                yield return (center.X + i*dx,center.Y + i*dy);
         }
-        return result;
     }
 
     private int PhysicalAttackScore(BattleActor source,BattleActor primary)

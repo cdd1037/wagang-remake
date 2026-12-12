@@ -48,6 +48,7 @@ internal sealed partial class CampaignSession
     }
     public bool HasPendingMove(BattleActor actor) => Input != PlayerInput.RepeatMove && Selected == actor && actor.Position != origin;
     public bool ShowsMovementRange => Input is PlayerInput.Move or PlayerInput.RepeatMove or PlayerInput.PreviewRange;
+    internal bool ShowsPhysicalRange => ShowsMovementRange || Input is PlayerInput.Target or PlayerInput.RepeatAttack;
     public IEnumerable<Cell> MovementCells => ShowsMovementRange && selectedMoves is {} moves ? moves.Reachable : [];
 
     internal IEnumerable<(Cell Cell,int? EntryCost,int TerrainPercent)> MovementCellDetails(
@@ -71,7 +72,7 @@ internal sealed partial class CampaignSession
                 foreach (var cell in CommandTargetCells()) yield return cell;
                 yield break;
             }
-            if (Selected == null || (!ShowsMovementRange && Input is not (PlayerInput.Target or PlayerInput.RepeatAttack))) yield break;
+            if (Selected == null || !ShowsPhysicalRange) yield break;
             foreach (var cell in PhysicalRangeCells(Selected)) yield return cell;
         }
     }
