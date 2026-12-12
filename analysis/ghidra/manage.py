@@ -1,13 +1,13 @@
-"""Create, update or verify the local Wagang Ghidra project on Windows."""
+"""Create, update, verify or export coverage for the local Wagang Ghidra project on Windows."""
 import argparse
 import csv
 import hashlib
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 WORKSPACE = ROOT.parents[1]
@@ -76,11 +76,15 @@ def validate_inputs():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["sync", "verify"])
+    parser.add_argument("action", choices=["sync", "verify", "coverage"])
     parser.add_argument("--headless", help="Path to Ghidra support/analyzeHeadless.bat")
     parser.add_argument("--program", help="Process a single program from programs.tsv")
     args = parser.parse_args()
-    programs = validate_inputs()
+    if args.action == "coverage":
+        # The exporter only needs the saved programs and the research tables.
+        programs = {row["program"]: () for row in read_table(ROOT / "programs.tsv", "program sha256")}
+    else:
+        programs = validate_inputs()
     if args.program:
         if args.program not in programs:
             parser.error(f"Unknown program: {args.program}")
@@ -88,8 +92,8 @@ def main():
     headless = args.headless or shutil.which("analyzeHeadless")
     if not headless:
         parser.error("Specify --headless with the path to analyzeHeadless.bat")
-    if args.action == "verify" and not (PROJECT / (PROJECT_NAME + ".gpr")).is_file():
-        parser.error("No saved Wagang project to verify")
+    if args.action != "sync" and not (PROJECT / (PROJECT_NAME + ".gpr")).is_file():
+        parser.error("No saved Wagang project")
     PROJECT.mkdir(exist_ok=True)
     for part in ["tmp", "settings", "cache"]:
         (WORK / part).mkdir(parents=True, exist_ok=True)
@@ -101,40 +105,52 @@ def main():
     env["GHIDRA_HEADLESS_JAVA_OPTIONS"] = " ".join([env.get("GHIDRA_HEADLESS_JAVA_OPTIONS", ""), *options])
 
     with tempfile.TemporaryDirectory(dir=WORK) as receipt_dir:
-        def run(mode, flags, name):
+        def run(mode, flags, name, targets=()):
             receipt = Path(receipt_dir) / f"{mode}-{name}.txt"
             log = WORK / f"{mode}-{name}.log"
             command = [headless, str(PROJECT), PROJECT_NAME, *flags, "-scriptPath", str(ROOT / "scripts"),
-                       "-postScript", "WagangResearch.java", mode, str(ROOT), str(receipt),
+                       "-postScript", "WagangResearch.java", mode, str(ROOT), str(receipt), *targets,
                        "-max-cpu", "4", "-scriptlog", str(WORK / "scripts.log")]
             with log.open("w", encoding="utf-8") as output:
-                result = subprocess.run(command, env=env, stdout=output, stderr=subprocess.STDOUT)
+                result = subprocess.run(command, env=env, stdout=output, stderr=subprocess.STDOUT, check=False)
             if result.returncode or not receipt.is_file():
                 raise RuntimeError(f"Ghidra could not finish {mode} ({name}). See {log}")
             return receipt.read_text(encoding="utf-8").splitlines()
 
-        if args.action == "sync":
-            present = set(run("inventory", ["-noanalysis"], "project"))
-            for name, (digest, count, bookmark_count, ref_count, jump_count) in programs.items():
-                print(f"Applying annotations and bookmarks to {name}...", flush=True)
-                source = WORKSPACE / "game" / name
-                flags = ["-process", name, "-noanalysis"] if name in present else ["-import", str(source)]
-                if name == "mp3serv.dat" and name not in present:
-                    recovered = WORK / "mp3serv"
-                    subprocess.run([sys.executable, str(ROOT / "scripts" / "recover_mp3_service.py"),
-                                    str(source), str(recovered)], check=True)
-                    flags += ["-preScript", "WagangLoadMp3Service.java", str(recovered)]
-                rows = run("apply", flags, name)
-                if rows != [f"apply\t{name}\t{digest}\t{count}\t{bookmark_count}\t{ref_count}\t{jump_count}"]:
-                    raise RuntimeError(f"Incomplete import for {name}: {rows}")
-                print(f"{name}: applied {count} annotations, {bookmark_count} upstream bookmarks, {ref_count} UI references and {jump_count} switch cases", flush=True)
+        # No -process here: Ghidra opens each selected program through the read-only API.
+        mode = "plan" if args.action == "sync" else args.action
+        rows = run(mode, ["-noanalysis"], "project", programs)
+        if mode == "coverage":
+            if rows != [f"coverage\t{name}" for name in programs]:
+                raise RuntimeError(f"Incomplete coverage export: {rows}")
+            print(f"Exported coverage for {len(rows)} program(s) to {WORK / 'coverage'}")
             return
-        for name, (digest, count, bookmark_count, ref_count, jump_count) in programs.items():
-            rows = run("verify", ["-process", name, "-readOnly", "-noanalysis"], name)
-            if rows != [f"verify\t{name}\t{digest}\t{count}\t{bookmark_count}\t{ref_count}\t{jump_count}"]:
-                raise RuntimeError(f"Incomplete verification for {name}: {rows}")
-            print(f"{name}: verified {count} annotations, {bookmark_count} upstream bookmarks, {ref_count} UI references and {jump_count} switch cases in saved database",
-                  flush=True)
+
+        pending = []
+        for (name, stats), row in zip(programs.items(), rows, strict=True):
+            expected = "\t".join(map(str, (name, *stats)))
+            if row == f"verify\t{expected}":
+                _, annotations, bookmarks, references, jumps = stats
+                print(f"{name}: verified {annotations} annotations, {bookmarks} upstream bookmarks, "
+                      f"{references} UI references and {jumps} switch cases; no write needed")
+            elif mode == "plan" and row in (f"apply\t{name}", f"import\t{name}"):
+                pending.append((name, row == f"import\t{name}", expected))
+            else:
+                raise RuntimeError(f"Unexpected {mode} result for {name}: {row}")
+
+        for name, new, expected in pending:
+            print(f"Applying annotations and bookmarks to {name}...", flush=True)
+            source = WORKSPACE / "game" / name
+            flags = ["-import", str(source)] if new else ["-process", name, "-noanalysis"]
+            if name == "mp3serv.dat" and new:
+                recovered = WORK / "mp3serv"
+                subprocess.run([sys.executable, str(ROOT / "scripts" / "recover_mp3_service.py"),
+                                str(source), str(recovered)], check=True)
+                flags += ["-preScript", "WagangLoadMp3Service.java", str(recovered)]
+            rows = run("apply", flags, name)
+            if rows != [f"apply\t{expected}"]:
+                raise RuntimeError(f"Incomplete import for {name}: {rows}")
+            print(f"{name}: applied annotations and bookmarks")
 
 
 if __name__ == "__main__":

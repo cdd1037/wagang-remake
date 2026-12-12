@@ -5,16 +5,23 @@
 
 import argparse
 
-from ghidra.app.decompiler import DecompInterface
-from ghidra.program.model.listing import CommentType
-from ghidra.util.task import TaskMonitor
+import jpype
 
 
-def inspect(program, args):
+def parse_args(args, standalone=False):
     parser = argparse.ArgumentParser(description=__doc__)
+    if standalone:
+        parser.add_argument("--program", default="wagan.wa")
     parser.add_argument("addresses", nargs="+", type=lambda text: int(text, 16))
     parser.add_argument("--disassembly", action="store_true")
-    options = parser.parse_args(args)
+    return parser.parse_args(args)
+
+
+def inspect(program, options):
+    from ghidra.app.decompiler import DecompInterface
+    from ghidra.program.model.listing import CommentType
+    from ghidra.util.task import TaskMonitor
+
     address_space = program.getAddressFactory().getDefaultAddressSpace()
     listing = program.getListing()
     references = program.getReferenceManager()
@@ -59,4 +66,12 @@ def inspect(program, args):
 
 
 if __name__ == "__main__":
-    inspect(currentProgram, [str(argument) for argument in getScriptArgs()])
+    if jpype.isJVMStarted():
+        # PyGhidra's script host supplies the program and script arguments.
+        inspect(currentProgram, parse_args([str(argument) for argument in getScriptArgs()]))  # noqa: F821
+    else:
+        from read_only_project import open_project, read_only_program
+
+        options = parse_args(None, standalone=True)
+        with open_project() as project, read_only_program(project, options.program) as program:
+            inspect(program, options)

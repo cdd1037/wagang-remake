@@ -18,13 +18,10 @@
 
 ### 重新生成逐函数表
 
-先关闭占用同一工程的 Ghidra 和 MCP 服务。以下命令均在 `analysis/ghidra/` 下执行，使用已有的 `project/Wagang.gpr`。将 `analyzeHeadless` 加入 PATH 后，运行[导出脚本](scripts/WagangCoverage.java)，每个程序会在 `.work/coverage/` 下生成一份逐函数表和一份未归属证据表。
+先关闭占用同一工程的 Ghidra 和 MCP 服务。以下命令均在 `analysis/ghidra/` 下执行，使用已有的 `project/Wagang.gpr`。将 `analyzeHeadless` 加入 PATH 后，运行以下命令。[导出脚本](scripts/WagangCoverage.java)以只读方式处理五个程序，在 `.work/coverage/` 下为每个程序生成一份逐函数表和一份未归属证据表。只更新主引擎的表时加 `--program wagan.wa`。
 
 ```powershell
-$researchRoot = (Get-Location).Path
-analyzeHeadless (Join-Path $researchRoot 'project') Wagang -process '*' -noanalysis -readOnly `
-    -scriptPath (Join-Path $researchRoot 'scripts') `
-    -postScript WagangCoverage.java $researchRoot (Join-Path $researchRoot '.work/coverage')
+python -B manage.py coverage
 ```
 
 ## 函数漏识别核查

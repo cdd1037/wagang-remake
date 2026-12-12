@@ -3,11 +3,14 @@
 
 import ghidra.app.cmd.function.CreateFunctionCmd;
 import ghidra.app.script.GhidraScript;
+import ghidra.app.script.GhidraState;
+import ghidra.framework.model.DomainFile;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Bookmark;
 import ghidra.program.model.listing.BookmarkType;
 import ghidra.program.model.listing.CommentType;
 import ghidra.program.model.listing.Function;
+import ghidra.program.model.listing.Program;
 import ghidra.program.model.pcode.HighFunction;
 import ghidra.program.model.pcode.JumpTable;
 import ghidra.program.model.symbol.Reference;
@@ -30,6 +33,11 @@ public class WagangResearch extends GhidraScript {
     private static final String SOURCE_BOOKMARK = "Wagang upstream / source";
     private static final String LEGACY_HISTORY_BOOKMARK = "Wagang upstream / history";
 
+    // Only expected differences may cause a read-only check to schedule a write.
+    private static class NeedsSync extends IllegalStateException {
+        NeedsSync(String message) { super(message); }
+    }
+
     @Override
     public void run() throws Exception {
         String[] args = getScriptArgs();
@@ -37,17 +45,47 @@ public class WagangResearch extends GhidraScript {
         Path root = Path.of(args[1]);
         Path report = Path.of(args[2]);
         var programs = Files.readAllLines(root.resolve("programs.tsv"));
-        if (mode.equals("inventory")) {
-            var present = new java.util.ArrayList<String>();
-            for (String row : programs.subList(1, programs.size())) {
-                String name = row.split("\t")[0];
-                if (state.getProject().getProjectData().getFile("/" + name) != null) {
-                    present.add(name);
-                }
-            }
-            Files.write(report, present);
+        if (currentProgram != null) {
+            Files.writeString(report, process(mode, root, programs) + "\n");
             return;
         }
+        // Run at project level: even -process ... -readOnly can start a writable pre-save.
+        var results = new ArrayList<String>();
+        for (int i = 3; i < args.length; i++) {
+            monitor.checkCancelled();
+            String name = args[i];
+            var file = state.getProject().getProjectData().getFile("/" + name);
+            if (file == null) {
+                if (!mode.equals("plan")) throw new IllegalStateException("Missing program: " + name);
+                results.add("import\t" + name);
+                continue;
+            }
+            var object = file.getReadOnlyDomainObject(this, DomainFile.DEFAULT_VERSION, monitor);
+            try {
+                Program program = (Program) object;
+                if (mode.equals("coverage")) {
+                    var context = new GhidraState(state);
+                    context.setCurrentProgram(program);
+                    runScript("WagangCoverage.java",
+                        new String[] {root.toString(), root.resolve(".work/coverage").toString()}, context);
+                    results.add("coverage\t" + name);
+                } else {
+                    set(program, monitor);
+                    results.add(process("verify", root, programs));
+                }
+            } catch (NeedsSync difference) {
+                if (!mode.equals("plan")) throw difference;
+                println(name + ": " + difference.getMessage());
+                results.add("apply\t" + name);
+            } finally {
+                set((Program) null, monitor);
+                object.release(this);
+            }
+        }
+        Files.write(report, results);
+    }
+
+    private String process(String mode, Path root, List<String> programs) throws Exception {
         boolean apply = mode.equals("apply");
         if (!apply && !mode.equals("verify")) throw new IllegalArgumentException(mode);
         String program = currentProgram.getName();
@@ -105,8 +143,8 @@ public class WagangResearch extends GhidraScript {
         }
         String summary = String.join("\t", mode, program, digest, Integer.toString(seen.size()),
             Integer.toString(bookmarkCount), Integer.toString(uiReferenceCount), Integer.toString(jumpCount));
-        Files.writeString(report, summary + "\n");
         println(summary);
+        return summary;
     }
 
     private int processJumpTables(Path table, String program, boolean apply) throws Exception {
@@ -135,7 +173,7 @@ public class WagangResearch extends GhidraScript {
                 var instruction = getInstructionAt(jump);
                 if (instruction == null || !instruction.getFlowType().isComputed()
                         || !instruction.getFlowType().isJump()) {
-                    throw new IllegalStateException("Missing computed jump at " + jump);
+                    throw new NeedsSync("Missing computed jump at " + jump);
                 }
                 var destinations = new ArrayList<Address>();
                 boolean addFlow = false;
@@ -143,7 +181,7 @@ public class WagangResearch extends GhidraScript {
                     Address target = toAddr(Integer.toUnsignedLong(memory.getInt(pointers.add(4L * i))));
                     if (apply && getInstructionAt(target) == null) disassemble(target);
                     if (getInstructionAt(target) == null) {
-                        throw new IllegalStateException("Could not disassemble jump target at " + target);
+                        throw new NeedsSync("Could not disassemble jump target at " + target);
                     }
                     Reference ref = refs.getReference(jump, target, 0);
                     if (ref == null && apply) {
@@ -151,7 +189,7 @@ public class WagangResearch extends GhidraScript {
                         addFlow = true;
                     }
                     if (ref == null || !RefType.COMPUTED_JUMP.equals(ref.getReferenceType())) {
-                        throw new IllegalStateException("Missing or conflicting jump reference " + jump + " → " + target);
+                        throw new NeedsSync("Missing or conflicting jump reference " + jump + " → " + target);
                     }
                     destinations.add(target);
                 }
@@ -161,7 +199,7 @@ public class WagangResearch extends GhidraScript {
                 }
                 if (!function.getBody().contains(jump)
                         || destinations.stream().anyMatch(target -> !function.getBody().contains(target))) {
-                    throw new IllegalStateException("Incomplete switch body at " + jump);
+                    throw new NeedsSync("Incomplete switch body at " + jump);
                 }
                 var overrides = HighFunction.findOverrideSpace(function);
                 var space = overrides == null ? null : HighFunction.findNamespace(symbols, overrides, "jmp_" + jump);
@@ -170,11 +208,11 @@ public class WagangResearch extends GhidraScript {
                     space = HighFunction.findNamespace(symbols, HighFunction.findOverrideSpace(function), "jmp_" + jump);
                 }
                 if (space == null || symbols.getSymbol("switch", jump, space) == null) {
-                    throw new IllegalStateException("Missing switch override at " + jump);
+                    throw new NeedsSync("Missing switch override at " + jump);
                 }
                 for (int i = 0; i < destinations.size(); i++) {
                     if (symbols.getSymbol("case_" + i, destinations.get(i), space) == null) {
-                        throw new IllegalStateException("Incorrect switch case " + i + " at " + jump);
+                        throw new NeedsSync("Incorrect switch case " + i + " at " + jump);
                     }
                 }
                 count += entries;
@@ -203,7 +241,7 @@ public class WagangResearch extends GhidraScript {
                     ref = refs.addMemoryReference(from, to, RefType.DATA, SourceType.USER_DEFINED, Reference.MNEMONIC);
                 }
                 if (ref == null || !RefType.DATA.equals(ref.getReferenceType())) {
-                    throw new IllegalStateException("Missing or conflicting UI reference: " + row);
+                    throw new NeedsSync("Missing or conflicting UI reference: " + row);
                 }
             }
         }
@@ -230,7 +268,7 @@ public class WagangResearch extends GhidraScript {
                 }
                 Bookmark bookmark = manager.getBookmark(address, BookmarkType.NOTE, SOURCE_BOOKMARK);
                 if (bookmark == null || !fields[2].equals(bookmark.getComment())) {
-                    if (!apply) throw new IllegalStateException("Missing or changed upstream bookmark: " + address);
+                    if (!apply) throw new NeedsSync("Missing or changed upstream bookmark: " + address);
                     manager.setBookmark(address, BookmarkType.NOTE, SOURCE_BOOKMARK, fields[2]);
                 }
             }
@@ -247,7 +285,7 @@ public class WagangResearch extends GhidraScript {
             } else if (apply) {
                 obsolete.add(bookmark);
             } else {
-                throw new IllegalStateException("Unexpected upstream bookmark: " + bookmark.getAddress() + " " + category);
+                throw new NeedsSync("Unexpected upstream bookmark: " + bookmark.getAddress() + " " + category);
             }
         }
         if (count != expected.size()) throw new IllegalStateException("Incomplete upstream bookmark import for " + program);
@@ -267,20 +305,20 @@ public class WagangResearch extends GhidraScript {
                 if (getInstructionAt(address) == null) disassemble(address);
                 function = createFunction(address, name);
             }
-            if (function == null) throw new IllegalStateException("Check function boundary: " + address);
+            if (function == null) throw new NeedsSync("Check function boundary: " + address);
             if (!name.equals(function.getName()) && apply &&
                     (function.getSymbol().getSource() != SourceType.USER_DEFINED ||
                      previouslyManaged && function.getName().equals(oldName))) {
                 function.setName(name, SourceType.USER_DEFINED);
             }
-            if (!name.equals(function.getName())) throw new IllegalStateException("Function name: " + address);
+            if (!name.equals(function.getName())) throw new NeedsSync("Function name: " + address);
         } else if (kind.equals("label")) {
             var symbols = currentProgram.getSymbolTable();
             Symbol label = symbols.getGlobalSymbol(name, address);
             Symbol old = oldName == null ? null : symbols.getGlobalSymbol(oldName, address);
             if (old != null && previouslyManaged) {
                 if (!apply || label != null || old.getSymbolType() != SymbolType.LABEL) {
-                    throw new IllegalStateException("Obsolete research label: " + address);
+                    throw new NeedsSync("Obsolete research label: " + address);
                 }
                 old.setName(name, SourceType.USER_DEFINED);
                 label = old;
@@ -288,7 +326,7 @@ public class WagangResearch extends GhidraScript {
             if (label == null && apply) {
                 label = createLabel(address, name, true, SourceType.USER_DEFINED);
             }
-            if (label == null) throw new IllegalStateException("Missing label: " + address);
+            if (label == null) throw new NeedsSync("Missing label: " + address);
         } else if (kind.equals("comment")) {
             var instruction = getInstructionContaining(address);
             if (instruction != null && !address.equals(instruction.getMinAddress())) {
@@ -299,7 +337,7 @@ public class WagangResearch extends GhidraScript {
         }
         String block = START + fields[4] + "\n" + fields[5] + END;
         if (prior != null && prior.contains(block)) return;
-        if (!apply) throw new IllegalStateException("Missing or changed comment: " + address);
+        if (!apply) throw new NeedsSync("Missing or changed comment: " + address);
         String updated = block;
         if (prior != null && !prior.isEmpty()) {
             int start = prior.indexOf(START);

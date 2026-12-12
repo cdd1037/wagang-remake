@@ -5,11 +5,8 @@ import re
 import struct
 from collections import Counter, defaultdict
 from functools import lru_cache
-from pathlib import Path
 
-import pyghidra
-
-ROOT = Path(__file__).resolve().parents[1]
+from read_only_project import ROOT, open_project, read_only_program
 
 
 def hx(value):
@@ -187,12 +184,10 @@ def scan(program):
 def main():
     output = ROOT / ".work" / "function-gap-audit"
     output.mkdir(parents=True, exist_ok=True)
-    pyghidra.start()
-    project = pyghidra.open_project(ROOT / "project", "Wagang")
-    try:
+    with open_project() as project:
         for row in (ROOT / "programs.tsv").read_text(encoding="utf-8").splitlines()[1:]:
             name = row.split("\t")[0]
-            with pyghidra.program_context(project, "/" + name) as program:
+            with read_only_program(project, name) as program:
                 data = scan(program)
             (output / f"{name}.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
             counts = data["raw_breakdown"]
@@ -200,8 +195,6 @@ def main():
             print(
                 f"{name}: {calls} direct calls, {calls - counts.get('e8:decoded:entry', 0)} without function entries"
             )
-    finally:
-        project.close()
 
 
 if __name__ == "__main__":
