@@ -1,8 +1,12 @@
 # 瓦岗原版 Ghidra 研究工程
 
-[研究资料总索引](../README.md)
+[研究专题索引](../README.md#专题索引) · [定向逆向流程](#定向逆向流程) · [标注表](#研究资料) · [更新与重建](#更新与重建)
 
-用 Ghidra 的 **File → Open Project** 打开 `project/Wagang.gpr`，然后双击 `wagan.wa` 进入引擎，或双击 `wg.exe` 查看启动器。两者各自的基址是 `0x400000`。快速点击与旧音频转接的两个 DLL 也在同一工程，各自的基址为 `0x10000000`。按 G 跳到当前程序的地址，按 L 查看或编辑标签。初始工程使用 Ghidra 12.2、JDK 25 建立。
+## 打开已有工程
+
+在 Ghidra 中选择 **File → Open Project**，打开本目录下的 `project/Wagang.gpr`。双击 `wagan.wa` 查看游戏引擎，双击 `wg.exe` 查看启动器。按 `G` 跳转到当前程序内的地址，按 `L` 查看或编辑标签。首次建立工程时使用了 Ghidra 12.2 和 JDK 25。
+
+`wagan.wa`、`wg.exe` 和 `mp3serv.dat` 的基址均为 `0x400000`，两个 DLL 的基址均为 `0x10000000`。查地址时先确认选中的程序。
 
 | 程序 | 可直接查看的标注 | 入口示例 |
 | --- | --- | --- |
@@ -10,14 +14,14 @@
 | `wagan.wa` | 剧本解释器、战场、声音、装备、窗口及工具栏 | 剧本分派见 `0x4109EF DispatchScenarioOpcode`。战场命令窗见 `0x45BC05 OpenBattleCommandDialog`。 |
 | `AutoDLL.dll` | 空格切换快速点击、固定槽存档设置 | `0x10001200 StartFastClickIfEnabled`。 |
 | `Koeicda.dll` | 背景音乐请求、暂停、恢复、停止与状态桩 | `0x10001080 GetMp3ServiceWindow`。 |
-| `mp3serv.dat` | 还原了 MP3 服务的播放列表、DirectShow 回放、循环与退出 | `0x401D6B DispatchMp3ServiceMessage`，基址 `0x400000`。 |
+| `mp3serv.dat` | 还原了 MP3 服务的播放列表、DirectShow 回放、循环与退出 | `0x401D6B DispatchMp3ServiceMessage`。 |
 
 ## 定向逆向流程
 
 1. **先查现有 Ghidra 数据库。** 用标注表或覆盖清单定位入口，再在对应程序中沿反编译、指令和交叉引用追踪调用关系。命令行可用官方 PyGhidra 打开现有工程，也可用 `analyzeHeadless -process <程序> -readOnly -noanalysis` 运行 Ghidra 脚本。
 2. **按共用入口成组查。** 优先查会改变战斗结果、人物技能和动画、奖励、剧情旗标或切场的分支。同一分派路径集中核查，单独验证有独立条件或不同表现的例外。
 3. **只对静态证据不足的关键行为做定点验证。** 例如动作用哪个序列、何时播放，或切场前奖励和旗标是否写完。选能区分分支的最小样本。常规研究限于本轮涉及的程序与剧本片段。
-4. **记录依据和结论。** 标明程序和地址、已确认的行为、与重制的差异及仍待验证的例外。新增标注同步到对应程序。发现可能漏算奖励、漏写旗标或因切场跳过事件时，主动向用户报告，并记入[实现进度与待办](../../docs/implementation.md)。
+4. **记录依据和结论。** 标明程序和地址、已确认的行为、与重制版的差异及仍待验证的例外。新增标注同步到对应程序。发现可能漏算奖励、漏写旗标或因切场跳过事件时，主动向用户报告，并记入[实现进度与待办](../../docs/implementation.md)。
 
 ## 研究资料
 
@@ -54,13 +58,27 @@
 
 ## 更新与重建
 
-在当前研究目录运行以下命令，先关闭其他 Ghidra 进程中打开的同一工程。脚本会把注册的原版文件与[输入哈希](programs.tsv)校对。首次执行时建立工程并自动分析，已有程序直接复用。导入会保留研究标记块以外的手写注释。对于复核后更名的符号，同步会在原地址匹配旧研究名和标记块后原地改名。其他手工函数名发生冲突时会报告地址，供人工合并。
+在 `analysis/ghidra/` 目录中运行命令前，先关闭其他 Ghidra 进程中打开的同一工程。脚本会校对[原版文件的哈希值](programs.tsv)，复用已有程序，并保留研究标记块以外的手写注释。
+
+### 同步标注
+
+日常修改标注时，用 `--program` 指定发生变化的程序。以下命令只同步游戏引擎。
 
 ```powershell
-python -B manage.py sync
 python -B manage.py sync --program wagan.wa
 ```
 
-第一条用于重建或同步整个工程。日常更新标注时，用第二条的 `--program` 指定有变更的程序。同步还会按[跳表入口](jump-tables.tsv)从程序映像读出目标地址，恢复跳转引用与反编译分支。首次建立工程并导入 `mp3serv.dat` 时，先用 `python -m pip install pefile unicorn` 为当前 Python 安装映像还原依赖。若 Ghidra 的无界面启动器不在 PATH，可用 `--headless "C:\path\to\ghidra\support\analyzeHeadless.bat"` 指定。日志、临时文件和分析缓存位于本目录的 `.work/`。可运行 `python -B upstream_index.py` 从本地参考仓库的固定版本重建来源书签。
+脚本会匹配原地址、旧研究名和标记块，再更新已复核的符号名。遇到其他手工函数名冲突时，脚本会报告地址，供人工合并。同步时还会按[跳表入口](jump-tables.tsv)从程序映像读取目标地址，恢复跳转引用和反编译分支。
 
-工作区的 Git 仓库保存本目录的标注和重建脚本。Ghidra 实际使用的数据库位于 `project/Wagang.rep/`，与 `Wagang.gpr` 一起保留在本机。后续要通过 Git 带走的手工命名和研究结论，也应更新到对应 TSV。
+### 首次建立或完整同步
+
+首次导入 `mp3serv.dat` 前，先为当前 Python 安装映像还原依赖。第二条命令用于建立工程并自动分析，也可以对已有工程执行完整同步。
+
+```powershell
+python -m pip install pefile unicorn
+python -B manage.py sync
+```
+
+如果 Ghidra 的无界面启动器不在 PATH，可用 `--headless "C:\path\to\ghidra\support\analyzeHeadless.bat"` 指定路径。日志、临时文件和分析缓存位于本目录的 `.work/`。要从本地参考仓库的固定版本重建来源书签，运行 `python -B upstream_index.py`。
+
+数据库 `project/Wagang.rep/` 和工程文件 `project/Wagang.gpr` 只保存在本机。需要随 Git 共享的手工命名和研究结论，请同步到对应的 TSV 标注表。

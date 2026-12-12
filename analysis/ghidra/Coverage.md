@@ -62,10 +62,10 @@ foreach ($program in 'wagan.wa', 'wg.exe', 'AutoDLL.dll', 'Koeicda.dll', 'mp3ser
 
 | 原版入口 | 重制现状 |
 | --- | --- |
-| 策略目标判定 `0x42049F` | 开导、诫谕、战备选自己时，原版和重制均先请求 SE 2，再显示「不能对自己使用。」并返回策略列表，自选不扣费。原版类别 15 允许 AI 将已移动或已行动的非玩家颜色单位作为战备目标，重制额外要求对方仍能自动行动。原版类别 17 的入口判断不会拦已有暗杀标记，重制 AI 等待有效标记兑现。这两项 AI 差异已有规则记录和定点用例。[原版策略标注](annotations/combat.tsv#L63) · [重制提示](../../src/Game/Battle/BattleCommandsView.cs#L337) · [AI 取舍](../../docs/battle/actions.md#ai-选点与选策) |
+| 策略目标判定 `0x42049F` | 开导、诫谕、战备选自己时，原版和重制均先请求 SE 2，再显示「不能对自己使用。」并返回策略列表，自选不扣费。原版类别 15 允许 AI 将已移动或已行动的非玩家颜色单位作为战备目标，重制额外要求对方仍能自动行动。原版类别 17 的入口判断不会拦已有暗杀标记，重制 AI 等待有效标记兑现。这两项 AI 差异已有规则记录和定点用例。[原版策略标注](annotations/combat.tsv#L63) · [重制提示](../../src/Game/Battle/BattleCommandsView.cs#L325) · [AI 取舍](../../docs/battle/actions.md#ai-选点与选策) |
 | 兵种相克 `0x43BDAC` | 从发行映像执行相克跳表，覆盖 27×27 个攻守系列和 8 个基础伤害值，共 5,832 个结果。与 C# 相克倍率和取整一致。远距减伤在相克之后另行结算。[重制伤害](../../src/Core/Rules/Combat/CombatEngine.cs#L384) |
 | 战场命令窗 `0x45BCD0`、`0x45BC5E` | 初始化回调将 HWND 交给已知的按钮初始化例程。对照的重制行为包括按相同规则选择面板弹出方向、刷新绝招／围攻／交给等按钮，以及由七项按钮分别进入各自命令。[客户端命令窗](../../src/Game/Battle/BattleCommandsView.cs) |
-| 影片 0、旧横扫千军和装备搬运 | `0x42BF1E` 播放的 `LOG.avi` 已有重制入口，尚无证据表明标题流程调用这个包装。现行横扫千军走 `0x4D8F68`，已核对的剧情离队指令 `0x3B` 不经 `0x4D7418`。五个 MSVC 异常处理器属于原版运行库。[重制影片](../../src/Game/Story/ScriptScreens.cs#L145) · [现行横扫千军](annotations/commands.tsv#L160) · [剧情离队路径](../review/round2/inventory/findings.md#L10) |
+| 影片 0、旧横扫千军和装备搬运 | `0x42BF1E` 播放的 `LOG.avi` 已有重制入口，尚无证据表明标题流程调用这个包装。现行横扫千军走 `0x4D8F68`，已核对的剧情离队指令 `0x3B` 不经 `0x4D7418`。五个 MSVC 异常处理器属于原版运行库。[重制影片](../../src/Game/Story/ScriptScreens.cs#L189) · [现行横扫千军](annotations/commands.tsv#L160) · [剧情离队路径](../review/round2/inventory/findings.md#0x3b-离队返仓的经验与容量) |
 
 ## 重制相关的入口和已验证差异
 
