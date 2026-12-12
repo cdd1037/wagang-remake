@@ -8,7 +8,7 @@ wg.exe	0x4013A9	comment		调用解包函数，返回零则弹出错误提示，�
 wg.exe	0x401CB0	function	LauncherWindowProc	0x40221C 注册的窗口过程，包装转发到 0x401D20。引擎从同名启动器窗找到此 HWND。	docs/campaign/flow-and-saves.md#败北后返回标题
 wg.exe	0x401D20	function	DispatchLauncherWindowMessage	分派启动器窗口消息。引擎执行剧本 0x6A 并选择再玩时，投递的 0x564 在 0x402156 被识别。	game/wg.exe
 wg.exe	0x401E20	comment		旧分发外壳的 WM_COPYDATA 命令比较区，含本机模块启动、下载／安装检查及提示等分支。与游戏引擎的标题选择、剧本和存档不是同一套入口。	analysis/ghidra/Coverage.md#随附-pe-的用途
-wg.exe	0x40214E	comment		直接收到自定义消息 0x465 时跳至 0x40219A 并返回 1。剧本 0x5E 和特殊功能 1 的同步消息调用可读取这个返回值；这个分支与菜单命令的低字 0x465 分开。	analysis/ghidra/EEX.md
+wg.exe	0x40214E	comment		直接收到自定义消息 0x465 时跳至 0x40219A 并返回 1。剧本 0x5E 和特殊功能 1 的同步消息调用可读取这个返回值；这个分支与菜单命令的低字 0x465 分开。	analysis/ghidra/campaign/eex.md
 wg.exe	0x402156	comment		消息 0x564 经 0x40217A 调用 0x402830，以 WaGan.wa 为命令行创建新引擎进程。新进程进入标题。消息来源是旧引擎的 0x4D62AF。	docs/campaign/flow-and-saves.md#败北后返回标题
 wg.exe	0x402650	function	CloseLauncherAndTerminateInitialEngine	先 PostQuitMessage(0)，再用 this+0x450 中的首次启动句柄调用 TerminateProcess。隔离探针先后创建两个不同的代用引擎句柄，关闭时收到的是第一个。	docs/campaign/flow-and-saves.md#败北后返回标题
 wg.exe	0x402830	function	StartEngineWithOneSecondBackoff	0x40217A 响应旧引擎重玩请求时调用。CreateProcessA 失败后依次 Sleep(0)、Sleep(1000)…Sleep(9000)，累计十次失败时调用 ExitProcess(0)。	game/wg.exe

@@ -9,9 +9,9 @@ wagan.wa	0x45d2bd	function	FindSortieCandidateDisplayIndex	在 +0xA 的候选显
 wagan.wa	0x45d305	function	FindSelectedSortieSlotIndex	在 +0x28 的当前出征格数组查候选内部号，以 +0x108 已选人数为界，未找到返回 FF。	docs/campaign/preparation.md#出征确认的人数下限
 wagan.wa	0x45de9c	function	SortSortieCandidateDisplayOrder	按键号 0 至 5 选比较器，经 0x45BDC3 只重排 +0xA 的候选显示数组，已选出征格另存。	docs/campaign/preparation.md#出征确认的人数下限
 wagan.wa	0x45e063	function	HandleSortieSortButtonRelease	在按键捕获有效时确认释放位置。右排序键循环 2 至 5，再重排候选与重绘排序按钮。	docs/campaign/preparation.md#出征确认的人数下限
-wagan.wa	0x40c3fa	comment		普通入队的第三参数至多 99 时加到队伍均级，上限 70。到 0x40C418 的大参数改为减去参数减 99，并保底为零；基础人物重建随后再保底为 1。	analysis/ghidra/RecruitmentAudit.md#入队模式和默认装备
-wagan.wa	0x40c464	function	PrepareRecruitClassAndLevel	沿用入队栈帧。常见兵种按 20、40 级档确定晋阶，普通入队先将级别置零，再进入共用成长和默认装备分支。	analysis/ghidra/RecruitmentAudit.md#入队模式和默认装备
-wagan.wa	0x40c4c8	function	ApplyRecruitLevelClassAndEquipment	沿用入队栈帧，将本次成长级数交 0x4073B8 一次执行。然后写最终兵种、生成武器和防具，最后置我军成员。	analysis/ghidra/RecruitmentAudit.md#入队模式和默认装备
-wagan.wa	0x41b51e	function	ReadLs12ArchiveEntryByFileName	打开指定 Ls12 文件，按编号解出条目到调用者缓冲区，关闭后返回成功位。入队重建读取 data.wa 条目 0，常规人物与兵种表也经这里载入。	analysis/ghidra/RecruitmentAudit.md#入队模式和默认装备
-wagan.wa	0x433466	comment		入队模式 1 的默认路径。扩展 EV[4000] 为零时直接把人物 +0x2A 置零，不改等级、兵种和装备。	analysis/ghidra/RecruitmentAudit.md#入队模式和默认装备
-wagan.wa	0x4334b3	comment		启用入队模式 1 补级后，用既有队伍成员等级总和除以人数并向下取整，再决定新人要补几级。此路径由 0x4D5012 专门分派。	analysis/ghidra/RecruitmentAudit.md#入队模式和默认装备
+wagan.wa	0x40c3fa	comment		普通入队的第三参数至多 99 时加到队伍均级，上限 70。到 0x40C418 的大参数改为减去参数减 99，并保底为零；基础人物重建随后再保底为 1。	analysis/ghidra/campaign/recruitment.md#入队模式和默认装备
+wagan.wa	0x40c464	function	PrepareRecruitClassAndLevel	沿用入队栈帧。常见兵种按 20、40 级档确定晋阶，普通入队先将级别置零，再进入共用成长和默认装备分支。	analysis/ghidra/campaign/recruitment.md#入队模式和默认装备
+wagan.wa	0x40c4c8	function	ApplyRecruitLevelClassAndEquipment	沿用入队栈帧，将本次成长级数交 0x4073B8 一次执行。然后写最终兵种、生成武器和防具，最后置我军成员。	analysis/ghidra/campaign/recruitment.md#入队模式和默认装备
+wagan.wa	0x41b51e	function	ReadLs12ArchiveEntryByFileName	打开指定 Ls12 文件，按编号解出条目到调用者缓冲区，关闭后返回成功位。入队重建读取 data.wa 条目 0，常规人物与兵种表也经这里载入。	analysis/ghidra/campaign/recruitment.md#入队模式和默认装备
+wagan.wa	0x433466	comment		入队模式 1 的默认路径。扩展 EV[4000] 为零时直接把人物 +0x2A 置零，不改等级、兵种和装备。	analysis/ghidra/campaign/recruitment.md#入队模式和默认装备
+wagan.wa	0x4334b3	comment		启用入队模式 1 补级后，用既有队伍成员等级总和除以人数并向下取整，再决定新人要补几级。此路径由 0x4D5012 专门分派。	analysis/ghidra/campaign/recruitment.md#入队模式和默认装备

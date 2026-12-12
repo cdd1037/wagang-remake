@@ -5,7 +5,7 @@ wagan.wa	0x40fc87	function	CountScenarioFileScenes	把场景表首项（第一�
 wagan.wa	0x40fcb1	function	ReadScenarioByteAndAdvance	读 +0x0C 指向的字节，同时将 +8 的场景内偏移和读指针各加一。	src/Core/Original/EexSection.cs
 wagan.wa	0x40fce2	function	ReadScenarioWordAndAdvance	连续调用 0x40FCB1 两次，第一次读出低字节。0x4109EF 从此读取指令号；选节、子块长度与窄参数也使用该入口。	src/Core/Original/EexSection.cs
 wagan.wa	0x40fd1a	function	ReadScenarioDwordAndAdvance	连续调用 0x40FCE2 两次，按小端顺序拼成四字节值。	src/Core/Original/EexSection.cs
-wagan.wa	0x41004d	function	ReadScenarioRegisterBytes	取解释器 +0x1C 的临时寄存器指针表，经索引处指针将指定字节数复制给调用者。0x411D63、0x411D8E 各读四字节，要求胜败寄存器等于 1；0x77 寻址的扩展 EV 数组独立存放。	analysis/ghidra/EEX.md#战场胜败寄存器与剧本整数
+wagan.wa	0x41004d	function	ReadScenarioRegisterBytes	取解释器 +0x1C 的临时寄存器指针表，经索引处指针将指定字节数复制给调用者。0x411D63、0x411D8E 各读四字节，要求胜败寄存器等于 1；0x77 寻址的扩展 EV 数组独立存放。	analysis/ghidra/campaign/eex.md#战场胜败寄存器与剧本整数
 wagan.wa	0x418df0	function	SetScriptBattleTurnLimitByte	把剧本 0x45 的第三参数低字节写到读取器 +0x3D0E。建场时再由 0x44F900 取出。	src/Core/Original/BattleSetup.cs
 wagan.wa	0x418e50	function	ReadStoryActorFlagsWord	读取剧情演员槽 +0x28 的状态字。0x4182A4 遍历 128 槽，仅位 0x8000 已置的槽参与等待。	src/Game/Story/StoryController.cs
 wagan.wa	0x418e70	function	ReadStoryActorActionStateWord	读取剧情演员槽 +0x30 的动作状态字。0x4182A4 检查活动槽为 0、1 或 2 时继续等候。	src/Game/Story/StoryController.cs

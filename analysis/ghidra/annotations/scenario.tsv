@@ -1,7 +1,7 @@
 program	va	kind	name	comment	source
-wagan.wa	0x429955	comment		房间帧先调用 0x429D71。该函数用时钟重置常规随机种子，随后才到 0x42995F 处理点人输入。场景未退出时还会到 0x429993 轮询常规房间事件。	analysis/ghidra/RemakeFeasibility.md#房间事件随机种子与辰屑交易
-wagan.wa	0x429d7d	comment		以 0x47EB97 返回的 floor(GetTickCount() / 50) 调用 0x47FB05，重置同一常规 RNG。该调用早于鼠标命中和窗口条件，房间选取未命中时也执行。	analysis/ghidra/RemakeFeasibility.md#房间事件随机种子与辰屑交易
-wagan.wa	0x47fb3c	comment		常规概率判定的共栈返回段。以 EAX 的 0 至 99 样本和概率参数作无符号小于比较。房间剧情 0x6E 在 0x55AD00 为零时走此段。	analysis/ghidra/RemakeFeasibility.md#房间事件随机种子与辰屑交易
+wagan.wa	0x429955	comment		房间帧先调用 0x429D71。该函数用时钟重置常规随机种子，随后才到 0x42995F 处理点人输入。场景未退出时还会到 0x429993 轮询常规房间事件。	analysis/ghidra/campaign/town.md#房间事件随机种子与辰屑交易
+wagan.wa	0x429d7d	comment		以 0x47EB97 返回的 floor(GetTickCount() / 50) 调用 0x47FB05，重置同一常规 RNG。该调用早于鼠标命中和窗口条件，房间选取未命中时也执行。	analysis/ghidra/campaign/town.md#房间事件随机种子与辰屑交易
+wagan.wa	0x47fb3c	comment		常规概率判定的共栈返回段。以 EAX 的 0 至 99 样本和概率参数作无符号小于比较。房间剧情 0x6E 在 0x55AD00 为零时走此段。	analysis/ghidra/campaign/town.md#房间事件随机种子与辰屑交易
 wagan.wa	0x45ae31	comment		部队变更指令 0x4D 的矩形分支按 y 后 x 查占用。0x45AE8C 以在场状态 2 过滤，随后按阵营逐人交 0x45AA5C。S_13:0x82C1 对 (6,4) 至 (8,6) 逐个施毒，零血量但仍在场的目标也会进入。	docs/client/presentation.md#战斗与角色技能演出
 wagan.wa	0x4598fe	comment		0x15 的两名候选均未在场时，仍以第二人物号调用 0x42D5F1 显示头像且不移镜头。0x4139B5 另在第二人物为 FFFF 时跳过该指令。发行 S_05 管毅在血量大于零时退场后仍可获发能力点，原版显示退场管毅的奖励提示。	docs/campaign/rewards.md#能力奖励与秘藏
 wagan.wa	0x406947	function	GetPersonBattleGraphicId	根据人物记录取得战斗图形编号。人物编号取低 12 位，再查询外观覆盖；返回值交给 0x43FC48 选择图集。	analysis/review/round4/first-battle/hero.md
@@ -10,8 +10,8 @@ wagan.wa	0x406abe	comment		覆盖值 1 返回 0x35 + 兵种编号 % 3。管毅�
 wagan.wa	0x40d261	function	ReadTownInteractionWord	从对象 +2 零扩展读取一个 16 位值。0x42C88D 对全局 GS 调用它，剧情帧以零值关闭人物点击处理。	wagang-godot/docs/eex.md
 wagan.wa	0x40d277	function	SetTownInteractionWord	将参数的低 16 位写入 GS+2。结束场景的 0x0D 及紧跟另一条剧情移动的 0x32 均通过 0x42C858 传入零。	analysis/review/round4/scenario/findings.md
 wagan.wa	0x40d28f	function	GetScenarioNumberFromState	读取 GS+7 的无符号字节后除以 2。0x37 的资源类型 1 以此值比较。	analysis/review/round3/vm/findings.md
-wagan.wa	0x40d2a9	function	AnimateStoryResourceMeterIncrease	取增量低八位，限制至不超过 100。五轮绘旧值加 k×floor(有效增量/5)，每轮三刻度并闪烁左图标。最后写回精确结果、恢复图标并等待一刻度。R_00.wagan 0x496A 的路线值增量为 5。	analysis/ghidra/UI.md#路线量条的增减动画
-wagan.wa	0x40d3ae	function	AnimateStoryResourceMeterDecrease	取减量低八位，限制至不超过现值。五轮绘旧值减 k×floor(有效减量/5)，每轮三刻度并闪烁右图标，然后写回最终值、恢复图标并等一刻度。有效减量为零时也闪烁右图标。	analysis/ghidra/UI.md#路线量条的增减动画
+wagan.wa	0x40d2a9	function	AnimateStoryResourceMeterIncrease	取增量低八位，限制至不超过 100。五轮绘旧值加 k×floor(有效增量/5)，每轮三刻度并闪烁左图标。最后写回精确结果、恢复图标并等待一刻度。R_00.wagan 0x496A 的路线值增量为 5。	analysis/ghidra/client/windows.md#路线量条的增减动画
+wagan.wa	0x40d3ae	function	AnimateStoryResourceMeterDecrease	取减量低八位，限制至不超过现值。五轮绘旧值减 k×floor(有效减量/5)，每轮三刻度并闪烁右图标，然后写回最终值、恢复图标并等一刻度。有效减量为零时也闪烁右图标。	analysis/ghidra/client/windows.md#路线量条的增减动画
 wagan.wa	0x4113e6	comment		0x36 属性测试接受属性 0–7，或属性 15 且物品 ID 为 0x57–0x67，其他输入在比较前返回假。本地 117 个剧本解码所得 1,945 次调用均使用属性 7。	analysis/review/round2/events/findings.md
 wagan.wa	0x411985	comment		0x37 比较资源类型 1 时调用 0x40D28F。本地 117 个剧本中类型 0 用 246 次、类型 2 用 6 次，未使用类型 1。	analysis/review/round3/vm/findings.md
 wagan.wa	0x41215c	comment		0x38 写属性 7 后查找单位。血量小于等于零时即进入 0x4121B0，隐藏单位也会触发 EV[10]。	analysis/review/round2/events/findings.md
@@ -49,7 +49,7 @@ wagan.wa	0x418d00	function	SetStoryAlignment	从实参取低字节写主状态�
 wagan.wa	0x42c88d	function	GetTownInteractionForInput	以全局游戏状态为 this 调 0x40D261，返回 GS+2 的无符号 16 位值。0x4299BD 和 0x429B81 在人物鼠标事件入口均检查此值。	wagang-godot/docs/eex.md
 wagan.wa	0x431e13	function	PresentLegacyStoryOfficerCard	索引小于 26 才从 0x4B2B30 的名单取人物，读取 Nao 头像并在左侧 208×440 区域制作滑入的武将图文卡片，随后还原背景。静态核查未找到直接相对调用或绝对地址引用，无法将它等同于现行剧情右键情报窗。	wagang-godot/docs/engine_notes.md
 wagan.wa	0x4335d0	function	ShowScriptNoticeOrTechniqueBanner	普通正文转给 0x42F699，传入原样式。首字节为 0x7C 时先压暗战场，去掉前缀后用战场对象绘制招式标题，再恢复。正常版 34 条竖线提示均在 S 剧本，例如 S_41.wagan 0x10B9B「玄女神刀」。Godot 同样按前缀分流。	wagang-godot/docs/eex.md
-wagan.wa	0x434f84	function	PrepareUnusedSpecialBattlePositions	查找人物 0、32、157 并填战场暂存，读取 Niuniu 结局和图鉴记录。0x4B2C04、0x4B2C0C、0x4B2C10、0x4B2C14 的已见写入均出自本函数。0x434FCE 将 EAX 写为第二个部队指针，但 0x4D3197 把换算所得指针留在 ECX。原版数据库未见本函数或相关演出的入向控制流。	analysis/ghidra/RemakeFeasibility.md#内置战场演出的入口复核
+wagan.wa	0x434f84	function	PrepareUnusedSpecialBattlePositions	查找人物 0、32、157 并填战场暂存，读取 Niuniu 结局和图鉴记录。0x4B2C04、0x4B2C0C、0x4B2C10、0x4B2C14 的已见写入均出自本函数。0x434FCE 将 EAX 写为第二个部队指针，但 0x4D3197 把换算所得指针留在 ECX。原版数据库未见本函数或相关演出的入向控制流。	analysis/ghidra/client/presentation.md#内置战场演出的入口复核
 wagan.wa	0x43640e	function	RollScriptVariable4088	特殊功能 0 以 EV[4088] 为上限取数并写回该变量。R_34「摇骰子（闲）」先把它设为 6，再将结果 0–5 映射为点数 1–6。	analysis/review/round3/random/findings.md
 wagan.wa	0x43646b	label	ScriptSpecialFunctionTable	特殊功能分派表的第 0 项指向 0x43640E。	analysis/review/round3/random/findings.md
 wagan.wa	0x43b4b0	function	CheckStrategyHit	策略命中判定。毒烟等策略先调用它决定异常状态，伤害计算可再次调用它独立判定。	analysis/review/round4/skills/findings.md
@@ -70,7 +70,7 @@ wagan.wa	0x45787c	comment		武将状态动作要求目标单位 state=2；S_11�
 wagan.wa	0x4596d5	comment		战场对白要求说话单位 state=2；已撤退单位跳过对白。	analysis/review/round3/vm/findings.md
 wagan.wa	0x459777	function	ShowBattleDialogueForEitherPerson	按槽序分别查主、备人物，首个匹配槽须处于状态 2 才用其位置居中。若两个候选都不上图，仍用备用人物作对白头像。对已移动且已行动的单位，发言时暂清标志 6，结束再置回，使对白期间正常着色。本地 657 条 op 0x15 两个人物参数逐条相同。	wagang-godot/docs/eex.md
 wagan.wa	0x4598d1	comment		对白收尾经 0x442718 恢复标志 6，同时走该入口的 MOD 路径技能钩子 0x4D90BF。钩子另要求人物号 15 或 16 并匹配当前命令人物及移动路径。发行脚本没有把字面量 15 或 16 传给 op 0x15，动态人物参数仍须按具体场景判断。	wagang-godot/docs/mod_patches.md
-wagan.wa	0x476029	function	SetStoryResourceMeterIconFlash	方向参数零选状态窗 +0xB4 的左图标 350，非零选 +0xE0 的右图标 351。资源增减路径分别传 0、1，调用 0x463183 在正常图标和高亮之间切换。	analysis/ghidra/UI.md#路线量条的增减动画
+wagan.wa	0x476029	function	SetStoryResourceMeterIconFlash	方向参数零选状态窗 +0xB4 的左图标 350，非零选 +0xE0 的右图标 351。资源增减路径分别传 0、1，调用 0x463183 在正常图标和高亮之间切换。	analysis/ghidra/client/windows.md#路线量条的增减动画
 wagan.wa	0x477adc	function	FindNonemptyBattleSlotForPerson	由人物查战斗槽，遍历时跳过 state=0，隐藏单位 state=1 可被找到；未找到时返回 0xFF。	analysis/review/round2/events/findings.md
 wagan.wa	0x45b107	comment		两名指定人物相邻的条件先查第一条状态非零的槽，再检查该槽是否在场。S_23 伍云召对宇文成都只靠近友军副本时，我军同人物槽处于在场或退场状态均使条件返回假；把早槽置空后才查到后槽。	docs/campaign/preparation.md#部署与撤退事件
 wagan.wa	0x45783a	comment		动作 0x50 先按槽顺序取首个同人物号，之后才检查状态为 2。首槽存在但隐藏、退场或状态为零时直接退出，后面的同人物号不参与。	docs/campaign/preparation.md#部署与撤退事件

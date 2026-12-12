@@ -47,9 +47,9 @@ godot --path src -- --battle-test --skip-opening
 | --- | --- |
 | 读档与败北 | 取消读档、读取损坏存档、败北后回标题、回合末读档。核对返回位置和自动存档轮换。[战役流程](campaign/flow-and-saves.md) |
 | 城镇赠礼与宿痕 | 分别从标题、城镇和战场恢复 `R_44`。以 253、254、255 件补气酒触发返赠，记录两种提示、库存和旗标 34。对比武将能力页与换装面板的宿痕加成。[城镇赠礼](campaign/rewards.md#消耗品达到上限时的赠礼) · [宿痕检查](../tests/Combat/OfficerTalentChecks.cs) |
-| 缩放与输入 | 在 100% 和 150% DPI 下正常播放和快进 `R_00:0x378/0x494`，检查画面压暗效果。跨屏、缩放、拖动缩小图后，检查鼠标对应的地图格和弹窗位置。[窗口证据](../analysis/ghidra/UI.md) |
-| 选将与检索 | 用较大阵容检查出征候选格、排序和槽框。换回合、读档或仅剩混乱和迷失部队时，检查「检索未执行部队」。[出征排序](../analysis/ghidra/RemakeFeasibility.md#出征候选排序) · [检索名单](../analysis/ghidra/RemakeFeasibility.md#检索未执行部队的名单与读档) |
-| 剧情与声音 | 重放 `R_04` 盛彦师走位、`R_12` 士兵从右侧退场和 `R_54` 房间图 34 的两种图组。录制窗口最小化、同曲续播和单挑收尾。[房间行走](../analysis/ghidra/RemakeFeasibility.md#房间行走的终点与读档落位) · [片尾图组](../analysis/ghidra/RemakeFeasibility.md#r_54-片尾图组) |
+| 缩放与输入 | 在 100% 和 150% DPI 下正常播放和快进 `R_00:0x378/0x494`，检查画面压暗效果。跨屏、缩放、拖动缩小图后，检查鼠标对应的地图格和弹窗位置。[窗口证据](../analysis/ghidra/client/windows.md) |
+| 选将与检索 | 用较大阵容检查出征候选格、排序和槽框。换回合、读档或仅剩混乱和迷失部队时，检查「检索未执行部队」。[出征排序](../analysis/ghidra/campaign/equipment.md#出征候选排序) · [检索名单](../analysis/ghidra/client/input.md#检索未执行部队的名单与读档) |
+| 剧情与声音 | 重放 `R_04` 盛彦师走位、`R_12` 士兵从右侧退场和 `R_54` 房间图 34 的两种图组。录制窗口最小化、同曲续播和单挑收尾。[房间行走](../analysis/ghidra/campaign/town.md#房间行走的终点与读档落位) · [片尾图组](../analysis/ghidra/client/presentation.md#r_54-片尾图组) |
 | 战斗演出 | 录制逐目标受击和升级过程。对照八阵图镜头、光环、剩 1 点血量时的毒伤、锻造、围攻、鬼门刀和 13 种剧本动作。[演出时序](client/presentation.md#战斗与角色技能演出) |
-| AI 行动 | 在正常战局记录 `S_03/S_22/S_48` 友军落点、怯力与指令变更，`S_50` 苏烈扩展射程后的目标和随机数调用次数，以及 `S_45` 回马枪两步拐弯时的落点。[战斗核查](../analysis/ghidra/BattleAudit.md) · [候选抽样](../analysis/ghidra/RemakeFeasibility.md#ai-选策的候选抽样顺序) · [回马枪](../analysis/ghidra/RemakeFeasibility.md#回马枪选侧格时的占位) |
-| 特殊战况 | 确认正常战局中威震八荒出手期间能否触发血量归零。收集扬州五维变为 9999 前后同一编号的存档。[扬州宿痕](../analysis/ghidra/ScarResearch.md) |
+| AI 行动 | 在正常战局记录 `S_03/S_22/S_48` 友军落点、怯力与指令变更，`S_50` 苏烈扩展射程后的目标和随机数调用次数，以及 `S_45` 回马枪两步拐弯时的落点。[战斗核查](../analysis/ghidra/battle/actions.md) · [候选抽样](../analysis/ghidra/battle/targeting.md#ai-选策的候选抽样顺序) · [回马枪](../analysis/ghidra/battle/targeting.md#回马枪选侧格时的占位) |
+| 特殊战况 | 确认正常战局中威震八荒出手期间能否触发血量归零。收集扬州五维变为 9999 前后同一编号的存档。[扬州宿痕](../analysis/ghidra/battle/scars.md) |

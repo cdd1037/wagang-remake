@@ -14,10 +14,10 @@ wagan.wa	0x422cfe	comment		策略伤害的我军颜色分支已通过笼屉与�
 wagan.wa	0x422f7c	comment		房谋减费后回到这里。0x472840 读取施术单位当前 MP 的低字节，0x47FA9E 饱和减去已算费用并暂存。吸取 MP 的回加在后续流程完成。Godot cast() 同样在施术效果结束后结算费用。	wagang-godot/docs/rules.md
 wagan.wa	0x42363d	comment		毒烟、瘴雾、陷阱、濠壑对当前目标判定中毒或麻痹，状态结果保存到 ctx+0x255+i。	analysis/review/round4/skills/findings.md
 wagan.wa	0x4236b6	comment		无论该目标的异常状态是否命中，接着计算伤害。伤害函数独立判定命中，结果记录在 ctx+0x84+4*i。	analysis/review/round4/skills/findings.md
-wagan.wa	0x425c60	comment		加载普通箭头、人物手型、八向卷图箭头及等待指针。槽 2 至 9 依次为右、右上、上、左上、左、左下、下、右下，对应光标组 121、120、122、117、118、116、115、119。	analysis/ghidra/PresentationAudit.md#战场鼠标指针
+wagan.wa	0x425c60	comment		加载普通箭头、人物手型、八向卷图箭头及等待指针。槽 2 至 9 依次为右、右上、上、左上、左、左下、下、右下，对应光标组 121、120、122、117、118、116、115、119。	analysis/ghidra/client/input.md#战场鼠标指针
 wagan.wa	0x427025	comment		阶段入口在兵种系为 16 时跳入，先重新初始化策略上下文，再经 0x4D3F88 将周围同组单位的士气档设为 6。发行只有兵种 42 雄师属该系，S_05 文件 0x49B 的敌方设定含原始兵种为雄师的左天成。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x42b989	comment		标题初始化调用 0x47EC82 请求 640×440 客户区并居中，随后 0x47B4F7 切换到固定尺寸。	game/wagan.wa#0x42b989
-wagan.wa	0x435884	function	FindBattleUnitAtCell	用地图宽度按行寻址占位图 +0xC80。坐标越界或格值大于等于 115 时返回 FF，否则直接返回槽号。此入口不检查血量和在场状态。玩家点击、区域条件和战斗波及共用。	analysis/ghidra/BattleAudit.md#波及目标表零血量占位与突进边界
+wagan.wa	0x435884	function	FindBattleUnitAtCell	用地图宽度按行寻址占位图 +0xC80。坐标越界或格值大于等于 115 时返回 FF，否则直接返回槽号。此入口不检查血量和在场状态。玩家点击、区域条件和战斗波及共用。	analysis/ghidra/battle/actions.md#波及目标表零血量占位与突进边界
 wagan.wa	0x43b470	function	GetBattleClassFamilyByUnitPersonId	由单位头部四字节人物号定位人物记录，再经 0x4077D0 取兵种族。战场步骑和施法兵种的判定均调用此入口。	wagang-godot/docs/rules.md
 wagan.wa	0x43bae9	comment		杜如晦邻接加成处理后检查目标装备效果 54。命中效果时取低字节数值，以 0x47FA9E 饱和相减，随后检查金刚和效果 55。发行道具 55 阵谱的效果 54 数值为 20，S_10 文件 0x5AD6 可取得。	wagang-godot/docs/mod_patches.md
 wagan.wa	0x43d662	comment		选择移动落点时，按单位当前位置与武器射程生成攻击提示；可以覆盖同一格上的移动点阵。	game/wagan.wa#0x43d662
@@ -36,9 +36,9 @@ wagan.wa	0x443120	function	WriteBattleUnitPresenceState	将参数低字节写入
 wagan.wa	0x44c8e6	function	CountBattleUnitsByColour	矩形模式逐格读取占用槽，其余遍历 0–114 槽。只计状态 2，未查血量。颜色筛选 0–3 为单色，4 为 0/1，5 为 2/3，6 为全部。S_00 文件 0x3945 使用模式 1 统计格 (6,16) 的任意颜色单位。	wagang-godot/docs/eex.md
 wagan.wa	0x44d092	function	RestoreBattleSceneFromSnapshot	战场读档重建时清控制状态、阶段号和运行态 +0x500，保留 S 档直接恢复的占位层。按地图号恢复地形和补丁，遍历非空槽重建兵模。视区为 624×384，0x44D2E1 检查选项 0x4000 决定是否最大化。最后按部队位置定位并请求存档曲号。	docs/campaign/flow-and-saves.md#战场读档的状态边界
 wagan.wa	0x44d2cd	comment		此调用点传入 (0,56,624,384)，对应 13 列、8 行初始视野；0x44D427 的另一条战场初始化路径也使用这组尺寸。随后窗口调整可改变可见格数。	game/wagan.wa#0x44d2cd
-wagan.wa	0x44d609	comment		新战场已切换战场工具栏，主窗仍用进入前的尺寸。把 GHAI.WA 第 4 项的 640×400 底图等尺寸贴到客户区 (0,56)，按绘图区裁剪。	analysis/ghidra/UI.md#主窗口与战场最大化
-wagan.wa	0x44d628	comment		取得调整前的主窗客户区，把上边界下移 56 像素，再以该矩形为参照居中绘制 64 像素高的战名。	analysis/ghidra/UI.md#主窗口与战场最大化
-wagan.wa	0x44d845	comment		地图资源加载及等待结束后让战名牌淡出，随后才初始化地图视区并调用 0x44D862 调整主窗。	analysis/ghidra/UI.md#主窗口与战场最大化
+wagan.wa	0x44d609	comment		新战场已切换战场工具栏，主窗仍用进入前的尺寸。把 GHAI.WA 第 4 项的 640×400 底图等尺寸贴到客户区 (0,56)，按绘图区裁剪。	analysis/ghidra/client/windows.md#主窗口与战场最大化
+wagan.wa	0x44d628	comment		取得调整前的主窗客户区，把上边界下移 56 像素，再以该矩形为参照居中绘制 64 像素高的战名。	analysis/ghidra/client/windows.md#主窗口与战场最大化
+wagan.wa	0x44d845	comment		地图资源加载及等待结束后让战名牌淡出，随后才初始化地图视区并调用 0x44D862 调整主窗。	analysis/ghidra/client/windows.md#主窗口与战场最大化
 wagan.wa	0x44d862	comment		新战场初始化 624×384 视区后设置普通战场窗口。0x44D871 检查环境选项 0x4000，置位时 0x44D87A 调用 0x47BC6B 最大化。	game/wagan.wa#0x44d862
 wagan.wa	0x44dff6	comment		0x44DF61 的毒伤除法续接点，沿用原栈帧及血量上限，ECX 由 0x4E0077 设置。商最低取 1，若达到当前血量则改为当前血量减 1，再显示变化框。	wagang-godot/docs/rules.md
 wagan.wa	0x44e555	comment		自由选人的右键空地分支设置战场命令 6，随后显示结束所有部队命令的确认框。	game/wagan.wa#0x44e555
@@ -54,11 +54,11 @@ wagan.wa	0x451dbd	function	DrawBattleCellStipple	按行列奇偶生成或复用 
 wagan.wa	0x45248d	comment		正式选攻击目标时，符合显示条件的格子用色表索引 40 绘整格点阵。可见范围与是否有合法目标分别判断。	game/wagan.wa#0x45248d
 wagan.wa	0x45254a	comment		绘制光标时判断当前格；中心格使用 Kao.wa+0x1EC0 的白灰框，附加格分支使用 +0x15C0。	game/wagan.wa#0x45254a
 wagan.wa	0x454003	function	UpdateHoveredBattleCell	从客户区鼠标像素计算地图格；检查视区、客户区和激活窗口，左上包含、右下排除，无效结果为 (255,255)。	game/wagan.wa#0x454003
-wagan.wa	0x454709	function	UpdateBattleHoverAndScroll	玩家选人和选目标共用。视区边缘一格内可按仍有余量的轴卷图，同时按实际可卷方向选择鼠标指针。	analysis/ghidra/PresentationAudit.md#战场地图滚动
-wagan.wa	0x45480b	comment		左边缘命中的纵向上界用地图起点 Y 加视区宽度，窄而高的视区下段不触发向左卷图。	analysis/ghidra/PresentationAudit.md#战场地图滚动
-wagan.wa	0x4549dd	comment		无可卷方向请求槽 0，八个方向请求槽 2 至 9。下一条状态写入供选人和选目标路径判断左键是否在滚动边缘。	analysis/ghidra/PresentationAudit.md#战场鼠标指针
-wagan.wa	0x454a0f	comment		鼠标轮询返回 1 时每个可卷轴走八格（左键按下或双击状态），其他状态走一格，并按地图边界限位。	analysis/ghidra/PresentationAudit.md#战场地图滚动
-wagan.wa	0x454b52	comment		按当前 50 毫秒拍号加二设截止时间。关闭浮层并整格重画，之后继续处理窗口消息到期。	analysis/ghidra/PresentationAudit.md#战场地图滚动
+wagan.wa	0x454709	function	UpdateBattleHoverAndScroll	玩家选人和选目标共用。视区边缘一格内可按仍有余量的轴卷图，同时按实际可卷方向选择鼠标指针。	analysis/ghidra/client/input.md#战场地图滚动
+wagan.wa	0x45480b	comment		左边缘命中的纵向上界用地图起点 Y 加视区宽度，窄而高的视区下段不触发向左卷图。	analysis/ghidra/client/input.md#战场地图滚动
+wagan.wa	0x4549dd	comment		无可卷方向请求槽 0，八个方向请求槽 2 至 9。下一条状态写入供选人和选目标路径判断左键是否在滚动边缘。	analysis/ghidra/client/input.md#战场鼠标指针
+wagan.wa	0x454a0f	comment		鼠标轮询返回 1 时每个可卷轴走八格（左键按下或双击状态），其他状态走一格，并按地图边界限位。	analysis/ghidra/client/input.md#战场地图滚动
+wagan.wa	0x454b52	comment		按当前 50 毫秒拍号加二设截止时间。关闭浮层并整格重画，之后继续处理窗口消息到期。	analysis/ghidra/client/input.md#战场地图滚动
 wagan.wa	0x454b7e	function	SetBattleCameraCell	按格坐标更新地图镜头。窗口尺寸调整与边缘滚动使用模式 0，偏移按每格 48 像素换算。	game/wagan.wa#0x454b7e
 wagan.wa	0x45533d	function	SelectBattleAttackTarget	从移动后的落点分别生成显示范围和合法单位，普通攻击使用模式 1。0x455527 等输入，坐标低字节 FF 时保存目标 FF 并跳到 0x4556A7 清范围、预览和模式，取消播放 SE1。合法敌人返回槽号，误点提示后从 0x4556A2 回选敌。调用方用返回值决定重开命令窗还是进入攻击。	game/wagan.wa#0x45533d
 wagan.wa	0x4570ee	function	RevealHiddenBattleUnitByPerson	只将状态 1 且存在对应部署记录的部队放回地图。发行 S_00 尚师徒援军的普通显现分支于 0x457334 调 0x442B03，从部署坐标经 0x43F040 找空格。镜头移动到实际落点，播放入场并保留当前血量。	docs/campaign/preparation.md#部署与撤退事件
@@ -70,8 +70,8 @@ wagan.wa	0x459417	comment		0x4591A1 的实际重返分支刚完成 0x44274C 单�
 wagan.wa	0x45a46e	function	MigrateBattleUnitSideAndSlot	对比人物旧阵营，按旧槽分类和新阵营搜索空位。换槽时复用 0x45B700 拷贝，再清理旧槽；我军上图槽设置 AI 7。正常版二进制未找到直接相对调用或绝对地址引用，未确认此方法在发行剧本中的可达性。	wagang-godot/docs/rules.md
 wagan.wa	0x43f935	function	ReadOrClearMigratingUnitPartyMembership	从单位查人物记录并读取归队字节，原值 0 或 FF 时直接返回；其他值先写回 FF 再返回 FF。当前调用者只有换槽 0x45A649。	analysis/ghidra/Coverage.md#未注释入口的静态对照
 wagan.wa	0x43fbd0	function	WriteBattleUnitColourByte	取输入低字节，0 至 3 写战场单位 +5；其他值走诊断。部署 0x442775 与换槽共用。	analysis/ghidra/Coverage.md#未注释入口的静态对照
-wagan.wa	0x45a7b7	function	RemoveBattleUnitByPerson	按人物号取首个状态非零槽，临时置行动位 0x80，把静默与动画参数转交 0x441744。返回后清位，首槽不在场也不会继续取下一个同名槽。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
-wagan.wa	0x45a80f	function	RemoveBattleUnitsInRect	裁剪右下端点后按 Y、X 逐格查状态 2 的占用者，保留端点顺序。颜色匹配后取人物号交 0x45A7B7，因此实际退场槽由第二次查找决定。	analysis/ghidra/EEX.md#剧本退场的选槽与计数
+wagan.wa	0x45a7b7	function	RemoveBattleUnitByPerson	按人物号取首个状态非零槽，临时置行动位 0x80，把静默与动画参数转交 0x441744。返回后清位，首槽不在场也不会继续取下一个同名槽。	analysis/ghidra/campaign/eex.md#剧本退场的选槽与计数
+wagan.wa	0x45a80f	function	RemoveBattleUnitsInRect	裁剪右下端点后按 Y、X 逐格查状态 2 的占用者，保留端点顺序。颜色匹配后取人物号交 0x45A7B7，因此实际退场槽由第二次查找决定。	analysis/ghidra/campaign/eex.md#剧本退场的选槽与计数
 wagan.wa	0x45ade5	function	ApplyBattleUnitOpInRect	战场 0x4D 区域模式按给定端点逐格遍历。S_44 的倒序减益区域跳过状态写入。	analysis/review/round3/battle/findings.md
 wagan.wa	0x45ae1a	comment		当前 y 超过结束 y 时直接跳出。S_44「血手飞钹」的 70 条区域指令传入 y1=16、y2=14，本地剧本和上游输入一致。	analysis/review/round3/battle/findings.md
 wagan.wa	0x45b700	function	CopyBattleUnitToAllegianceSlot	由 0x45A5F3 换阵营路径调用，复制人物号、坐标、状态、血量/MP、颜色等字段，保留目标槽号并重算 AI 码。目标槽小于 35 且人物 +0x2A 成员字节为 0 时用 7，否则用 3。尚未确认发行剧本能触发该换槽入口。	wagang-godot/docs/rules.md
