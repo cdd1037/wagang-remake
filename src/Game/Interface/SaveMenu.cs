@@ -103,7 +103,7 @@ public partial class GameShell
     private async Task<CampaignSession?> ReadSelectedSave(Window owner,SaveSlot? slot,string path)
     {
         var saved = CampaignSession.LoadSave(directory,path,rerollOnLoad);
-        if (storyScene == null && game is not { Stopped:false }) return saved.Session;
+        if (skipSaveLoadConfirmation || (storyScene == null && game is not { Stopped:false })) return saved.Session;
 
         string description = saved.Session.SaveDescription(saved.Point);
         string message = $"读取「{slot?.Label ?? Path.GetFileName(path)} · {description}」？\n当前未保存的进度将被替换。";
@@ -113,7 +113,7 @@ public partial class GameShell
 
     private async Task<bool> WriteSelectedSave(Window owner,SavePoint point,SaveSlot? slot,string path)
     {
-        if (slot != null && File.Exists(path))
+        if (!skipSaveLoadConfirmation && slot != null && File.Exists(path))
         {
             string previous = SaveSlots.Summary(path).Description;
             string current = game!.SaveDescription(point);

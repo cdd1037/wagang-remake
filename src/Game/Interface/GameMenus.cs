@@ -180,6 +180,7 @@ public partial class GameShell
         messageSpeed = options.MessageSpeed;
         waitForDialogue = options.WaitForDialogue;
         rerollOnLoad = options.RerollOnLoad;
+        skipSaveLoadConfirmation = options.SkipSaveLoadConfirmation;
         board.ShowUnitHealthBars = options.ShowUnitHealthBars;
         board.ShowMovementCellDetails = options.ShowMovementCellDetails;
         showAttackForecastDetails = options.ShowAttackForecastDetails;

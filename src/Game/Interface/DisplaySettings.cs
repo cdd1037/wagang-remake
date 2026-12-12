@@ -16,6 +16,7 @@ public partial class GameShell
     private static readonly int[] OverallScaleLevels = [100,125,150,175,200];
     private const string AutoFitBattleWindowKey = "auto_maximize"; // Keep the existing preference on upgrade.
     private const string RerollOnLoadKey = "reroll_on_load";
+    private const string SkipSaveLoadConfirmationKey = "skip_save_load_confirmation";
     private const string UnitHealthBarsKey = "show_unit_health_bars";
     private const string MovementCellDetailsKey = "show_movement_cell_details";
     private const string AttackForecastDetailsKey = "show_attack_forecast_details";
@@ -24,6 +25,7 @@ public partial class GameShell
     private const string UnitBuffArrowsKey = "show_unit_buff_arrows";
     private const string FutureStrategiesKey = "show_future_strategies";
     private bool rerollOnLoad;
+    private bool skipSaveLoadConfirmation;
     private bool showAttackForecastDetails;
     private bool showAttackArea;
     private bool showAiPolicy;
@@ -31,7 +33,8 @@ public partial class GameShell
     private int overallScalePercent;
 
     private readonly record struct DisplayOptions(bool WaitForDialogue,int SoundVolume,int MusicVolume,bool AutoFitBattleWindow,
-        bool AutoMinimap,int MoveSpeed,int MessageSpeed,bool LevelDetail,int Skin,bool RerollOnLoad,bool ShowUnitHealthBars,
+        bool AutoMinimap,int MoveSpeed,int MessageSpeed,bool LevelDetail,int Skin,bool RerollOnLoad,
+        bool SkipSaveLoadConfirmation,bool ShowUnitHealthBars,
         bool ShowMovementCellDetails,bool ShowAttackForecastDetails,bool ShowAttackArea,bool ShowAiPolicy,bool ShowUnitBuffArrows,
         bool ShowFutureStrategies);
 
@@ -66,7 +69,7 @@ public partial class GameShell
         return new(Toggle("manual_dialogue"),Number(SoundVolumeKey,100,100),Number(MusicVolumeKey,100,100),
             Toggle(AutoFitBattleWindowKey),Toggle("auto_minimap"),Number("move_speed",1,2),
             Number("message_speed",1,3),Toggle("level_detail"),Number("skin",2,4),Toggle(RerollOnLoadKey),
-            Toggle(UnitHealthBarsKey),Toggle(MovementCellDetailsKey),Toggle(AttackForecastDetailsKey),
+            Toggle(SkipSaveLoadConfirmationKey,false),Toggle(UnitHealthBarsKey),Toggle(MovementCellDetailsKey),Toggle(AttackForecastDetailsKey),
             Toggle(AttackAreaKey),Toggle(AiPolicyKey,Toggle("show_enemy_ai_policy")),Toggle(UnitBuffArrowsKey),
             Toggle(FutureStrategiesKey));
     }
@@ -100,7 +103,7 @@ public partial class GameShell
         var art = interfaceArt!;
         var bytes = art.Engine.Read(5,"KANKYOU") ?? throw new InvalidDataException("缺少环境设定模板。");
         const short left = 10, right = 140, width = 116, labelWidth = 40, rowHeight = 10, step = 12;
-        const short top = 6, first = top+13, middle = first+5*step+3, second = middle+13;
+        const short top = 6, first = top+13, middle = first+6*step+3, second = middle+13;
         const short footer = second+4*step+4;
         var layout = new DialogLayout(new DialogTemplate(bytes),decorate:false)
         {
@@ -187,8 +190,10 @@ public partial class GameShell
         skin.Select(dialogSkin);
         skin.ItemSelected += i => dialog.Theme = DialogLayout.PaperTheme(art.Graphics,(int)i);
         var fitBattleWindow = Check(left,first+4*step,"窗口适应地图",autoFitBattleWindow,
-            "进入战斗时，根据地图大小自动调整窗口。",length:62);
-        var reroll = Check(left+64,first+4*step,"读档随机",rerollOnLoad,"战斗读档后，命中等结果可能变化。",length:52);
+            "进入战斗时，根据地图大小自动调整窗口。");
+        var skipConfirmation = Check(left,first+5*step,"跳过存读档确认",skipSaveLoadConfirmation,
+            "覆盖已有档位和读取进度时不再询问。读档会丢失未保存的进度。",length:64);
+        var reroll = Check(left+66,first+5*step,"读档随机",rerollOnLoad,"战斗读档后，命中等结果可能变化。",length:50);
 
         Section(left,middle,"速度与对话");
         var gameSpeed = Combo(second,"游戏速度");
@@ -236,6 +241,7 @@ public partial class GameShell
             }
             (autoMinimap,waitForDialogue,autoFitBattleWindow,levelDetail) = (mini.ButtonPressed,manual.ButtonPressed,fitBattleWindow.ButtonPressed,growth.ButtonPressed);
             rerollOnLoad = reroll.ButtonPressed;
+            skipSaveLoadConfirmation = skipConfirmation.ButtonPressed;
             board.ShowUnitHealthBars = healthBars.ButtonPressed;
             board.ShowMovementCellDetails = movementDetails.ButtonPressed;
             showAttackForecastDetails = attackDetails.ButtonPressed;
@@ -265,6 +271,7 @@ public partial class GameShell
             config.SetValue("display","level_detail",levelDetail);
             config.SetValue("display","skin",dialogSkin);
             config.SetValue("display",RerollOnLoadKey,rerollOnLoad);
+            config.SetValue("display",SkipSaveLoadConfirmationKey,skipSaveLoadConfirmation);
             config.SetValue("display",UnitHealthBarsKey,board.ShowUnitHealthBars);
             config.SetValue("display",MovementCellDetailsKey,board.ShowMovementCellDetails);
             config.SetValue("display",AttackForecastDetailsKey,showAttackForecastDetails);
