@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
+using Wagang.Original;
 using Wagang.Rules;
 
 namespace Wagang.Game;
@@ -13,7 +14,7 @@ public partial class GameShell
 {
     private static readonly string SaveFolder = UserData.GetPath("saves");
     private static readonly string AutosaveFolder = SaveFolder.PathJoin("auto");
-    private readonly record struct SaveSelection(string File,int? Slot = null);
+    private readonly record struct SaveSelection(string File,int? Slot = null,bool Original = false);
     private readonly AutosaveRotation autosave = new();
 
     private async Task SaveCampaign()
@@ -38,17 +39,73 @@ public partial class GameShell
     {
         try
         {
-            if (await PickSaveSlot() is not {} selected) return null;
-            var saved = CampaignSession.LoadSave(directory,ProjectSettings.GlobalizePath(selected.File),rerollOnLoad);
-            if ((storyScene != null || game is { Stopped:false }) &&
-                !await Dialog("读取进度",$"读取「{saved.Session.SummarizeSave(saved.Point).Description}」？当前未保存的进度将被替换。",true)) return null;
-            return saved.Session;
+            while (await PickSaveSlot() is {} selected)
+            {
+                if (selected.Original)
+                {
+                    try { await ImportOriginalSaves(); }
+                    catch (Exception ex) when (IsSaveError(ex)) { await Dialog("导入失败",ex.Message); }
+                    continue;
+                }
+                var saved = CampaignSession.LoadSave(directory,ProjectSettings.GlobalizePath(selected.File),rerollOnLoad);
+                if ((storyScene != null || game is { Stopped:false }) &&
+                    !await Dialog("读取进度",$"读取「{saved.Session.SummarizeSave(saved.Point).Description}」？当前未保存的进度将被替换。",true)) return null;
+                return saved.Session;
+            }
+            return null;
         }
         catch (Exception ex) when (IsSaveError(ex))
         {
             await Dialog("读取失败",ex.Message);
             return null;
         }
+    }
+
+    private async Task ImportOriginalSaves()
+    {
+        string source = Path.GetFullPath(OriginalFiles.SaveDirectory(directory));
+        var batch = new OriginalSaveBatch(source,ProjectSettings.GlobalizePath(UserData.Root));
+        string quick = batch.IncludesQuickSave ? "，包括 0 号快存" : "";
+        string prompt = $"{source}\n" + (batch.Count > 0 ? $"按原编号导入 {batch.Count} 个存档{quick}。\n" : "未找到编号存档，仅导入系统记录。\n") +
+            (batch.HasRecords ? "合并图鉴和结局。原版部分结局标记与设置共用，可能有误差。\n" : "未找到 Niuniu.wa，保留现有图鉴和结局。\n") +
+            (batch.Conflicts > 0 ? $"将覆盖 {batch.Conflicts} 个同号手动档，不备份。" : "") + "确认导入？";
+        if (!await Dialog("导入原版全部存档",prompt,true)) return;
+
+        var window = new Window { Visible = false, Exclusive = true, Transient = true, Borderless = true, Theme = Theme };
+        AddChild(window);
+        var status = new Label { Text = "正在导入原版存档…", HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center };
+        var panel = new PanelContainer();
+        window.AddChild(panel);
+        panel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        panel.AddChild(status);
+        window.PopupCenteredOnOwner(new(280,64));
+        OriginalImportResult result;
+        try
+        {
+            var progress = new Progress<int>(done =>
+            {
+                if (IsInstanceValid(window) && window.Visible) status.Text = $"正在导入原版存档…  {done} / {batch.Count}";
+            });
+            result = await Task.Run(() => batch.Run(directory,progress));
+        }
+        finally { window.Hide(); window.QueueFree(); }
+
+        string summary = batch.Count > 0 ? $"已导入 {result.Imported} / {batch.Count} 个存档。" : "";
+        summary += result.Added is {} added ? $"新增宝物图鉴 {added.Treasures} 条，结局 {added.Endings} 个。"
+            : batch.HasRecords ? "图鉴和结局未导入。" : "未找到 Niuniu.wa，保留现有图鉴和结局。";
+        if (result.Errors.Count > 0)
+        {
+            summary += $"\n跳过 {result.Errors.Count} 项，原有文件保留。\n{result.Errors[0]}";
+            try
+            {
+                string log = ProjectSettings.GlobalizePath(UserData.GetPath("导入失败.txt"));
+                File.WriteAllLines(log,result.Errors);
+                summary += $"\n失败清单已写入 {log}";
+            }
+            catch (Exception ex) when (IsSaveError(ex)) { summary += $"\n未能写入失败清单。{ex.Message}"; }
+        }
+        await Dialog("导入完成",summary);
     }
 
     private static bool IsSaveError(Exception error) => IsCampaignDataError(error) || error is InvalidOperationException;
@@ -174,6 +231,12 @@ public partial class GameShell
             if (await PickNamedSave(window,writeAt) is {} file) answer.TrySetResult(new(file));
             else if (writing) Cancel();
         };
+        if (!writing && !UserData.IsBattleTest)
+        {
+            var import = layout.Place(layout.Bounds(2) with { X = 62,Width = 88 },new Button { Text = "导入原版全部存档" });
+            import.Position += listExtension;
+            import.Pressed += () => answer.TrySetResult(new("",Original:true));
+        }
         window.CloseRequested += Cancel;
         window.WindowInput += ev => { if (ev.IsActionPressed("ui_cancel")) { window.SetInputAsHandled(); Cancel(); } };
         const int timestampColumn = 3;

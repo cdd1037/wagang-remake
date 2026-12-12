@@ -79,7 +79,10 @@ internal sealed partial class CampaignSession
         {0,0,0,1,2,3}, {0,0,0,0,1,2}, {0,1,2,2,3,3}, {0,0,1,1,4,4}, {0,1,4,4,4,4}
     };
 
-    public int WeatherKind => WeatherTable[Setup.Climate,currentWeatherLevel];
+    // Original S slots preserve the live climate even when the deployment specifies another row.
+    internal const int BattleClimate = 0x4b3d19;
+    private int Climate => variables.GetValueOrDefault(BattleClimate,Setup.Climate);
+    public int WeatherKind => WeatherTable[Climate,currentWeatherLevel];
     private void UpdateWeather(int level = 6)
     {
         int roll = combat.Roll(8); // 0x449F91 draws even when setting an explicit level.
@@ -99,7 +102,7 @@ internal sealed partial class CampaignSession
         for (int i = 0; i < 6; i++)
         {
             int level = id == 58 ? 5-i : i;
-            int kind = WeatherTable[Setup.Climate,level];
+            int kind = WeatherTable[Climate,level];
             if (id == 58 ? kind >= 2 : kind == id-59)
                 return new(level,kind,level != currentWeatherLevel);
         }

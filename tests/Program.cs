@@ -44,6 +44,7 @@ if (Includes("--saves"))
 {
     SystemRecordChecks.Run(directory);
     AutosaveChecks.Run(directory);
+    OriginalSaveChecks.Run(directory);
 }
 if (battle || campaign)
 {

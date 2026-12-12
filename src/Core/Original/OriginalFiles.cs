@@ -6,6 +6,9 @@ namespace Wagang.Original;
 
 internal static class OriginalFiles
 {
+    internal static string SaveDirectory(string directory) =>
+        FindEntry(directory,"savedata",false) ?? throw new DirectoryNotFoundException("原版目录中未找到 savedata 文件夹。");
+
     internal static string Resolve(string directory,string name)
     {
         string requested = Path.Combine(directory,name);

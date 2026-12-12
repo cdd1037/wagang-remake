@@ -206,8 +206,8 @@ public partial class GameShell : VBoxContainer
 
     private void FocusAvailableUnit(CampaignSession battle)
     {
-        var leader = battle.Actor(battle.Setup.LeaderId);
-        var focus = leader.Active ? leader : battle.Actors.FirstOrDefault(a => a.Active && a.Data.Side < 2);
+        var leader = battle.ScriptActor(battle.Setup.LeaderId);
+        var focus = leader is { Active:true } ? leader : battle.Actors.FirstOrDefault(a => a.Active && a.Data.Side < 2);
         if (focus != null) FocusCell(focus.Position);
     }
 

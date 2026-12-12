@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Wagang.Original;
 
 namespace Wagang.Rules;
 
@@ -7,6 +8,30 @@ namespace Wagang.Rules;
 internal sealed class SystemRecordFile(string path)
 {
     private const int RecordLength = 108;
+
+    // Only import flags written by the ending and treasure commands. Original options share bytes 1..5.
+    internal (byte[] Bytes,int Treasures,int Endings) MergeOriginal(string source,RecordTable items)
+    {
+        using var file = File.OpenRead(source);
+        if (file.Length < RecordLength) throw new InvalidDataException("原版 Niuniu.wa 不完整。");
+        Span<byte> original = stackalloc byte[RecordLength];
+        file.ReadExactly(original);
+        var merged = ReadBytes();
+        int treasures = 0, endings = 0;
+        for (int i=0;i<3;i++)
+            if (original[i] == 1 && merged[i] != 1)
+            {
+                merged[i] = 1;
+                endings++;
+            }
+        for (int id=0;id<items.Count;id++)
+            if (items[id][0x18] != 0 && original[id+3] == 1 && merged[id+3] != 1)
+            {
+                merged[id+3] = 1;
+                treasures++;
+            }
+        return (merged,treasures,endings);
+    }
 
     internal byte[] ReadBytes()
     {

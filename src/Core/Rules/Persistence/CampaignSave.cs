@@ -140,6 +140,7 @@ internal sealed partial class CampaignSession
         int flags = ReadIntInRange(r,0,65536);
         for (int i = 0; i < flags; i++) Flags.Add(r.ReadInt32());
         ReadIntMap(r,variables);
+        if ((uint)Climate >= WeatherTable.GetLength(0)) throw new InvalidDataException("存档中的战场气候无效。");
         if (!variables.ContainsKey(3980)) throw new InvalidDataException("存档缺少舍命持有者记录。");
     }
 
