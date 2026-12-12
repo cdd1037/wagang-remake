@@ -20,7 +20,9 @@ public partial class GameShell
         private readonly Label level = new() { CustomMinimumSize = new(48,0),
             HorizontalAlignment = HorizontalAlignment.Center,VerticalAlignment = VerticalAlignment.Center };
         private readonly TextureRect portrait = new() { CustomMinimumSize = new(120,120),
+            MouseFilter = Control.MouseFilterEnum.Stop,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered };
+        private OfficerWindow? details;
         private readonly GearSlot[] gear = new GearSlot[3];
         private readonly Label[] values = new Label[8], deltas = new Label[8];
         private readonly VBoxContainer panel;
@@ -55,6 +57,15 @@ public partial class GameShell
             var stats = new VBoxContainer { CustomMinimumSize = new(100,0) };
             columns.AddChild(stats);
             stats.AddChild(portrait);
+            portrait.GuiInput += input =>
+            {
+                if (!enabled || Officer is not {} officer ||
+                    input is not InputEventMouseButton { ButtonIndex:MouseButton.Right,Pressed:false } click ||
+                    !new Rect2(Vector2.Zero,portrait.Size).HasPoint(click.Position)) return;
+                portrait.AcceptEvent();
+                Inspect(officer.Id);
+            };
+            selector.InspectRequested += Inspect;
             stats.AddChild(new Control { CustomMinimumSize = new(0,18) });
             var grid = new GridContainer { Columns = 3,SizeFlagsVertical = SizeFlags.ExpandFill };
             grid.AddThemeConstantOverride("v_separation",7);
@@ -127,6 +138,16 @@ public partial class GameShell
 
         private bool CannotSortie(int id) => sortie != null && !sortie.Forced.Contains(id) && !sortie.Optional.Contains(id);
 
+        private void Inspect(int id)
+        {
+            if (details == null)
+            {
+                details = shell.CreateOfficerWindow(panel.GetWindow());
+                details.Exclusive = true;
+            }
+            details.Display(new OfficerReading(world,id));
+        }
+
         internal void SetEnabled(bool value)
         {
             if (enabled == value) return;
@@ -148,6 +169,7 @@ public partial class GameShell
                 canPromote && enabled ? DialogLayout.ReportDarkRed : Colors.Black,cannotSortie);
             level.Text = Officer is {} current ? $"Lv {current.Level}" : "Lv";
             portrait.Texture = enabled && Officer is {} officer ? shell.FaceTexture(world.Portrait(officer.Id),keyBlack:false) : null;
+            portrait.TooltipText = enabled && Officer != null ? "右键查看武将情报" : "";
             bool full = TakeOff != null && world.Inventory.Equipment.Count() >= PartyInventory.Capacity;
             for (int slot=0;slot<gear.Length;slot++)
             {

@@ -26,6 +26,7 @@ internal partial class TownOfficerSelector : Button
     private TreeItem? highlighted;
     private bool accepted;
     internal event Action? ItemSelected;
+    internal event Action<int>? InspectRequested;
     internal event Action<int>? SoundRequested;
     internal int Selected { get; private set; } = -1;
     internal int ItemCount => root.GetChildCount();
@@ -77,9 +78,13 @@ internal partial class TownOfficerSelector : Button
         list.MouseExited += UpdateSelectionInk;
         DialogLayout.BindReportRows(list,(row,button) =>
         {
-            if (button != MouseButton.Left) return;
             accepted = true;
             popup.Hide();
+            if (button == MouseButton.Right)
+            {
+                InspectRequested?.Invoke(row.GetMetadata(0).AsInt32());
+                return;
+            }
             int index = row.GetIndex();
             if (index == Selected) return;
             SoundRequested?.Invoke(0);
