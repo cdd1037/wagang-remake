@@ -29,6 +29,6 @@
 | --- | --- |
 | [analysis/ghidra/](ghidra/README.md) | 研究专题、[程序清单](ghidra/programs.tsv)、[标注](ghidra/annotations/)和[脚本](ghidra/scripts/)。在新环境中按[更新与重建](ghidra/README.md#更新与重建)恢复工程。 |
 | `analysis/ghidra/project/` | 本机 Ghidra 数据库。已有工程可直接打开 `Wagang.gpr`。 |
-| `analysis/ghidra/.work/` | 临时导出。`coverage/` 保存逐函数结果，`headless/` 保存启动日志，`mp3serv/` 保存映像还原数据。 |
+| `analysis/ghidra/.work/` | [逐函数表](ghidra/Coverage.md#重新生成逐函数表)和[函数漏识别扫描结果](ghidra/Coverage.md#函数漏识别核查)可以重新生成。此处也可能存放 MCP 服务、Python 环境和手工备份，清理时请分开处理。 |
 | `game/` | 本机原版程序、素材和剧本。 |
 | [analysis/review/](review/README.md) | 独立参考仓库的历史对照，含探针、关键剧本摘录、日志和截图。[复查与生成资料](review/README.md#复查与生成资料)需要本机的 `wagang-godot/`。 |

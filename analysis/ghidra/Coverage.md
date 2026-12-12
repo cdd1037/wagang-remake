@@ -6,30 +6,37 @@
 
 `*-functions.tsv` 每行对应一个 Ghidra 函数。`annotation` 的 `entry` 和 `body` 分别表示入口命中及仅函数体命中。`analysis` 记录 Ghidra 薄跳转、Function ID 匹配库与其余候选。`flow_caller_entries` 是直接控制流引用所属的函数，`other_reference_sites` 保留数据引用和归属不明的调用点。`*-detached-evidence.tsv` 列出无所属函数的标注及上游地址，便于查虚表、寄存器和字段访问、补丁续段与资源。
 
-最近一次导出记录了 4,176 个函数。其中 1,958 个候选尚未关联标注或来源，610 个有已关联证据的直接调用者。候选池还包括 Ghidra 尚未匹配的库、绘制和容器辅助、补丁续段以及缺少调用证据的入口。判断优先级时，先看发行剧本和实际游戏入口能否到达，再看对玩家状态、战果和演出的影响。
+2026-12-13 导出记录了 4,176 个函数。其中 1,867 个候选尚未关联标注或来源，556 个有已关联证据的直接调用者。候选池还包括 Ghidra 尚未匹配的库、绘制和容器辅助、补丁续段以及缺少调用证据的入口。判断优先级时，先看发行剧本和实际游戏入口能否到达，再看对玩家状态、战果和演出的影响。
 
-| 程序及本地逐函数表 | 函数入口 | 库匹配与薄跳转 | 已关联标注或来源的候选 | 未关联的候选 | 其中有已标注直接调用者 |
+| 程序 | 函数入口 | 库匹配与薄跳转 | 已关联标注或来源的候选 | 未关联的候选 | 其中有已关联证据的直接调用者 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [wagan.wa](.work/coverage/wagan.wa-functions.tsv) | 3,387 | 42 | 1,746 | 1,599 | 573 |
-| [wg.exe](.work/coverage/wg.exe-functions.tsv) | 289 | 24 | 9 | 256 | 30 |
-| [AutoDLL.dll](.work/coverage/AutoDLL.dll-functions.tsv) | 123 | 92 | 7 | 24 | 0 |
-| [Koeicda.dll](.work/coverage/Koeicda.dll-functions.tsv) | 124 | 92 | 7 | 25 | 0 |
-| [mp3serv.dat](.work/coverage/mp3serv.dat-functions.tsv) | 253 | 189 | 10 | 54 | 7 |
+| `wagan.wa` | 3,387 | 42 | 1,837 | 1,508 | 519 |
+| `wg.exe` | 289 | 24 | 9 | 256 | 30 |
+| `AutoDLL.dll` | 123 | 92 | 7 | 24 | 0 |
+| `Koeicda.dll` | 124 | 92 | 7 | 25 | 0 |
+| `mp3serv.dat` | 253 | 189 | 10 | 54 | 7 |
 
-在 `analysis/ghidra` 目录中运行以下命令可刷新五个程序的本地表。生成的 TSV 保存在 `.work/coverage/`。
+### 重新生成逐函数表
+
+先关闭占用同一工程的 Ghidra 和 MCP 服务。以下命令均在 `analysis/ghidra/` 下执行，使用已有的 `project/Wagang.gpr`。将 `analyzeHeadless` 加入 PATH 后，运行[导出脚本](scripts/WagangCoverage.java)，每个程序会在 `.work/coverage/` 下生成一份逐函数表和一份未归属证据表。
 
 ```powershell
 $researchRoot = (Get-Location).Path
-$outputDir = Join-Path $researchRoot '.work/coverage'
-foreach ($program in 'wagan.wa', 'wg.exe', 'AutoDLL.dll', 'Koeicda.dll', 'mp3serv.dat') {
-    analyzeHeadless (Join-Path $researchRoot 'project') Wagang -process $program -noanalysis -readOnly `
-        -scriptPath (Join-Path $researchRoot 'scripts') -postScript WagangCoverage.java $researchRoot $outputDir
-}
+analyzeHeadless (Join-Path $researchRoot 'project') Wagang -process '*' -noanalysis -readOnly `
+    -scriptPath (Join-Path $researchRoot 'scripts') `
+    -postScript WagangCoverage.java $researchRoot (Join-Path $researchRoot '.work/coverage')
 ```
 
 ## 函数漏识别核查
 
-对现有工程的五个程序只读扫描。先逐字节查可执行区中的 `E8/E9`，按 `指令地址 + 5 + 有符号 rel32` 计算目标，再用 Listing 区分已解码指令、指令内部的字节和未反汇编区域。另查无所属函数的代码、常见 x86 栈帧序言和候选入口的 32 位地址引用。用不写入 Listing 的反汇编复核控制流、返回和调用来源。[本地 Mecha Ghidra 扫描脚本](.work/function-gap-audit/scan.py) · [主引擎扫描明细](.work/function-gap-audit/wagan.wa.json)
+对现有工程的五个程序只读扫描。先逐字节查可执行区中的 `E8/E9`，按 `指令地址 + 5 + 有符号 rel32` 计算目标，再用 Listing 区分已解码指令、指令内部的字节和未反汇编区域。另查无所属函数的代码、常见 x86 栈帧序言和候选入口的 32 位地址引用。用不写入 Listing 的反汇编复核控制流、返回和调用来源。
+
+[扫描脚本](scripts/scan_function_gaps.py)使用 PyGhidra 打开已有工程，按[程序清单](programs.tsv)逐个输出 `.work/function-gap-audit/<程序名>.json`，并打印下表两列计数。运行前关闭占用同一工程的进程，将 `GHIDRA_INSTALL_DIR` 设为本机 Ghidra 安装目录，`JAVA_HOME` 指向配套 JDK。在 `analysis/ghidra/` 下执行。以下命令使用 Python 3.12 和 Ghidra 12.2 随附的 Python 包，安装命令只需执行一次。
+
+```powershell
+python -m pip install --no-index --find-links "$env:GHIDRA_INSTALL_DIR/Ghidra/Features/PyGhidra/pypkg/dist" pyghidra
+python -B scripts/scan_function_gaps.py
+```
 
 | 程序 | 已反汇编的 `E8` 直调位置，目标在可执行区 | 其中目标未建成函数 |
 | --- | ---: | ---: |

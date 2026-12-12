@@ -56,6 +56,12 @@
 
 在 Ghidra 的 Bookmarks 查 `Wagang upstream / source` 可追溯上游原文。每个程序地址的书签汇集上游文件和行号。涉及区间端点、数据字段或数值误识别时，以地址对应的研究注释为准。上游剧本规范和补丁描述的部分勘误见本地参考仓库提交 `c8f24fc`，书签仍指向生成时的固定版本。[上游基线](https://github.com/seedds/wagang-godot/tree/bb4237d1ecf651dbda1041c66223d6fd45e7ddae)
 
+## 本地文件清理
+
+[存读档探针](TownSaveAudit.md#复跑存读档探针)和[函数扫描脚本](scripts/scan_function_gaps.py)随仓库保存在 `scripts/`。可以单独清理 `.work/coverage/` 的 TSV 和 `.work/function-gap-audit/` 的 JSON，复查时按[逐函数导出](Coverage.md#重新生成逐函数表)和[漏识别核查](Coverage.md#函数漏识别核查)重新生成。
+
+保留 `project/` 中的工程和数据库。[MCP 启动脚本](start-mcp.ps1)使用 `.work/mecha_ghidra/.venv/`。清理其他目录前，先确认其中是否有本机依赖、仍在使用的日志或数据库备份。
+
 ## 更新与重建
 
 在 `analysis/ghidra/` 目录中运行命令前，先关闭其他 Ghidra 进程中打开的同一工程。脚本会校对[原版文件的哈希值](programs.tsv)，复用已有程序，并保留研究标记块以外的手写注释。
