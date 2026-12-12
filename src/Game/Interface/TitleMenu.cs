@@ -27,8 +27,7 @@ public partial class GameShell
             using var image = Image.CreateFromData(StoryGraphics.Width,StoryGraphics.Height,false,Image.Format.Rgb8,pixels);
             GetNode<TextureRect>("%TitlePicture").Texture = ImageTexture.CreateFromImage(image);
             board.MoveSpeed = options.MoveSpeed;
-            board.BindSound(path,options.Sound);
-            board.BindMusic(path,options.Music,255);
+            board.BindAudio(path,options.SoundVolume,options.MusicVolume,255);
             if (rememberDirectory) RememberOriginalDirectory(path);
         }
         catch (Exception ex) when (IsCampaignDataError(ex))

@@ -10,6 +10,8 @@ namespace Wagang.Game;
 public partial class GameShell
 {
     private static readonly string SettingsFile = UserData.GetPath("settings.cfg");
+    private const string MusicVolumeKey = "music_volume";
+    private const string SoundVolumeKey = "sound_volume";
     private const string OverallScaleKey = "overall_scale";
     private static readonly int[] OverallScaleLevels = [100,125,150,175,200];
     private const string AutoFitBattleWindowKey = "auto_maximize"; // Keep the existing preference on upgrade.
@@ -28,7 +30,7 @@ public partial class GameShell
     private bool showFutureStrategies;
     private int overallScalePercent;
 
-    private readonly record struct DisplayOptions(bool WaitForDialogue,bool Sound,bool Music,bool AutoFitBattleWindow,
+    private readonly record struct DisplayOptions(bool WaitForDialogue,int SoundVolume,int MusicVolume,bool AutoFitBattleWindow,
         bool AutoMinimap,int MoveSpeed,int MessageSpeed,bool LevelDetail,int Skin,bool RerollOnLoad,bool ShowUnitHealthBars,
         bool ShowMovementCellDetails,bool ShowAttackForecastDetails,bool ShowAttackArea,bool ShowAiPolicy,bool ShowUnitBuffArrows,
         bool ShowFutureStrategies);
@@ -61,7 +63,7 @@ public partial class GameShell
         using var config = ReadSettings();
         bool Toggle(string key,bool fallback = true) => config.GetValue("display",key,fallback).AsBool();
         int Number(string key,int fallback,int max) => Math.Clamp(config.GetValue("display",key,fallback).AsInt32(),0,max);
-        return new(Toggle("manual_dialogue"),Toggle("sound"),Toggle("music"),
+        return new(Toggle("manual_dialogue"),Number(SoundVolumeKey,100,100),Number(MusicVolumeKey,100,100),
             Toggle(AutoFitBattleWindowKey),Toggle("auto_minimap"),Number("move_speed",1,2),
             Number("message_speed",1,3),Toggle("level_detail"),Number("skin",2,4),Toggle(RerollOnLoadKey),
             Toggle(UnitHealthBarsKey),Toggle(MovementCellDetailsKey),Toggle(AttackForecastDetailsKey),
@@ -156,19 +158,37 @@ public partial class GameShell
             return [fast,normal,slow];
         }
 
+        HSlider Volume(short y,string caption,int current,Action<int> preview)
+        {
+            const short nameWidth = 22, percentWidth = 24;
+            layout.TextAt(new(left,y,nameWidth,rowHeight),caption);
+            var slider = layout.Place(new(left+nameWidth,y,width-nameWidth-percentWidth,rowHeight),
+                new HSlider { AccessibilityName = caption,MinValue = 0,MaxValue = 100,Step = 1,Value = current });
+            var percent = layout.TextAt(new(left+width-percentWidth,y,percentWidth,rowHeight),
+                $"{current}%",align:HorizontalAlignment.Right);
+            slider.ValueChanged += value =>
+            {
+                percent.Text = $"{(int)value}%";
+                preview((int)value);
+            };
+            return slider;
+        }
+
         Section(left,top,"常规");
-        var music = Check(left,first,"背景音乐",board.MusicEnabled,length:58);
-        var sound = Check(left+64,first,"音效",board.SoundEffectsEnabled,length:52);
-        var overallScale = Combo(first+step,"界面缩放");
+        int originalMusic = board.MusicVolume, originalSound = board.SoundVolume;
+        var music = Volume(first,"音乐",originalMusic,value => board.MusicVolume = value);
+        var sound = Volume(first+step,"音效",originalSound,value => board.SoundVolume = value);
+        sound.DragEnded += changed => { if (changed) board.PlaySound(0); };
+        var overallScale = Combo(first+2*step,"界面缩放");
         foreach (int percent in OverallScaleLevels) overallScale.AddItem($"{percent}%",percent);
         overallScale.Select(Array.IndexOf(OverallScaleLevels,overallScalePercent));
-        var skin = Combo(first+2*step,"对话框花色");
+        var skin = Combo(first+3*step,"对话框花色");
         foreach (string name in new[]{"花色１","花色２","花色３","花色４","无"}) skin.AddItem(name);
         skin.Select(dialogSkin);
         skin.ItemSelected += i => dialog.Theme = DialogLayout.PaperTheme(art.Graphics,(int)i);
-        var fitBattleWindow = Check(left,first+3*step,"窗口适应地图",autoFitBattleWindow,
-            "进入战斗时，根据地图大小自动调整窗口。");
-        var reroll = Check(left,first+4*step,"读档随机",rerollOnLoad,"战斗读档后，命中等结果可能变化。");
+        var fitBattleWindow = Check(left,first+4*step,"窗口适应地图",autoFitBattleWindow,
+            "进入战斗时，根据地图大小自动调整窗口。",length:62);
+        var reroll = Check(left+64,first+4*step,"读档随机",rerollOnLoad,"战斗读档后，命中等结果可能变化。",length:52);
 
         Section(left,middle,"速度与对话");
         var gameSpeed = Combo(second,"游戏速度");
@@ -208,7 +228,12 @@ public partial class GameShell
         music.GrabFocus(hideFocus:true);
         try
         {
-            if (!await done.Task) return;
+            if (!await done.Task)
+            {
+                board.MusicVolume = originalMusic;
+                board.SoundVolume = originalSound;
+                return;
+            }
             (autoMinimap,waitForDialogue,autoFitBattleWindow,levelDetail) = (mini.ButtonPressed,manual.ButtonPressed,fitBattleWindow.ButtonPressed,growth.ButtonPressed);
             rerollOnLoad = reroll.ButtonPressed;
             board.ShowUnitHealthBars = healthBars.ButtonPressed;
@@ -221,7 +246,6 @@ public partial class GameShell
             board.QueueRedraw();
             messageSpeed = Array.FindIndex(speeds,b => b.ButtonPressed);
             board.MoveSpeed = Array.FindIndex(moves,b => b.ButtonPressed);
-            board.SetAudioOptions(sound.ButtonPressed,music.ButtonPressed);
             dialogSkin = skin.Selected;
             Theme = dialog.Theme;
             if (officerWindow != null)
@@ -232,8 +256,8 @@ public partial class GameShell
             SetOverallScale(overallScale.GetSelectedId());
             using var config = ReadSettings();
             config.SetValue("display","manual_dialogue",waitForDialogue);
-            config.SetValue("display","sound",board.SoundEffectsEnabled);
-            config.SetValue("display","music",board.MusicEnabled);
+            config.SetValue("display",SoundVolumeKey,board.SoundVolume);
+            config.SetValue("display",MusicVolumeKey,board.MusicVolume);
             config.SetValue("display",AutoFitBattleWindowKey,autoFitBattleWindow);
             config.SetValue("display","auto_minimap",autoMinimap);
             config.SetValue("display","move_speed",board.MoveSpeed);

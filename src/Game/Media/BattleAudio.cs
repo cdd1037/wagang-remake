@@ -16,33 +16,55 @@ public partial class BattleBoard
     private int currentTrack = 255;
     private string[] tracks = [];
     private AudioStreamPlayer? scriptLoop;
-    private bool soundEnabled;
-    internal bool MusicEnabled { get; private set; }
     internal int MoveSpeed { get => moveSpeed; set => moveSpeed = Math.Clamp(value,0,2); }
-    internal void SetAudioOptions(bool sound,bool music)
+    internal bool SoundEffectsEnabled => SoundVolume > 0;
+    internal int SoundVolume
     {
-        soundEnabled = sound;
-        if (!sound) StopSound();
-        if (music != MusicEnabled) BindMusic(soundDirectory,music,currentTrack);
+        get;
+        set
+        {
+            field = Math.Clamp(value,0,100);
+            soundPlayer.VolumeLinear = field/100f;
+            scriptLoop?.VolumeLinear = field/100f;
+        }
     }
-    internal bool SoundEffectsEnabled => soundEnabled;
 
-    internal void BindSound(string directory, bool enabled)
+    internal int MusicVolume
+    {
+        get;
+        set
+        {
+            field = Math.Clamp(value,0,100);
+            musicPlayer.VolumeLinear = field/100f;
+        }
+    }
+
+    internal void BindAudio(string directory,int soundVolume,int musicVolume,int openingTrack)
     {
         soundDirectory = directory;
-        soundEnabled = enabled;
-        sounds.Clear();
         StopSound();
+        sounds.Clear();
+        SoundVolume = soundVolume;
+        MusicVolume = musicVolume;
+        tracks = [];
+        if (AudioServer.GetDriverName() != "Dummy")
+        {
+            string list = OriginalFiles.Resolve(directory,"mp3list.txt");
+            if (File.Exists(list))
+                tracks = File.ReadAllLines(list,OriginalText.Gbk).Select(line => line.Trim()).Where(line => line.Length > 0).ToArray();
+        }
+        PlayMusic(openingTrack,restart:true);
     }
 
     internal void ScriptSound(int number,int mode)
     {
         if (mode is 0 or 255) StopSound();
-        if (!soundEnabled || SkipPresentation || mode == 255) return;
+        if (!SoundEffectsEnabled || SkipPresentation || mode == 255) return;
         if (mode != 0) { PlaySound(number); return; }
         // Loop settings belong to this playback, not to the cached one-shot stream.
         if (Sound(number)?.Duplicate() is not AudioStreamWav wave) return;
         if (scriptLoop == null) { scriptLoop = new AudioStreamPlayer(); AddChild(scriptLoop); }
+        scriptLoop.VolumeLinear = SoundVolume/100f;
         wave.LoopEnd = Math.Max(0,(int)Math.Round(wave.GetLength()*wave.MixRate)-1);
         wave.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
         scriptLoop.Stream = wave;
@@ -62,19 +84,6 @@ public partial class BattleBoard
         soundPlayer.Stream = null;
         scriptLoop?.Stream = null;
         sounds.Clear();
-    }
-
-    internal void BindMusic(string directory, bool enabled, int openingTrack)
-    {
-        MusicEnabled = enabled;
-        tracks = [];
-        if (enabled && AudioServer.GetDriverName() != "Dummy")
-        {
-            string list = OriginalFiles.Resolve(directory,"mp3list.txt");
-            if (File.Exists(list))
-                tracks = File.ReadAllLines(list,OriginalText.Gbk).Select(line => line.Trim()).Where(line => line.Length > 0).ToArray();
-        }
-        PlayMusic(openingTrack,restart:true);
     }
 
     internal void PlayMusic(int id,bool restart = false)
@@ -104,7 +113,7 @@ public partial class BattleBoard
 
     internal void PlaySound(int number, bool restart = true)
     {
-        if (!soundEnabled || SkipPresentation || scriptLoop?.Playing == true || Sound(number) is not {} sound) return;
+        if (!SoundEffectsEnabled || SkipPresentation || scriptLoop?.Playing == true || Sound(number) is not {} sound) return;
         if (!restart && soundPlayer.Playing && soundPlayer.Stream == sound) return;
         soundPlayer.Stream = sound;
         soundPlayer.Play();

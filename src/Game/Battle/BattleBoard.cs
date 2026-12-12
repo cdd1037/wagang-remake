@@ -102,7 +102,7 @@ public partial class BattleBoard : Control
         AddChild(musicPlayer);
     }
 
-    internal void Bind(CampaignSession session,int moveSpeed,bool soundEnabled,BattleChromeArt art)
+    internal void Bind(CampaignSession session,int moveSpeed,BattleChromeArt art)
     {
         string directory = session.Data.Directory;
         var palette = session.Map.Palette;
@@ -135,8 +135,6 @@ public partial class BattleBoard : Control
         Chrome = art;
         foreach (var pair in loadedSheets)
             sheets.Add(new SheetKey(pair.Key), pair.Value);
-
-        BindSound(directory, soundEnabled);
 
         drawnPositions.Clear();
         foreach (var actor in session.Actors)

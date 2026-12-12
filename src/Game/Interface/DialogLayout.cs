@@ -647,6 +647,17 @@ internal partial class DialogLayout : Control
         theme.SetConstant("h_separation","CheckBox",5);
         theme.SetColor("checkbox_checked_color","CheckBox",Colors.White);
         theme.SetColor("checkbox_unchecked_color","CheckBox",Colors.White);
+        StyleBoxFlat VolumeTrack(string color)
+        {
+            var track = new StyleBoxFlat { BgColor = new Color(color),ContentMarginTop = 2,ContentMarginBottom = 2 };
+            track.SetCornerRadiusAll(2);
+            return track;
+        }
+        theme.SetStylebox("slider","HSlider",VolumeTrack("c1b5a9"));
+        theme.SetStylebox("grabber_area","HSlider",VolumeTrack("884a32"));
+        theme.SetStylebox("grabber_area_highlight","HSlider",VolumeTrack("b15a35"));
+        theme.SetIcon("grabber","HSlider",theme.GetIcon("radio_checked","CheckBox"));
+        theme.SetIcon("grabber_highlight","HSlider",theme.GetIcon("radio_checked","CheckBox"));
         foreach (string type in new[]{"Button","CheckBox","CheckButton","OptionButton","TabBar","TabContainer"})
         {
             foreach (string state in new[]{"font_color","font_focus_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_selected_color","font_unselected_color","font_outline_color"})
@@ -691,7 +702,7 @@ internal partial class DialogLayout : Control
             theme.SetStylebox(state,"TabContainer",state == "tab_selected" ? tabDown : raised);
         var focus = new StyleBoxFlat { DrawCenter = false,BorderColor = selection };
         focus.SetBorderWidthAll(1);
-        foreach (string type in new[]{"Button","CheckBox","OptionButton","Tree"})
+        foreach (string type in new[]{"Button","CheckBox","OptionButton","Tree","HSlider"})
             theme.SetStylebox("focus",type,focus);
 
         var menuPanel = new StyleBoxFlat { BgColor = surfaceColor,BorderColor = Colors.Gray,

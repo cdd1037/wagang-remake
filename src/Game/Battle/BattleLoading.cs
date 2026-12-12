@@ -14,7 +14,7 @@ public partial class GameShell
         var options = LoadDisplayOptions();
         BindInterface(path,options);
         next.combat.EnemyStatPercent = enemyStatPercent;
-        board.Bind(next,options.MoveSpeed,options.Sound,new BattleChromeArt(next,interfaceArt!));
+        board.Bind(next,options.MoveSpeed,new BattleChromeArt(next,interfaceArt!));
         game = next;
         readyTurn = next.Turn;
         lastReadySlot = -1;
@@ -28,7 +28,7 @@ public partial class GameShell
         officerWindow = null;
         officerRecords = null;
         portraitTextures.Clear();
-        board.BindMusic(path,options.Music,next.Music);
+        board.BindAudio(path,options.SoundVolume,options.MusicVolume,next.Music);
         BindCommandArt(interfaceArt!.CommandIcons);
         BindChrome(next);
         var marks = new NativeResources(OriginalFiles.Resolve(path,"mark.wa"));
