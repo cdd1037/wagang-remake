@@ -187,21 +187,22 @@ public partial class GameShell
     private async Task<string?> PickNamedSave(Window owner,SavePoint? writeAt)
     {
         bool writing = writeAt.HasValue;
-        bool useEditorData = UserData.IsEditor && !UserData.IsBattleTest;
         var picker = new FileDialog
         {
+            ModeOverridesTitle = false,
             Title = writing ? "保存进度" : "选择存档文件",
-            Access = useEditorData ? FileDialog.AccessEnum.Userdata : FileDialog.AccessEnum.Filesystem,
+            UseNativeDialog = true,
+            Access = FileDialog.AccessEnum.Filesystem,
             FileMode = writing ? FileDialog.FileModeEnum.SaveFile : FileDialog.FileModeEnum.OpenFile,
             Filters = ["*.wgb ; 战役存档"], Transient = true, Exclusive = true
         };
-        var chosen = new TaskCompletionSource<string?>();
+        // Let the native dialog restore focus to the slot window before a selection closes it.
+        var chosen = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         picker.FileSelected += path => chosen.TrySetResult(path);
         picker.Canceled += () => chosen.TrySetResult(null);
         picker.CloseRequested += () => chosen.TrySetResult(null);
         owner.AddChild(picker);
-        if (!useEditorData) picker.RootSubfolder = ProjectSettings.GlobalizePath(UserData.Root);
-        picker.CurrentDir = SaveFolder;
+        picker.CurrentDir = ProjectSettings.GlobalizePath(SaveFolder);
         if (writing) picker.CurrentFile = writeAt == SavePoint.Town
             ? $"R_{storyScene!.Progress.ScriptNumber/2:D2}-城镇{storyScene.Progress.Scene+1:D2}.wgb"
             : game!.Outcome == BattleOutcome.Victory ? $"{game.BattleLabel}-过关.wgb" : $"{game.BattleLabel}-回合{game.Turn:D2}.wgb";
@@ -229,7 +230,6 @@ public partial class GameShell
         browse.Pressed += async () =>
         {
             if (await PickNamedSave(window,writeAt) is {} file) answer.TrySetResult(new(file));
-            else if (writing) Cancel();
         };
         if (!writing && !UserData.IsBattleTest)
         {
