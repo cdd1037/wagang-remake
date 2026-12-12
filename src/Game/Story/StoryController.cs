@@ -84,7 +84,7 @@ public partial class GameShell
                     checkpoint.ScriptNumber != previousScript || checkpoint.Scene != previousScene);
                 if (!storyScene.HasTownActions && !advanced) break;
                 fastStory = false;
-                storyScene = battle.BeginStory(directory);
+                storyScene = battle.BeginStory(directory,storyScene.PendingClick);
                 if (advanced && checkpoint.NextFile.HasValue)
                 {
                     board.EndStoryView();
@@ -173,6 +173,16 @@ public partial class GameShell
             await Walk();
             switch (op.Code)
             {
+                case 0x09 when scene.TimedActorDelay:
+                    // Gameplay time must survive Esc, fast-forward and accelerated playback.
+                    board.TownClicked = scene.ClickDuringDelay;
+                    try
+                    {
+                        var timer = GetTree().CreateTimer(op.Args[0]*0.1,ignoreTimeScale:true);
+                        await ToSignal(timer,SceneTreeTimer.SignalName.Timeout);
+                    }
+                    finally { board.TownClicked = null; }
+                    break;
                 case 0x12:
                     answer = await scene.ChooseOption(op,() => ScriptChoice(op.Args[1],op.Text,false),
                         warning => Dialog("提供仙果",warning,confirm:true));

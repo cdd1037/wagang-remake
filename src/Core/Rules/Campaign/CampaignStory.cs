@@ -12,7 +12,8 @@ internal sealed partial class CampaignSession
     public StoryCheckpoint Story { get; private set; }
     public bool InPrologue => Story.ScriptNumber == 0 && Outcome == BattleOutcome.Victory;
     public bool CanContinueStory => Outcome == BattleOutcome.Victory && !Story.Ended && (Story.NextFile is {} next ? next < 200 && (next & 1) == 0 : Story.Source.Length == 0 || Story.Scene < Story.SceneCount);
-    public StoryScene BeginStory(string path) => CanContinueStory ? new(path,Story,Flags,variables,this) :
+    public StoryScene BeginStory(string path,int pendingClick = -1) => CanContinueStory
+        ? new(path,Story,Flags,variables,this,pendingClick:pendingClick) :
         throw new InvalidOperationException("当前没有待播放的战后剧情。");
 
     internal static CampaignSession NewCampaign(string directory,SystemRecordFile systemFile)

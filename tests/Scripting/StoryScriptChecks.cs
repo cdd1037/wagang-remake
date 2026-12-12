@@ -8,9 +8,68 @@ internal static class StoryScriptChecks
     {
         CheckLateStory(directory,session);
         CheckPalaceChoices(directory,session);
+        CheckZhangQian(directory);
         CheckStoryDuelEndurance(directory);
         CheckFruitOffering(directory,session);
         CheckShortSortie(directory,session);
+    }
+
+    private static void CheckZhangQian(string directory)
+    {
+        // After each injury the script re-enters the disappearance section at EV[9]=0.
+        // The first round has eight appearances, the next two have seven each.
+        const int appearances = 8+7+7;
+        const int maxSections = 1+appearances+3; // Intro, appearances and up to three injuries.
+        foreach (var (hit,reward) in new[] { (1,99),(8,99),(9,91),(15,91),(16,-1),(22,-1),(0,-1) })
+        {
+            var campaign = new CampaignSession(directory);
+            campaign.ApplyStep(new(SceneOp.Victory));
+            campaign.Story.ScriptNumber = 32;
+            campaign.Story.Scene = 1;
+            campaign.Flags.Clear();
+            campaign.Flags.Add(20);
+            var scene = campaign.BeginStory(directory);
+            int shown = 0;
+            int fruit = scene.Items.GetValueOrDefault(99), wine = scene.Items.GetValueOrDefault(91);
+            bool reachedDongPing = false;
+            for (int step = 0; step < maxSections; step++)
+            {
+                Check(!scene.WaitsForInput,"R_16 timed encounter runs without a town menu");
+                foreach (var op in scene.Play(() => 1))
+                {
+                    if (op.Code == 0x09 && scene.TimedActorDelay)
+                    {
+                        if (op.Args[0] == 3)
+                        {
+                            scene.ClickDuringDelay(156);
+                            Check(scene.PendingClick == -1,"R_16 ignores clicks between appearances");
+                            continue;
+                        }
+                        Check(op.Args[0] == 4 && scene.Flags.Count(f => f is >= 31 and <= 38) == 1,
+                            "R_16 allows four tenths at the chosen position");
+                        scene.ClickDuringDelay(0);
+                        Check(scene.PendingClick == -1,"R_16 ignores a click on Guan Yi");
+                        if (++shown == hit) scene.ClickDuringDelay(156);
+                    }
+                    if (op.Code == 0x17 && op.Text == "瓦岗山  地穴深处")
+                    {
+                        reachedDongPing = true;
+                        break;
+                    }
+                }
+                if (reachedDongPing) break;
+                campaign.FinishStory(scene);
+                if (campaign.Story.Ended) break;
+                scene = campaign.BeginStory(directory,scene.PendingClick);
+            }
+            Check(shown == (hit == 0 ? appearances : hit) && campaign.Story.Ended == (hit == 0) &&
+                reachedDongPing == (hit != 0),$"R_16 encounter outcome for hit {hit}");
+            Check(scene.Items.GetValueOrDefault(99) == fruit+(reward == 99 ? 1 : 0) &&
+                scene.Items.GetValueOrDefault(91) == wine+(reward == 91 ? 1 : 0),"R_16 round-specific reward");
+            if (reachedDongPing)
+                Check(scene.Flags.Contains(25) && !scene.Flags.Any(f => f is >= 31 and <= 38) &&
+                    scene.PendingClick == -1,"R_16 hit clears the position and consumes the click");
+        }
     }
 
     private static void CheckLateStory(string directory,CampaignSession battle)

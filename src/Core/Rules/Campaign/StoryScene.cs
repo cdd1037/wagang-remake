@@ -31,6 +31,17 @@ internal sealed partial class StoryScene
     private (int Offset,EexSection Section,bool FlagsChanged)? abort;
     private HashSet<int>? resumedAborts;
 
+    internal int PendingClick { get; private set; } = -1;
+    internal bool TimedActorDelay => Progress.ScriptNumber == 32 && Progress.Scene == 1 &&
+        (Title is "张千出现" or "张千消失") && World.TownInteractionEnabled;
+
+    internal void ClickDuringDelay(int person)
+    {
+        // R_16 jumps from the disappearance section back into an appearance. Flag 24
+        // stays set during the gap and is cleared before the next actor is placed.
+        if (TimedActorDelay && !Flags.Contains(24) && person == 156) PendingClick = person;
+    }
+
     internal StoryScene? AutomaticContinuation(string directory)
     {
         if (abort is not {} stopped || HasTownActions || !battle.CanContinueStory ||
@@ -73,7 +84,7 @@ internal sealed partial class StoryScene
     }
 
     internal StoryScene(string path,StoryCheckpoint previous,IEnumerable<int> flags,
-        Dictionary<int,int> variables,CampaignSession battle,int? scriptNumber = null)
+        Dictionary<int,int> variables,CampaignSession battle,int? scriptNumber = null,int pendingClick = -1)
     {
         origin = previous;
         int number = scriptNumber ?? previous.NextFile ?? previous.ScriptNumber;
@@ -101,7 +112,9 @@ internal sealed partial class StoryScene
         if (HasTownActions && sections.Any(s => !s.Conditions.Any(i => i.Code is 7 or 0x2d)))
         {
             bool sortie = false;
-            automaticSection = EexMachine.Select(sections,i => Matches(i,-1,ref sortie));
+            // Poll once with the live click. In R_16 the hit section follows the timeout
+            // section and wins the normal last-matching-header selection.
+            automaticSection = EexMachine.Select(sections,i => Matches(i,pendingClick,ref sortie));
         }
     }
 
