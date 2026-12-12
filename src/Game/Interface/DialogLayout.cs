@@ -429,7 +429,7 @@ internal partial class DialogLayout : Control
         }
     }
 
-    internal static void StyleReport(Tree tree,bool trackPointer = true,float separatorAlpha = 0.4f,bool drawBorder = true)
+    internal static void StyleReport(Tree tree,bool trackPointer = true)
     {
         if (trackPointer) TrackReportPointer(tree);
         else tree.AutoTooltip = false;
@@ -443,9 +443,9 @@ internal partial class DialogLayout : Control
             for (int i=0;i<tree.Columns;i++)
             {
                 x += tree.GetColumnWidth(i);
-                tree.DrawLine(new(x-1,0),new(x-1,tree.Size.Y),new Color(0.3f,0.3f,0.3f,separatorAlpha));
+                tree.DrawLine(new(x-1,0),new(x-1,tree.Size.Y),new Color(0.3f,0.3f,0.3f,0.4f));
             }
-            if (drawBorder) tree.DrawRect(new(Vector2.Zero,tree.Size),Colors.DarkGray,false);
+            tree.DrawRect(new(Vector2.Zero,tree.Size),Colors.DarkGray,false);
         };
     }
 
@@ -507,8 +507,8 @@ internal partial class DialogLayout : Control
             bool selected = item.IsSelected(column);
             var ink = unselectedInk ?? item.GetCustomColor(column);
             if (selected && unselectedInk.HasValue) ink = tree.GetThemeColor("font_selected_color");
-            bool highlight = allowHighlight && (ink == Colors.Gray || (HighlightsText(tree) && ink != Colors.White &&
-                (ink != Colors.Black || !selected)));
+            bool highlight = allowHighlight && (ink == Colors.Gray || (unselectedInk.HasValue && !item.IsSelectable(column)) ||
+                (HighlightsText(tree) && ink != Colors.White && (ink != Colors.Black || !selected)));
             if (!highlight && !unselectedInk.HasValue) return;
 
             float iconWidth = 0;
@@ -584,6 +584,16 @@ internal partial class DialogLayout : Control
         };
     }
 
+    internal static void StyleMenuPopup(PopupMenu popup)
+    {
+        popup.AddThemeStyleboxOverride("panel",new StyleBoxFlat { BgColor=Color.Color8(240,240,240), BorderColor=Colors.Gray,
+            BorderWidthLeft=1, BorderWidthTop=1, BorderWidthBottom=1, BorderWidthRight=1,
+            ContentMarginLeft=2,ContentMarginTop=2,ContentMarginBottom=2,ContentMarginRight=2 });
+        popup.AddThemeColorOverride("font_color",Colors.Black);
+        popup.AddThemeColorOverride("font_disabled_color",Colors.Gray);
+        popup.AddThemeFontSizeOverride("font_size",14);
+    }
+
     internal static Theme PaperTheme(StoryGraphics graphics,int skin)
     {
         var theme = new Theme { DefaultFontSize = 12, DefaultFont = new SystemFont {
@@ -614,6 +624,7 @@ internal partial class DialogLayout : Control
         theme.SetStylebox("panel","TabContainer",dialogSurface);
         theme.SetStylebox("normal","RichTextLabel",surface);
         theme.SetStylebox("panel","Tree",new StyleBoxEmpty());
+        SaveListStyle.Configure(theme,graphics,skin);
         theme.SetColor("font_color","Label",Colors.Black);
         theme.SetColor("default_color","RichTextLabel",Colors.Black);
         theme.SetColor("font_color","Tree",Colors.Black);

@@ -1,11 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 
 namespace Wagang.Rules;
-
-internal enum SaveView { Recent, Manual, Auto, Quick, Number }
 
 internal sealed record SaveSlot(int Number,bool Auto,string Path,DateTime? Modified,SaveSummary Summary)
 {
@@ -48,15 +45,5 @@ internal static class SaveSlots
             for (int i=0;i<AutosaveRotation.SlotCount;i++) Add(i,Path.Combine(folder,"auto",$"SV{i:D2}.wgb"),true);
         }
         return slots;
-    }
-
-    internal static IEnumerable<SaveSlot> Visible(List<SaveSlot> slots,SaveView view,bool writing = false)
-    {
-        if (view == SaveView.Number) return slots;
-        if (view == SaveView.Manual) return slots.Where(s => !s.Auto && !s.Quick);
-        if (view == SaveView.Quick) return slots.Where(s => s.Quick);
-        var recent = slots.Where(s => s.Modified.HasValue).OrderByDescending(s => s.Modified);
-        if (view == SaveView.Auto) return recent.Where(s => s.Auto);
-        return writing && slots.FirstOrDefault(s => !s.Modified.HasValue) is {} empty ? recent.Prepend(empty) : recent;
     }
 }

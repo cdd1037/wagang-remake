@@ -178,6 +178,8 @@
 
 ### 页签、装备与列表
 
+存读档模板 337、338 的列表在 `0x41C3F0` 将奇偶行的底色和字色设为相同值。读档选中行沿用 `0x463BAD` 的调色板索引 `0xAA`，保存时 `0x46EFF8` 改用 `0x0D`。在发行版标题调色板下，普通行、读取选中行、保存选中行的基色分别为 `#E0E0E0`、`#106090`、`#A03020`。`0x4646AF` 将花纹原点对齐窗口并计入滚动偏移，再给每列画白色左沿和浅灰右沿。重制版为存读档单独绘制这三种底纹，保留时间列和页签。[原版列表](../review/round2/save-ui/findings.md) · [花色映射](../review/round2/title/findings.md) · [重制绘制](../../src/Game/Interface/SaveListStyle.cs)
+
 模板 166 的控件 1029 是双排页签，样式 `0x5000A200` 含 `TCS_MULTILINE`、`TCS_OWNERDRAWFIXED` 和 `TCS_FOCUSNEVER`。`0x479164` 经 `0x471FDE` 交给 `0x472000` 绘制标题和底纹。页签轮廓及内容区边框由系统控件处理。重制按模板矩形布置两排页签，以浅色勾勒上缘和左缘，右缘加深。选中页签所在排贴近内容区，边框在选中页签下方留口，底纹连续透出。[原版模板](annotations/ui-resources.tsv#L28) · [Win32 页签样式](https://learn.microsoft.com/en-us/windows/win32/controls/tab-control-styles)
 
 武将情报的装备子页有三个入口。模板 179 的 `OfficerEquipmentPageDialogProc` 分派鼠标消息，`UpdateOfficerEquipmentHover` 切换悬停槽，`PaintOfficerEquipmentHover` 绘制名称。命中框从名称左上角延伸至效果文字右下角，空槽也能命中。窗口仅重绘前后两栏的名称，使用系统选中色和对齐到客户区原点的 48×48 花纹。左右键释放均可查看已装备物品。[装备页标注](annotations/officer-info.tsv)

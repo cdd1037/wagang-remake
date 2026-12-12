@@ -138,21 +138,11 @@ public partial class GameShell
             menu.AddThemeColorOverride("font_"+state+"_color",Colors.Black);
         }
         var popup = menu.GetPopup();
-        StyleMenuPopup(popup);
+        DialogLayout.StyleMenuPopup(popup);
         GetNode<HBoxContainer>("%Menus").AddChild(menu);
         mainMenus.Add(menu);
         popup.VisibilityChanged += RefreshMapInput;
         return menu;
-    }
-
-    private static void StyleMenuPopup(PopupMenu popup)
-    {
-        popup.AddThemeStyleboxOverride("panel",new StyleBoxFlat { BgColor=Color.Color8(240,240,240), BorderColor=Colors.Gray,
-            BorderWidthLeft=1, BorderWidthTop=1, BorderWidthBottom=1, BorderWidthRight=1,
-            ContentMarginLeft=2,ContentMarginTop=2,ContentMarginBottom=2,ContentMarginRight=2 });
-        popup.AddThemeColorOverride("font_color",Colors.Black);
-        popup.AddThemeColorOverride("font_disabled_color",Colors.Gray);
-        popup.AddThemeFontSizeOverride("font_size",14);
     }
 
     private void BuildMenu(string title,int[] ids)
