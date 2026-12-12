@@ -195,12 +195,7 @@ public partial class GameShell
             int id = row.GetMetadata(0).AsInt32();
             var actor = storyScene == null ? game!.Actor(id) : null;
             if (actor != null) FocusCell(actor.Position);
-            if (details == null)
-            {
-                details = new OfficerWindow { Visible = false, ForceNative = true };
-                dialog.AddChild(details);
-                details.Setup(game!,OfficerData,board,chromeArt,Theme);
-            }
+            details ??= CreateOfficerWindow(dialog);
             details.Display(new OfficerReading(storyScene?.World ?? game!.World,id,actor));
         }
         DialogLayout.BindReportRows(tree,(row,_) => InspectRow(row));

@@ -213,9 +213,7 @@ public partial class GameShell
                 if (ev is not InputEventMouseButton { Pressed:false,ButtonIndex:MouseButton.Right } click ||
                     !new Rect2(Vector2.Zero,button.Size).HasPoint(click.Position)) return;
                 button.AcceptEvent();
-                var info = new OfficerWindow { Visible = false,ForceNative = true };
-                window.AddChild(info);
-                info.Setup(game!,OfficerData,board,chrome,Theme);
+                var info = CreateOfficerWindow(window);
                 info.Display(person);
                 info.VisibilityChanged += () => { if (!info.Visible) info.QueueFree(); };
             };

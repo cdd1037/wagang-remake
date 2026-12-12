@@ -19,15 +19,18 @@ public partial class GameShell
     private const string AttackAreaKey = "show_attack_area";
     private const string AiPolicyKey = "show_ai_policy";
     private const string UnitBuffArrowsKey = "show_unit_buff_arrows";
+    private const string FutureStrategiesKey = "show_future_strategies";
     private bool rerollOnLoad;
     private bool showAttackForecastDetails;
     private bool showAttackArea;
     private bool showAiPolicy;
+    private bool showFutureStrategies;
     private int overallScalePercent;
 
     private readonly record struct DisplayOptions(bool WaitForDialogue,bool Sound,bool Music,bool AutoFitBattleWindow,
         bool AutoMinimap,int MoveSpeed,int MessageSpeed,bool LevelDetail,int Skin,bool RerollOnLoad,bool ShowUnitHealthBars,
-        bool ShowMovementCellDetails,bool ShowAttackForecastDetails,bool ShowAttackArea,bool ShowAiPolicy,bool ShowUnitBuffArrows);
+        bool ShowMovementCellDetails,bool ShowAttackForecastDetails,bool ShowAttackArea,bool ShowAiPolicy,bool ShowUnitBuffArrows,
+        bool ShowFutureStrategies);
 
     private static ConfigFile ReadSettings()
     {
@@ -61,7 +64,8 @@ public partial class GameShell
             Toggle(AutoFitBattleWindowKey,false),Toggle("auto_minimap",false),Number("move_speed",1,2),
             Number("message_speed",1,3),Toggle("level_detail",false),Number("skin",2,4),Toggle(RerollOnLoadKey,true),
             Toggle(UnitHealthBarsKey,true),Toggle(MovementCellDetailsKey,false),Toggle(AttackForecastDetailsKey,false),
-            Toggle(AttackAreaKey,true),Toggle(AiPolicyKey,Toggle("show_enemy_ai_policy",false)),Toggle(UnitBuffArrowsKey,false));
+            Toggle(AttackAreaKey,true),Toggle(AiPolicyKey,Toggle("show_enemy_ai_policy",false)),Toggle(UnitBuffArrowsKey,false),
+            Toggle(FutureStrategiesKey,false));
     }
 
     private async Task ShowDisplaySettings()
@@ -70,7 +74,7 @@ public partial class GameShell
         var bytes = art.Engine.Read(5,"KANKYOU") ?? throw new InvalidDataException("缺少环境设定模板。");
         const short rowHeight = 10, rowStep = 13;
         const short generalY = 6, messageSpeedY = 87, moveSpeedY = 112, appearanceY = 140;
-        const short footerY = appearanceY+9*rowStep+5;
+        const short footerY = appearanceY+10*rowStep+5;
         var layout = new DialogLayout(new Wagang.Original.DialogTemplate(bytes),decorate: false);
         layout.Size = new(layout.Size.X,Mathf.Round((footerY+layout.Bounds(1).Height+9)*DialogLayout.Unit.Y));
         var dialog = new Window { Visible = false,Exclusive = true };
@@ -155,10 +159,15 @@ public partial class GameShell
         {
             Text = "地图显示单位能力升降",ButtonPressed = board.ShowUnitBuffArrows
         });
-        var overallScale = Combo("缩放倍率",appearanceY+7*rowStep);
+        var futureStrategies = layout.Place(new(9,appearanceY+7*rowStep,144,rowHeight),new CheckBox
+        {
+            Text = "预览未习得策略",ButtonPressed = showFutureStrategies,
+            TooltipText = "武将情报的策略页会列出当前兵种升级后可习得的策略，并用暗红色标出所需等级。"
+        });
+        var overallScale = Combo("缩放倍率",appearanceY+8*rowStep);
         foreach (int percent in OverallScaleLevels) overallScale.AddItem($"{percent}%",percent);
         overallScale.Select(Array.IndexOf(OverallScaleLevels,overallScalePercent));
-        var gameSpeed = Combo("游戏速度",appearanceY+8*rowStep);
+        var gameSpeed = Combo("游戏速度",appearanceY+9*rowStep);
         gameSpeed.TooltipText = "数字键 1–4 调整速度，Z 切换超级加速。";
         for (int speed=1;speed<=4;speed++) gameSpeed.AddItem($"{speed}×",speed);
         gameSpeed.AddItem("超级加速 (Z)",SuperSpeedOption);
@@ -175,13 +184,18 @@ public partial class GameShell
             showAttackArea = attackArea.ButtonPressed;
             showAiPolicy = aiPolicy.ButtonPressed;
             board.ShowUnitBuffArrows = buffArrows.ButtonPressed;
+            showFutureStrategies = futureStrategies.ButtonPressed;
             board.QueueRedraw();
             messageSpeed = Array.FindIndex(speeds,b => b.ButtonPressed);
             board.MoveSpeed = Array.FindIndex(moves,b => b.ButtonPressed);
             board.SetAudioOptions(sound.ButtonPressed,music.ButtonPressed);
             dialogSkin = skin.Selected;
             Theme = dialog.Theme;
-            if (officerWindow != null) officerWindow.Theme = Theme;
+            if (officerWindow != null)
+            {
+                officerWindow.Theme = Theme;
+                officerWindow.ShowFutureStrategies = showFutureStrategies;
+            }
             SetOverallScale(overallScale.GetSelectedId());
             using var config = ReadSettings();
             config.SetValue("display","manual_dialogue",waitForDialogue);
@@ -200,6 +214,7 @@ public partial class GameShell
             config.SetValue("display",AttackAreaKey,showAttackArea);
             config.SetValue("display",AiPolicyKey,showAiPolicy);
             config.SetValue("display",UnitBuffArrowsKey,board.ShowUnitBuffArrows);
+            config.SetValue("display",FutureStrategiesKey,showFutureStrategies);
             config.SetValue("display",OverallScaleKey,overallScalePercent);
             int speedChoice = gameSpeed.GetSelectedId();
             bool superSpeed = speedChoice == SuperSpeedOption;

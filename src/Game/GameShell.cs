@@ -164,15 +164,17 @@ public partial class GameShell : VBoxContainer
         return id < TerrainNames.Length ? game.World.Tables.TerrainName(id,TerrainNames[id]) : $"地形 {id}";
     }
 
+    private OfficerWindow CreateOfficerWindow(Node owner)
+    {
+        var window = new OfficerWindow { Visible = false, ForceNative = true, ShowFutureStrategies = showFutureStrategies };
+        owner.AddChild(window);
+        window.Setup(game!,OfficerData,board,chromeArt!,Theme);
+        return window;
+    }
+
     private void Inspect(OfficerReading officer)
     {
-        if (officerWindow == null)
-        {
-            var records = OfficerData;
-            officerWindow = new OfficerWindow { Visible = false, ForceNative = true };
-            AddChild(officerWindow);
-            officerWindow.Setup(game!,records,board,chromeArt!,Theme);
-        }
+        officerWindow ??= CreateOfficerWindow(this);
         officerWindow.Display(officer);
     }
 

@@ -494,7 +494,8 @@ internal partial class DialogLayout : Control
         return SortRows;
     }
 
-    internal static void StyleListCellInk(Tree tree,TreeItem row,int column,Color? unselectedInk = null)
+    internal static void StyleListCellInk(Tree tree,TreeItem row,int column,Color? unselectedInk = null,
+        bool allowHighlight = true)
     {
         row.SetCellMode(column,TreeItem.TreeCellMode.Custom);
         // A TreeItem color override also applies while selected, so draw the foreground here when it depends on selection.
@@ -506,8 +507,8 @@ internal partial class DialogLayout : Control
             bool selected = item.IsSelected(column);
             var ink = unselectedInk ?? item.GetCustomColor(column);
             if (selected && unselectedInk.HasValue) ink = tree.GetThemeColor("font_selected_color");
-            bool highlight = ink == Colors.Gray || (HighlightsText(tree) && ink != Colors.White &&
-                (ink != Colors.Black || !selected));
+            bool highlight = allowHighlight && (ink == Colors.Gray || (HighlightsText(tree) && ink != Colors.White &&
+                (ink != Colors.Black || !selected)));
             if (!highlight && !unselectedInk.HasValue) return;
 
             float iconWidth = 0;

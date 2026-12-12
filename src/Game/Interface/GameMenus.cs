@@ -196,6 +196,7 @@ public partial class GameShell
         showAttackArea = options.ShowAttackArea;
         showAiPolicy = options.ShowAiPolicy;
         board.ShowUnitBuffArrows = options.ShowUnitBuffArrows;
+        showFutureStrategies = options.ShowFutureStrategies;
         directory = path;
         interfaceArt = art;
     }

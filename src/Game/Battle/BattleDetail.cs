@@ -41,10 +41,11 @@ internal static class BattleDetail
         dialog.PopupCenteredOnOwner();
     }
 
-    public static void Strategy(Window owner,BattleChromeArt art,OfficerRecords records,BattleStrategy spell,CampaignSession battle)
+    public static void Strategy(Window owner,BattleChromeArt art,OfficerRecords records,BattleStrategy spell,CampaignSession battle,
+        int? requiredLevel = null)
     {
         var layout = art.Layout(285);
-        var dialog = Open(owner,layout,"策略情报");
+        var dialog = Open(owner,layout,requiredLevel is int level ? $"策略情报（未习得，需 {level} 级）" : "策略情报");
         layout.Picture(1318,OriginalArt.Bitmap(art.StrategyIcons.Read(2,101+spell.Icon*2),keyIndexZero:true));
         layout.Text(1314,spell.Name);
         layout.Text(1023,spell.EffectName);

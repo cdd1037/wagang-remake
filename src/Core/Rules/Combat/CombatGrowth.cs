@@ -6,6 +6,8 @@ namespace Wagang.Rules;
 
 internal sealed partial class CombatEngine
 {
+    internal const int MaxCharacterLevel = 70;
+
     public int Level(int pid) => units[pid].Level;
     public int Experience(int pid) => units[pid].Experience;
     public int Magic(int pid) => units[pid].Magic;
@@ -158,9 +160,9 @@ internal sealed partial class CombatEngine
 
     private void GrantExperience(Combatant u, int points)
     {
-        if (SuppressCharacterExperience || u.Level >= 70) return;
+        if (SuppressCharacterExperience || u.Level >= MaxCharacterLevel) return;
         int total = u.Experience + points;
-        while (total >= 100 && u.Level < 70)
+        while (total >= 100 && u.Level < MaxCharacterLevel)
         {
             var gains = new int[] { u.Stats[0],u.Stats[1],u.Stats[2],u.Stats[3],u.Stats[4],u.BaseHealth,u.BaseMagic };
             if (scriptTables.Spirit.BoostsLevelGrowth) scriptTables.GradeBonus = 5;
@@ -171,7 +173,7 @@ internal sealed partial class CombatEngine
             levelChanges[(u.Deployment.BattleId,u.Level)] = gains;
             total -= 100;
         }
-        u.Experience = u.Level >= 70 ? 255 : total;
+        u.Experience = u.Level >= MaxCharacterLevel ? 255 : total;
     }
 
     private static int KillExperience(int difference) => difference > 0
@@ -251,7 +253,7 @@ internal sealed partial class CombatEngine
             weapon = Math.Max(weapon,difference < 0 ? 2 : 3);
         }
         if (!u.Deployment.PlayerControlled && u.Deployment.Side != 0) return default;
-        return (SuppressCharacterExperience || u.Level >= 70 ? 0 : exp*(100+u.Gear.Bonus(8))/100,u.Gear.CombatAward(0,weapon));
+        return (SuppressCharacterExperience || u.Level >= MaxCharacterLevel ? 0 : exp*(100+u.Gear.Bonus(8))/100,u.Gear.CombatAward(0,weapon));
     }
 
     public void AwardStrategyExperience(int caster,int side,IReadOnlyList<(int Person,bool Killed,bool Hurt)> results,
