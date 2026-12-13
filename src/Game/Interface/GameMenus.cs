@@ -122,7 +122,7 @@ public partial class GameShell
 
     private MenuButton CreateMenu(string title)
     {
-        var menu = new MenuButton { Text=title, SwitchOnHover=true, Flat=true };
+        var menu = new MenuButton { Text=title, SwitchOnHover=true, Flat=false };
         menu.AddThemeColorOverride("font_color",Colors.Black);
         menu.AddThemeColorOverride("font_disabled_color",Colors.Gray);
         menu.AddThemeFontSizeOverride("font_size",13);
@@ -130,9 +130,13 @@ public partial class GameShell
             ContentMarginTop=0,ContentMarginBottom=0,ContentMarginLeft=6,ContentMarginRight=6 };
         menu.AddThemeStyleboxOverride("normal",menuStyle);
         menu.AddThemeStyleboxOverride("disabled",menuStyle);
+        var hover = (StyleBoxFlat)menuStyle.Duplicate();
+        hover.BgColor = new Color("e4e4e4");
+        menu.AddThemeStyleboxOverride("hover",hover);
+        menu.AddThemeColorOverride("font_hover_color",Colors.Black);
         var active = (StyleBoxFlat)menuStyle.Duplicate();
-        active.BgColor = new Color(0,0,0,0.12f);
-        foreach (string state in new[] { "hover", "pressed", "hover_pressed" })
+        active.BgColor = new Color("cfcfcf");
+        foreach (string state in new[] { "pressed", "hover_pressed" })
         {
             menu.AddThemeStyleboxOverride(state,active);
             menu.AddThemeColorOverride("font_"+state+"_color",Colors.Black);
